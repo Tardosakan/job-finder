@@ -1,0 +1,10 @@
+[Unit]
+Description=job-finder: collect new job ads from saved searches
+Documentation=https://github.com/Tardosakan/job-finder
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/job-finder
+# Absolute path of uv: check with `command -v uv` and edit if yours differs.
+ExecStart=%h/.local/bin/uv run --frozen job-finder collect
+Nice=10

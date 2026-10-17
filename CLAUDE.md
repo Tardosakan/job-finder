@@ -4,7 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early scaffold: a `uv`-managed Python 3.12 package (`uv_build` backend, src layout) with no runtime dependencies yet. The only code is a placeholder `main()` in `src/job_finder/__init__.py`, exposed as the `job-finder` console script. The README is empty and there is no `tests/` directory yet. Update this file once real architecture exists.
+Phases 1–4 of `docs/design.md` (plan: `docs/plan-phase-1-4.md`): a daily collector for
+profession.hu saved searches. Later phases (AI extraction, preferences/ranking, web swipe
+feed, CV tailoring) come with their own plans and new numbered migrations.
+
+## Architecture
+
+- `sources/` — `JobCard`/`SearchOutcome` records and the `Source` protocol (`base.py`);
+  `profession.py` parses search pages and pages through results via `PoliteFetcher`.
+- `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
+- `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
+  `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
+  (upsert by `(source, source_id)`), `runs.py`.
+- `pipeline.run_collect()` runs every enabled saved search, stores cards, logs the run;
+  `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
+  Discord alert.
+- `cli.py` — `job-finder init | search add/list/remove | collect | runs | jobs`.
+- `deploy/systemd/` — user timer running `collect` daily at 07:00.
 
 ## Commands
 
@@ -12,7 +28,7 @@ All tooling runs through `uv` (dev tools live in the `dev` dependency group and 
 
 ```bash
 uv sync                          # create/update .venv from uv.lock
-uv run job-finder                # run the CLI entry point (job_finder:main)
+uv run job-finder --help         # CLI: init, search, collect, runs, jobs
 uv add <pkg>                     # add a runtime dependency (updates pyproject.toml + uv.lock)
 uv add --dev <pkg>               # add a dev dependency
 
