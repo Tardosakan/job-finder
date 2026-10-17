@@ -67,7 +67,14 @@ class ProfessionSource:
                 )
             pages_fetched += 1
             if response.status_code in _BLOCKED_STATUSES:
-                raise SourceBlocked(self.name, response.status_code)
+                partial = SearchOutcome(
+                    self.name,
+                    keyword,
+                    pages_fetched - 1,
+                    list(cards.values()),
+                    parse_errors,
+                )
+                raise SourceBlocked(self.name, response.status_code, partial=partial)
             if response.status_code == 404:
                 # profession.hu answers a search without results with 404.
                 return SearchOutcome(

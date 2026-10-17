@@ -115,14 +115,46 @@ def test_problems_are_stored_as_json(db):
     assert json.loads(stored)[0]["level"] == "failed"
 
 
-def test_crash_marks_run_failed(db):
+def test_crash_marks_run_failed(db, monkeypatch):
     add(db, "helpdesk")
 
-    def boom(keyword: str) -> SearchOutcome:
+    def broken_upsert(*args, **kwargs):
         raise RuntimeError("boom")
 
+    monkeypatch.setattr("job_finder.pipeline.upsert_cards", broken_upsert)
     with pytest.raises(RuntimeError):
-        run_collect(db, {"profession": FakeSource(boom)}, now=NOW)
+        run_collect(db, {"profession": returning({"helpdesk": [1]})}, now=NOW)
     row = db.execute("SELECT status, problems FROM runs ORDER BY id DESC").fetchone()
     assert row["status"] == "failed"
     assert "boom" in row["problems"]
+
+
+def test_one_crashing_search_does_not_stop_the_others(db):
+    add(db, "a", "b")
+
+    def behaviour(keyword: str) -> SearchOutcome:
+        if keyword == "a":
+            raise ValueError("odd html")
+        return SearchOutcome("profession", keyword, 1, [card(1)], 0)
+
+    report = run_collect(db, {"profession": FakeSource(behaviour)}, now=NOW)
+    assert report.outcomes[0].error == "crashed: ValueError: odd html"
+    assert report.new_postings == 1
+    assert report.status == "warning"
+
+
+def test_block_on_later_page_stores_earlier_cards(db):
+    add(db, "helpdesk")
+
+    def behaviour(keyword: str) -> SearchOutcome:
+        partial = SearchOutcome(
+            "profession", keyword, 1, [card(n) for n in range(20)], 0
+        )
+        raise SourceBlocked("profession", 429, partial=partial)
+
+    report = run_collect(db, {"profession": FakeSource(behaviour)}, now=NOW)
+    assert report.new_postings == 20
+    assert (report.outcomes[0].pages_fetched, report.outcomes[0].error) == (
+        2,
+        "blocked (HTTP 429)",
+    )

@@ -15,7 +15,7 @@ USER_AGENT = (
 
 
 class FetchError(Exception):
-    """A request failed twice (server error or network problem)."""
+    """A request failed twice (server error, network problem, redirect loop, ...)."""
 
 
 def make_client(
@@ -52,13 +52,13 @@ class PoliteFetcher:
             if response.status_code < 500:
                 return response
             problem = f"HTTP {response.status_code}"
-        except httpx.TransportError as exc:
+        except httpx.RequestError as exc:
             problem = f"{type(exc).__name__}: {exc}"
         log.info("retrying %s in %gs after %s", url, self._retry_wait, problem)
         self._sleep(self._retry_wait)
         try:
             response = self._send(url)
-        except httpx.TransportError as exc:
+        except httpx.RequestError as exc:
             raise FetchError(f"{url}: {type(exc).__name__}: {exc}") from exc
         if response.status_code >= 500:
             raise FetchError(f"{url}: HTTP {response.status_code}")

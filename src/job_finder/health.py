@@ -39,6 +39,13 @@ def evaluate(
     usable = [o for o in outcomes if o.source not in blocked]
     fetched = [o for o in usable if not o.no_results and o.error is None]
 
+    if usable and all(o.error for o in usable):
+        problems.append(
+            Problem(
+                "failed",
+                f"All {len(usable)} searches failed to fetch - check the network or the site.",
+            )
+        )
     if fetched and all(not o.cards for o in fetched):
         problems.append(
             Problem(

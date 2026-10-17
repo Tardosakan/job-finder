@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import sqlite3
 import sys
 from collections.abc import Mapping, Sequence
@@ -24,6 +25,8 @@ from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
 from job_finder.sources.base import Source
 from job_finder.sources.profession import ProfessionSource
+
+log = logging.getLogger(__name__)
 
 
 class UsageError(Exception):
@@ -143,7 +146,16 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 retry_wait=settings.retry_wait,
             )
             sources = {ProfessionSource.name: ProfessionSource(fetcher)}
-        report = run_collect(conn, sources, now=lambda: datetime.now().astimezone())
+        try:
+            report = run_collect(conn, sources, now=lambda: datetime.now().astimezone())
+        except Exception as exc:
+            # A crash is exactly the morning that must not look quiet: alert, exit 1.
+            log.exception("collect crashed")
+            message = f"job-finder run crashed: {type(exc).__name__}: {exc}"
+            print(message, file=sys.stderr)
+            if settings.discord_webhook_url:
+                send_discord(settings.discord_webhook_url, message, client=client)
+            return 1
         print(f"Run #{report.run_id}: {report.status}")
         print(f"New jobs: {report.new_postings}, already seen: {report.seen_postings}")
         for problem in report.problems:

@@ -34,10 +34,13 @@ class ParsedPage:
 class SourceBlocked(Exception):
     """The site refused us (403/429); stop querying it for this run."""
 
-    def __init__(self, source: str, status_code: int) -> None:
+    def __init__(
+        self, source: str, status_code: int, *, partial: "SearchOutcome | None" = None
+    ) -> None:
         super().__init__(f"{source} refused requests (HTTP {status_code})")
         self.source = source
         self.status_code = status_code
+        self.partial = partial  # pages read before the refusal, so they are not lost
 
 
 @dataclass(frozen=True, slots=True)

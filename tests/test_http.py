@@ -77,3 +77,12 @@ def test_does_not_retry_403(fake_time):
     fetcher, seen = fetcher_for([403], fake_time)
     assert fetcher.get("https://example.test/").status_code == 403
     assert len(seen) == 1
+
+
+def test_other_request_errors_become_fetch_error(fake_time):
+    fetcher, seen = fetcher_for(
+        [httpx.TooManyRedirects("loop"), httpx.TooManyRedirects("loop")], fake_time
+    )
+    with pytest.raises(FetchError):
+        fetcher.get("https://example.test/")
+    assert len(seen) == 2

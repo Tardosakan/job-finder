@@ -136,3 +136,19 @@ def test_jobs_shows_posted_and_found_dates(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "posted 2026-10-17" in out
     assert "found 2026-10-20" in out
+
+
+def test_collect_crash_still_alerts(tmp_path, monkeypatch, capsys):
+    calls: list[str] = []
+    monkeypatch.setattr(
+        cli, "send_discord", lambda url, text, *, client: calls.append(text) or True
+    )
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(cli, "run_collect", crash)
+    s = settings(tmp_path, webhook="https://discord.example/hook")
+    assert cli.main(["collect"], settings=s) == 1
+    assert len(calls) == 1 and "database is locked" in calls[0]
+    assert "database is locked" in capsys.readouterr().err

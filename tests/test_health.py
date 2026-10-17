@@ -106,3 +106,15 @@ def test_one_empty_page_while_others_had_cards():
 def test_overall_status_precedence():
     assert overall_status([Problem("warning", "w"), Problem("failed", "f")]) == "failed"
     assert overall_status([Problem("warning", "w")]) == "warning"
+
+
+def test_every_search_failing_to_fetch_is_a_failure():
+    outs = [
+        outcome("a", error="x: ConnectError"),
+        outcome("b", error="y: ConnectError"),
+    ]
+    problems = evaluate(outs, {}, planned=2)
+    assert problems[0] == Problem(
+        "failed", "All 2 searches failed to fetch - check the network or the site."
+    )
+    assert overall_status(problems) == "failed"

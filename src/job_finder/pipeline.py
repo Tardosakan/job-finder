@@ -101,6 +101,26 @@ def _search(
     except SourceBlocked as exc:
         log.warning("%s blocked us with HTTP %d", source_name, exc.status_code)
         blocked[source_name] = exc.status_code
+        if exc.partial is not None:
+            return SearchOutcome(
+                source_name,
+                keyword,
+                exc.partial.pages_fetched + 1,  # + the refused request
+                exc.partial.cards,
+                exc.partial.parse_errors,
+                error=f"blocked (HTTP {exc.status_code})",
+            )
         return SearchOutcome(
             source_name, keyword, 1, [], 0, error=f"blocked (HTTP {exc.status_code})"
+        )
+    except Exception as exc:
+        # One broken search (odd HTML, a parser bug) must not cost the other searches.
+        log.exception("%s %r crashed", source_name, keyword)
+        return SearchOutcome(
+            source_name,
+            keyword,
+            0,
+            [],
+            0,
+            error=f"crashed: {type(exc).__name__}: {exc}",
         )

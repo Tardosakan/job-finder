@@ -118,3 +118,12 @@ def test_parse_errors_are_counted(fake_time):
     source, _ = source_for({1: page}, fake_time)
     out = source.search("helpdesk", 1)
     assert (len(out.cards), out.parse_errors) == (3, 1)
+
+
+def test_block_on_later_page_keeps_earlier_cards(fake_time, profession_page):
+    source, _ = source_for({1: profession_page(range(1, 21)), 2: 429}, fake_time)
+    with pytest.raises(SourceBlocked) as exc:
+        source.search("helpdesk", 3)
+    partial = exc.value.partial
+    assert partial is not None
+    assert (partial.pages_fetched, len(partial.cards)) == (1, 20)
