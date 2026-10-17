@@ -1,0 +1,163 @@
+"""profession.hu: search result parsing."""
+
+import logging
+import re
+from datetime import date, timedelta
+from urllib.parse import urlsplit, urlunsplit
+
+from bs4 import BeautifulSoup, Tag
+
+from job_finder.sources.base import JobCard, ParsedPage
+
+log = logging.getLogger(__name__)
+
+SOURCE_NAME = "profession"
+CARDS_PER_PAGE = 20
+
+_CARD_ID_PREFIX = "detailed-job-card-"
+_MONTHS = {
+    "január": 1,
+    "február": 2,
+    "március": 3,
+    "április": 4,
+    "május": 5,
+    "június": 6,
+    "július": 7,
+    "augusztus": 8,
+    "szeptember": 9,
+    "október": 10,
+    "november": 11,
+    "december": 12,
+}
+_MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
+
+
+def parse_search_page(html: str, *, today: date) -> ParsedPage:
+    soup = BeautifulSoup(html, "html.parser")
+    cards: list[JobCard] = []
+    errors: list[str] = []
+    for node in soup.select("div.dsx-job-card-basic[data-card-id]"):
+        card_id = str(node["data-card-id"]).removeprefix(_CARD_ID_PREFIX)
+        try:
+            cards.append(_parse_card(node, card_id, today=today))
+        except Exception:
+            log.warning(
+                "could not parse profession card %s", card_id or "?", exc_info=True
+            )
+            errors.append(card_id or "?")
+    return ParsedPage(cards, errors)
+
+
+def parse_posted_date(text: str, *, today: date) -> date | None:
+    text = _clean(text)
+    word = text.split(" ", 1)[0].casefold()
+    if word == "ma":
+        return today
+    if word == "tegnap":
+        return today - timedelta(days=1)
+    match = _MONTH_DAY.match(text)
+    if not match or match.group(1).casefold() not in _MONTHS:
+        return None
+    month, day = _MONTHS[match.group(1).casefold()], int(match.group(2))
+    return _infer_year(month, day, today=today)
+
+
+def _infer_year(month: int, day: int, *, today: date) -> date | None:
+    """Most recent date with this month/day that is not after `today`.
+
+    Impossible dates return None. That includes 29 February outside a leap year:
+    ads rarely stay up a year, and a missing date is safer than a wrong one.
+    """
+    try:
+        candidate = date(today.year, month, day)
+    except ValueError:
+        return None
+    if candidate > today:
+        try:
+            candidate = date(today.year - 1, month, day)
+        except ValueError:
+            return None
+    return candidate
+
+
+def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
+    if not card_id.isdigit():
+        raise ValueError(f"unexpected card id {card_id!r}")
+    link = node.select_one("h2 a[href]")
+    if link is None:
+        raise ValueError("card has no title link")
+    title = _clean(link.get_text(" "))
+    if not title:
+        raise ValueError("card has an empty title")
+
+    posted_text = _field_text(node, card_id, "start-date")
+    if posted_text is not None:
+        posted_text = posted_text.removeprefix("feladva:").strip() or None
+    requirements = _bullets(_field_text(node, card_id, "requirements"))
+
+    return JobCard(
+        source=SOURCE_NAME,
+        source_id=card_id,
+        url=_canonical_url(str(link["href"])),
+        title=title,
+        company=_company(node),
+        location=_location(node, card_id),
+        categories=tuple(
+            value
+            for key in ("data-category1", "data-category2")
+            if (value := _clean(str(link.get(key) or "")))
+        ),
+        requirements=requirements,
+        experience=next(
+            (
+                r
+                for r in requirements
+                if "tapasztalat" in r or r.startswith("Pályakezdő")
+            ),
+            None,
+        ),
+        salary=_field_text(node, card_id, "salary"),
+        employment=_bullets(_field_text(node, card_id, "classificationType")),
+        tags=_bullets(_field_text(node, card_id, "techStacks")),
+        posted_text=posted_text,
+        posted_on=parse_posted_date(posted_text, today=today) if posted_text else None,
+    )
+
+
+def _company(node: Tag) -> str | None:
+    span = node.select_one('span[aria-label="Hirdető cég"]')
+    if span is None:
+        return None
+    # Only the span's own text: the nested rating span ("3,9") is not part of the name.
+    own_text = "".join(s for s in span.find_all(string=True, recursive=False))
+    return _clean(own_text) or None
+
+
+def _location(node: Tag, card_id: str) -> str | None:
+    item = node.find(id=f"{_CARD_ID_PREFIX}{card_id}-details-location")
+    if not isinstance(item, Tag):
+        return None
+    strong = item.find("strong")
+    return _clean((strong or item).get_text(" ")) or None
+
+
+def _field_text(node: Tag, card_id: str, field: str) -> str | None:
+    element = node.find(id=f"{_CARD_ID_PREFIX}{card_id}-details-{field}")
+    if not isinstance(element, Tag):
+        return None
+    return _clean(element.get_text(" ")) or None
+
+
+def _bullets(text: str | None) -> tuple[str, ...]:
+    if not text:
+        return ()
+    return tuple(part for raw in text.split("•") if (part := _clean(raw)))
+
+
+def _canonical_url(href: str) -> str:
+    parts = urlsplit(href)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+
+
+def _clean(text: str) -> str:
+    return " ".join(text.split())

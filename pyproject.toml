@@ -7,7 +7,9 @@ authors = [
     { name = "Tardosakan", email = "147642684+Tardosakan@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+]
 
 [project.scripts]
 job-finder = "job_finder:main"
@@ -22,3 +24,6 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.17.1",
 ]
+
+[tool.ruff]
+extend-exclude = ["docs"]
