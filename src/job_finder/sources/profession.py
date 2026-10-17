@@ -33,6 +33,7 @@ _MONTHS = {
 }
 _MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
 _BLOCKED_STATUSES = (403, 429)
+_WORD = re.compile(r"[^\W\d_]{2,}")  # two or more letters in a row
 
 
 def search_url(keyword: str, page: int) -> str:
@@ -166,7 +167,7 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
         url=_canonical_url(str(link["href"])),
         title=title,
         company=_company(node),
-        location=_location(node, card_id),
+        location=_location(node, card_id) or _location_from_id(link),
         categories=tuple(
             value
             for key in ("data-category1", "data-category2")
@@ -203,7 +204,17 @@ def _location(node: Tag, card_id: str) -> str | None:
     if not isinstance(item, Tag):
         return None
     strong = item.find("strong")
-    return _clean((strong or item).get_text(" ")) or None
+    text = _clean((strong or item).get_text(" "))
+    # Some cards show only the country prefix ("H-") when postcode and city are empty.
+    return text if _WORD.search(text) else None
+
+
+def _location_from_id(link: Tag) -> str | None:
+    """Settlement (or county) from data-location-id, e.g. "Veszprém_megye,_Tihany"."""
+    location_id = str(link.get("data-location-id") or "")
+    parts = [_clean(part.replace("_", " ")) for part in location_id.split(",")]
+    parts = [part for part in parts if part]
+    return parts[-1] if parts else None
 
 
 def _field_text(node: Tag, card_id: str, field: str) -> str | None:

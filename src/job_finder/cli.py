@@ -175,8 +175,10 @@ def _jobs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             for part in (job["company"], job["location"], job["experience"])
             if part
         )
+        # posted = the date on the ad; found = the run that first saw it (sort order).
+        posted = job["posted_on"] or job["posted_text"] or "?"
         print(
-            f"{job['first_seen']}  {job['title']}"
+            f"posted {posted} · found {job['first_seen']}  {job['title']}"
             + (f"  ({details})" if details else "")
         )
         print(f"            {job['url']}")

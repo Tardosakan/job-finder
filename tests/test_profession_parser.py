@@ -86,3 +86,33 @@ def test_page_without_cards():
 )
 def test_posted_date(text: str, today: date, expected: date | None):
     assert parse_posted_date(text, today=today) == expected
+
+
+LOCATION_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "profession" / "location_cards.html"
+)
+
+
+def location_of(card_id: str) -> str | None:
+    page = parse_search_page(LOCATION_FIXTURE.read_text("utf-8"), today=TODAY)
+    assert page.parse_errors == []
+    return {c.source_id: c for c in page.cards}[card_id].location
+
+
+def test_placeholder_location_falls_back_to_settlement():
+    # Real card shows "H-"; data-location-id="Veszprém_megye,_Tihany"
+    assert location_of("3100001") == "Tihany"
+
+
+def test_missing_location_falls_back_to_settlement():
+    # Real card has no location element; data-location-id="Hajdú-Bihar_megye,_Debrecen"
+    assert location_of("3100002") == "Debrecen"
+
+
+def test_missing_location_with_county_only():
+    # Real card has no location element; data-location-id="Pest_megye"
+    assert location_of("3100003") == "Pest megye"
+
+
+def test_shown_location_is_kept():
+    assert cards_by_id()["3000001"].location == "Budapest XIII.kerület"

@@ -117,3 +117,22 @@ def test_no_command_shows_help(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main([], settings=settings(tmp_path))
     assert exc.value.code == 2
+
+
+def test_jobs_shows_posted_and_found_dates(tmp_path, capsys):
+    from datetime import date
+
+    from job_finder.db import open_db
+    from job_finder.db.postings import upsert_cards
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    upsert_cards(
+        conn, [card(1)], seen_on=date(2026, 10, 20)
+    )  # card(1) posted 2026-10-17
+    conn.commit()
+    conn.close()
+    assert cli.main(["jobs"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "posted 2026-10-17" in out
+    assert "found 2026-10-20" in out
