@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
+from typing import Protocol
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,3 +29,29 @@ class JobCard:
 class ParsedPage:
     cards: list[JobCard]
     parse_errors: list[str]  # ids (or "?") of cards that could not be parsed
+
+
+class SourceBlocked(Exception):
+    """The site refused us (403/429); stop querying it for this run."""
+
+    def __init__(self, source: str, status_code: int) -> None:
+        super().__init__(f"{source} refused requests (HTTP {status_code})")
+        self.source = source
+        self.status_code = status_code
+
+
+@dataclass(frozen=True, slots=True)
+class SearchOutcome:
+    source: str
+    keyword: str
+    pages_fetched: int
+    cards: list[JobCard]
+    parse_errors: int
+    no_results: bool = False  # first page answered 404
+    error: str | None = None  # fetch failure message for this keyword
+
+
+class Source(Protocol):
+    name: str
+
+    def search(self, keyword: str, max_pages: int) -> SearchOutcome: ...

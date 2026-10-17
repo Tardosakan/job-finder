@@ -1,13 +1,15 @@
-"""profession.hu: search result parsing."""
+"""profession.hu: search result fetching and parsing."""
 
 import logging
 import re
+from collections.abc import Callable
 from datetime import date, timedelta
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from job_finder.sources.base import JobCard, ParsedPage
+from job_finder.http import FetchError, PoliteFetcher
+from job_finder.sources.base import JobCard, ParsedPage, SearchOutcome, SourceBlocked
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +32,69 @@ _MONTHS = {
     "december": 12,
 }
 _MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
+_BLOCKED_STATUSES = (403, 429)
+
+
+def search_url(keyword: str, page: int) -> str:
+    return f"https://www.profession.hu/allasok/{page},0,0,{quote(keyword, safe='')}"
+
+
+class ProfessionSource:
+    name = SOURCE_NAME
+
+    def __init__(
+        self, fetcher: PoliteFetcher, *, today: Callable[[], date] = date.today
+    ) -> None:
+        self._fetcher = fetcher
+        self._today = today
+
+    def search(self, keyword: str, max_pages: int) -> SearchOutcome:
+        cards: dict[str, JobCard] = {}
+        parse_errors = 0
+        pages_fetched = 0
+        for page in range(1, max_pages + 1):
+            try:
+                response = self._fetcher.get(search_url(keyword, page))
+            except FetchError as exc:
+                return SearchOutcome(
+                    self.name,
+                    keyword,
+                    pages_fetched,
+                    list(cards.values()),
+                    parse_errors,
+                    error=str(exc),
+                )
+            pages_fetched += 1
+            if response.status_code in _BLOCKED_STATUSES:
+                raise SourceBlocked(self.name, response.status_code)
+            if response.status_code == 404:
+                # profession.hu answers a search without results with 404.
+                return SearchOutcome(
+                    self.name,
+                    keyword,
+                    pages_fetched,
+                    list(cards.values()),
+                    parse_errors,
+                    no_results=page == 1,
+                )
+            if response.status_code != 200:
+                return SearchOutcome(
+                    self.name,
+                    keyword,
+                    pages_fetched,
+                    list(cards.values()),
+                    parse_errors,
+                    error=f"unexpected HTTP {response.status_code} on page {page}",
+                )
+            parsed = parse_search_page(response.text, today=self._today())
+            parse_errors += len(parsed.parse_errors)
+            for card in parsed.cards:
+                cards.setdefault(card.source_id, card)
+            if len(parsed.cards) + len(parsed.parse_errors) < CARDS_PER_PAGE:
+                break
+        return SearchOutcome(
+            self.name, keyword, pages_fetched, list(cards.values()), parse_errors
+        )
 
 
 def parse_search_page(html: str, *, today: date) -> ParsedPage:

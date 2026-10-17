@@ -1,0 +1,120 @@
+from datetime import date
+from pathlib import Path
+
+import httpx
+import pytest
+
+from job_finder.http import PoliteFetcher, make_client
+from job_finder.sources.base import SourceBlocked
+from job_finder.sources.profession import ProfessionSource, search_url
+
+PROFESSION_FIXTURES = Path(__file__).parent / "fixtures" / "profession"
+
+
+def source_for(
+    pages: dict[int, int | str], fake_time
+) -> tuple[ProfessionSource, list[str]]:
+    """pages maps page number -> HTML body (status 200) or a bare status code."""
+    requested: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested.append(str(request.url))
+        page = int(request.url.raw_path.decode().split("/allasok/")[1].split(",")[0])
+        body = pages[page]
+        if isinstance(body, int):
+            return httpx.Response(body, text="")
+        return httpx.Response(200, text=body)
+
+    fetcher = PoliteFetcher(
+        make_client(transport=httpx.MockTransport(handler)),
+        min_interval=5.0,
+        retry_wait=30.0,
+        sleep=fake_time.sleep,
+        clock=fake_time.clock,
+    )
+    return ProfessionSource(fetcher, today=lambda: date(2026, 10, 17)), requested
+
+
+def test_search_url_encodes_spaces_and_accents():
+    assert (
+        search_url("it support", 1)
+        == "https://www.profession.hu/allasok/1,0,0,it%20support"
+    )
+    assert (
+        search_url("junior üzemeltető", 2)
+        == "https://www.profession.hu/allasok/2,0,0,junior%20%C3%BCzemeltet%C5%91"
+    )
+
+
+def test_stops_after_short_page(fake_time):
+    short = (PROFESSION_FIXTURES / "page_short.html").read_text("utf-8")
+    source, requested = source_for({1: short}, fake_time)
+    out = source.search("helpdesk", 2)
+    assert (out.pages_fetched, len(out.cards), out.error) == (1, 1, None)
+    assert len(requested) == 1
+
+
+def test_fetches_up_to_max_pages(fake_time, profession_page):
+    pages = {1: profession_page(range(1, 21)), 2: profession_page(range(21, 41))}
+    pages[3] = profession_page(range(41, 61))
+    source, requested = source_for(pages, fake_time)
+    out = source.search("helpdesk", 2)
+    assert (out.pages_fetched, len(out.cards)) == (2, 40)
+    assert len(requested) == 2
+
+
+def test_duplicate_cards_across_pages_kept_once(fake_time, profession_page):
+    pages = {1: profession_page(range(1, 21)), 2: profession_page([20, *range(21, 40)])}
+    source, _ = source_for(pages, fake_time)
+    out = source.search("helpdesk", 2)
+    assert len(out.cards) == 39
+
+
+def test_404_on_first_page_means_no_results(fake_time):
+    source, _ = source_for({1: 404}, fake_time)
+    out = source.search("xqzvw", 2)
+    assert (out.no_results, out.pages_fetched, out.cards, out.error) == (
+        True,
+        1,
+        [],
+        None,
+    )
+
+
+def test_404_on_later_page_just_ends_paging(fake_time, profession_page):
+    source, _ = source_for({1: profession_page(range(1, 21)), 2: 404}, fake_time)
+    out = source.search("helpdesk", 3)
+    assert (out.no_results, out.pages_fetched, len(out.cards), out.error) == (
+        False,
+        2,
+        20,
+        None,
+    )
+
+
+def test_403_raises_source_blocked(fake_time):
+    source, _ = source_for({1: 403}, fake_time)
+    with pytest.raises(SourceBlocked) as exc:
+        source.search("helpdesk", 2)
+    assert (exc.value.source, exc.value.status_code) == ("profession", 403)
+
+
+def test_429_raises_source_blocked(fake_time):
+    source, _ = source_for({1: 429}, fake_time)
+    with pytest.raises(SourceBlocked) as exc:
+        source.search("helpdesk", 2)
+    assert exc.value.status_code == 429
+
+
+def test_fetch_error_returns_partial_outcome(fake_time, profession_page):
+    source, _ = source_for({1: profession_page(range(1, 21)), 2: 503}, fake_time)
+    out = source.search("helpdesk", 2)
+    assert len(out.cards) == 20
+    assert out.error is not None and "503" in out.error
+
+
+def test_parse_errors_are_counted(fake_time):
+    page = (PROFESSION_FIXTURES / "search_page.html").read_text("utf-8")
+    source, _ = source_for({1: page}, fake_time)
+    out = source.search("helpdesk", 1)
+    assert (len(out.cards), out.parse_errors) == (3, 1)
