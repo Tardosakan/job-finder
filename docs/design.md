@@ -176,6 +176,8 @@ Library choices (HTTP client, HTML parser, migration tool, web framework details
 - AI fabrication in CVs → code-level post-check + mandatory human review.
 - Old laptop reliability (sleep, disk) → systemd timer with `Persistent=true`, DB backups.
 - Scope creep: three sub-projects in one; the build order above is the guard.
+- **Same-site reposts (seen in the first live run, 2026-10-17):** an employer reposts the same ad under a new id, e.g. OZEKI "Informatikus Termékkonzulens - Debrecen" as 3029907 and 3028775, MÁV "IT biztonsági szakértő" as 3029244 and 3029265 (posted two minutes apart). `(source, source_id)` dedup keeps both. A later phase marks near-duplicates (same company + title + location, posted close together) with `postings.duplicate_of`, the same column cross-site dedup will use, so the swipe feed shows each job once.
+- **Work mode is mixed into the location text** ("Hibrid • Budapest XIII.kerület"). The AI extractor (phase 5) should split work mode from place; the card's `data-location-id` (e.g. `Pest_megye,_Budapest`) gives county and settlement in a clean form.
 
 ## 12. Verification
 
