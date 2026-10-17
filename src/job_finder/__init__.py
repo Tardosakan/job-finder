@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from job-finder!")
+    from job_finder import cli
+
+    raise SystemExit(cli.main())
