@@ -1,0 +1,112 @@
+"""Profiles and the saved searches the collector runs."""
+
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
+
+DEFAULT_PROFILE = "default"
+MAX_PAGES_LIMIT = 5
+
+# From docs/brief.md: the author's own example profile, not a built-in default.
+EXAMPLE_KEYWORDS: tuple[str, ...] = (
+    "helpdesk",
+    "it support",
+    "service desk",
+    "rendszergazda",
+    "junior üzemeltető",
+    "alkalmazásüzemeltető",
+    "szerviztechnikus",
+    "hálózatüzemeltető",
+    "soc analyst",
+    "it biztonság junior",
+    "technical support",
+    "tesztelő",
+)
+
+
+@dataclass(frozen=True)
+class SavedSearch:
+    id: int
+    profile_id: int
+    source: str
+    keyword: str
+    max_pages: int
+    enabled: bool
+
+
+def ensure_default_profile(conn: sqlite3.Connection) -> int:
+    conn.execute(
+        "INSERT OR IGNORE INTO profiles (name, created_at) VALUES (?, ?)",
+        (DEFAULT_PROFILE, _now()),
+    )
+    return conn.execute(
+        "SELECT id FROM profiles WHERE name = ?", (DEFAULT_PROFILE,)
+    ).fetchone()[0]
+
+
+def add_search(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    keyword: str,
+    *,
+    source: str = "profession",
+    max_pages: int = 2,
+) -> int:
+    normalised = " ".join(keyword.split()).casefold()
+    if not normalised:
+        raise ValueError("keyword must not be empty")
+    if not 1 <= max_pages <= MAX_PAGES_LIMIT:
+        raise ValueError(f"pages must be between 1 and {MAX_PAGES_LIMIT}")
+    try:
+        cursor = conn.execute(
+            "INSERT INTO saved_searches (profile_id, source, keyword, max_pages, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (profile_id, source, normalised, max_pages, _now()),
+        )
+    except sqlite3.IntegrityError as exc:
+        raise ValueError(f"search {normalised!r} already exists") from exc
+    assert cursor.lastrowid is not None
+    return cursor.lastrowid
+
+
+def list_searches(
+    conn: sqlite3.Connection, profile_id: int | None = None
+) -> list[SavedSearch]:
+    query = (
+        "SELECT id, profile_id, source, keyword, max_pages, enabled FROM saved_searches"
+    )
+    params: tuple[int, ...] = ()
+    if profile_id is not None:
+        query += " WHERE profile_id = ?"
+        params = (profile_id,)
+    rows = conn.execute(query + " ORDER BY id", params).fetchall()
+    return [
+        SavedSearch(
+            r["id"],
+            r["profile_id"],
+            r["source"],
+            r["keyword"],
+            r["max_pages"],
+            bool(r["enabled"]),
+        )
+        for r in rows
+    ]
+
+
+def remove_search(conn: sqlite3.Connection, search_id: int) -> bool:
+    return (
+        conn.execute("DELETE FROM saved_searches WHERE id = ?", (search_id,)).rowcount
+        > 0
+    )
+
+
+def planned_searches(conn: sqlite3.Connection) -> list[tuple[str, str, int]]:
+    rows = conn.execute(
+        "SELECT source, keyword, max(max_pages) FROM saved_searches WHERE enabled = 1"
+        " GROUP BY source, keyword ORDER BY source, keyword"
+    ).fetchall()
+    return [(r[0], r[1], r[2]) for r in rows]
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")

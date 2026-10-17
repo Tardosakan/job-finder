@@ -40,3 +40,12 @@ def profession_page() -> Callable[[Iterable[int]], str]:
         return shell_head + cards + shell_tail
 
     return build
+
+
+@pytest.fixture
+def db(tmp_path: Path):
+    from job_finder.db import open_db
+
+    conn = open_db(tmp_path / "t.db")
+    yield conn
+    conn.close()
