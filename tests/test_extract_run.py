@@ -1,13 +1,20 @@
+import json
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from factories import card
 
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import delete_failed, latest_facts, pending_extractions
 from job_finder.db.postings import upsert_cards
-from job_finder.enrich import extract_pending
-from job_finder.extract.ai import ExtractionInvalid, ExtractorUnavailable, Usage
+from job_finder.enrich import ad_input, extract_pending
+from job_finder.extract.ai import (
+    AdInput,
+    ExtractionInvalid,
+    ExtractorUnavailable,
+    Usage,
+)
 from job_finder.extract.facts import Facts
 from job_finder.sources.base import AdDetail
 
@@ -33,9 +40,11 @@ class ScriptedExtractor:
         self.answers = list(answers)
         self.prompt_version = prompt_version
         self.calls: list[str] = []
+        self.inputs: list[AdInput] = []
 
-    def extract(self, title: str, ad_text: str) -> tuple[Facts, Usage]:
-        self.calls.append(title)
+    def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
+        self.calls.append(ad.title)
+        self.inputs.append(ad)
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -158,3 +167,70 @@ def test_limit_and_postings_without_details_skipped(db):
     upsert_cards(db, [card(3)], seen_on=date(2026, 10, 18))  # no ad text yet
     extractor = ScriptedExtractor(FACTS, FACTS)
     assert run(db, extractor, limit=5).extracted == 2
+
+
+def row(**fields: Any) -> dict[str, Any]:
+    """A pending_extractions row."""
+    base: dict[str, Any] = {
+        "posting_id": 1,
+        "title": "IT support",
+        "text": "Feladatok",
+        "structured": "{}",
+        "location": None,
+        "experience": None,
+        "requirements": "[]",
+    }
+    return {**base, **fields}
+
+
+def test_page_lines_clean_values():
+    structured = {
+        "addressLocality": "Budaörs",
+        "addressRegion": "Pest megye",
+        "experienceRequirements": "1-3 év tapasztalat",
+        "educationRequirements": "Angol középfok, Középiskola",
+        "occupationalCategory": "",
+        "employmentType": ", Alkalmazotti jogviszony",
+    }
+    ad = ad_input(
+        row(
+            structured=json.dumps(structured, ensure_ascii=False),
+            location="Hibrid • Budaörs",
+            experience="1-3 év tapasztalat",
+            requirements='["1-3 év tapasztalat", "Angol középfok"]',
+        )
+    )
+    assert ad.page == (
+        ("Location", "Budaörs (Pest megye)"),
+        ("Card location", "Hibrid • Budaörs"),
+        ("Experience", "1-3 év tapasztalat"),
+        ("Card requirements", "1-3 év tapasztalat · Angol középfok"),
+        ("Education", "Angol középfok, Középiskola"),
+        ("Employment", "Alkalmazotti jogviszony"),
+    )
+    assert (ad.title, ad.text) == ("IT support", "Feladatok")
+
+
+def test_ad_input_falls_back_to_card_experience():
+    ad = ad_input(row(experience="Pályakezdő/friss diplomás"))
+    assert ad.page == (("Experience", "Pályakezdő/friss diplomás"),)
+
+
+def test_ad_input_without_any_page_data():
+    assert ad_input(row()).page == ()
+
+
+def test_extract_pending_passes_page_data(db):
+    (pid,) = add_with_details(db, 1)
+    address = {"addressLocality": "Budaörs", "addressRegion": "Pest megye"}
+    save_detail(db, pid, AdDetail("Munka 1.", None, None, address), fetched_at=NOW())
+    extractor = ScriptedExtractor(FACTS)
+    run(db, extractor)
+    assert ("Location", "Budaörs (Pest megye)") in extractor.inputs[0].page
+
+
+def test_v1_facts_kept_when_v2_fails(db):
+    (pid,) = add_with_details(db, 1)
+    run(db, ScriptedExtractor(FACTS, prompt_version="extract-v1"))
+    run(db, ScriptedExtractor(invalid(), invalid(), prompt_version="extract-v2"))
+    assert latest_facts(db, pid) == FACTS

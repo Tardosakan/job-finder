@@ -10,7 +10,7 @@ from job_finder.extract.facts import FACTS_SCHEMA, Facts
 
 EXTRACT_MODEL = "claude-haiku-5-5"
 # Bump on every prompt or schema change: postings are then extracted again.
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"  # v2: the ad page's own fields go with the text
 
 SYSTEM_PROMPT = """\
 You read one job ad from a Hungarian job site and record facts about it in the given \
@@ -25,11 +25,35 @@ Rules:
 same split.
 - Work mode is separate from place: "Hibrid" is hybrid; "Távmunka", "Home office" \
 and "Remote" are remote. Places are settlements and counties only.
+- The "Page data" block holds the job site's own structured fields for this ad. Use \
+it for places (settlement and county), work mode and the experience band when the ad \
+text does not say otherwise. The ad text decides what is required and what is only \
+preferred; "Card requirements" are requirements.
+- Places are where the work is done, not the company's seat or other offices. Write \
+counties without "megye" or "vármegye", e.g. "Pest".
 - Skills are short tool, technology or skill names as written in the ad \
 (e.g. "Linux", "Active Directory", "ITIL").
 - key_tasks: at most 5 short phrases in the ad's language.
 - job_type: 1-4 Hungarian words, e.g. "rendszergazda", "helpdesk munkatárs".
 """
+
+
+@dataclass(frozen=True)
+class AdInput:
+    """What the extractor reads about one ad."""
+
+    title: str
+    text: str
+    page: tuple[tuple[str, str], ...] = ()  # (label, value): the site's own fields
+
+
+def user_message(ad: AdInput) -> str:
+    parts = [f"Cím: {ad.title}"]
+    if ad.page:
+        lines = "\n".join(f"- {label}: {value}" for label, value in ad.page)
+        parts.append(f"Page data (the job site's own fields):\n{lines}")
+    parts.append(f"Ad text:\n{ad.text}")
+    return "\n\n".join(parts)
 
 
 @dataclass(frozen=True)
@@ -60,7 +84,7 @@ class FactExtractor(Protocol):
     model: str
     prompt_version: str
 
-    def extract(self, title: str, ad_text: str) -> tuple[Facts, Usage]: ...
+    def extract(self, ad: AdInput) -> tuple[Facts, Usage]: ...
 
 
 class ClaudeExtractor:
@@ -72,7 +96,7 @@ class ClaudeExtractor:
         self._client = client
         self.model = model
 
-    def extract(self, title: str, ad_text: str) -> tuple[Facts, Usage]:
+    def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
         try:
             response = self._client.messages.create(
                 model=self.model,
@@ -83,7 +107,7 @@ class ClaudeExtractor:
                     "effort": "low",
                     "format": {"type": "json_schema", "schema": FACTS_SCHEMA},
                 },
-                messages=[{"role": "user", "content": f"Cím: {title}\n\n{ad_text}"}],
+                messages=[{"role": "user", "content": user_message(ad)}],
             )
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
             raise ExtractorUnavailable(

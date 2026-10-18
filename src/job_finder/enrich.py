@@ -1,11 +1,13 @@
 """After collection: read each new posting's full ad, then its facts by AI."""
 
+import json
 import logging
 import sqlite3
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import partial
+from typing import Any
 
 from job_finder.db.details import (
     mark_closed,
@@ -17,6 +19,7 @@ from job_finder.db.extractions import log_ai_call, pending_extractions, save_ext
 from job_finder.db.postings import mark_reposts
 from job_finder.db.runs import record_enrich
 from job_finder.extract.ai import (
+    AdInput,
     ExtractionInvalid,
     ExtractorUnavailable,
     FactExtractor,
@@ -176,6 +179,30 @@ def _log_call(
     )
 
 
+def ad_input(row: sqlite3.Row | Mapping[str, Any]) -> AdInput:
+    """The extractor's input from a pending_extractions row: text plus page data."""
+    page = json.loads(row["structured"] or "{}")
+    region = page.get("addressRegion")
+    location = page.get("addressLocality")
+    if location and region:
+        location = f"{location} ({region})"
+    lines = (
+        ("Location", location),
+        ("Card location", row["location"]),
+        ("Experience", page.get("experienceRequirements") or row["experience"]),
+        ("Card requirements", " · ".join(json.loads(row["requirements"]))),
+        ("Education", page.get("educationRequirements")),
+        ("Category", page.get("occupationalCategory")),
+        # Seen live: ", Alkalmazotti jogviszony".
+        ("Employment", (page.get("employmentType") or "").strip(" ,")),
+    )
+    return AdInput(
+        title=row["title"],
+        text=row["text"],
+        page=tuple((label, value) for label, value in lines if value),
+    )
+
+
 def _extract_one(
     extractor: FactExtractor,
     row: sqlite3.Row,
@@ -185,7 +212,7 @@ def _extract_one(
     reason = ""
     for _ in range(EXTRACT_ATTEMPTS):
         try:
-            facts, usage = extractor.extract(row["title"], row["text"])
+            facts, usage = extractor.extract(ad_input(row))
         except ExtractionInvalid as exc:
             log_call("invalid", exc.usage)
             reason = exc.reason

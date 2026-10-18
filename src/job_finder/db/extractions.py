@@ -11,7 +11,8 @@ def pending_extractions(
     conn: sqlite3.Connection, *, prompt_version: str, limit: int
 ) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT p.id AS posting_id, p.title, d.text FROM postings p"
+        "SELECT p.id AS posting_id, p.title, p.location, p.experience, p.requirements,"
+        " d.text, d.structured FROM postings p"
         " JOIN posting_details d ON d.posting_id = p.id AND d.status = 'ok'"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND NOT EXISTS ("
         "  SELECT 1 FROM extractions e WHERE e.posting_id = p.id AND e.prompt_version = ?)"
