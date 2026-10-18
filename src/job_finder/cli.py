@@ -14,7 +14,7 @@ import httpx
 
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
-from job_finder.db.details import forget_ad_texts, get_detail
+from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
 from job_finder.db.extractions import (
     delete_failed,
     latest_extraction,
@@ -43,7 +43,7 @@ from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
 from job_finder.rank.prefs import PreferenceError, load_preferences_file
-from job_finder.rank.ranker import job_view, rank
+from job_finder.rank.ranker import card_hidden, job_view, rank
 from job_finder.sources.base import DetailSource, Source
 from job_finder.sources.profession import ProfessionSource
 
@@ -261,7 +261,16 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         sources = sources or _default_sources(client, settings)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
-            cleared = forget_ad_texts(conn, since=since)
+            # Jobs hidden by card rules are not fetched again: keep their text.
+            prefs = list_preferences(
+                conn, ensure_default_profile(conn), enabled_only=True
+            )
+            keep = {
+                row["id"]
+                for row in refetchable_postings(conn, since=since)
+                if card_hidden(job_view(row, None, None), prefs)
+            }
+            cleared = forget_ad_texts(conn, since=since, keep=keep)
             conn.commit()
             print(f"Ad texts cleared for re-fetch: {cleared}")
         if args.retry_failed:

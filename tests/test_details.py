@@ -129,3 +129,14 @@ def test_forget_ad_texts_only_open_recent_canonical(db):
     assert pending_ids(db) == [recent]
     for kept in (closed, duplicate, old):  # never re-fetched, so never forgotten
         assert get_detail(db, kept) is not None
+
+
+def test_forget_ad_texts_keeps_given_postings(db):
+    from job_finder.db.details import forget_ad_texts
+
+    hidden, normal = add(db, 1, 2)
+    for pid in (hidden, normal):
+        save_detail(db, pid, DETAIL, fetched_at=AT)
+    assert forget_ad_texts(db, since=SINCE, keep={hidden}) == 1
+    assert get_detail(db, hidden) is not None
+    assert get_detail(db, normal) is None

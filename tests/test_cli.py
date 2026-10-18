@@ -477,3 +477,36 @@ def test_enrich_refetch_ads_reads_pages_again(tmp_path, capsys):
     assert source.ad_calls == 2
     assert "Ad texts cleared for re-fetch: 2" in out
     assert "Ads read: 2" in out
+
+
+def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
+    # Card-hidden ads are not fetched again, so clearing them would lose their text.
+    from job_finder.db import open_db
+    from job_finder.db.details import get_detail
+    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.searches import ensure_default_profile
+    from job_finder.rank.prefs import Keywords, Preference
+
+    s = collected(tmp_path, capsys)  # both ads read before any rule existed
+    conn = open_db(s.db_path)
+    hide_job_0 = Preference(
+        label="no job 0",
+        group="other",
+        match=Keywords(terms=("0",), fields=("title",)),
+        action="hide",
+        weight=1,
+        on_card=True,
+    )
+    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    conn.commit()
+    hidden_id = conn.execute(
+        "SELECT id FROM postings WHERE title = 'Job 0'"
+    ).fetchone()[0]
+    conn.close()
+    source = CountingAdSource(0)
+    cli.main(["enrich", "--refetch-ads"], settings=s, sources={"profession": source})
+    assert "Ad texts cleared for re-fetch: 1" in capsys.readouterr().out
+    assert source.ad_calls == 1
+    conn = open_db(s.db_path)
+    assert get_detail(conn, hidden_id) is not None
+    conn.close()

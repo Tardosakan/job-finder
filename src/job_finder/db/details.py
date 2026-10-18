@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections.abc import Collection
 from datetime import date, datetime
 
 from job_finder.sources.base import AdDetail
@@ -68,14 +69,27 @@ def get_detail(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None:
     ).fetchone()
 
 
-def forget_ad_texts(conn: sqlite3.Connection, *, since: date) -> int:
+def refetchable_postings(conn: sqlite3.Connection, *, since: date) -> list[sqlite3.Row]:
+    """Postings the next run would fetch again if their text were dropped."""
+    return conn.execute(
+        "SELECT p.* FROM postings p JOIN posting_details d ON d.posting_id = p.id"
+        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?",
+        (since.isoformat(),),
+    ).fetchall()
+
+
+def forget_ad_texts(
+    conn: sqlite3.Connection, *, since: date, keep: Collection[int] = ()
+) -> int:
     """Drop stored ad texts so the next run fetches them again (after a parser fix).
 
-    Only ads the next run will fetch again: open, not a repost, first seen since `since`.
+    Only ads the next run will fetch again: open, not a repost, first seen since
+    `since`, and not in `keep` (e.g. jobs the card rules hide, which are not fetched).
     """
-    return conn.execute(
-        "DELETE FROM posting_details WHERE posting_id IN ("
-        " SELECT id FROM postings WHERE duplicate_of IS NULL AND closed_at IS NULL"
-        " AND first_seen >= ?)",
-        (since.isoformat(),),
-    ).rowcount
+    ids = [
+        (row["id"],)
+        for row in refetchable_postings(conn, since=since)
+        if row["id"] not in keep
+    ]
+    conn.executemany("DELETE FROM posting_details WHERE posting_id = ?", ids)
+    return len(ids)
