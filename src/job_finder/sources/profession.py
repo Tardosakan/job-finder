@@ -9,7 +9,15 @@ from urllib.parse import quote, urlsplit, urlunsplit
 from bs4 import BeautifulSoup, Tag
 
 from job_finder.http import FetchError, PoliteFetcher
-from job_finder.sources.base import JobCard, ParsedPage, SearchOutcome, SourceBlocked
+from job_finder.sources.base import (
+    AdDetail,
+    AdGone,
+    JobCard,
+    ParsedPage,
+    SearchOutcome,
+    SourceBlocked,
+)
+from job_finder.sources.profession_ad import parse_ad_page
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +41,7 @@ _MONTHS = {
 }
 _MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
 _BLOCKED_STATUSES = (403, 429)
+_GONE_STATUSES = (404, 410)
 _WORD = re.compile(r"[^\W\d_]{2,}")  # two or more letters in a row
 
 
@@ -103,6 +112,16 @@ class ProfessionSource:
         return SearchOutcome(
             self.name, keyword, pages_fetched, list(cards.values()), parse_errors
         )
+
+    def fetch_ad(self, url: str) -> AdDetail:
+        response = self._fetcher.get(url)
+        if response.status_code in _BLOCKED_STATUSES:
+            raise SourceBlocked(self.name, response.status_code)
+        if response.status_code in _GONE_STATUSES:
+            raise AdGone(url)
+        if response.status_code != 200:
+            raise FetchError(f"{url}: unexpected HTTP {response.status_code}")
+        return parse_ad_page(response.text)
 
 
 def parse_search_page(html: str, *, today: date) -> ParsedPage:

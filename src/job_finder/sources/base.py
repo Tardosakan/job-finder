@@ -45,6 +45,10 @@ class AdParseError(ValueError):
     """The ad page has no usable job posting."""
 
 
+class AdGone(Exception):
+    """HTTP 404/410: the ad was taken down."""
+
+
 class SourceBlocked(Exception):
     """The site refused us (403/429); stop querying it for this run."""
 
@@ -72,3 +76,11 @@ class Source(Protocol):
     name: str
 
     def search(self, keyword: str, max_pages: int) -> SearchOutcome: ...
+
+
+class DetailSource(Protocol):
+    name: str
+
+    def fetch_ad(self, url: str) -> AdDetail:
+        """Raises AdGone, SourceBlocked, FetchError or AdParseError."""
+        ...

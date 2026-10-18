@@ -4,8 +4,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from job_finder.http import PoliteFetcher, make_client
-from job_finder.sources.base import SourceBlocked
+from job_finder.http import FetchError, PoliteFetcher, make_client
+from job_finder.sources.base import AdGone, AdParseError, SourceBlocked
 from job_finder.sources.profession import ProfessionSource, search_url
 
 PROFESSION_FIXTURES = Path(__file__).parent / "fixtures" / "profession"
@@ -127,3 +127,55 @@ def test_block_on_later_page_keeps_earlier_cards(fake_time, profession_page):
     partial = exc.value.partial
     assert partial is not None
     assert (partial.pages_fetched, len(partial.cards)) == (1, 20)
+
+
+AD_URL = "https://www.profession.hu/allas/rendszergazda-pelda-kft-budapest-3000001"
+
+
+def ad_source(answer: int | str, fake_time) -> ProfessionSource:
+    """answer is the ad page HTML (status 200) or a bare status code."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == AD_URL
+        if isinstance(answer, int):
+            return httpx.Response(answer, text="")
+        return httpx.Response(200, text=answer)
+
+    fetcher = PoliteFetcher(
+        make_client(transport=httpx.MockTransport(handler)),
+        min_interval=5.0,
+        retry_wait=30.0,
+        sleep=fake_time.sleep,
+        clock=fake_time.clock,
+    )
+    return ProfessionSource(fetcher)
+
+
+def test_fetch_ad_parses_page(fake_time):
+    html = (PROFESSION_FIXTURES / "ad_page.html").read_text("utf-8")
+    ad = ad_source(html, fake_time).fetch_ad(AD_URL)
+    assert ad.structured["company"] == "Példa Kft."
+
+
+@pytest.mark.parametrize("status", [404, 410])
+def test_fetch_ad_404_and_410_raise_gone(fake_time, status):
+    with pytest.raises(AdGone):
+        ad_source(status, fake_time).fetch_ad(AD_URL)
+
+
+@pytest.mark.parametrize("status", [403, 429])
+def test_fetch_ad_403_and_429_raise_blocked(fake_time, status):
+    with pytest.raises(SourceBlocked) as exc:
+        ad_source(status, fake_time).fetch_ad(AD_URL)
+    assert (exc.value.source, exc.value.status_code) == ("profession", status)
+
+
+def test_fetch_ad_other_status_is_fetch_error(fake_time):
+    with pytest.raises(FetchError, match="unexpected HTTP 301"):
+        ad_source(301, fake_time).fetch_ad(AD_URL)
+
+
+def test_fetch_ad_page_without_posting_raises_parse_error(fake_time):
+    html = (PROFESSION_FIXTURES / "ad_page_no_jsonld.html").read_text("utf-8")
+    with pytest.raises(AdParseError):
+        ad_source(html, fake_time).fetch_ad(AD_URL)
