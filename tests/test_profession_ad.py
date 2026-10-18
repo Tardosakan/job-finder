@@ -83,3 +83,28 @@ def test_empty_description_raises():
 def test_broken_json_is_skipped():
     ad = parse_ad_page(page("{not json", json.dumps(posting())))
     assert ad.text == "Feladatok\nTesztelés."
+
+
+def test_list_items_are_own_lines():
+    # Seen live: many ads list items as <li>, which were glued together
+    # ("feldolgozásaFirst level support").
+    description = (
+        "<p>Főbb feladatok:</p><ul><li>Bejelentések feldolgozása</li>"
+        "<li>First level support</li></ul><div>JIRA kezelése</div><h3>Elvárások</h3>"
+        "<ol><li>Angol nyelvtudás</li></ol>"
+    )
+    ad = parse_ad_page(page(json.dumps(posting(description=description))))
+    assert ad.text.splitlines() == [
+        "Főbb feladatok:",
+        "Bejelentések feldolgozása",
+        "First level support",
+        "JIRA kezelése",
+        "Elvárások",
+        "Angol nyelvtudás",
+    ]
+
+
+def test_inline_tags_do_not_split_words():
+    description = "<p>Linux <strong>és</strong> Win<em>dows</em> ismeret</p>"
+    ad = parse_ad_page(page(json.dumps(posting(description=description))))
+    assert ad.text == "Linux és Windows ismeret"
