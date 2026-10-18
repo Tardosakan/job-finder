@@ -63,7 +63,8 @@ After the searches, `collect` reads the new ads (skip with `--no-enrich`):
    duplicates and not read again.
 2. Each remaining new ad page is fetched once, at most 150 per run
    (`JOB_FINDER_MAX_DETAILS`), with the same 5-second spacing. Ads first seen more than
-   14 days ago (`JOB_FINDER_DETAIL_DAYS`) are not fetched. A removed ad (404/410) is
+   14 days ago (`JOB_FINDER_DETAIL_DAYS`) are not fetched. A removed ad (404/410, or a
+   redirect to a search listing, which is how profession.hu answers for expired ads) is
    marked closed; an unreadable page is tried again on up to two later days.
 3. With `ANTHROPIC_API_KEY` set in `.env`, Claude Haiku (`claude-haiku-5-5`, change with
    `JOB_FINDER_EXTRACT_MODEL`) reads each ad's text into structured facts. Only the

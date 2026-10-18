@@ -42,6 +42,7 @@ _MONTHS = {
 _MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
 _BLOCKED_STATUSES = (403, 429)
 _GONE_STATUSES = (404, 410)
+_LISTING_PATH = "/allasok/"  # search listings; ads live under /allas/
 _WORD = re.compile(r"[^\W\d_]{2,}")  # two or more letters in a row
 
 
@@ -121,6 +122,9 @@ class ProfessionSource:
             raise AdGone(url)
         if response.status_code != 200:
             raise FetchError(f"{url}: unexpected HTTP {response.status_code}")
+        if response.url.path.startswith(_LISTING_PATH):
+            # An expired ad answers 301 to a category listing, with no "expired" text.
+            raise AdGone(url)
         return parse_ad_page(response.text)
 
 

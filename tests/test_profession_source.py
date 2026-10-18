@@ -179,3 +179,39 @@ def test_fetch_ad_page_without_posting_raises_parse_error(fake_time):
     html = (PROFESSION_FIXTURES / "ad_page_no_jsonld.html").read_text("utf-8")
     with pytest.raises(AdParseError):
         ad_source(html, fake_time).fetch_ad(AD_URL)
+
+
+LISTING_URL = "https://www.profession.hu/allasok/it-support-helpdesk/1,25,0,0,72"
+MOVED_AD_URL = "https://www.profession.hu/allas/rendszergazda-pelda-kft-3000001"
+
+
+def redirecting_source(target: str, body: str, fake_time) -> ProfessionSource:
+    """AD_URL answers 301 to target, which answers 200 with body."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == AD_URL:
+            return httpx.Response(301, headers={"Location": target})
+        assert str(request.url) == target
+        return httpx.Response(200, text=body)
+
+    fetcher = PoliteFetcher(
+        make_client(transport=httpx.MockTransport(handler)),
+        min_interval=5.0,
+        retry_wait=30.0,
+        sleep=fake_time.sleep,
+        clock=fake_time.clock,
+    )
+    return ProfessionSource(fetcher)
+
+
+def test_expired_ad_redirected_to_listing_is_gone(fake_time):
+    # Seen 2026-10-18: an expired ad answers 301 to a category listing (HTTP 200).
+    landing = (PROFESSION_FIXTURES / "ad_expired_landing.html").read_text("utf-8")
+    with pytest.raises(AdGone):
+        redirecting_source(LISTING_URL, landing, fake_time).fetch_ad(AD_URL)
+
+
+def test_ad_redirected_to_another_ad_page_still_parses(fake_time):
+    page = (PROFESSION_FIXTURES / "ad_page.html").read_text("utf-8")
+    ad = redirecting_source(MOVED_AD_URL, page, fake_time).fetch_ad(AD_URL)
+    assert ad.structured["company"] == "Példa Kft."
