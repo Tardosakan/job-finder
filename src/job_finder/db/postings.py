@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -46,6 +47,35 @@ def upsert_cards(
     return UpsertResult(new=new, seen=seen)
 
 
+def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:
+    """Point same-site reposts (same title, company, place, close dates) at the first one."""
+    groups: dict[tuple[str, ...], list[tuple[date, int]]] = defaultdict(list)
+    for row in conn.execute(
+        "SELECT id, source, title, company, location, posted_on, first_seen FROM postings"
+        " WHERE duplicate_of IS NULL AND company IS NOT NULL"
+    ):
+        # In Python: SQLite's lower() leaves Á, É, Ő ... untouched.
+        key = (
+            row["source"],
+            *(_fold(row[c]) for c in ("title", "company", "location")),
+        )
+        day = date.fromisoformat(row["posted_on"] or row["first_seen"])
+        groups[key].append((day, row["id"]))
+    marked = 0
+    for postings in groups.values():
+        canonical_day, canonical_id = None, 0
+        for day, posting_id in sorted(postings):
+            if canonical_day is None or (day - canonical_day).days > window_days:
+                canonical_day, canonical_id = day, posting_id  # a new hiring round
+                continue
+            conn.execute(
+                "UPDATE postings SET duplicate_of = ? WHERE id = ?",
+                (canonical_id, posting_id),
+            )
+            marked += 1
+    return marked
+
+
 def recent_postings(conn: sqlite3.Connection, *, limit: int = 20) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM postings ORDER BY first_seen DESC, id DESC LIMIT ?", (limit,)
@@ -67,6 +97,10 @@ def _card_values(card: JobCard) -> tuple[str | None, ...]:
         card.posted_text,
         card.posted_on.isoformat() if card.posted_on else None,
     )
+
+
+def _fold(text: str | None) -> str:
+    return " ".join((text or "").split()).casefold()
 
 
 def _json(values: tuple[str, ...]) -> str:
