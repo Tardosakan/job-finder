@@ -9,6 +9,7 @@ import pytest
 from job_finder.extract.ai import (
     EXTRACT_MODEL,
     PROMPT_VERSION,
+    SYSTEM_PROMPT,
     AdInput,
     ClaudeExtractor,
     ExtractionInvalid,
@@ -120,8 +121,14 @@ def test_500_is_nonfatal_unavailable():
     assert not exc.value.fatal
 
 
-def test_prompt_version_is_v2():
-    assert PROMPT_VERSION == "extract-v2"
+def test_prompt_version_is_v3():
+    assert PROMPT_VERSION == "extract-v3"
+
+
+def test_prompt_says_text_requirements_count_beyond_the_card():
+    # v2 regression (#48): French required in the text, missing from the card,
+    # was read as only preferred.
+    assert "even when the card does not list" in SYSTEM_PROMPT
 
 
 def test_user_message_lists_page_data():

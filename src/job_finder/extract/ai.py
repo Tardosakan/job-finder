@@ -10,7 +10,7 @@ from job_finder.extract.facts import FACTS_SCHEMA, Facts
 
 EXTRACT_MODEL = "claude-haiku-5-5"
 # Bump on every prompt or schema change: postings are then extracted again.
-PROMPT_VERSION = "extract-v2"  # v2: the ad page's own fields go with the text
+PROMPT_VERSION = "extract-v3"  # v2: page fields; v3: text requirements beyond the card
 
 SYSTEM_PROMPT = """\
 You read one job ad from a Hungarian job site and record facts about it in the given \
@@ -28,7 +28,9 @@ and "Remote" are remote. Places are settlements and counties only.
 - The "Page data" block holds the job site's own structured fields for this ad. Use \
 it for places (settlement and county), work mode and the experience band when the ad \
 text does not say otherwise. The ad text decides what is required and what is only \
-preferred; "Card requirements" are requirements.
+preferred. "Card requirements" are requirements, but the card lists only some of them: \
+a requirement stated in the ad text counts as required even when the card does not \
+list it (e.g. a language "on a business level" or "a must").
 - Places are where the work is done, not the company's seat or other offices. Write \
 counties without "megye" or "vármegye", e.g. "Pest".
 - Skills are short tool, technology or skill names as written in the ad \
