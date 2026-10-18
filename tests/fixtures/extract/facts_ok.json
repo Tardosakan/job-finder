@@ -1,0 +1,20 @@
+{
+  "work_mode": "hybrid",
+  "places": [{"settlement": "Budapest", "county": "Budapest"}],
+  "min_years_experience": 1,
+  "entry_level_ok": false,
+  "student_job": false,
+  "education_required": "secondary",
+  "education_preferred": "degree",
+  "languages": [
+    {"language": "english", "level": "intermediate", "required": true},
+    {"language": "german", "level": "basic", "required": false}
+  ],
+  "skills_required": ["Linux", "Windows Server"],
+  "skills_preferred": ["ITIL"],
+  "key_tasks": ["Szerverek üzemeltetése", "Felhasználói bejelentések kezelése"],
+  "job_type": "rendszergazda",
+  "salary_min_huf": null,
+  "salary_max_huf": null,
+  "salary_period": "unknown"
+}

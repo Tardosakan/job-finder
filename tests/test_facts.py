@@ -1,0 +1,147 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pydantic
+import pytest
+
+from job_finder.extract.facts import FACTS_SCHEMA, Facts, LanguageReq, Place, card_facts
+
+RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
+
+
+def posting(**fields: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "title": "Rendszergazda",
+        "company": "Példa Kft.",
+        "location": None,
+        "categories": "[]",
+        "requirements": "[]",
+        "experience": None,
+        "salary": None,
+        "employment": "[]",
+        "tags": "[]",
+    }
+    for key, value in fields.items():
+        row[key] = json.dumps(value) if isinstance(value, list) else value
+    return row
+
+
+@pytest.mark.parametrize(
+    "experience, years, entry",
+    [
+        ("Pályakezdő/friss diplomás", 0, True),
+        ("Nem kell tapasztalat", 0, True),
+        ("1-3 év tapasztalat", 1, False),
+        ("5-10 év tapasztalat", 5, False),
+        ("10 év feletti tapasztalat", 10, False),
+        (None, None, False),
+    ],
+)
+def test_card_facts_experience(experience, years, entry):
+    facts = card_facts(posting(experience=experience))
+    assert (facts.min_years_experience, facts.entry_level_ok) == (years, entry)
+
+
+def test_card_facts_languages():
+    facts = card_facts(
+        posting(
+            requirements=[
+                "1-3 év tapasztalat",
+                "Angol középfok",
+                "Szlovák felsőfok",
+                "Magyar anyanyelvi szint",
+                "'B' kat. jogosítvány",
+            ]
+        )
+    )
+    assert facts.languages == [
+        LanguageReq(language="english", level="intermediate", required=True),
+        LanguageReq(language="slovak", level="advanced", required=True),
+        LanguageReq(language="hungarian", level="native", required=True),
+    ]
+
+
+def test_card_facts_no_language_needed():
+    facts = card_facts(posting(requirements=["Nem kell nyelvtudás"]))
+    assert facts.languages == []
+
+
+@pytest.mark.parametrize(
+    "location, mode, places",
+    [
+        (
+            "Hibrid • Budapest XIII.kerület",
+            "hybrid",
+            [Place(settlement="Budapest", county="Budapest")],
+        ),
+        (
+            "Hibrid • Budapest XIII. kerület",
+            "hybrid",
+            [Place(settlement="Budapest", county="Budapest")],
+        ),
+        ("Debrecen", "onsite", [Place(settlement="Debrecen", county=None)]),
+        ("Tudáspark - Debrecen", "onsite", [Place(settlement="Debrecen", county=None)]),
+        ("Távmunka / Remote", "remote", []),
+        (
+            "Távmunka / Remote • Budapest VIII.kerület",
+            "remote",
+            [Place(settlement="Budapest", county="Budapest")],
+        ),
+        ("Hibrid •", "hybrid", []),
+        ("Magyarország", "unknown", []),
+        (None, "unknown", []),
+    ],
+)
+def test_card_facts_location(location, mode, places):
+    facts = card_facts(posting(location=location))
+    assert (facts.work_mode, facts.places) == (mode, places)
+
+
+def test_card_facts_tags_are_required_skills():
+    facts = card_facts(posting(tags=["MS OFFICE", "ITIL"]))
+    assert facts.skills_required == ["MS OFFICE", "ITIL"]
+    assert facts.education_required == "unknown"
+    assert facts.salary_period == "unknown"
+
+
+def test_recorded_facts_parse():
+    facts = Facts.model_validate_json(RECORDED.read_text("utf-8"))
+    assert facts.work_mode == "hybrid"
+    assert facts.education_preferred == "degree"
+    assert any(not lang.required for lang in facts.languages)
+
+
+def test_language_casefolded_and_bad_numbers_dropped():
+    data = json.loads(RECORDED.read_text("utf-8"))
+    data["languages"] = [{"language": " English ", "level": "basic", "required": True}]
+    data["min_years_experience"] = 99
+    data["salary_min_huf"] = -5
+    data["skills_required"] = [" Linux ", ""]
+    facts = Facts.model_validate(data)
+    assert facts.languages[0].language == "english"
+    assert facts.min_years_experience is None
+    assert facts.salary_min_huf is None
+    assert facts.skills_required == ["Linux"]
+
+
+def test_unknown_work_mode_rejected():
+    data = json.loads(RECORDED.read_text("utf-8"))
+    data["work_mode"] = "sometimes"
+    with pytest.raises(pydantic.ValidationError):
+        Facts.model_validate(data)
+
+
+def test_extra_key_rejected():
+    data = json.loads(RECORDED.read_text("utf-8"))
+    data["mood"] = "great"
+    with pytest.raises(pydantic.ValidationError):
+        Facts.model_validate(data)
+
+
+def test_schema_is_strict():
+    objects = [FACTS_SCHEMA, *FACTS_SCHEMA.get("$defs", {}).values()]
+    assert len(objects) >= 3  # Facts, LanguageReq, Place
+    for obj in objects:
+        assert obj["additionalProperties"] is False
+        assert sorted(obj["required"]) == sorted(obj["properties"])
