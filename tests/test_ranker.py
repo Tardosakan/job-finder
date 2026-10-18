@@ -284,7 +284,28 @@ def test_card_fills_gaps_in_ai_facts():
     assert j.facts_source == "ai"
     assert j.facts.places == [Place(settlement="Miskolc", county=None)]
     assert (j.facts.work_mode, j.facts.min_years_experience) == ("hybrid", 3)
+    # From the card alone the county is unknown, so the job is not called "outside".
+    assert not rank(j, [AREA]).hidden
+
+
+def test_ad_address_fills_place_before_the_card():
+    address = {
+        "addressLocality": "Miskolc",
+        "addressRegion": "Borsod-Abaúj-Zemplén megye",
+    }
+    j = job_view(posting(location="Hibrid • Miskolc"), "ad", facts(), address)
+    assert j.facts.places == [
+        Place(settlement="Miskolc", county="Borsod-Abaúj-Zemplén")
+    ]
     assert rank(j, [AREA]).hidden
+
+
+def test_budaors_from_ad_address_is_inside_pest():
+    # Bug #4 with the ad read: its JSON-LD says "Pest megye".
+    address = {"addressLocality": "Budaörs", "addressRegion": "Pest megye"}
+    j = job_view(posting(location="Budaörs"), "ad", facts(), address)
+    assert j.facts.places == [Place(settlement="Budaörs", county="Pest")]
+    assert not rank(j, [AREA]).hidden
 
 
 def test_ai_facts_win_where_they_have_a_value():
@@ -296,3 +317,8 @@ def test_ai_facts_win_where_they_have_a_value():
     j = job(location="Debrecen", experience="3-5 év tapasztalat", ai=ai)
     assert j.facts.places == [Place(settlement="Budapest", county="Budapest")]
     assert (j.facts.work_mode, j.facts.min_years_experience) == ("remote", 1)
+
+
+def test_town_with_unknown_county_is_not_outside():
+    # Bug #4: the AI found no place, the card says only "Budaörs" (county unknown).
+    assert not rank(job(location="Budaörs", ai=facts()), [AREA]).hidden

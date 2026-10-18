@@ -166,6 +166,30 @@ def card_facts(posting: sqlite3.Row | Mapping[str, Any]) -> Facts:
     )
 
 
+def address_places(locality: str | None, region: str | None) -> list[Place]:
+    """Places from an ad page's address, e.g. ("Budaörs", "Pest megye").
+
+    Both fields may list several places ("Budapest, Tolna" / "Budapest, Tolna megye");
+    they are paired only when the counts match, otherwise counties stay unknown.
+    """
+    towns = [t for t in (p.strip() for p in (locality or "").split(",")) if t]
+    counties = [
+        c.removesuffix(" megye")
+        for c in (p.strip() for p in (region or "").split(","))
+        if c
+    ]
+    if towns and len(towns) == len(counties):
+        return [Place(settlement=t, county=c) for t, c in zip(towns, counties)]
+    places = [
+        Place(settlement=t, county="Budapest" if t == "Budapest" else None)
+        for t in towns
+    ]
+    known = {p.county for p in places}
+    return places + [
+        Place(settlement=None, county=c) for c in counties if c not in known
+    ]
+
+
 def _experience(text: str | None) -> tuple[int | None, bool]:
     if not text:
         return None, False

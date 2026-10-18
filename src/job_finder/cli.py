@@ -392,8 +392,11 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
     prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
     if prefs:
-        ad_text = detail["text"] if detail is not None else None
-        ranking = rank(job_view(job, ad_text, latest_facts(conn, args.id)), prefs)
+        ad_text, address = None, None
+        if detail is not None and detail["status"] == "ok":
+            ad_text, address = detail["text"], json.loads(detail["structured"])
+        view = job_view(job, ad_text, latest_facts(conn, args.id), address)
+        ranking = rank(view, prefs)
         state = "hidden, " if ranking.hidden else ""
         print(f"\nranking: {state}score {ranking.score:+d}")
         for reason in ranking.reasons:
@@ -414,7 +417,8 @@ def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     )
     jobs = []
     for row in rows:  # newest first; the stable sort below keeps that within a score
-        view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]))
+        address = json.loads(row["detail_structured"] or "{}")
+        view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]), address)
         jobs.append((row, view, rank(view, prefs)))
     hidden = [j for j in jobs if j[2].hidden]
     visible = [j for j in jobs if not j[2].hidden]

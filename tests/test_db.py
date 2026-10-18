@@ -179,3 +179,5 @@ def test_active_postings_excludes_closed_duplicate_expired_and_old(db):
     assert sorted(r["id"] for r in rows) == sorted([ids["0"], ids["4"]])
     detail_text = {r["id"]: r["detail_text"] for r in rows}
     assert detail_text == {ids["0"]: None, ids["4"]: "Feladatok"}
+    structured = {r["id"]: r["detail_structured"] for r in rows}
+    assert structured == {ids["0"]: None, ids["4"]: "{}"}

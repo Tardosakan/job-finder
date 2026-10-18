@@ -5,7 +5,14 @@ from typing import Any
 import pydantic
 import pytest
 
-from job_finder.extract.facts import FACTS_SCHEMA, Facts, LanguageReq, Place, card_facts
+from job_finder.extract.facts import (
+    FACTS_SCHEMA,
+    Facts,
+    LanguageReq,
+    Place,
+    address_places,
+    card_facts,
+)
 
 RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
 
@@ -146,3 +153,34 @@ def test_schema_is_strict():
     for obj in objects:
         assert obj["additionalProperties"] is False
         assert sorted(obj["required"]) == sorted(obj["properties"])
+
+
+@pytest.mark.parametrize(
+    "locality, region, places",
+    [
+        ("Budaörs", "Pest megye", [Place(settlement="Budaörs", county="Pest")]),
+        ("Budapest", "Budapest", [Place(settlement="Budapest", county="Budapest")]),
+        ("Budapest", None, [Place(settlement="Budapest", county="Budapest")]),
+        # A multi-place ad, as seen on the live site:
+        (
+            "Budapest, Tolna",
+            "Budapest, Tolna megye",
+            [
+                Place(settlement="Budapest", county="Budapest"),
+                Place(settlement="Tolna", county="Tolna"),
+            ],
+        ),
+        (
+            "Szekszárd, Paks",
+            "Tolna megye",
+            [
+                Place(settlement="Szekszárd", county=None),
+                Place(settlement="Paks", county=None),
+                Place(settlement=None, county="Tolna"),
+            ],
+        ),
+        (None, None, []),
+    ],
+)
+def test_address_places(locality, region, places):
+    assert address_places(locality, region) == places

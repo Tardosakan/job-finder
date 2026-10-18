@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from job_finder.extract.facts import Facts, card_facts
+from job_finder.extract.facts import Facts, address_places, card_facts
 from job_finder.rank.match import find_terms
 from job_finder.rank.prefs import (
     Action,
@@ -39,8 +39,12 @@ def job_view(
     posting: sqlite3.Row | Mapping[str, Any],
     detail_text: str | None,
     facts: Facts | None,
+    address: Mapping[str, str] | None = None,
 ) -> JobView:
-    """posting is a postings row: its list columns are JSON text."""
+    """posting is a postings row: its list columns are JSON text.
+
+    address is the ad page's structured fields (posting_details.structured), if read.
+    """
     requirements = json.loads(posting["requirements"])
     employment = json.loads(posting["employment"])
     card_parts = [*requirements, posting["experience"], *employment, posting["salary"]]
@@ -54,21 +58,28 @@ def job_view(
         card_text=" · ".join(dict.fromkeys(p for p in card_parts if p)),
         salary_text=posting["salary"],
         description=detail_text,
-        facts=_with_card_gaps_filled(facts, card_facts(posting)),
+        facts=_with_gaps_filled(facts, card_facts(posting), address or {}),
         facts_source="ai" if facts is not None else "card",
     )
 
 
-def _with_card_gaps_filled(facts: Facts | None, card: Facts) -> Facts:
-    """AI facts first, the card per field where the AI found nothing.
+def _with_gaps_filled(
+    facts: Facts | None, card: Facts, address: Mapping[str, str]
+) -> Facts:
+    """AI facts first, then per field the ad page's address, then the card.
 
-    Many ads never name the town in their text; the card always shows it.
+    Many ads never name the town in their text; the ad's address has town and county,
+    the card has the town only.
     """
+    places = (
+        address_places(address.get("addressLocality"), address.get("addressRegion"))
+        or card.places
+    )
     if facts is None:
-        return card
+        return card.model_copy(update={"places": places})
     gaps: dict[str, Any] = {}
     if not facts.places:
-        gaps["places"] = card.places
+        gaps["places"] = places
     if facts.work_mode == "unknown":
         gaps["work_mode"] = card.work_mode
     if facts.min_years_experience is None:
@@ -199,8 +210,12 @@ def _in_area(area: Area, job: JobView) -> bool | None:
         return None  # "Hibrid •" without a place: unknown, not outside
     settlements = {s.casefold() for s in area.settlements}
     counties = {c.casefold() for c in area.counties}
-    return any(
-        (p.settlement or "").casefold() in settlements
-        or (p.county or "").casefold() in counties
-        for p in facts.places
-    )
+    county_unknown = False
+    for place in facts.places:
+        if (place.settlement or "").casefold() in settlements or (
+            place.county or ""
+        ).casefold() in counties:
+            return True
+        county_unknown = county_unknown or place.county is None
+    # "Budaörs" with no county could well be in Pest: unknown, not outside.
+    return None if county_unknown else False

@@ -405,3 +405,47 @@ def test_show_prints_ranking(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "ranking: hidden, score +2" in out
     assert "  ✕ senior title: senior" in out
+
+
+def test_ranked_uses_ad_address_for_area(tmp_path, capsys):
+    # Bug #4: Budaörs is in Pest county; only the ad page's address says so.
+    from dataclasses import replace
+    from datetime import date, datetime
+
+    from job_finder.db import open_db
+    from job_finder.db.details import save_detail
+    from job_finder.db.postings import upsert_cards
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    jobs = [
+        replace(card(1), title="Budaörsi helpdesk", location="Budaörs"),
+        replace(card(2), title="Miskolci helpdesk", location="Miskolc"),
+    ]
+    upsert_cards(conn, jobs, seen_on=date.today())
+    for posting_id, town, county in (
+        (1, "Budaörs", "Pest"),
+        (2, "Miskolc", "Borsod-Abaúj-Zemplén"),
+    ):
+        address = {"addressLocality": town, "addressRegion": f"{county} megye"}
+        save_detail(
+            conn,
+            posting_id,
+            AdDetail("Feladatok", None, None, address),
+            fetched_at=datetime.now().astimezone(),
+        )
+    conn.commit()
+    conn.close()
+    (tmp_path / "area.toml").write_text(
+        '[[preference]]\nlabel = "outside Budapest and Pest"\ngroup = "location"\n'
+        'action = "hide"\nnegate = true\narea_settlements = ["Budapest"]\n'
+        'area_counties = ["Budapest", "Pest"]\n',
+        "utf-8",
+    )
+    cli.main(["prefs", "import", str(tmp_path / "area.toml")], settings=s)
+    capsys.readouterr()
+    cli.main(["ranked"], settings=s)
+    out = capsys.readouterr().out
+    assert "Budaörsi helpdesk" in out
+    assert "Miskolci helpdesk" not in out
+    assert "1 shown, 1 hidden" in out
