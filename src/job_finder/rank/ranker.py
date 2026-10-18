@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from job_finder.extract.facts import Facts, address_places, card_facts
-from job_finder.rank.match import find_terms
+from job_finder.rank.match import find_terms, unglue
 from job_finder.rank.prefs import (
     Action,
     Area,
@@ -174,13 +174,25 @@ def _text(job: JobView, field: str) -> str:
         "categories": "\n".join(job.categories),
         "tags": "\n".join(job.tags),
         "card": job.card_text,
-        "description": job.description,
+        "description": _description(job.description),
         "skills_required": "\n".join(facts.skills_required),
         "skills_preferred": "\n".join(facts.skills_preferred),
         "key_tasks": "\n".join(facts.key_tasks),
         "job_type": facts.job_type,
     }
     return texts[field] or ""
+
+
+def _description(text: str | None) -> str | None:
+    """The ad text as stored plus, if different, with glued list items split apart.
+
+    Both views: splitting also breaks "PowerShell", which the stored text still has.
+    find_terms reports each term once, so per-term counts do not double.
+    """
+    if not text:
+        return text
+    split = unglue(text)
+    return text if split == text else f"{text}\n{split}"
 
 
 def _check(check: FieldCheck, job: JobView) -> bool | None:

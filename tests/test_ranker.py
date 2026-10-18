@@ -337,3 +337,37 @@ def test_card_pályakezdő_keeps_entry_level_with_ai_facts():
     j = job(experience="Pályakezdő/friss diplomás", ai=facts(entry_level_ok=False))
     assert j.facts.entry_level_ok
     assert reasons(rank(j, [ENTRY])) == ["+3 entry level"]
+
+
+def test_glued_skill_found_in_description():
+    # Real case #4: "...feldolgozásaHelpdesk..." hid the helpdesk skill.
+    helpdesk = pref(
+        "my skills",
+        Keywords(terms=("helpdesk",), fields=("description",), per_term=True),
+        weight=2,
+    )
+    j = job(description="bejelentések feldolgozásaHelpdesk szolgáltatás", ai=facts())
+    assert reasons(rank(j, [helpdesk])) == ["+2 my skills: helpdesk"]
+
+
+def test_camelcase_product_still_matches():
+    # Un-gluing splits "PowerShell"; the stored text is still searched as well.
+    ps = pref("powershell", Keywords(terms=("powershell",), fields=("description",)))
+    assert (
+        rank(job(description="PowerShell scriptek írása", ai=facts()), [ps]).score == 1
+    )
+
+
+def test_unglued_view_does_not_double_count():
+    skills = pref(
+        "my skills",
+        Keywords(terms=("linux",), fields=("description",), per_term=True),
+        weight=2,
+    )
+    j = job(description="Linux szerverekWindows kliensek, Linux", ai=facts())
+    assert reasons(rank(j, [skills])) == ["+2 my skills: linux"]
+
+
+def test_unless_applies_to_unglued_view():
+    j = job(description="Jegyek kezeléseBiztonsági őr szolgálat", ai=facts())
+    assert rank(j, [SKILLS]).reasons == ()

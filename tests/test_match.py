@@ -1,6 +1,6 @@
 import pytest
 
-from job_finder.rank.match import find_terms
+from job_finder.rank.match import find_terms, unglue
 
 
 @pytest.mark.parametrize(
@@ -55,3 +55,29 @@ def test_unless_blanks_only_its_own_occurrence():
 def test_order_and_no_repeats():
     text = "SQL, Linux, sql és még több SQL"
     assert find_terms(text, ["linux", "sql", "dns", "linux"]) == ["linux", "sql"]
+
+
+def test_unglue_splits_glued_list_items():
+    # profession.hu's JSON-LD drops list separators: items run into each other.
+    text = "feldolgozásaFirst level supportSzükség esetén továbbítás"
+    assert unglue(text).splitlines() == [
+        "feldolgozása",
+        "First level support",
+        "Szükség esetén továbbítás",
+    ]
+
+
+def test_unglue_splits_after_sentence_punctuation():
+    assert unglue("Legalább középfokú végzettség.Angol nyelvtudás") == (
+        "Legalább középfokú végzettség.\nAngol nyelvtudás"
+    )
+
+
+def test_uppercase_runs_not_split():
+    assert unglue("MSSQL és SQLServer, IT support") == "MSSQL és SQLServer, IT support"
+
+
+def test_unglue_leaves_clean_text_alone():
+    assert unglue("Feladatok\nLinux szerverek üzemeltetése") == (
+        "Feladatok\nLinux szerverek üzemeltetése"
+    )

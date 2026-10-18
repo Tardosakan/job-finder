@@ -3,6 +3,19 @@
 import re
 from collections.abc import Sequence
 
+# A lowercase letter (or sentence punctuation) directly followed by a capitalised word:
+# where profession.hu's ad text lost the separator between two list items.
+_GLUE = re.compile(r"(?<=[a-záéíóöőúüű.;:!?)])(?=[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű])")
+
+
+def unglue(text: str) -> str:
+    """Split list items the site glued together: "feldolgozásaFirst" → "feldolgozása\\nFirst".
+
+    Also splits CamelCase names ("PowerShell"), so search this alongside the original
+    text, never instead of it. Uppercase runs ("MSSQL", "SQLServer") stay whole.
+    """
+    return _GLUE.sub("\n", text)
+
 
 def term_pattern(term: str) -> re.Pattern[str]:
     """The regex for one preference term.
