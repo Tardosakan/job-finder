@@ -290,3 +290,118 @@ def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Ads read: 1," in out
     assert "skipped by card rules: 1" in out
+
+
+PREFS_TOML = """
+[[preference]]
+label = "senior title"
+group = "experience"
+action = "hide"
+on_card = true
+keywords = ["senior"]
+in = ["title"]
+
+[[preference]]
+label = "linux"
+group = "skill"
+action = "boost"
+weight = 2
+keywords = ["linux"]
+in = ["title"]
+"""
+
+
+def ranked_db(tmp_path: Path) -> Settings:
+    from dataclasses import replace
+    from datetime import date
+
+    from job_finder.db import open_db
+    from job_finder.db.postings import upsert_cards
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    titles = ["Rendszergazda", "Linux rendszergazda", "Senior Linux mérnök"]
+    jobs = [replace(card(n), title=t) for n, t in enumerate(titles, start=1)]
+    upsert_cards(conn, jobs, seen_on=date.today())
+    conn.commit()
+    conn.close()
+    (tmp_path / "prefs.toml").write_text(PREFS_TOML, "utf-8")
+    return s
+
+
+def test_ranked_orders_by_score_and_prints_reasons(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    assert cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s) == 0
+    capsys.readouterr()
+    assert cli.main(["ranked"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert out.index("Linux rendszergazda") < out.index("  #1  Rendszergazda")
+    assert "+2 linux: linux" in out
+    assert "[facts: card]" in out
+    assert "Senior Linux" not in out
+    assert "2 shown, 1 hidden (job-finder ranked --hidden)" in out
+
+
+def test_ranked_hidden_lists_hide_reason(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s)
+    capsys.readouterr()
+    assert cli.main(["ranked", "--hidden"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "Senior Linux mérnök" in out
+    assert "✕ senior title: senior" in out
+    assert "#1  Rendszergazda" not in out  # visible jobs are not in the hidden pile
+
+
+def test_ranked_without_prefs_hints_import(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    assert cli.main(["ranked"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "No preferences yet. Import some with: job-finder prefs import" in out
+    assert "Senior Linux mérnök" in out  # unranked, nothing hidden
+
+
+def test_prefs_import_list_disable(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    path = str(tmp_path / "prefs.toml")
+    assert cli.main(["prefs", "import", path], settings=s) == 0
+    assert "Imported 2 preferences (replaced 0)." in capsys.readouterr().out
+    assert cli.main(["prefs", "import", path], settings=s) == 0
+    assert "Imported 2 preferences (replaced 2)." in capsys.readouterr().out
+    cli.main(["prefs", "list"], settings=s)
+    listing = capsys.readouterr().out
+    assert "senior title" in listing and "boost" in listing
+    senior_id = next(
+        line.split()[0] for line in listing.splitlines() if "senior title" in line
+    )
+    assert cli.main(["prefs", "disable", senior_id], settings=s) == 0
+    capsys.readouterr()
+    cli.main(["ranked"], settings=s)
+    assert "Senior Linux mérnök" in capsys.readouterr().out
+    assert cli.main(["prefs", "enable", "999"], settings=s) == 2
+
+
+def test_prefs_import_bad_file_exit_2_db_unchanged(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    good = str(tmp_path / "prefs.toml")
+    cli.main(["prefs", "import", good], settings=s)
+    bad = tmp_path / "bad.toml"
+    bad.write_text(PREFS_TOML.replace('action = "boost"', 'action = "bost"'), "utf-8")
+    capsys.readouterr()
+    assert cli.main(["prefs", "import", str(bad)], settings=s) == 2
+    assert "preference 2 ('linux'): unknown action 'bost'" in capsys.readouterr().err
+    assert (
+        cli.main(["prefs", "import", str(tmp_path / "missing.toml")], settings=s) == 2
+    )
+    cli.main(["prefs", "list"], settings=s)
+    assert "boost" in capsys.readouterr().out
+
+
+def test_show_prints_ranking(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s)
+    capsys.readouterr()
+    assert cli.main(["show", "3"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "ranking: hidden, score +2" in out
+    assert "  ✕ senior title: senior" in out

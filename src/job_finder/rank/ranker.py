@@ -54,9 +54,26 @@ def job_view(
         card_text=" · ".join(dict.fromkeys(p for p in card_parts if p)),
         salary_text=posting["salary"],
         description=detail_text,
-        facts=facts if facts is not None else card_facts(posting),
+        facts=_with_card_gaps_filled(facts, card_facts(posting)),
         facts_source="ai" if facts is not None else "card",
     )
+
+
+def _with_card_gaps_filled(facts: Facts | None, card: Facts) -> Facts:
+    """AI facts first, the card per field where the AI found nothing.
+
+    Many ads never name the town in their text; the card always shows it.
+    """
+    if facts is None:
+        return card
+    gaps: dict[str, Any] = {}
+    if not facts.places:
+        gaps["places"] = card.places
+    if facts.work_mode == "unknown":
+        gaps["work_mode"] = card.work_mode
+    if facts.min_years_experience is None:
+        gaps["min_years_experience"] = card.min_years_experience
+    return facts.model_copy(update=gaps)
 
 
 @dataclass(frozen=True)

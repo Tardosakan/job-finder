@@ -90,6 +90,7 @@ def test_card_facts_no_language_needed():
         ),
         ("Hibrid •", "hybrid", []),
         ("Magyarország", "unknown", []),
+        ("Hajdú-Bihar megye", "onsite", [Place(settlement=None, county="Hajdú-Bihar")]),
         (None, "unknown", []),
     ],
 )

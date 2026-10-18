@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from datetime import date
+from datetime import UTC, date
 from pathlib import Path
 
 import pytest
@@ -142,3 +142,40 @@ def test_recent_postings_newest_first(db):
     rows = recent_postings(db, limit=2)
     assert [r["source_id"] for r in rows] == ["3000003", "3000002"]
     assert isinstance(rows[0], sqlite3.Row)
+
+
+def test_active_postings_excludes_closed_duplicate_expired_and_old(db):
+    from dataclasses import replace
+    from datetime import datetime
+
+    from job_finder.db.details import mark_closed, save_detail
+    from job_finder.db.postings import active_postings
+    from job_finder.sources.base import AdDetail
+
+    today = date(2026, 10, 18)
+    cards = [
+        replace(card, source_id=str(n))
+        for n, card in enumerate(parse_fixture()[:1] * 5)
+    ]
+    upsert_cards(db, cards, seen_on=today)
+    upsert_cards(db, [replace(cards[0], source_id="old")], seen_on=date(2026, 10, 1))
+    ids = {
+        r["source_id"]: r["id"]
+        for r in db.execute("SELECT id, source_id FROM postings")
+    }
+    mark_closed(db, ids["1"], closed_on=today)
+    db.execute(
+        "UPDATE postings SET duplicate_of = ? WHERE id = ?", (ids["0"], ids["2"])
+    )
+    at = datetime(2026, 10, 18, tzinfo=UTC)
+    save_detail(
+        db, ids["3"], AdDetail("x", None, date(2026, 10, 17), {}), fetched_at=at
+    )
+    save_detail(
+        db, ids["4"], AdDetail("Feladatok", None, date(2026, 11, 1), {}), fetched_at=at
+    )
+
+    rows = active_postings(db, seen_since=date(2026, 10, 11), today=today)
+    assert sorted(r["id"] for r in rows) == sorted([ids["0"], ids["4"]])
+    detail_text = {r["id"]: r["detail_text"] for r in rows}
+    assert detail_text == {ids["0"]: None, ids["4"]: "Feladatok"}

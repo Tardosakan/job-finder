@@ -276,3 +276,23 @@ def test_work_mode_without_place_is_not_outside_area():
     # Real card "Hibrid •": hybrid, but the place is not given.
     assert not rank(job(ai=facts(work_mode="hybrid")), [AREA]).hidden
     assert not rank(job(location="Hibrid •"), [AREA]).hidden
+
+
+def test_card_fills_gaps_in_ai_facts():
+    # Real case: the ad text never names the town; the card says "Hibrid • Miskolc".
+    j = job(location="Hibrid • Miskolc", experience="3-5 év tapasztalat", ai=facts())
+    assert j.facts_source == "ai"
+    assert j.facts.places == [Place(settlement="Miskolc", county=None)]
+    assert (j.facts.work_mode, j.facts.min_years_experience) == ("hybrid", 3)
+    assert rank(j, [AREA]).hidden
+
+
+def test_ai_facts_win_where_they_have_a_value():
+    ai = facts(
+        work_mode="remote",
+        places=[Place(settlement="Budapest", county="Budapest")],
+        min_years_experience=1,
+    )
+    j = job(location="Debrecen", experience="3-5 év tapasztalat", ai=ai)
+    assert j.facts.places == [Place(settlement="Budapest", county="Budapest")]
+    assert (j.facts.work_mode, j.facts.min_years_experience) == ("remote", 1)

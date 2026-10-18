@@ -7,6 +7,7 @@ import sqlite3
 import sys
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import anthropic
 import httpx
@@ -14,12 +15,18 @@ import httpx
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
 from job_finder.db.details import get_detail
-from job_finder.db.extractions import delete_failed, latest_extraction, usage_by_day
-from job_finder.db.postings import get_posting, recent_postings
+from job_finder.db.extractions import (
+    delete_failed,
+    latest_extraction,
+    latest_facts,
+    usage_by_day,
+)
+from job_finder.db.postings import active_postings, get_posting, recent_postings
 from job_finder.db.preferences import (
     example_preferences,
     list_preferences,
     replace_preferences,
+    set_enabled,
 )
 from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
@@ -35,6 +42,8 @@ from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
+from job_finder.rank.prefs import PreferenceError, load_preferences_file
+from job_finder.rank.ranker import job_view, rank
 from job_finder.sources.base import DetailSource, Source
 from job_finder.sources.profession import ProfessionSource
 
@@ -122,6 +131,29 @@ def _parser() -> argparse.ArgumentParser:
     usage = commands.add_parser("usage", help="AI calls, tokens and estimated cost")
     usage.add_argument("--days", type=int, default=30)
     usage.set_defaults(handler=_usage)
+
+    ranked = commands.add_parser("ranked", help="jobs ranked by your preferences")
+    ranked.add_argument(
+        "--hidden", action="store_true", help="show the hidden pile instead"
+    )
+    ranked.add_argument("--limit", type=int, default=30)
+    ranked.add_argument("--days", type=int, default=7, help="seen in the last N days")
+    ranked.set_defaults(handler=_ranked)
+
+    prefs = commands.add_parser("prefs", help="manage your preferences")
+    prefs_commands = prefs.add_subparsers(dest="prefs_command", required=True)
+    prefs_commands.add_parser("list", help="list preferences").set_defaults(
+        handler=_prefs_list
+    )
+    load = prefs_commands.add_parser(
+        "import", help="replace all preferences with those in a TOML file"
+    )
+    load.add_argument("file")
+    load.set_defaults(handler=_prefs_import)
+    for name, enabled in (("enable", True), ("disable", False)):
+        toggle = prefs_commands.add_parser(name, help=f"{name} one preference")
+        toggle.add_argument("id", type=int)
+        toggle.set_defaults(handler=_prefs_enable, enabled=enabled)
     return parser
 
 
@@ -357,6 +389,83 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         print(
             f"\nfacts ({extraction['model']}, {extraction['prompt_version']}):\n{facts}"
         )
+
+    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
+    if prefs:
+        ad_text = detail["text"] if detail is not None else None
+        ranking = rank(job_view(job, ad_text, latest_facts(conn, args.id)), prefs)
+        state = "hidden, " if ranking.hidden else ""
+        print(f"\nranking: {state}score {ranking.score:+d}")
+        for reason in ranking.reasons:
+            print(f"  {reason}")
+    return 0
+
+
+def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
+    if not prefs:
+        print(
+            "No preferences yet. Import some with: job-finder prefs import <file.toml>"
+            "  (example: src/job_finder/examples/it_support_preferences.toml)"
+        )
+    today = _now().date()
+    rows = active_postings(
+        conn, seen_since=today - timedelta(days=args.days), today=today
+    )
+    jobs = []
+    for row in rows:  # newest first; the stable sort below keeps that within a score
+        view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]))
+        jobs.append((row, view, rank(view, prefs)))
+    hidden = [j for j in jobs if j[2].hidden]
+    visible = [j for j in jobs if not j[2].hidden]
+    shown = hidden if args.hidden else visible
+    shown.sort(key=lambda j: -j[2].score)
+    for row, view, ranking in shown[: args.limit]:
+        company = f" - {row['company']}" if row["company"] else ""
+        where = f" · {row['location']}" if row["location"] else ""
+        posted = row["posted_on"] or row["posted_text"] or "?"
+        print(
+            f"{ranking.score:+5d}  #{row['id']}  {row['title']}{company}{where}"
+            f" · posted {posted}"
+        )
+        why = " · ".join(str(r) for r in ranking.reasons) or "no matching preferences"
+        print(f"         {why}   [facts: {view.facts_source}]")
+        print(f"         {row['url']}")
+    print(f"{len(visible)} shown, {len(hidden)} hidden (job-finder ranked --hidden)")
+    return 0
+
+
+def _prefs_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    print(f"{'id':>4}  {'on':<3}  {'action':<9}  {'weight':>6}  {'group':<10}  label")
+    for p in list_preferences(conn, ensure_default_profile(conn)):
+        weight = "-" if p.action == "hide" else str(p.weight)
+        print(
+            f"{p.id:>4}  {'yes' if p.enabled else 'no':<3}  {p.action:<9}  "
+            f"{weight:>6}  {p.group:<10}  {p.label}"
+        )
+    return 0
+
+
+def _prefs_import(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    try:
+        prefs = load_preferences_file(Path(args.file))
+    except OSError as exc:
+        raise UsageError(f"cannot read {args.file}: {exc.strerror}") from exc
+    except PreferenceError as exc:
+        raise UsageError(str(exc)) from exc
+    # The file is the whole list: preferences missing from it are removed.
+    replaced = replace_preferences(conn, ensure_default_profile(conn), prefs)
+    conn.commit()
+    print(f"Imported {len(prefs)} preferences (replaced {replaced}).")
+    return 0
+
+
+def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    if not set_enabled(conn, args.id, args.enabled):
+        raise UsageError(f"no preference with id {args.id}")
+    conn.commit()
+    state = "enabled" if args.enabled else "disabled (until the next prefs import)"
+    print(f"Preference #{args.id} {state}.")
     return 0
 
 

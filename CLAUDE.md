@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phases 1–5 of `docs/design.md` (plans: `docs/plan-phase-1-4.md`, `docs/plan-phase-5-6.md`):
-a daily collector for profession.hu saved searches that also reads each new ad (ad page +
-Claude Haiku facts). Phase 6 (preferences/ranking) is in progress; later phases (web swipe
+Phases 1–6 of `docs/design.md` (plans: `docs/plan-phase-1-4.md`, `docs/plan-phase-5-6.md`):
+a daily collector for profession.hu saved searches that reads each new ad (ad page +
+Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
 ## Architecture
@@ -23,11 +23,16 @@ feed, CV tailoring) come with their own plans and new numbered migrations.
 - `enrich.run_enrich()` runs after collection: marks reposts, fetches ad pages
   (`db/details.py`), extracts facts (`db/extractions.py`, token use in `ai_calls`) and adds
   its problems to the run (`health.evaluate_enrich()`).
+- `rank/` — `match.py`: Hungarian-aware keyword matching (`term_pattern`, `find_terms`);
+  `prefs.py`: `Preference` model, TOML parsing/validation; `ranker.py`: `job_view()`,
+  `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch).
+  Preferences are stored in `db/preferences.py`; `examples/` holds the example profile;
+  personal preferences go in the git-ignored `my-preferences.toml`.
 - `pipeline.run_collect()` runs every enabled saved search, stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
 - `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
-  show | usage`.
+  show | usage | ranked | prefs list/import/enable/disable`.
 - `deploy/systemd/` — user timer running `collect` daily at 07:00.
 
 ## Commands

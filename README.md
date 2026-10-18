@@ -7,8 +7,9 @@ you when collection looks broken.
 
 It then opens each new ad once and has Claude read it into structured facts
 (work mode, places, required vs preferred languages, education and skills, years of
-experience). This is phase 1–5 of a larger design (`docs/design.md`): later phases add
-your own ranking preferences, a phone swipe feed and AI-tailored CVs.
+experience), and ranks the jobs by **your own preferences**, with a reason for every
+point. This is phase 1–6 of a larger design (`docs/design.md`): later phases add a phone
+swipe feed and AI-tailored CVs.
 
 ## How it behaves on the site
 
@@ -82,6 +83,89 @@ uv run job-finder usage                  # AI calls, tokens and estimated cost p
 A typical ad costs a fraction of a US cent to read (about 2,000 input and a few
 hundred output tokens on Haiku).
 
+## Preferences and ranking
+
+```bash
+uv run job-finder ranked                 # active jobs, best first, with reasons
+uv run job-finder ranked --hidden        # the hidden pile, and why each job is in it
+uv run job-finder show 42                # one job, including its ranking
+```
+
+```
+   +7  #42  IT Ügyfélszolgálati munkatárs - Példa Zrt. · Budapest · posted 2026-10-15
+         +4 my skills: linux, sql · +3 entry level   [facts: ai]
+         https://www.profession.hu/allas/...
+```
+
+Preferences live in a TOML file. Keep yours in `my-preferences.toml` next to
+`pyproject.toml`: it is git-ignored, so your weights stay private. Start from the example:
+
+```bash
+cp src/job_finder/examples/it_support_preferences.toml my-preferences.toml
+uv run job-finder prefs import my-preferences.toml
+uv run job-finder prefs list
+```
+
+**To change a weight:** edit the `weight = ...` line of that preference in
+`my-preferences.toml`, save, and run `uv run job-finder prefs import my-preferences.toml`
+again, then `uv run job-finder ranked` to see the effect. An import **replaces all**
+preferences with the ones in the file: a preference you delete from the file is gone, and
+the whole file is checked first, so a typo changes nothing in the database.
+`prefs disable <id>` / `prefs enable <id>` switch one preference for a quick try, but the
+next import resets it; to switch one off for good, write `enabled = false` in the file.
+
+Each `[[preference]]` has a `label`, a `group` (location, experience, language, job_type,
+category, skill, salary, other), an `action` and one kind of match:
+
+| action | effect |
+|---|---|
+| `boost` | `+weight` (default 1) |
+| `push_down` | `-weight` |
+| `hide` | moves the job to the hidden pile (its score is still shown there) |
+
+```toml
+[[preference]]                 # words in job fields
+label = "my skills"
+group = "skill"
+action = "boost"
+weight = 2
+per_term = true                # weight counts once per word found
+keywords = ["linux", "sql", "hálózat*", "biztonság*"]   # "word*" = any word starting with it
+unless = ["biztonsági őr*"]    # blanked out first: a security guard is not IT security
+in = ["title", "description", "skills_required", "skills_preferred", "tags"]
+
+[[preference]]                 # a fact read from the ad (or from the card without AI)
+label = "degree required"
+group = "experience"
+action = "push_down"
+weight = 3
+field = "education_required"   # also: min_years_experience, entry_level_ok, student_job,
+op = "=="                      #   education_preferred, work_mode, salary_shown
+value = "degree"               # ops: == != >= <= in
+
+[[preference]]                 # languages outside the list
+label = "other language required"
+group = "language"
+action = "hide"
+languages_allowed = ["hungarian", "english"]   # required_only = false: also "nice to have"
+
+[[preference]]                 # where the job is; negate = true turns "inside" into "outside"
+label = "outside Budapest and Pest"
+group = "location"
+action = "hide"
+negate = true
+area_settlements = ["Budapest"]
+area_counties = ["Budapest", "Pest"]
+include_remote = true          # remote jobs count as inside
+```
+
+Keywords match whole words, ignoring case but not accents (`vezető` does not match
+*vezetői*, `sql` does not match *MSSQL*); a hyphenated suffix is fine (`SQL-t`). Text
+fields for `in`: title, company, categories, tags, card, description, skills_required,
+skills_preferred, key_tasks, job_type. `on_card = true` (hide only, keywords only in title,
+company or categories) hides a job straight from its search card, so its ad is never
+fetched. A job whose place or fact is unknown is never hidden by a rule that needs it.
+
 ## Daily schedule (systemd user timer)
 
 ```bash
@@ -127,4 +211,6 @@ of the site's markup.
 - One source (profession.hu). The parser depends on its HTML; when that changes, the
   health check reports it and the parser needs an update.
 - Saved searches are keywords only (no region or category filter yet).
+- Location preferences match settlements and counties; distance from a point and a
+  shared category list from the design are not built yet.
 - profession.hu terms of use: checked on <date> — see `docs/plan-phase-1-4.md`, Task 1.

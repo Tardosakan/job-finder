@@ -80,6 +80,20 @@ def get_posting(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None
     return conn.execute("SELECT * FROM postings WHERE id = ?", (posting_id,)).fetchone()
 
 
+def active_postings(
+    conn: sqlite3.Connection, *, seen_since: date, today: date
+) -> list[sqlite3.Row]:
+    """Postings still worth showing, with their ad text (detail_text) when read."""
+    return conn.execute(
+        "SELECT p.*, CASE WHEN d.status = 'ok' THEN d.text END AS detail_text"
+        " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
+        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.last_seen >= ?"
+        " AND (d.valid_through IS NULL OR d.valid_through >= ?)"
+        " ORDER BY p.first_seen DESC, p.id",
+        (seen_since.isoformat(), today.isoformat()),
+    ).fetchall()
+
+
 def recent_postings(conn: sqlite3.Connection, *, limit: int = 20) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM postings ORDER BY first_seen DESC, id DESC LIMIT ?", (limit,)

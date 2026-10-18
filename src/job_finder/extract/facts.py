@@ -200,7 +200,11 @@ def _location(text: str | None) -> tuple[WorkMode, list[Place]]:
         else:
             # "Tudáspark - Debrecen", "Budapest XIII. kerület" → the settlement.
             settlement = _DISTRICT.sub("", part.rsplit(" - ", 1)[-1]).strip()
-            if settlement and settlement.casefold() != _COUNTRY:
+            if settlement.endswith(" megye"):  # "Hajdú-Bihar megye": a county only
+                places.append(
+                    Place(settlement=None, county=settlement[: -len(" megye")])
+                )
+            elif settlement and settlement.casefold() != _COUNTRY:
                 county = "Budapest" if settlement == "Budapest" else None
                 places.append(Place(settlement=settlement, county=county))
     if mode == "unknown" and places:
