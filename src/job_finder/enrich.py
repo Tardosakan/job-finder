@@ -1,10 +1,11 @@
-"""After collection: read each new posting's full ad (and, later, its AI facts)."""
+"""After collection: read each new posting's full ad, then its facts by AI."""
 
 import logging
 import sqlite3
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import partial
 
 from job_finder.db.details import (
     mark_closed,
@@ -12,9 +13,20 @@ from job_finder.db.details import (
     save_detail,
     save_detail_failure,
 )
+from job_finder.db.extractions import log_ai_call, pending_extractions, save_extraction
+from job_finder.extract.ai import (
+    ExtractionInvalid,
+    ExtractorUnavailable,
+    FactExtractor,
+    Usage,
+)
+from job_finder.extract.facts import Facts
 from job_finder.sources.base import AdGone, DetailSource, SourceBlocked
 
 log = logging.getLogger(__name__)
+
+EXTRACT_ATTEMPTS = 2  # an invalid answer is retried once
+MAX_ERRORS_IN_ROW = 3  # API errors in a row that end extraction for this run
 
 
 @dataclass
@@ -66,3 +78,102 @@ def fetch_details(
             stats.fetched += 1
         conn.commit()  # keep finished ads even if a later one crashes the run
     return stats
+
+
+@dataclass
+class ExtractStats:
+    extracted: int = 0
+    failed: int = 0  # answered invalidly twice: a failed row, not retried
+    errors: int = 0  # API errors: no row, retried on a later run
+    stopped: str | None = None
+
+
+def extract_pending(
+    conn: sqlite3.Connection,
+    extractor: FactExtractor,
+    *,
+    run_id: int | None,
+    now: Callable[[], datetime],
+    limit: int,
+) -> ExtractStats:
+    stats = ExtractStats()
+    errors_in_row = 0
+    pending = pending_extractions(
+        conn, prompt_version=extractor.prompt_version, limit=limit
+    )
+    for row in pending:
+        log_call = partial(_log_call, conn, extractor, run_id, row["posting_id"], now)
+        try:
+            facts, error = _extract_one(extractor, row, log_call)
+        except ExtractorUnavailable as exc:
+            log.warning("AI extraction unavailable: %s", exc.reason)
+            log_call("error", Usage(0, 0))
+            conn.commit()
+            stats.errors += 1
+            errors_in_row += 1
+            if exc.fatal:
+                stats.stopped = exc.reason
+                return stats
+            if errors_in_row >= MAX_ERRORS_IN_ROW:
+                stats.stopped = (
+                    f"{MAX_ERRORS_IN_ROW} API errors in a row (last: {exc.reason})"
+                )
+                return stats
+            continue
+        errors_in_row = 0
+        save_extraction(
+            conn,
+            row["posting_id"],
+            model=extractor.model,
+            prompt_version=extractor.prompt_version,
+            facts=facts,
+            error=error,
+            created_at=now(),
+        )
+        conn.commit()
+        if facts is None:
+            stats.failed += 1
+        else:
+            stats.extracted += 1
+    return stats
+
+
+def _log_call(
+    conn: sqlite3.Connection,
+    extractor: FactExtractor,
+    run_id: int | None,
+    posting_id: int,
+    now: Callable[[], datetime],
+    outcome: str,
+    usage: Usage,
+) -> None:
+    log_ai_call(
+        conn,
+        run_id=run_id,
+        posting_id=posting_id,
+        purpose="extract",
+        model=extractor.model,
+        prompt_version=extractor.prompt_version,
+        outcome=outcome,
+        usage=usage,
+        at=now(),
+    )
+
+
+def _extract_one(
+    extractor: FactExtractor,
+    row: sqlite3.Row,
+    log_call: Callable[[str, Usage], None],
+) -> tuple[Facts | None, str | None]:
+    """(facts, None) on success, (None, reason) after EXTRACT_ATTEMPTS invalid answers."""
+    reason = ""
+    for _ in range(EXTRACT_ATTEMPTS):
+        try:
+            facts, usage = extractor.extract(row["title"], row["text"])
+        except ExtractionInvalid as exc:
+            log_call("invalid", exc.usage)
+            reason = exc.reason
+            continue
+        log_call("ok", usage)
+        return facts, None
+    return None, reason

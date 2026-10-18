@@ -1,0 +1,160 @@
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from factories import card
+
+from job_finder.db.details import save_detail
+from job_finder.db.extractions import delete_failed, latest_facts, pending_extractions
+from job_finder.db.postings import upsert_cards
+from job_finder.enrich import extract_pending
+from job_finder.extract.ai import ExtractionInvalid, ExtractorUnavailable, Usage
+from job_finder.extract.facts import Facts
+from job_finder.sources.base import AdDetail
+
+BUDAPEST = timezone(timedelta(hours=2))
+FACTS = Facts.model_validate_json(
+    (Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json").read_text(
+        "utf-8"
+    )
+)
+USAGE = Usage(input_tokens=100, output_tokens=20)
+
+
+def NOW() -> datetime:
+    return datetime(2026, 10, 18, 7, 10, tzinfo=BUDAPEST)
+
+
+class ScriptedExtractor:
+    model = "claude-haiku-5-5"
+
+    def __init__(
+        self, *answers: Facts | Exception, prompt_version: str = "extract-v1"
+    ) -> None:
+        self.answers = list(answers)
+        self.prompt_version = prompt_version
+        self.calls: list[str] = []
+
+    def extract(self, title: str, ad_text: str) -> tuple[Facts, Usage]:
+        self.calls.append(title)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer, USAGE
+
+
+def invalid() -> ExtractionInvalid:
+    return ExtractionInvalid("schema mismatch", USAGE)
+
+
+def add_with_details(db, *numbers: int) -> list[int]:
+    upsert_cards(db, [card(n) for n in numbers], seen_on=date(2026, 10, 18))
+    ids = []
+    for n in numbers:
+        pid = db.execute(
+            "SELECT id FROM postings WHERE source_id = ?", (str(n),)
+        ).fetchone()[0]
+        save_detail(db, pid, AdDetail(f"Munka {n}.", None, None, {}), fetched_at=NOW())
+        ids.append(pid)
+    db.commit()
+    return ids
+
+
+def run(db, extractor, limit: int = 50):
+    return extract_pending(db, extractor, run_id=None, now=NOW, limit=limit)
+
+
+def ai_calls(db) -> list[str]:
+    return [r[0] for r in db.execute("SELECT outcome FROM ai_calls ORDER BY id")]
+
+
+def test_success_saved_and_usage_logged(db):
+    (pid,) = add_with_details(db, 1)
+    stats = run(db, ScriptedExtractor(FACTS))
+    assert (stats.extracted, stats.failed, stats.errors) == (1, 0, 0)
+    assert latest_facts(db, pid) == FACTS
+    row = db.execute("SELECT * FROM ai_calls").fetchone()
+    assert (row["outcome"], row["input_tokens"], row["output_tokens"]) == (
+        "ok",
+        100,
+        20,
+    )
+    assert (row["purpose"], row["model"], row["posting_id"]) == (
+        "extract",
+        "claude-haiku-5-5",
+        pid,
+    )
+    assert pending_extractions(db, prompt_version="extract-v1", limit=10) == []
+
+
+def test_invalid_then_valid_retries_once(db):
+    (pid,) = add_with_details(db, 1)
+    stats = run(db, ScriptedExtractor(invalid(), FACTS))
+    assert stats.extracted == 1
+    assert ai_calls(db) == ["invalid", "ok"]
+    assert latest_facts(db, pid) == FACTS
+
+
+def test_invalid_twice_marks_failed_and_not_pending_again(db):
+    (pid,) = add_with_details(db, 1)
+    stats = run(db, ScriptedExtractor(invalid(), invalid()))
+    assert (stats.extracted, stats.failed) == (0, 1)
+    assert latest_facts(db, pid) is None
+    row = db.execute("SELECT status, error FROM extractions").fetchone()
+    assert (row["status"], row["error"]) == ("failed", "schema mismatch")
+    again = ScriptedExtractor()
+    assert run(db, again).failed == 0
+    assert again.calls == []
+
+
+def test_api_error_leaves_no_row(db):
+    add_with_details(db, 1)
+    stats = run(db, ScriptedExtractor(ExtractorUnavailable("overloaded", fatal=False)))
+    assert (stats.errors, stats.stopped) == (1, None)
+    assert db.execute("SELECT count(*) FROM extractions").fetchone()[0] == 0
+    assert ai_calls(db) == ["error"]
+    assert len(pending_extractions(db, prompt_version="extract-v1", limit=10)) == 1
+
+
+def test_auth_error_stops_extraction(db):
+    add_with_details(db, 1, 2)
+    extractor = ScriptedExtractor(
+        ExtractorUnavailable("API key rejected (HTTP 401)", fatal=True), FACTS
+    )
+    stats = run(db, extractor)
+    assert len(extractor.calls) == 1
+    assert stats.stopped == "API key rejected (HTTP 401)"
+
+
+def test_three_errors_in_a_row_stop(db):
+    add_with_details(db, 1, 2, 3, 4)
+    down = [ExtractorUnavailable("HTTP 529", fatal=False) for _ in range(3)]
+    extractor = ScriptedExtractor(*down, FACTS)
+    stats = run(db, extractor)
+    assert len(extractor.calls) == 3
+    assert stats.errors == 3
+    assert stats.stopped == "3 API errors in a row (last: HTTP 529)"
+
+
+def test_new_prompt_version_makes_posting_pending(db):
+    (pid,) = add_with_details(db, 1)
+    run(db, ScriptedExtractor(FACTS))
+    newer = FACTS.model_copy(update={"job_type": "üzemeltető"})
+    stats = run(db, ScriptedExtractor(newer, prompt_version="extract-v2"))
+    assert stats.extracted == 1
+    latest = latest_facts(db, pid)
+    assert latest is not None
+    assert latest.job_type == "üzemeltető"
+
+
+def test_delete_failed_allows_retry(db):
+    add_with_details(db, 1)
+    run(db, ScriptedExtractor(invalid(), invalid()))
+    assert delete_failed(db, prompt_version="extract-v1") == 1
+    assert run(db, ScriptedExtractor(FACTS)).extracted == 1
+
+
+def test_limit_and_postings_without_details_skipped(db):
+    add_with_details(db, 1, 2)
+    upsert_cards(db, [card(3)], seen_on=date(2026, 10, 18))  # no ad text yet
+    extractor = ScriptedExtractor(FACTS, FACTS)
+    assert run(db, extractor, limit=5).extracted == 2
