@@ -31,6 +31,20 @@ class ParsedPage:
     parse_errors: list[str]  # ids (or "?") of cards that could not be parsed
 
 
+@dataclass(frozen=True, slots=True)
+class AdDetail:
+    """The full ad, read from its own page."""
+
+    text: str  # description as plain text, one heading or item per line
+    posted_on: date | None
+    valid_through: date | None
+    structured: dict[str, str]  # selected non-empty fields as the site states them
+
+
+class AdParseError(ValueError):
+    """The ad page has no usable job posting."""
+
+
 class SourceBlocked(Exception):
     """The site refused us (403/429); stop querying it for this run."""
 
