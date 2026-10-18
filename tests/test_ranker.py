@@ -1,0 +1,278 @@
+import json
+from pathlib import Path
+from typing import Any
+
+from job_finder.db.preferences import example_preferences
+from job_finder.extract.facts import Facts, LanguageReq, Place
+from job_finder.rank.prefs import (
+    Area,
+    FieldCheck,
+    Keywords,
+    Languages,
+    Match,
+    Preference,
+)
+from job_finder.rank.ranker import JobView, card_hidden, job_view, rank
+
+RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
+
+
+def facts(**overrides: Any) -> Facts:
+    """Neutral facts (nothing known) with overrides."""
+    base = {
+        "work_mode": "unknown",
+        "places": [],
+        "min_years_experience": None,
+        "entry_level_ok": False,
+        "student_job": False,
+        "education_required": "unknown",
+        "education_preferred": "unknown",
+        "languages": [],
+        "skills_required": [],
+        "skills_preferred": [],
+        "key_tasks": [],
+        "job_type": "",
+        "salary_min_huf": None,
+        "salary_max_huf": None,
+        "salary_period": "unknown",
+    }
+    return Facts.model_validate({**base, **overrides})
+
+
+def posting(**fields: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "id": 7,
+        "title": "Rendszergazda",
+        "company": "Példa Kft.",
+        "location": None,
+        "categories": "[]",
+        "requirements": "[]",
+        "experience": None,
+        "salary": None,
+        "employment": "[]",
+        "tags": "[]",
+    }
+    for key, value in fields.items():
+        row[key] = json.dumps(value) if isinstance(value, list) else value
+    return row
+
+
+def job(
+    *, description: str | None = None, ai: Facts | None = None, **card: Any
+) -> JobView:
+    return job_view(posting(**card), description, ai)
+
+
+def pref(
+    label: str, match: Match, action: str = "boost", weight: int = 1, **flags: Any
+) -> Preference:
+    return Preference(
+        label=label,
+        group="other",
+        match=match,
+        action=action,  # type: ignore[arg-type]
+        weight=weight,
+        **flags,
+    )
+
+
+SKILLS = pref(
+    "my skills",
+    Keywords(
+        terms=("linux", "sql", "dns", "biztonság*"),
+        fields=("title", "description", "skills_required"),
+        unless=("biztonsági őr*", "vagyonőr*"),
+        per_term=True,
+    ),
+    weight=2,
+)
+ENTRY = pref("entry level", FieldCheck("entry_level_ok", "==", True), weight=3)
+DEGREE = pref(
+    "degree required", FieldCheck("education_required", "==", "degree"), "push_down", 3
+)
+SENIOR = pref(
+    "senior title",
+    Keywords(terms=("senior", "vezető"), fields=("title",)),
+    "hide",
+    on_card=True,
+)
+AREA = pref(
+    "outside Budapest and Pest",
+    Area(settlements=("Budapest",), counties=("Budapest", "Pest")),
+    "hide",
+    negate=True,
+)
+
+
+def reasons(ranking) -> list[str]:
+    return [str(r) for r in ranking.reasons]
+
+
+def test_score_sums_weights_and_lists_reasons():
+    j = job(
+        description="Linux szerverek, SQL adatbázisok",
+        ai=facts(entry_level_ok=True),
+    )
+    ranking = rank(j, [SKILLS, ENTRY])
+    assert ranking.score == 7
+    assert not ranking.hidden
+    assert reasons(ranking) == ["+4 my skills: linux, sql", "+3 entry level"]
+
+
+def test_preferred_degree_is_not_required_degree():
+    j = job(ai=facts(education_required="secondary", education_preferred="degree"))
+    ranking = rank(j, [DEGREE])
+    assert (ranking.score, ranking.reasons) == (0, ())
+
+
+def test_required_degree_pushes_down():
+    ranking = rank(job(ai=facts(education_required="degree")), [DEGREE])
+    assert (ranking.score, reasons(ranking)) == (-3, ["-3 degree required"])
+
+
+def test_security_guard_not_security_skill():
+    guard = job(
+        title="Biztonsági őr", description="Vagyonőr munka, biztonsági őr", ai=facts()
+    )
+    assert rank(guard, [SKILLS]).reasons == ()
+    it_security = job(title="IT biztonsági szakértő", ai=facts())
+    assert reasons(rank(it_security, [SKILLS])) == ["+2 my skills: biztonság"]
+
+
+def test_required_german_hides_but_preferred_german_only_pushes_down():
+    required_only = pref(
+        "other language required", Languages(allowed=("hungarian", "english")), "hide"
+    )
+    mentioned = pref(
+        "other language mentioned",
+        Languages(allowed=("hungarian", "english"), required_only=False),
+        "push_down",
+    )
+    german = LanguageReq(language="german", level="intermediate", required=True)
+    preferred = german.model_copy(update={"required": False})
+
+    hidden = rank(job(ai=facts(languages=[german])), [required_only, mentioned])
+    assert hidden.hidden
+    assert reasons(hidden) == [
+        "✕ other language required: german",
+        "-1 other language mentioned: german",
+    ]
+
+    pushed = rank(job(ai=facts(languages=[preferred])), [required_only, mentioned])
+    assert not pushed.hidden
+    assert reasons(pushed) == ["-1 other language mentioned: german"]
+
+
+def test_hide_keeps_score_and_reason():
+    j = job(title="Senior Linux rendszergazda", ai=facts(entry_level_ok=True))
+    ranking = rank(j, [SKILLS, ENTRY, SENIOR])
+    assert ranking.hidden
+    assert reasons(ranking)[0] == "✕ senior title: senior"
+    assert ranking.score == 5  # boosts still counted for the hidden pile
+
+
+def test_unknown_location_not_hidden_by_negated_area():
+    assert not rank(job(ai=facts()), [AREA]).hidden
+
+
+def test_outside_area_hidden_inside_kept():
+    debrecen = facts(
+        work_mode="onsite", places=[Place(settlement="Debrecen", county="Hajdú-Bihar")]
+    )
+    assert rank(job(ai=debrecen), [AREA]).hidden
+    budaors = facts(
+        work_mode="hybrid", places=[Place(settlement="Budaörs", county="Pest")]
+    )
+    assert not rank(job(ai=budaors), [AREA]).hidden
+
+
+def test_remote_outside_area_kept():
+    remote = facts(
+        work_mode="remote", places=[Place(settlement="Debrecen", county=None)]
+    )
+    assert not rank(job(ai=remote), [AREA]).hidden
+
+
+def test_card_fallback_without_extraction():
+    three_plus = pref("3+ years", FieldCheck("min_years_experience", ">=", 3), "hide")
+    j = job(experience="3-5 év tapasztalat", requirements=["3-5 év tapasztalat"])
+    assert j.facts_source == "card"
+    assert rank(j, [three_plus]).hidden
+    assert job(ai=facts()).facts_source == "ai"
+
+
+def test_unknown_fact_never_matches():
+    three_plus = pref("3+ years", FieldCheck("min_years_experience", ">=", 3), "hide")
+    not_degree = pref("no degree", FieldCheck("education_required", "!=", "degree"))
+    j = job(ai=facts())
+    assert rank(j, [three_plus, not_degree]).reasons == ()
+
+
+def test_salary_shown_from_card_text():
+    shown = pref("salary shown", FieldCheck("salary_shown", "==", True))
+    assert reasons(rank(job(salary="600 000 Ft/hó", ai=facts()), [shown])) == [
+        "+1 salary shown"
+    ]
+    assert rank(job(ai=facts()), [shown]).reasons == ()
+
+
+def test_disabled_preference_ignored():
+    off = pref(
+        "entry level", FieldCheck("entry_level_ok", "==", True), weight=3, enabled=False
+    )
+    assert rank(job(ai=facts(entry_level_ok=True)), [off]).score == 0
+
+
+def test_card_hidden_uses_only_on_card_prefs():
+    j = job(title="Senior rendszergazda")
+    reason = card_hidden(j, [ENTRY, SENIOR])
+    assert reason is not None and str(reason) == "✕ senior title: senior"
+    description_hide = pref(
+        "senior in ad", Keywords(terms=("senior",), fields=("description",)), "hide"
+    )
+    assert card_hidden(job(description="senior"), [description_hide]) is None
+
+
+def test_job_view_reads_card_columns():
+    j = job(
+        categories=["IT üzemeltetés", "Rendszergazda"],
+        tags=["ITIL"],
+        requirements=["1-3 év tapasztalat", "Angol középfok"],
+        experience="1-3 év tapasztalat",
+        salary="500 000 Ft",
+    )
+    assert j.posting_id == 7
+    assert j.categories == ("IT üzemeltetés", "Rendszergazda")
+    assert j.tags == ("ITIL",)
+    assert j.card_text == "1-3 év tapasztalat · Angol középfok · 500 000 Ft"
+
+
+def test_example_profile_on_sample_jobs():
+    prefs = example_preferences()
+    helpdesk = rank(
+        job(
+            title="Junior helpdesk munkatárs",
+            description="Windows és Linux gépek, jegykezelés",
+            ai=facts(
+                work_mode="hybrid",
+                places=[Place(settlement="Budapest", county="Budapest")],
+                entry_level_ok=True,
+                min_years_experience=0,
+                languages=[
+                    LanguageReq(language="english", level="intermediate", required=True)
+                ],
+            ),
+        ),
+        prefs,
+    )
+    assert not helpdesk.hidden and helpdesk.score > 0
+    devops = rank(job(title="Senior DevOps mérnök", ai=facts()), prefs)
+    assert devops.hidden
+    warehouse = rank(job(title="Raktári munkatárs", ai=facts()), prefs)
+    assert warehouse.hidden
+
+
+def test_work_mode_without_place_is_not_outside_area():
+    # Real card "Hibrid •": hybrid, but the place is not given.
+    assert not rank(job(ai=facts(work_mode="hybrid")), [AREA]).hidden
+    assert not rank(job(location="Hibrid •"), [AREA]).hidden
