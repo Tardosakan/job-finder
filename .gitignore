@@ -13,3 +13,4 @@ wheels/
 logs/
 *:Zone.Identifier
 *.db-*
+my-preferences.toml

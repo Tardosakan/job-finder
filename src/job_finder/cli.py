@@ -16,6 +16,11 @@ from job_finder.db import open_db
 from job_finder.db.details import get_detail
 from job_finder.db.extractions import delete_failed, latest_extraction, usage_by_day
 from job_finder.db.postings import get_posting, recent_postings
+from job_finder.db.preferences import (
+    example_preferences,
+    list_preferences,
+    replace_preferences,
+)
 from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
     EXAMPLE_KEYWORDS,
@@ -66,7 +71,9 @@ def _parser() -> argparse.ArgumentParser:
 
     init = commands.add_parser("init", help="create the database")
     init.add_argument(
-        "--example", action="store_true", help="add the example IT searches"
+        "--example",
+        action="store_true",
+        help="add the example IT searches and preferences",
     )
     init.set_defaults(handler=_init)
 
@@ -127,10 +134,19 @@ def _init(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             if keyword not in existing:
                 add_search(conn, profile_id, keyword)
                 added += 1
+    # Never overwrite preferences the user already has.
+    example_prefs = None
+    if args.example and not list_preferences(conn, profile_id):
+        example_prefs = example_preferences()
+        replace_preferences(conn, profile_id, example_prefs)
     conn.commit()
     print(f"Database ready: {settings.db_path}")
     if args.example:
         print(f"Added {added} example searches.")
+        if example_prefs is None:
+            print("Preferences already set; example not loaded.")
+        else:
+            print(f"Added {len(example_prefs)} example preferences.")
     return 0
 
 

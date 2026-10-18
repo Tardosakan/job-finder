@@ -1,0 +1,138 @@
+# Example profile: entry-level IT support / operations / junior security around Budapest
+# (the rules of docs/brief.md). Loaded only by `job-finder init --example`. For your own
+# rules: cp this file to my-preferences.toml (git-ignored), edit it, and load it with
+# `job-finder prefs import my-preferences.toml`; an import replaces all preferences.
+#
+# Each [[preference]] has a label, a group, an action and one kind of match:
+#   action  = "hide" (moved to the hidden pile), "boost" (+weight), "push_down" (-weight)
+#   keywords + in        words in job fields; "word*" = any word starting with it
+#   field + op + value   a fact read from the ad (or the card if the AI has not read it)
+#   languages_allowed    languages outside the list
+#   area_settlements / area_counties   where the job is
+# on_card = true hides a job straight from its search card, before the ad is fetched.
+# The score is the plain sum of the weights; every point shows up as a reason.
+
+# --- hidden ---------------------------------------------------------------------
+
+[[preference]]
+label = "senior title"
+group = "experience"
+action = "hide"
+on_card = true
+keywords = ["senior", "szenior", "lead", "vezető", "manager"]
+in = ["title"]
+
+[[preference]]
+label = "student job title"
+group = "job_type"
+action = "hide"
+on_card = true
+keywords = ["diákmunka", "gyakornok*", "iskolaszövetkezet*"]
+in = ["title"]
+
+[[preference]]
+label = "student job"
+group = "job_type"
+action = "hide"
+field = "student_job"
+op = "=="
+value = true
+
+[[preference]]
+label = "assembly, warehouse, sales or accounting"
+group = "job_type"
+action = "hide"
+on_card = true
+keywords = ["összeszerelő*", "betanított", "raktár*", "értékesít*", "könyvel*"]
+in = ["title", "categories"]
+
+[[preference]]
+label = "3+ years required"
+group = "experience"
+action = "hide"
+field = "min_years_experience"
+op = ">="
+value = 3
+
+[[preference]]
+label = "outside Budapest and Pest"
+group = "location"
+action = "hide"
+negate = true
+area_settlements = ["Budapest"]
+area_counties = ["Budapest", "Pest"]
+include_remote = true
+
+[[preference]]
+label = "other language required"
+group = "language"
+action = "hide"
+languages_allowed = ["hungarian", "english"]
+
+# --- boosted --------------------------------------------------------------------
+# Weights are a starting point: tune yours in my-preferences.toml (see README).
+
+[[preference]]
+label = "my skills"
+group = "skill"
+action = "boost"
+weight = 2
+per_term = true
+keywords = ["linux", "python", "bash", "sql", "windows", "hardver*", "helpdesk",
+            "jegykezel*", "hálózat*", "dns", "azure", "biztonság*", "siem"]
+unless = ["biztonsági őr*", "vagyonőr*"]
+in = ["title", "description", "skills_required", "skills_preferred", "tags"]
+
+[[preference]]
+label = "entry level"
+group = "experience"
+action = "boost"
+weight = 3
+field = "entry_level_ok"
+op = "=="
+value = true
+
+[[preference]]
+label = "junior title"
+group = "experience"
+action = "boost"
+weight = 2
+keywords = ["junior"]
+in = ["title"]
+
+[[preference]]
+label = "salary shown"
+group = "salary"
+action = "boost"
+weight = 1
+field = "salary_shown"
+op = "=="
+value = true
+
+# --- pushed down ----------------------------------------------------------------
+
+[[preference]]
+label = "degree required"
+group = "experience"
+action = "push_down"
+weight = 3
+field = "education_required"
+op = "=="
+value = "degree"
+
+[[preference]]
+label = "vocational qualification required"
+group = "experience"
+action = "push_down"
+weight = 2
+field = "education_required"
+op = "=="
+value = "vocational"
+
+[[preference]]
+label = "other language mentioned"
+group = "language"
+action = "push_down"
+weight = 1
+languages_allowed = ["hungarian", "english"]
+required_only = false

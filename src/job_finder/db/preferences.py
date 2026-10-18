@@ -1,0 +1,85 @@
+"""Stored preferences of a profile, in the order the user wrote them."""
+
+import sqlite3
+from collections.abc import Sequence
+from datetime import datetime
+from importlib.resources import files
+
+from job_finder.rank.prefs import (
+    Preference,
+    load_preferences_file,
+    match_from_json,
+    match_to_json,
+)
+
+EXAMPLE_FILE = "it_support_preferences.toml"
+
+
+def replace_preferences(
+    conn: sqlite3.Connection, profile_id: int, prefs: Sequence[Preference]
+) -> int:
+    """Swap the profile's preferences for `prefs`; returns how many were replaced."""
+    created_at = datetime.now().astimezone().isoformat(timespec="seconds")
+    removed = conn.execute(
+        "DELETE FROM preferences WHERE profile_id = ?", (profile_id,)
+    ).rowcount
+    conn.executemany(
+        "INSERT INTO preferences (profile_id, position, label, pref_group, match, action,"
+        " weight, negate, on_card, enabled, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (
+                profile_id,
+                position,
+                p.label,
+                p.group,
+                match_to_json(p.match),
+                p.action,
+                p.weight,
+                int(p.negate),
+                int(p.on_card),
+                int(p.enabled),
+                created_at,
+            )
+            for position, p in enumerate(prefs)
+        ],
+    )
+    return removed
+
+
+def list_preferences(
+    conn: sqlite3.Connection, profile_id: int, *, enabled_only: bool = False
+) -> list[Preference]:
+    rows = conn.execute(
+        "SELECT * FROM preferences WHERE profile_id = ?"
+        + (" AND enabled = 1" if enabled_only else "")
+        + " ORDER BY position",
+        (profile_id,),
+    ).fetchall()
+    return [
+        Preference(
+            label=r["label"],
+            group=r["pref_group"],
+            match=match_from_json(r["match"]),
+            action=r["action"],
+            weight=r["weight"],
+            negate=bool(r["negate"]),
+            on_card=bool(r["on_card"]),
+            enabled=bool(r["enabled"]),
+            id=r["id"],
+        )
+        for r in rows
+    ]
+
+
+def set_enabled(conn: sqlite3.Connection, pref_id: int, enabled: bool) -> bool:
+    return (
+        conn.execute(
+            "UPDATE preferences SET enabled = ? WHERE id = ?", (int(enabled), pref_id)
+        ).rowcount
+        > 0
+    )
+
+
+def example_preferences() -> list[Preference]:
+    return load_preferences_file(files("job_finder.examples") / EXAMPLE_FILE)

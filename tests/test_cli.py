@@ -247,3 +247,19 @@ def test_jobs_show_ids(tmp_path, capsys):
     s = collected(tmp_path, capsys)
     cli.main(["jobs"], settings=s)
     assert "#1 " in capsys.readouterr().out
+
+
+def test_init_example_loads_preferences_once(tmp_path, capsys):
+    from job_finder.db import open_db
+    from job_finder.db.preferences import example_preferences, list_preferences
+    from job_finder.db.searches import ensure_default_profile
+
+    s = settings(tmp_path)
+    assert cli.main(["init", "--example"], settings=s) == 0
+    expected = len(example_preferences())
+    assert f"Added {expected} example preferences." in capsys.readouterr().out
+    assert cli.main(["init", "--example"], settings=s) == 0
+    assert "Preferences already set; example not loaded." in capsys.readouterr().out
+    conn = open_db(s.db_path)
+    assert len(list_preferences(conn, ensure_default_profile(conn))) == expected
+    conn.close()

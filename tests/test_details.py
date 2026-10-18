@@ -41,8 +41,8 @@ def pending_ids(db, **kwargs) -> list[int]:
     ]
 
 
-def test_migration_2_applies(db):
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+def test_migration_2_tables_exist(db):
+    assert db.execute("PRAGMA user_version").fetchone()[0] >= 2
     tables = {
         r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }

@@ -1,0 +1,284 @@
+import tomllib
+from typing import Any
+
+import pytest
+
+from job_finder.db.preferences import (
+    example_preferences,
+    list_preferences,
+    replace_preferences,
+    set_enabled,
+)
+from job_finder.db.searches import ensure_default_profile
+from job_finder.rank.prefs import (
+    Area,
+    FieldCheck,
+    Keywords,
+    Languages,
+    PreferenceError,
+    match_from_json,
+    match_to_json,
+    parse_preferences,
+)
+
+SENIOR = """
+[[preference]]
+label = "senior title"
+group = "experience"
+action = "hide"
+on_card = true
+keywords = ["senior", "szenior", "lead", "vezető", "manager"]
+in = ["title"]
+"""
+
+
+def parse(toml: str):
+    return parse_preferences(tomllib.loads(toml))
+
+
+def one(**fields: Any) -> dict[str, Any]:
+    entry = {"label": "x", "group": "other", "action": "boost", **fields}
+    return {"preference": [entry]}
+
+
+def test_parse_keywords_preference():
+    (pref,) = parse(SENIOR)
+    assert pref.label == "senior title"
+    assert (pref.group, pref.action, pref.weight) == ("experience", "hide", 1)
+    assert pref.on_card and pref.enabled and not pref.negate
+    assert pref.match == Keywords(
+        terms=("senior", "szenior", "lead", "vezető", "manager"), fields=("title",)
+    )
+
+
+def test_parse_each_match_kind():
+    prefs = parse_preferences(
+        {
+            "preference": [
+                {
+                    "label": "a",
+                    "group": "experience",
+                    "action": "hide",
+                    "field": "min_years_experience",
+                    "op": ">=",
+                    "value": 3,
+                },
+                {
+                    "label": "b",
+                    "group": "language",
+                    "action": "push_down",
+                    "weight": 2,
+                    "languages_allowed": ["Hungarian", "english"],
+                    "required_only": False,
+                },
+                {
+                    "label": "c",
+                    "group": "location",
+                    "action": "hide",
+                    "negate": True,
+                    "area_settlements": ["Budapest"],
+                    "area_counties": ["Budapest", "Pest"],
+                },
+                {
+                    "label": "d",
+                    "group": "experience",
+                    "action": "boost",
+                    "field": "education_required",
+                    "op": "in",
+                    "value": ["none", "secondary"],
+                },
+            ]
+        }
+    )
+    assert [p.match for p in prefs] == [
+        FieldCheck("min_years_experience", ">=", 3),
+        Languages(allowed=("hungarian", "english"), required_only=False),
+        Area(
+            settlements=("Budapest",),
+            counties=("Budapest", "Pest"),
+            include_remote=True,
+        ),
+        FieldCheck("education_required", "in", ("none", "secondary")),
+    ]
+    assert prefs[1].weight == 2
+    assert prefs[2].negate
+
+
+def test_unknown_key_rejected_with_label():
+    with pytest.raises(PreferenceError) as exc:
+        parse(SENIOR.replace('in = ["title"]', 'in = ["title"]\ntitel = "x"'))
+    assert str(exc.value) == "preference 1 ('senior title'): unknown key 'titel'"
+
+
+def test_unknown_top_level_key_rejected():
+    with pytest.raises(PreferenceError, match="unknown top-level key 'preferences'"):
+        parse_preferences({"preferences": []})
+
+
+def test_empty_file_rejected():
+    with pytest.raises(PreferenceError, match=r"no \[\[preference\]\] entries"):
+        parse_preferences({})
+
+
+def test_two_match_kinds_rejected():
+    with pytest.raises(
+        PreferenceError, match="exactly one match kind, found keywords and field"
+    ):
+        parse_preferences(
+            one(
+                keywords=["a"],
+                **{"in": ["title"]},
+                field="student_job",
+                op="==",
+                value=True,
+            )
+        )
+
+
+def test_no_match_kind_rejected():
+    with pytest.raises(PreferenceError, match="exactly one match kind, found none"):
+        parse_preferences(one())
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"action": "boost", "on_card": True, "keywords": ["a"], "in": ["title"]},
+        {"action": "hide", "on_card": True, "keywords": ["a"], "in": ["description"]},
+        {
+            "action": "hide",
+            "on_card": True,
+            "field": "student_job",
+            "op": "==",
+            "value": True,
+        },
+    ],
+)
+def test_on_card_requires_card_fields_and_hide(fields):
+    with pytest.raises(PreferenceError, match="on_card"):
+        parse_preferences(one(**fields))
+
+
+def test_unknown_text_field_rejected():
+    with pytest.raises(PreferenceError, match="unknown field 'titel' in 'in'"):
+        parse_preferences(one(keywords=["a"], **{"in": ["titel"]}))
+
+
+@pytest.mark.parametrize(
+    "fields, message",
+    [
+        (
+            {"field": "education_required", "op": "==", "value": "degre"},
+            "value 'degre'",
+        ),
+        (
+            {"field": "min_years_experience", "op": ">=", "value": "3"},
+            "needs a whole number",
+        ),
+        ({"field": "student_job", "op": "==", "value": 1}, "needs true or false"),
+        ({"field": "work_mode", "op": "in", "value": "remote"}, "needs a list"),
+        ({"field": "work_mode", "op": ">=", "value": "remote"}, "op '>=' works only"),
+        ({"field": "salary", "op": "==", "value": True}, "unknown field 'salary'"),
+    ],
+)
+def test_field_check_values_validated(fields, message):
+    with pytest.raises(PreferenceError, match=message):
+        parse_preferences(one(**fields))
+
+
+@pytest.mark.parametrize(
+    "fields, message",
+    [
+        ({"group": "skills"}, "unknown group 'skills'"),
+        ({"action": "promote"}, "unknown action 'promote'"),
+        ({"weight": -1}, "weight must be a whole number >= 0"),
+        ({"weight": True}, "weight must be a whole number >= 0"),
+        ({"label": ""}, "label must not be empty"),
+    ],
+)
+def test_common_keys_validated(fields, message):
+    entry = {
+        "label": "x",
+        "group": "other",
+        "action": "boost",
+        "keywords": ["a"],
+        "in": ["title"],
+    }
+    with pytest.raises(PreferenceError, match=message):
+        parse_preferences({"preference": [{**entry, **fields}]})
+
+
+def test_duplicate_label_rejected():
+    with pytest.raises(PreferenceError, match="label already used by preference 1"):
+        parse(SENIOR + SENIOR)
+
+
+def test_match_json_round_trip():
+    matches = [
+        Keywords(
+            terms=("biztonság*",),
+            fields=("title", "description"),
+            unless=("biztonsági őr*",),
+            per_term=True,
+        ),
+        FieldCheck("education_required", "in", ("none", "secondary")),
+        FieldCheck("min_years_experience", ">=", 3),
+        FieldCheck("student_job", "==", True),
+        Languages(allowed=("hungarian", "english"), required_only=False),
+        Area(settlements=("Budapest",), counties=("Pest",), include_remote=False),
+    ]
+    for match in matches:
+        assert match_from_json(match_to_json(match)) == match
+
+
+def test_example_file_parses():
+    prefs = example_preferences()
+    labels = [p.label for p in prefs]
+    assert len(prefs) >= 10
+    assert len(labels) == len(set(labels))
+    assert {"hide", "boost", "push_down"} == {p.action for p in prefs}
+
+
+def test_replace_and_list_keep_order(db):
+    pid = ensure_default_profile(db)
+    prefs = example_preferences()
+    assert replace_preferences(db, pid, prefs) == 0
+    db.commit()
+    stored = list_preferences(db, pid)
+    assert [p.label for p in stored] == [p.label for p in prefs]
+    assert [p.match for p in stored] == [p.match for p in prefs]
+    assert all(p.id is not None for p in stored)
+    assert replace_preferences(db, pid, parse(SENIOR)) == len(prefs)
+    assert [p.label for p in list_preferences(db, pid)] == ["senior title"]
+
+
+def test_import_invalid_file_leaves_db_unchanged(db, tmp_path):
+    from job_finder.rank.prefs import load_preferences_file
+
+    pid = ensure_default_profile(db)
+    replace_preferences(db, pid, parse(SENIOR))
+    db.commit()
+    bad = tmp_path / "prefs.toml"
+    bad.write_text(SENIOR.replace('action = "hide"', 'action = "hyde"'), "utf-8")
+    with pytest.raises(PreferenceError):
+        replace_preferences(db, pid, load_preferences_file(bad))
+    assert [p.action for p in list_preferences(db, pid)] == ["hide"]
+
+
+def test_broken_toml_names_the_file(tmp_path):
+    from job_finder.rank.prefs import load_preferences_file
+
+    bad = tmp_path / "prefs.toml"
+    bad.write_text("[[preference]\n", "utf-8")
+    with pytest.raises(PreferenceError, match="prefs.toml"):
+        load_preferences_file(bad)
+
+
+def test_set_enabled(db):
+    pid = ensure_default_profile(db)
+    replace_preferences(db, pid, parse(SENIOR))
+    (pref,) = list_preferences(db, pid)
+    assert pref.id is not None
+    assert set_enabled(db, pref.id, False)
+    assert list_preferences(db, pid, enabled_only=True) == []
+    assert not set_enabled(db, 999, True)
