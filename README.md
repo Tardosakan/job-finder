@@ -179,31 +179,34 @@ profession.hu's ad text often runs list items together ("feldolgozásaHelpdesk")
 `skills_preferred` and `key_tasks` come from the AI and are clean; `key_tasks` is written
 in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("hardware").
 
-## Daily schedule and backups (systemd user timers)
+## Daily schedule and backups (systemd timers)
 
-Two timers, both run as your normal user: a database backup at 06:30, then the collect
-at 07:00–07:10. A step-by-step setup for a home server is in `docs/plan-deploy-asus.md`.
+Two system timers, both running as your normal user (`User=` in the units): a database
+backup at 06:30, then the collect at 07:00–07:10. The units expect the project in
+`/srv/job-finder`, uv in `/usr/local/bin` and backups in `/srv/job-finder-backups`,
+outside the home folder, which may be encrypted and locked until you log in. The
+step-by-step setup is in `docs/plan-deploy-asus.md`. Edit `User=`/`Group=` if your user
+name isn't `tardos`.
 
 ```bash
-mkdir -p ~/.config/systemd/user
-cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer ~/.config/systemd/user/
-command -v uv                         # if not ~/.local/bin/uv, edit ExecStart in both .service files
-systemctl --user daemon-reload        # make systemd read the new unit files
-systemctl --user enable --now job-finder.timer job-finder-backup.timer   # now and at every boot
-loginctl enable-linger "$USER"        # let your timers run even when you are not logged in
-systemctl --user list-timers 'job-finder*'   # shows the next runs
+sudo cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer /etc/systemd/system/
+sudo systemctl daemon-reload          # make systemd read the new unit files
+sudo systemctl enable --now job-finder.timer job-finder-backup.timer   # now and at every boot
+systemctl list-timers 'job-finder*'   # shows the next runs
 ```
 
-- Run the collect now: `systemctl --user start job-finder.service`
-- Read its output: `journalctl --user -u job-finder -n 50 --no-pager`
+- Run the collect now: `sudo systemctl start job-finder.service`
+- Read its output: `journalctl -u job-finder -n 50 --no-pager`
 - Full log: `logs/job-finder.log` (rotated at 1 MB, 5 files kept)
 
 `Persistent=true` means a run missed because the laptop was off happens at the next boot.
+The units are hardened (`ProtectHome=yes`, `ProtectSystem=strict`, ...), so they can only
+write to the project, backup and uv folders.
 
 ### Backups
 
 ```bash
-uv run job-finder backup                     # ~/job-finder-backups/job-finder-YYYY-MM-DD.db
+uv run job-finder backup                     # ~/job-finder-backups/job-finder-YYYY-MM-DD.db (or JOB_FINDER_BACKUP_DIR)
 uv run job-finder backup --dir /mnt/usb --keep 30
 ```
 

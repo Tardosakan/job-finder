@@ -35,8 +35,9 @@ feed, CV tailoring) come with their own plans and new numbered migrations.
   show | usage | ranked | prefs list/import/enable/disable | backup`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
   rotated; default folder `~/job-finder-backups`.
-- `deploy/systemd/` — user timers: `backup` at 06:30, `collect` at 07:00. Deployment to the
-  Asus home server: `docs/plan-deploy-asus.md` (read-only deploy key, runs as the normal user).
+- `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
+  06:30, `collect` at 07:00. Deployment to the Asus home server: `docs/plan-deploy-asus.md`
+  (read-only deploy key; everything outside the eCryptfs-encrypted home).
 
 ## Commands
 

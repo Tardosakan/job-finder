@@ -2,13 +2,14 @@
 
 > **Where we are (2026-10-19)**
 > - **Part A: done.** `job-finder backup` and the 06:30 backup timer are on `main` (`1a90437`, pushed): tested, units pass `systemd-analyze verify`, and a real backup of the dev database matched it exactly.
-> - **Repo access:** a read-only deploy key replaced `gh auth login` (the user's decision). B1/B2 below are already updated.
-> - **Part B: not started.** No output from the Asus yet.
-> - **Next:** the user runs **B0** (read-only pre-flight) on the Asus and pastes the output; Claude checks it before B1. Then one step at a time, B1 → B9.
+> - **Repo access:** a read-only deploy key replaced `gh auth login` (the user's decision). B2 below uses it.
+> - **B0: done.** It found that `/home/tardos` is encrypted with eCryptfs (see "Why not ~" below). The approach changed: everything lives under `/srv`, uv is in `/usr/local/bin`, and hardened **system** units replace the user units and linger. git is already installed (B1 is skipped).
+> - **Next:** B2 (folders under `/srv`, deploy key, clone). Then one step at a time, B2 → B9. The user runs each step on the Asus and pastes the output; Claude checks it before the next.
 > - **Until B6 (cut-over):** the dev PC's `job-finder.db` is still the live copy. After B6, run `collect`/`enrich` only on the Asus.
 > - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
+> - **Later, after B9 works:** (a) an `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run); (b) extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
 
-**Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
+**Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user `tardos`. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
 
 **Two parts:**
 - **Part A (dev PC, Claude builds, tested):** a `job-finder backup` command and its own systemd timer. Copying a live SQLite file in WAL mode can give a broken copy, so the backup uses SQLite's online backup API, as the manual backups so far did.
@@ -16,17 +17,50 @@
 
 **Spec:** `docs/design.md` §3 (runs as the normal user, not root; secrets in `.env`), §11 (old-laptop reliability: systemd timer with `Persistent=true`, DB backups), §9 phase 4.
 
+## Why not ~
+
+B0 showed that `/home/tardos` is encrypted with **eCryptfs**: it is only unlocked after a password login at the laptop. After a reboot, everything under `~` (the repo, `.env`, the database, `~/.config/systemd/user`, `~/.local/bin/uv`, uv's cache and its Python) is unreadable until someone logs in. User timers with linger would start, find nothing and fail, and with the webhook URL in an unreadable `.env` not even the Discord alert would go out.
+
+So nothing the timers need lives under `/home`:
+
+| What | Where |
+|---|---|
+| Repo, `.env`, `my-preferences.toml`, `job-finder.db`, `logs/` | `/srv/job-finder` (owned `tardos:tardos`, mode 750) |
+| Backups | `/srv/job-finder-backups` (owned `tardos:tardos`, mode 750) |
+| uv | `/usr/local/bin/uv` (owned by root) |
+| uv's cache and Python | `/srv/uv/cache`, `/srv/uv/python` (`UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`) |
+| Units | `/etc/systemd/system/job-finder*.{service,timer}`, run with `User=tardos`. No linger needed. |
+
+The units set `ProtectHome=yes`, which hides `/home` from the service entirely. If anything still reached for `~`, the run would fail every morning, not just after a reboot. So a run that works once proves the service never needs `~`.
+
+**Accepted risk:** the database (job ads, preferences, run history) and `.env` (API key, webhook URL) are **not encrypted on disk** under `/srv`. Accepted because the laptop stays at home. Folder mode 750 and file mode 600 keep other local users out. If the laptop is ever lost, revoke the Anthropic key, the Discord webhook and the deploy key.
+
+**The deploy key stays in `~/.ssh`.** It is only used for a manual `git pull`, which happens while logged in with `~` unlocked. The timers never use git.
+
+### What else in the code assumes ~ or the current folder
+
+| Place | Behaviour | How the deployment handles it |
+|---|---|---|
+| `config.py`: `backup_dir` default `Path.home() / "job-finder-backups"`; `cli.py` `--dir` help text | Under `ProtectHome=yes`, `~` is hidden, so a backup without a folder would fail | The backup unit passes `--dir /srv/job-finder-backups`; `.env` sets `JOB_FINDER_BACKUP_DIR` for manual runs |
+| `config.py`: `db_path` `job-finder.db`, `log_dir` `logs` | Relative to the **current folder**: a manual run from another folder creates a new, empty database there (seen in the dry run on the dev PC) | The units set `WorkingDirectory=/srv/job-finder`; `.env` sets both to absolute paths, so manual runs are safe from any folder |
+| `config.py`: `load_dotenv()` | Finds `.env` by walking up from the installed package (`src/job_finder/`), not from the current folder | Works as is: `/srv/job-finder/.env` is found from anywhere |
+| uv: cache (`~/.cache/uv`), managed Python (`~/.local/share/uv/python`), installer target (`~/.local/bin`) | All under `~` by default. `.venv/bin/python` links to the managed Python, so a Python under `~` breaks the venv while `~` is locked | `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` in the units and in `/etc/environment`; uv installed to `/usr/local/bin` |
+| `README.md` "Daily schedule" section | Describes user units under `~/.config/systemd/user` | Rewritten for system units |
+
+Nothing else reads `~`, `$HOME` or `XDG_*` (checked with grep over `src/`). The dry run on the dev PC used a fresh clone with an unreadable `HOME` and uv's cache and Python outside it: `uv sync --frozen`, the 336 tests, `init` and `backup --dir` all worked.
+
 ## Decisions
 
 | Topic | Decision |
 |---|---|
-| Location | `~/projects/job-finder` (the path the unit files expect via `%h`) |
-| Database | `~/projects/job-finder/job-finder.db` (default, git-ignored) |
-| Logs | `~/projects/job-finder/logs/job-finder.log` (rotated at 1 MB, 5 kept) plus the systemd journal: `journalctl --user -u job-finder` |
-| Backups | `~/job-finder-backups/job-finder-YYYY-MM-DD.db`, 14 days kept, outside the repo so a `git clean` can never touch them |
+| Location | `/srv/job-finder` (the path the unit files use), outside the encrypted home |
+| Database | `/srv/job-finder/job-finder.db` (git-ignored), absolute path in `.env` |
+| Logs | `/srv/job-finder/logs/job-finder.log` (rotated at 1 MB, 5 kept) plus the systemd journal: `journalctl -u job-finder` |
+| Backups | `/srv/job-finder-backups/job-finder-YYYY-MM-DD.db`, 14 days kept, outside the repo so a `git clean` can never touch them |
 | Backup time | 06:30, before the 07:00 collect: each backup holds the state from before that morning's run |
-| Secrets | `.env` typed on the Asus (`chmod 600`), never copied over the network |
-| Repo access | A **read-only deploy key**: an SSH key that only works for this one repo and cannot push. The Asus never holds a token for the whole GitHub account. No `gh` needed. |
+| Units | System units in `/etc/systemd/system` with `User=tardos`, hardened: `NoNewPrivileges`, `ProtectHome`, `ProtectSystem=strict` with `ReadWritePaths` for the project, backup and uv folders, `PrivateTmp`. |
+| Secrets | `.env` typed on the Asus (`chmod 600`), never copied over the network. Not encrypted on disk (accepted risk, see above). |
+| Repo access | A **read-only deploy key** in `~/.ssh`: an SSH key that only works for this one repo and cannot push. Used only for manual `git pull` while logged in. The Asus never holds a token for the whole GitHub account. No `gh` needed. |
 | Cut-over | Once the Asus has the database, the dev PC stops running `collect`/`enrich`, so the two databases never diverge and nothing is paid twice |
 
 ---
@@ -51,7 +85,7 @@ def backup_database(conn: sqlite3.Connection, backup_dir: Path, *, today: date, 
 - Checks the copy with `PRAGMA quick_check`; anything other than `ok` raises `BackupError`.
 - Rotation keeps the `keep` newest files that match `job-finder-YYYY-MM-DD.db` and never touches other files in the folder.
 - CLI `job-finder backup [--dir PATH] [--keep N]` prints `Backup: <path> (<size>); removed <n> old`. On failure it exits 1 and, when `DISCORD_WEBHOOK_URL` is set, sends a Discord alert, because a failed backup must not be silent (design anti-goal).
-- Units: `job-finder-backup.service` (oneshot, `ExecStart=%h/.local/bin/uv run --frozen job-finder backup`, `Nice=10`) and `job-finder-backup.timer` (`OnCalendar=*-*-* 06:30:00`, `Persistent=true`).
+- Units: `job-finder-backup.service` (oneshot, `Nice=10`) and `job-finder-backup.timer` (`OnCalendar=*-*-* 06:30:00`, `Persistent=true`). Part A built them as user units; after B0 they became system units (see "Why not ~").
 
 **Tests:**
 - `test_backup_creates_dated_copy_with_the_data`
@@ -68,28 +102,35 @@ Each task ends with pytest, ruff and pyright clean. Then merge to `main` and pus
 
 ## Part B: runbook on the Asus
 
-Run each step, paste the output, and wait for the go-ahead before the next one. `$` lines are commands. "Expect" says what a good result looks like.
+Run each step, paste the output, and wait for the go-ahead before the next one. `$` lines are commands. "Expect" says what a good result looks like. `sudo` appears only where something outside `/srv/job-finder` or the system configuration changes.
 
-### B0. Pre-flight (read-only, safe to run now)
+### B0. Pre-flight (done)
 ```bash
 $ uname -m && lsb_release -ds        # CPU architecture and Mint version
-$ timedatectl | grep "Time zone"     # the 07:00 timer uses this zone
-$ df -h ~ | tail -1                  # free space in your home folder
-$ systemctl --user is-system-running # does your user's systemd work?
+$ timedatectl | grep "Time zone"     # the timers use this zone
+$ df -h ~ | tail -1                  # free space
+$ systemctl --user is-system-running # does systemd work?
 $ for u in https://www.profession.hu https://api.anthropic.com https://github.com https://astral.sh; do \
     printf '%s ' "$u"; curl -sS -o /dev/null -w '%{http_code}\n' "$u"; done
 ```
-Expect: `x86_64` (uv and Python have builds for it; anything else, stop and tell me); Mint 21.x or 22.x; `Europe/Budapest`; a few GB free; `running` (or `degraded`, also fine); an HTTP code (200/301/302/404) for every site, not `000`. A `000` usually means Pi-hole, which this machine uses for DNS, blocks the domain, and the morning run would fail.
+Finding: `/home/tardos` is eCryptfs-encrypted, so the deployment moved out of `~` (see "Why not ~").
 
-### B1. git
+### B1. git (already installed on the Asus: skip)
+Nothing to install. A quick check, no `sudo`:
 ```bash
-$ sudo apt update && sudo apt install -y git openssh-client   # sudo only here: system packages
 $ git --version && ssh -V
 ```
-Expect two version lines (`openssh-client` is usually installed already).
 
-### B2. A read-only deploy key, then clone the private repo
-**On the Asus**, make a key used only for this repo:
+### B2. Folders under /srv, a read-only deploy key, then clone the private repo
+**Folders** (`sudo` only to create them under `/srv`; afterwards they belong to you):
+```bash
+$ sudo install -d -o tardos -g tardos -m 750 /srv/job-finder /srv/job-finder-backups
+$ sudo install -d -o tardos -g tardos -m 755 /srv/uv /srv/uv/cache /srv/uv/python
+$ ls -ld /srv/job-finder /srv/job-finder-backups /srv/uv
+```
+Expect `drwxr-x--- tardos tardos` for the first two, `drwxr-xr-x tardos tardos` for `/srv/uv`.
+
+**Deploy key, on the Asus** (it stays in `~/.ssh`: only manual `git pull` uses it, while you're logged in):
 ```bash
 $ ssh-keygen -t ed25519 -C "job-finder deploy key (asus)" -f ~/.ssh/job_finder_deploy -N ""
 $ cat ~/.ssh/job_finder_deploy.pub
@@ -113,103 +154,120 @@ $ ssh -T github-job-finder
 ```
 The first time, SSH shows GitHub's host key fingerprint and asks `yes/no`. Compare it with the list at https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints before typing `yes`. Expect: `Hi Tardosakan/job-finder! You've successfully authenticated, but GitHub does not provide shell access.` The repo name in that greeting proves the deploy key is the one being used.
 ```bash
-$ mkdir -p ~/projects && git clone github-job-finder:Tardosakan/job-finder.git ~/projects/job-finder
-$ cd ~/projects/job-finder && git log --oneline -1 && git remote -v
+$ git clone github-job-finder:Tardosakan/job-finder.git /srv/job-finder   # the folder is empty, so this works
+$ cd /srv/job-finder && git log --oneline -1 && git remote -v
 ```
-Expect the newest commit, which must include Part A's backup commit, and `origin github-job-finder:Tardosakan/job-finder.git`. Later `git pull`s use the same key automatically.
+Expect the newest commit (the one with this plan's system units) and `origin github-job-finder:Tardosakan/job-finder.git`.
 
-### B3. uv (installs into your home folder, no sudo)
+### B3. uv outside home
+Install the same uv version as the dev PC into `/usr/local/bin`. `UV_NO_MODIFY_PATH=1` stops the installer from editing root's shell files:
 ```bash
-$ curl -LsSf https://astral.sh/uv/install.sh | sh
-$ source ~/.local/bin/env            # put uv on PATH in this shell
+$ curl -LsSf https://astral.sh/uv/0.13.1/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
 $ command -v uv && uv --version
 ```
-Expect `/home/<you>/.local/bin/uv`. That is the path `ExecStart=%h/.local/bin/uv` in the unit files uses. If it prints anything else, stop: the unit files need that path.
+Expect `/usr/local/bin/uv` and `uv 0.13.1`. That is the path the units use.
+
+Make your own shells use the `/srv/uv` folders too. Otherwise a manual `uv sync` would put Python under `~` and the units couldn't run it:
+```bash
+$ printf 'UV_CACHE_DIR=/srv/uv/cache\nUV_PYTHON_INSTALL_DIR=/srv/uv/python\n' | sudo tee -a /etc/environment
+$ export UV_CACHE_DIR=/srv/uv/cache UV_PYTHON_INSTALL_DIR=/srv/uv/python   # this shell; new logins read /etc/environment
+```
+`/etc/environment` is read at every login (desktop, terminal, SSH) and lives outside `~`. Check after your next login with `echo $UV_CACHE_DIR`.
 
 ### B4. Install and self-test (makes no `job-finder.db`)
 ```bash
-$ cd ~/projects/job-finder
-$ uv sync --frozen                   # .venv exactly from uv.lock; downloads Python 3.12 if needed
+$ cd /srv/job-finder
+$ uv sync --frozen                   # .venv exactly from uv.lock; downloads Python 3.12 into /srv/uv/python
+$ readlink -f .venv/bin/python       # must start with /srv/uv/python
 $ uv run pytest -q | tail -1         # the test suite on the Asus itself
 ```
-Expect `… passed`, the same count as on the dev PC. **Don't run any `job-finder` command yet**: the first one would create an empty database before the real one arrives in B6.
+Expect a Python path under `/srv/uv/python` and `… passed`, the same count as on the dev PC (336). **Don't run any `job-finder` command yet**: the first one would create an empty database before the real one arrives in B6.
 
 ### B5. `.env` (typed on the Asus)
 ```bash
-$ nano .env
+$ nano /srv/job-finder/.env
 ```
 ```
 ANTHROPIC_API_KEY=sk-ant-...
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...   # recommended now that it runs unattended
+JOB_FINDER_DB=/srv/job-finder/job-finder.db                # absolute: manual runs work from any folder
+JOB_FINDER_LOG_DIR=/srv/job-finder/logs
+JOB_FINDER_BACKUP_DIR=/srv/job-finder-backups              # manual `job-finder backup` goes here too
 ```
 ```bash
 $ chmod 600 .env && ls -l .env                     # only you can read it
-$ uv run python -c "from job_finder.config import load_settings as l; s=l(); print('key set:', bool(s.anthropic_api_key), '| webhook:', bool(s.discord_webhook_url), '| backups:', s.backup_dir)"
+$ uv run python -c "from job_finder.config import load_settings as l; s=l(); print('key set:', bool(s.anthropic_api_key), '| webhook:', bool(s.discord_webhook_url), '| db:', s.db_path, '| backups:', s.backup_dir)"
 ```
-Expect `-rw-------`, `key set: True | webhook: True | backups: /home/<you>/job-finder-backups`. The key itself is never printed.
+Run that check from `/srv/job-finder` (for `python -c`, dotenv searches from the current folder). Expect `-rw-------`, `key set: True | webhook: True | db: /srv/job-finder/job-finder.db | backups: /srv/job-finder-backups`. The key itself is never printed.
 
 ### B6. Bring over the database and your preferences
 **On the dev PC (WSL)**, make a consistent snapshot. Copying `job-finder.db` directly could miss data still in the WAL file.
 ```bash
 $ cd ~/projects/job-finder && uv run job-finder backup --dir ~/transfer --keep 100
-$ scp ~/transfer/job-finder-*.db my-preferences.toml <you>@<asus-ip>:~/
+$ scp ~/transfer/job-finder-*.db my-preferences.toml tardos@<asus-ip>:/srv/job-finder/
 ```
-(`scp` needs SSH on the Asus: `systemctl status ssh` there. Without SSH, use a USB stick.)
+(`scp` needs SSH on the Asus: `systemctl status ssh` there. Without SSH, use a USB stick.) Copying straight into `/srv/job-finder` means the files never pass through the encrypted home.
 
 **On the Asus:**
 ```bash
-$ cd ~/projects/job-finder && test ! -e job-finder.db && echo "no db yet, good"
-$ mv ~/job-finder-*.db job-finder.db && mv ~/my-preferences.toml .
+$ cd /srv/job-finder && test ! -e job-finder.db && echo "no db yet, good"
+$ mv job-finder-*.db job-finder.db && chmod 600 job-finder.db my-preferences.toml && ls -l job-finder.db my-preferences.toml
 $ uv run job-finder runs --limit 2 && uv run job-finder prefs list | wc -l && uv run job-finder ranked | tail -1
 ```
-Expect "no db yet, good", the last two runs from the dev PC, 16 lines (header + 15 preferences), and `29 shown, 71 hidden` or similar.
+Expect "no db yet, good", `-rw-------` for both files, the last two runs from the dev PC, 16 lines (header + 15 preferences), and `29 shown, 71 hidden` or similar.
 
 **Cut-over:** from now on, run `collect`/`enrich` only on the Asus. The dev PC's database is a frozen copy.
 
-### B7. Install the timers (your user, not root)
+### B7. Install the system units (they run as tardos, not root)
 ```bash
-$ mkdir -p ~/.config/systemd/user
-$ cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer ~/.config/systemd/user/
-$ systemctl --user daemon-reload                                   # read the new unit files
-$ systemctl --user enable --now job-finder.timer job-finder-backup.timer
-$ loginctl enable-linger "$USER"                                   # run timers even when you're not logged in
-$ loginctl show-user "$USER" -p Linger && systemctl --user list-timers 'job-finder*'
+$ cd /srv/job-finder
+$ sudo cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer /etc/systemd/system/
+$ sudo systemd-analyze verify /etc/systemd/system/job-finder*.{service,timer}   # silent when fine
+$ sudo systemctl daemon-reload                                     # read the new unit files
+$ sudo systemctl enable --now job-finder.timer job-finder-backup.timer
+$ systemctl list-timers 'job-finder*'
+$ systemd-analyze security job-finder.service | tail -1            # hardening score, lower is better
 ```
-Expect `Linger=yes` and two timers, with their next runs at 06:30 and 07:00–07:10. `enable-linger` may ask for your password (polkit), which is normal.
+Expect no output from `verify`, two timers with their next runs at 06:30 and 07:00–07:10, and an exposure score of about 8.3 (a plain unit with only `User=` scores 9.0; measured with systemd 259 on the dev PC). The score counts many settings this plan doesn't use. The ones it does use are the ones that matter here: no `~`, a read-only system, no privilege gain. No linger: system timers run whether or not anyone is logged in.
 
 ### B8. First runs by hand
 ```bash
-$ systemctl --user start job-finder-backup.service && ls -l ~/job-finder-backups/
-$ systemctl --user start job-finder.service        # a full collect: a few minutes, waits until done
-$ systemctl --user status job-finder.service --no-pager | head -5
-$ journalctl --user -u job-finder -n 20 --no-pager
-$ tail -5 logs/job-finder.log && uv run job-finder runs --limit 1
+$ sudo systemctl start job-finder-backup.service && ls -l /srv/job-finder-backups/
+$ sudo systemctl start job-finder.service           # a full collect: a few minutes, waits until done
+$ systemctl status job-finder.service --no-pager | head -5
+$ journalctl -u job-finder -n 20 --no-pager         # needs the adm group (Mint's first user has it); else use sudo
+$ tail -5 /srv/job-finder/logs/job-finder.log && uv run job-finder runs --limit 1
 ```
-Expect one backup file, `status=0/SUCCESS`, `Run #… ok` (or `warning`) in the journal, and the new run at the top of `runs`.
+Expect one backup file, `status=0/SUCCESS`, `Run #… ok` (or `warning`) in the journal, and the new run at the top of `runs`. Both runs succeed with `ProtectHome=yes`, which proves they never touch `~`.
 
 ### B9. Next morning (after 07:10)
 ```bash
-$ systemctl --user list-timers 'job-finder*' && uv run job-finder runs --limit 2 && ls ~/job-finder-backups/
-$ systemctl --user --failed                       # should list nothing
+$ systemctl list-timers 'job-finder*' && uv run job-finder runs --limit 2 && ls /srv/job-finder-backups/
+$ systemctl --failed                              # should list nothing
 ```
+The real test of the move out of `~` is a morning after a reboot with nobody logged in: the run should be there just the same.
 
 ### Restore drill (only when needed)
 ```bash
-$ systemctl --user stop job-finder.timer job-finder-backup.timer
-$ cd ~/projects/job-finder && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
-$ cp ~/job-finder-backups/job-finder-YYYY-MM-DD.db job-finder.db && uv run job-finder runs --limit 1
-$ systemctl --user start job-finder.timer job-finder-backup.timer
+$ sudo systemctl stop job-finder.timer job-finder-backup.timer
+$ cd /srv/job-finder && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
+$ cp /srv/job-finder-backups/job-finder-YYYY-MM-DD.db job-finder.db && chmod 600 job-finder.db && uv run job-finder runs --limit 1
+$ sudo systemctl start job-finder.timer job-finder-backup.timer
 ```
 
 ### Updating later
+Log in first: `git pull` uses the deploy key in `~/.ssh`.
 ```bash
-$ cd ~/projects/job-finder && git pull && uv sync --frozen && uv run pytest -q | tail -1
-$ cp deploy/systemd/job-finder*.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload   # only if unit files changed
+$ cd /srv/job-finder && git pull && uv sync --frozen && uv run pytest -q | tail -1
+$ sudo cp deploy/systemd/job-finder*.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload   # only if unit files changed
 ```
+Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).
 
 ## Review Focus
 
-1. **Laptop sleep:** if the lid or idle settings suspend the Asus, the 07:00 run waits until it wakes (`Persistent=true`). Pi-hole already needs it awake, but check B0's `systemctl --user` output, and check the lid setting if runs come late.
-2. **Backups are on the same disk.** That protects against a bad run or a broken file, not a dead disk. Later: copy `~/job-finder-backups` to another machine now and then.
-3. **Pi-hole blocking an API domain** would make every morning fail with a network error. B0 checks this before anything is installed.
-4. **A second database:** any `job-finder` command run in B4/B5 creates an empty `job-finder.db`. B6 checks for this before moving the real one in.
+1. **Laptop sleep:** if the lid or idle settings suspend the Asus, the 07:00 run waits until it wakes (`Persistent=true`). Pi-hole already needs it awake, but check the lid setting if runs come late.
+2. **Backups are on the same disk.** That protects against a bad run or a broken file, not a dead disk. Later: copy `/srv/job-finder-backups` to another machine now and then.
+3. **Pi-hole blocking an API domain** would make every morning fail with a network error. B0 checks this.
+4. **A second database:** any `job-finder` command run before B6 creates an empty `job-finder.db`. B6 checks for this before moving the real one in.
+5. **Data under `/srv` is not encrypted** (accepted risk, see "Why not ~").
+6. **Nothing may move back under `~`.** `ProtectHome=yes` makes such a mistake fail at the next run (the unit shows as failed in `systemctl --failed`), instead of only after a reboot. A failure before Python starts (e.g. uv can't run) sends no Discord alert: check `systemctl --failed` now and then.

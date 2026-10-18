@@ -1,10 +1,23 @@
 [Unit]
 Description=job-finder: collect new job ads from saved searches
 Documentation=https://github.com/Tardosakan/job-finder
+Wants=network-online.target
+After=network-online.target
 
+# A system unit, not a user unit: the Asus home folder is encrypted (eCryptfs) and
+# unreadable until a password login, so nothing this needs may live under /home.
 [Service]
 Type=oneshot
-WorkingDirectory=%h/projects/job-finder
-# Absolute path of uv: check with `command -v uv` and edit if yours differs.
-ExecStart=%h/.local/bin/uv run --frozen job-finder collect
+User=tardos
+Group=tardos
+WorkingDirectory=/srv/job-finder
+Environment=UV_CACHE_DIR=/srv/uv/cache
+Environment=UV_PYTHON_INSTALL_DIR=/srv/uv/python
+ExecStart=/usr/local/bin/uv run --frozen job-finder collect
 Nice=10
+NoNewPrivileges=yes
+# /home is hidden: the run fails loudly if anything still reaches for ~.
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/job-finder /srv/uv
+PrivateTmp=yes

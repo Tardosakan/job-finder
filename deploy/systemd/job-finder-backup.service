@@ -2,9 +2,21 @@
 Description=job-finder: daily backup of the database
 Documentation=https://github.com/Tardosakan/job-finder
 
+# A system unit, not a user unit: the Asus home folder is encrypted (eCryptfs) and
+# unreadable until a password login, so nothing this needs may live under /home.
 [Service]
 Type=oneshot
-WorkingDirectory=%h/projects/job-finder
-# Absolute path of uv: check with `command -v uv` and edit if yours differs.
-ExecStart=%h/.local/bin/uv run --frozen job-finder backup
+User=tardos
+Group=tardos
+WorkingDirectory=/srv/job-finder
+Environment=UV_CACHE_DIR=/srv/uv/cache
+Environment=UV_PYTHON_INSTALL_DIR=/srv/uv/python
+# --dir: the default backup folder is under ~, which is hidden here.
+ExecStart=/usr/local/bin/uv run --frozen job-finder backup --dir /srv/job-finder-backups
 Nice=10
+NoNewPrivileges=yes
+# /home is hidden: the run fails loudly if anything still reaches for ~.
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/job-finder /srv/job-finder-backups /srv/uv
+PrivateTmp=yes
