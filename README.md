@@ -174,6 +174,11 @@ skills_preferred, key_tasks, job_type. `on_card = true` (hide only, keywords onl
 company or categories) hides a job straight from its search card, so its ad is never
 fetched. A job whose place or fact is unknown is never hidden by a rule that needs it.
 
+profession.hu's ad text often runs list items together ("feldolgozásaHelpdesk"), so
+`description` is also searched with those items split apart. `skills_required`,
+`skills_preferred` and `key_tasks` come from the AI and are clean; `key_tasks` is written
+in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("hardware").
+
 ## Daily schedule (systemd user timer)
 
 ```bash

@@ -371,3 +371,13 @@ def test_unglued_view_does_not_double_count():
 def test_unless_applies_to_unglued_view():
     j = job(description="Jegyek kezeléseBiztonsági őr szolgálat", ai=facts())
     assert rank(j, [SKILLS]).reasons == ()
+
+
+def test_example_skills_rule_reads_ai_key_tasks():
+    # English ads say "hardware"; the AI's key tasks say "Hardver ...", matching "hardver*".
+    skills = next(p for p in example_preferences() if p.label == "my skills")
+    j = job(
+        description="Troubleshoot and resolve hardware issues",
+        ai=facts(key_tasks=["Hardver- és szoftverhibák elhárítása"]),
+    )
+    assert "hardver" in reasons(rank(j, [skills]))[0]
