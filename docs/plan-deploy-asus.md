@@ -18,7 +18,7 @@
 | Backups | `~/job-finder-backups/job-finder-YYYY-MM-DD.db`, 14 days kept, outside the repo so a `git clean` can never touch them |
 | Backup time | 06:30, before the 07:00 collect: each backup holds the state from before that morning's run |
 | Secrets | `.env` typed on the Asus (`chmod 600`), never copied over the network |
-| Repo access | `gh auth login` (as asked). Least-privilege alternative: a read-only deploy key for this one repo, so the Asus never holds a token for the whole GitHub account. |
+| Repo access | A **read-only deploy key**: an SSH key that only works for this one repo and cannot push. The Asus never holds a token for the whole GitHub account. No `gh` needed. |
 | Cut-over | Once the Asus has the database, the dev PC stops running `collect`/`enrich`, so the two databases never diverge and nothing is paid twice |
 
 ---
@@ -73,24 +73,42 @@ $ for u in https://www.profession.hu https://api.anthropic.com https://github.co
 ```
 Expect: `x86_64` (uv and Python have builds for it; anything else, stop and tell me); Mint 21.x or 22.x; `Europe/Budapest`; a few GB free; `running` (or `degraded`, also fine); an HTTP code (200/301/302/404) for every site, not `000`. A `000` usually means Pi-hole, which this machine uses for DNS, blocks the domain, and the morning run would fail.
 
-### B1. git and the GitHub CLI
+### B1. git
 ```bash
-$ sudo apt update && sudo apt install -y git gh   # sudo only here: system packages
-$ git --version && gh --version | head -1
+$ sudo apt update && sudo apt install -y git openssh-client   # sudo only here: system packages
+$ git --version && ssh -V
 ```
-Expect two version lines. If `gh` is not found, tell me and I'll give you GitHub's own apt source.
+Expect two version lines (`openssh-client` is usually installed already).
 
-### B2. Log in to GitHub and clone the private repo
+### B2. A read-only deploy key, then clone the private repo
+**On the Asus**, make a key used only for this repo:
 ```bash
-$ gh auth login
+$ ssh-keygen -t ed25519 -C "job-finder deploy key (asus)" -f ~/.ssh/job_finder_deploy -N ""
+$ cat ~/.ssh/job_finder_deploy.pub
 ```
-Answer: GitHub.com → HTTPS → "Authenticate Git with your GitHub credentials?" **Yes** → "Login with a web browser". It prints a one-time code. If the Asus has no browser, open https://github.com/login/device on any device and enter the code.
+`-f` gives the key its own file, so no other SSH key changes. `-N ""` means no passphrase, so `git pull` never asks. This is acceptable because the key can only *read* this one repo; if the Asus is ever lost, delete the key on GitHub.
+
+**On GitHub (any browser):** the repo → Settings → Deploy keys → Add deploy key. Title `asus`, paste the whole `ssh-ed25519 …` line, leave **"Allow write access" unchecked**, then Add key.
+
+**On the Asus**, tell SSH to use that key for GitHub under its own host alias:
 ```bash
-$ gh auth status
-$ mkdir -p ~/projects && gh repo clone Tardosakan/job-finder ~/projects/job-finder
-$ cd ~/projects/job-finder && git log --oneline -1
+$ cat >> ~/.ssh/config <<'EOF'
+
+Host github-job-finder
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/job_finder_deploy
+    IdentitiesOnly yes
+EOF
+$ chmod 600 ~/.ssh/config
+$ ssh -T github-job-finder
 ```
-Expect "Logged in to github.com", then the newest commit, which must include Part A's backup commit.
+The first time, SSH shows GitHub's host key fingerprint and asks `yes/no`. Compare it with the list at https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints before typing `yes`. Expect: `Hi Tardosakan/job-finder! You've successfully authenticated, but GitHub does not provide shell access.` The repo name in that greeting proves the deploy key is the one being used.
+```bash
+$ mkdir -p ~/projects && git clone github-job-finder:Tardosakan/job-finder.git ~/projects/job-finder
+$ cd ~/projects/job-finder && git log --oneline -1 && git remote -v
+```
+Expect the newest commit, which must include Part A's backup commit, and `origin github-job-finder:Tardosakan/job-finder.git`. Later `git pull`s use the same key automatically.
 
 ### B3. uv (installs into your home folder, no sudo)
 ```bash
