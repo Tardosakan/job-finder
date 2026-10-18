@@ -77,8 +77,16 @@ ANTHROPIC_API_KEY=sk-ant-...             # in .env, never committed
 uv run job-finder enrich --limit 5       # read up to 5 unread ads now
 uv run job-finder show 42                # one job: card, ad text, AI facts
 uv run job-finder enrich --retry-failed  # let the AI try failed ads again
+uv run job-finder enrich --refetch-ads   # fetch ad pages again, e.g. after a parser fix
 uv run job-finder usage                  # AI calls, tokens and estimated cost per day
 ```
+
+The AI gets the ad text plus the ad page's own fields (town and county, experience
+band, education, the card's location and requirements), so facts the text leaves out
+still come through. Each answer is stored with its prompt version (`PROMPT_VERSION` in
+`src/job_finder/extract/ai.py`). Changing the prompt means bumping that version: the next
+`enrich` reads every open ad again (about $0.07 per 100 ads on Haiku), and until an ad is
+re-read its older facts stay in use.
 
 A typical ad costs a fraction of a US cent to read (about 2,000 input and a few
 hundred output tokens on Haiku).
