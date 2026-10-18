@@ -322,3 +322,18 @@ def test_ai_facts_win_where_they_have_a_value():
 def test_town_with_unknown_county_is_not_outside():
     # Bug #4: the AI found no place, the card says only "Budaörs" (county unknown).
     assert not rank(job(location="Budaörs", ai=facts()), [AREA]).hidden
+
+
+def test_ai_county_with_megye_suffix_is_inside_pest():
+    # Review finding: "Pest megye" from the AI must not read as outside Pest.
+    ai = facts(
+        work_mode="onsite", places=[Place(settlement="Budaörs", county="Pest vármegye")]
+    )
+    assert not rank(job(ai=ai), [AREA]).hidden
+
+
+def test_card_pályakezdő_keeps_entry_level_with_ai_facts():
+    # Review finding: the AI said nothing about beginners; the card says "Pályakezdő".
+    j = job(experience="Pályakezdő/friss diplomás", ai=facts(entry_level_ok=False))
+    assert j.facts.entry_level_ok
+    assert reasons(rank(j, [ENTRY])) == ["+3 entry level"]

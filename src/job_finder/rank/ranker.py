@@ -84,6 +84,9 @@ def _with_gaps_filled(
         gaps["work_mode"] = card.work_mode
     if facts.min_years_experience is None:
         gaps["min_years_experience"] = card.min_years_experience
+    if card.entry_level_ok and not facts.entry_level_ok:
+        # False from the AI also means "the ad text does not say"; the card does.
+        gaps["entry_level_ok"] = True
     return facts.model_copy(update=gaps)
 
 

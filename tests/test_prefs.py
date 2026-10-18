@@ -282,3 +282,11 @@ def test_set_enabled(db):
     assert set_enabled(db, pref.id, False)
     assert list_preferences(db, pid, enabled_only=True) == []
     assert not set_enabled(db, 999, True)
+
+
+def test_area_counties_suffix_removed():
+    (pref,) = parse_preferences(
+        one(action="hide", negate=True, area_counties=["Pest megye", "Budapest"])
+    )
+    assert isinstance(pref.match, Area)
+    assert pref.match.counties == ("Pest", "Budapest")

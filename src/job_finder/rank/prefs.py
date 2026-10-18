@@ -8,7 +8,7 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal, get_args
 
-from job_finder.extract.facts import Education, WorkMode
+from job_finder.extract.facts import Education, WorkMode, normalise_county
 
 Action = Literal["hide", "push_down", "boost"]
 Group = Literal[
@@ -236,7 +236,7 @@ def _languages(entry: Mapping[str, Any]) -> Languages:
 
 def _area(entry: Mapping[str, Any]) -> Area:
     settlements = _words(entry, "area_settlements")
-    counties = _words(entry, "area_counties")
+    counties = tuple(normalise_county(c) for c in _words(entry, "area_counties"))
     if not settlements and not counties:
         raise PreferenceError("an area needs area_settlements or area_counties")
     return Area(settlements, counties, _flag(entry, "include_remote", True))

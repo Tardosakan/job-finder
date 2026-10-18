@@ -75,3 +75,50 @@ def test_second_call_marks_nothing(db):
     add(db, 2)
     assert mark_reposts(db) == 1
     assert mark_reposts(db) == 0
+
+
+def seen(db, posting_id: int, day: date) -> None:
+    db.execute(
+        "UPDATE postings SET last_seen = ? WHERE id = ?", (day.isoformat(), posting_id)
+    )
+
+
+def test_repost_promoted_when_original_closed(db):
+    first = add(db, 1, posted_on=date(2026, 10, 15))
+    repost = add(db, 2, posted_on=date(2026, 10, 17))
+    mark_reposts(db)
+    db.execute("UPDATE postings SET closed_at = '2026-10-19' WHERE id = ?", (first,))
+    mark_reposts(db)
+    assert duplicate_of(db, repost) is None
+    assert duplicate_of(db, first) == repost
+
+
+def test_repost_promoted_when_original_no_longer_seen(db):
+    # Review finding: the old ad drops out of the searches; only the repost is live.
+    first = add(db, 1, posted_on=date(2026, 10, 15))
+    repost = add(db, 2, posted_on=date(2026, 10, 17))
+    mark_reposts(db)
+    seen(db, repost, date(2026, 10, 20))
+    mark_reposts(db)
+    assert duplicate_of(db, repost) is None
+    assert duplicate_of(db, first) == repost
+
+
+def test_newest_repost_promoted_and_others_repointed(db):
+    first = add(db, 1, posted_on=date(2026, 10, 15))
+    second = add(db, 2, posted_on=date(2026, 10, 16))
+    third = add(db, 3, posted_on=date(2026, 10, 17))
+    mark_reposts(db)
+    seen(db, second, date(2026, 10, 20))
+    seen(db, third, date(2026, 10, 21))
+    mark_reposts(db)
+    assert duplicate_of(db, third) is None
+    assert (duplicate_of(db, first), duplicate_of(db, second)) == (third, third)
+
+
+def test_original_still_seen_stays_canonical(db):
+    first = add(db, 1, posted_on=date(2026, 10, 15))
+    repost = add(db, 2, posted_on=date(2026, 10, 17))
+    mark_reposts(db)
+    assert mark_reposts(db) == 0
+    assert (duplicate_of(db, first), duplicate_of(db, repost)) == (None, first)

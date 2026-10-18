@@ -38,6 +38,14 @@ class LanguageReq(BaseModel):
         return value.strip().casefold()
 
 
+def normalise_county(name: str) -> str:
+    """ "Pest megye", "Pest vármegye" (official since 2023) → "Pest"."""
+    name = " ".join(name.split())
+    for suffix in (" vármegye", " megye"):
+        name = name.removesuffix(suffix)
+    return name
+
+
 class Place(BaseModel):
     model_config = _STRICT
 
@@ -45,6 +53,12 @@ class Place(BaseModel):
     county: str | None = Field(
         description='County without " megye"; "Budapest" for the capital.'
     )
+
+    @field_validator("county")
+    @classmethod
+    def _county(cls, value: str | None) -> str | None:
+        # A stray "megye" would make a Pest job look outside Pest.
+        return normalise_county(value) if value else value
 
 
 class Facts(BaseModel):
@@ -174,9 +188,7 @@ def address_places(locality: str | None, region: str | None) -> list[Place]:
     """
     towns = [t for t in (p.strip() for p in (locality or "").split(",")) if t]
     counties = [
-        c.removesuffix(" megye")
-        for c in (p.strip() for p in (region or "").split(","))
-        if c
+        normalise_county(c) for c in (p.strip() for p in (region or "").split(",")) if c
     ]
     if towns and len(towns) == len(counties):
         return [Place(settlement=t, county=c) for t, c in zip(towns, counties)]
@@ -224,10 +236,8 @@ def _location(text: str | None) -> tuple[WorkMode, list[Place]]:
         else:
             # "Tudáspark - Debrecen", "Budapest XIII. kerület" → the settlement.
             settlement = _DISTRICT.sub("", part.rsplit(" - ", 1)[-1]).strip()
-            if settlement.endswith(" megye"):  # "Hajdú-Bihar megye": a county only
-                places.append(
-                    Place(settlement=None, county=settlement[: -len(" megye")])
-                )
+            if settlement.endswith("megye"):  # "Hajdú-Bihar megye": a county only
+                places.append(Place(settlement=None, county=settlement))
             elif settlement and settlement.casefold() != _COUNTRY:
                 county = "Budapest" if settlement == "Budapest" else None
                 places.append(Place(settlement=settlement, county=county))

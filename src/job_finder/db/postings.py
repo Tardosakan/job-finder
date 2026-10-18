@@ -48,7 +48,11 @@ def upsert_cards(
 
 
 def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:
-    """Point same-site reposts (same title, company, place, close dates) at the first one."""
+    """Point same-site reposts (same title, company, place, close dates) at one posting.
+
+    The first one is kept until it is closed or drops out of the searches; then the
+    newest repost takes its place. Returns how many postings changed.
+    """
     groups: dict[tuple[str, ...], list[tuple[date, int]]] = defaultdict(list)
     for row in conn.execute(
         "SELECT id, source, title, company, location, posted_on, first_seen FROM postings"
@@ -73,7 +77,39 @@ def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:
                 (canonical_id, posting_id),
             )
             marked += 1
-    return marked
+    return marked + _promote_reposts(conn)
+
+
+def _promote_reposts(conn: sqlite3.Connection) -> int:
+    """Make the newest live repost canonical when the original is closed or stale.
+
+    A read ad is never fetched again, so an original taken down usually shows up as
+    "not seen any more" (last_seen behind its repost's), not as closed.
+    """
+    promoted = 0
+    for original in conn.execute(
+        "SELECT id, closed_at, last_seen FROM postings c WHERE EXISTS ("
+        " SELECT 1 FROM postings d WHERE d.duplicate_of = c.id)"
+    ).fetchall():
+        newest = conn.execute(
+            "SELECT id, last_seen FROM postings WHERE duplicate_of = ? AND closed_at IS NULL"
+            " ORDER BY last_seen DESC, coalesce(posted_on, first_seen) DESC, id DESC",
+            (original["id"],),
+        ).fetchone()
+        if newest is None or (
+            original["closed_at"] is None
+            and original["last_seen"] >= newest["last_seen"]
+        ):
+            continue
+        conn.execute(
+            "UPDATE postings SET duplicate_of = NULL WHERE id = ?", (newest["id"],)
+        )
+        conn.execute(
+            "UPDATE postings SET duplicate_of = ? WHERE id = ? OR duplicate_of = ?",
+            (newest["id"], original["id"], original["id"]),
+        )
+        promoted += 1
+    return promoted
 
 
 def get_posting(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None:

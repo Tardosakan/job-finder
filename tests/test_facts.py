@@ -184,3 +184,16 @@ def test_schema_is_strict():
 )
 def test_address_places(locality, region, places):
     assert address_places(locality, region) == places
+
+
+@pytest.mark.parametrize(
+    "county", ["Pest", "Pest megye", "Pest vármegye", " Pest  megye "]
+)
+def test_county_suffix_removed(county):
+    assert Place(settlement="Budaörs", county=county).county == "Pest"
+
+
+def test_address_region_vármegye_removed():
+    assert address_places("Budaörs", "Pest vármegye") == [
+        Place(settlement="Budaörs", county="Pest")
+    ]
