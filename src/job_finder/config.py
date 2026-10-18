@@ -23,6 +23,9 @@ class Settings:
     max_details: int = 150  # ad pages fetched (and ads read by AI) per run at most
     detail_days: int = 14  # ads first seen longer ago are not fetched any more
     anthropic_api_key: str | None = field(default=None, repr=False)
+    # Outside the repo, so a `git clean` can never delete the backups.
+    backup_dir: Path = field(default_factory=lambda: Path.home() / "job-finder-backups")
+    backup_keep: int = 14  # daily backups kept
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -44,4 +47,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_details=int(env.get("JOB_FINDER_MAX_DETAILS") or 150),
         detail_days=int(env.get("JOB_FINDER_DETAIL_DAYS") or 14),
         anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
+        backup_dir=Path(
+            env.get("JOB_FINDER_BACKUP_DIR") or Path.home() / "job-finder-backups"
+        ).expanduser(),
+        backup_keep=int(env.get("JOB_FINDER_BACKUP_KEEP") or 14),
     )

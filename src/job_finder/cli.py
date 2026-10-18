@@ -12,6 +12,7 @@ from pathlib import Path
 import anthropic
 import httpx
 
+from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
 from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
@@ -136,6 +137,13 @@ def _parser() -> argparse.ArgumentParser:
     usage = commands.add_parser("usage", help="AI calls, tokens and estimated cost")
     usage.add_argument("--days", type=int, default=30)
     usage.set_defaults(handler=_usage)
+
+    backup = commands.add_parser(
+        "backup", help="copy the database to the backup folder (safe while running)"
+    )
+    backup.add_argument("--dir", help="backup folder (default: ~/job-finder-backups)")
+    backup.add_argument("--keep", type=int, help="daily backups to keep (default: 14)")
+    backup.set_defaults(handler=_backup)
 
     ranked = commands.add_parser("ranked", help="jobs ranked by your preferences")
     ranked.add_argument(
@@ -494,6 +502,31 @@ def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -
 
 # USD per million input / output tokens, for the estimate in `job-finder usage`.
 PRICES_PER_MTOK = {"claude-haiku-5-5": (0.10, 0.50)}
+
+
+def _backup(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    backup_dir = Path(args.dir).expanduser() if args.dir else settings.backup_dir
+    keep = args.keep if args.keep is not None else settings.backup_keep
+    if keep < 1:
+        raise UsageError("--keep must be at least 1")
+    try:
+        result = backup_database(conn, backup_dir, today=_now().date(), keep=keep)
+    except (BackupError, OSError, sqlite3.Error) as exc:
+        # An unattended backup that fails must not fail quietly.
+        message = f"job-finder backup failed: {type(exc).__name__}: {exc}"
+        print(message, file=sys.stderr)
+        if settings.discord_webhook_url:
+            client = make_client()
+            try:
+                send_discord(settings.discord_webhook_url, message, client=client)
+            finally:
+                client.close()
+        return 1
+    size_mb = result.path.stat().st_size / 1_000_000
+    print(
+        f"Backup: {result.path} ({size_mb:.1f} MB); removed {len(result.removed)} old"
+    )
+    return 0
 
 
 def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:

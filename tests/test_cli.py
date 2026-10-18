@@ -510,3 +510,46 @@ def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
     conn = open_db(s.db_path)
     assert get_detail(conn, hidden_id) is not None
     conn.close()
+
+
+def test_backup_command_prints_path(tmp_path, capsys):
+    s = collected(tmp_path, capsys)
+    out_dir = tmp_path / "backups"
+    assert cli.main(["backup", "--dir", str(out_dir)], settings=s) == 0
+    out = capsys.readouterr().out
+    files = list(out_dir.glob("job-finder-*.db"))
+    assert len(files) == 1
+    assert f"Backup: {files[0]}" in out
+    assert "removed 0 old" in out
+
+
+def test_backup_uses_settings_dir_and_keep(tmp_path, capsys):
+    from dataclasses import replace
+
+    s = replace(settings(tmp_path), backup_dir=tmp_path / "b", backup_keep=1)
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "job-finder-2020-01-01.db").write_bytes(b"old")
+    assert cli.main(["backup"], settings=s) == 0
+    assert "removed 1 old" in capsys.readouterr().out
+    assert [p.name for p in (tmp_path / "b").iterdir()] != ["job-finder-2020-01-01.db"]
+
+
+def test_backup_failure_exits_1_and_alerts(tmp_path, monkeypatch, capsys):
+    from dataclasses import replace
+
+    from job_finder import backup
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        cli, "send_discord", lambda url, text, *, client: calls.append(text) or True
+    )
+    monkeypatch.setattr(
+        backup, "_quick_check", lambda path: "database disk image is malformed"
+    )
+    s = replace(
+        settings(tmp_path, webhook="https://discord.example/hook"),
+        backup_dir=tmp_path / "b",
+    )
+    assert cli.main(["backup"], settings=s) == 1
+    assert "database disk image is malformed" in capsys.readouterr().err
+    assert len(calls) == 1 and "backup failed" in calls[0]

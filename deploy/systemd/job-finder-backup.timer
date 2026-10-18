@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the job-finder database every morning, before the 07:00 collect
+
+[Timer]
+OnCalendar=*-*-* 06:30:00
+# If the laptop was off at 06:30, back up as soon as it is back on.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

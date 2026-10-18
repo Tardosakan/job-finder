@@ -179,23 +179,43 @@ profession.hu's ad text often runs list items together ("feldolgozásaHelpdesk")
 `skills_preferred` and `key_tasks` come from the AI and are clean; `key_tasks` is written
 in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("hardware").
 
-## Daily schedule (systemd user timer)
+## Daily schedule and backups (systemd user timers)
+
+Two timers, both run as your normal user: a database backup at 06:30, then the collect
+at 07:00–07:10. A step-by-step setup for a home server is in `docs/plan-deploy-asus.md`.
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp deploy/systemd/job-finder.* ~/.config/systemd/user/
-command -v uv                         # if not ~/.local/bin/uv, edit ExecStart in the .service file
+cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer ~/.config/systemd/user/
+command -v uv                         # if not ~/.local/bin/uv, edit ExecStart in both .service files
 systemctl --user daemon-reload        # make systemd read the new unit files
-systemctl --user enable --now job-finder.timer   # start the timer now and at every boot
+systemctl --user enable --now job-finder.timer job-finder-backup.timer   # now and at every boot
 loginctl enable-linger "$USER"        # let your timers run even when you are not logged in
-systemctl --user list-timers job-finder.timer    # shows the next run (07:00–07:10)
+systemctl --user list-timers 'job-finder*'   # shows the next runs
 ```
 
-- Run it right now: `systemctl --user start job-finder.service`
+- Run the collect now: `systemctl --user start job-finder.service`
 - Read its output: `journalctl --user -u job-finder -n 50 --no-pager`
-- Full log: `logs/job-finder.log`
+- Full log: `logs/job-finder.log` (rotated at 1 MB, 5 files kept)
 
 `Persistent=true` means a run missed because the laptop was off happens at the next boot.
+
+### Backups
+
+```bash
+uv run job-finder backup                     # ~/job-finder-backups/job-finder-YYYY-MM-DD.db
+uv run job-finder backup --dir /mnt/usb --keep 30
+```
+
+A backup uses SQLite's online backup API, so it is safe while a collect is running (a
+plain file copy can miss data still in the `-wal` file). Each backup is one
+self-contained, checked file. The newest 14 are kept (`JOB_FINDER_BACKUP_KEEP`), and the
+folder can be changed with `JOB_FINDER_BACKUP_DIR`. A failed backup exits with code 1 and
+sends the Discord alert. The backups live on the same disk: copy the folder elsewhere now
+and then.
+
+To restore: stop both timers, move `job-finder.db` aside, delete `job-finder.db-wal` and
+`job-finder.db-shm`, copy a backup to `job-finder.db`, and start the timers again.
 
 ## Health check
 

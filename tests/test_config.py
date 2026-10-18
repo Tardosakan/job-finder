@@ -70,3 +70,15 @@ def test_extract_values_from_env():
 def test_api_key_not_in_repr():
     s = load_settings({"ANTHROPIC_API_KEY": "sk-ant-secret"})
     assert "sk-ant-secret" not in repr(s)
+
+
+def test_backup_defaults():
+    s = load_settings({})
+    assert (s.backup_dir, s.backup_keep) == (Path.home() / "job-finder-backups", 14)
+
+
+def test_backup_values_from_env():
+    s = load_settings(
+        {"JOB_FINDER_BACKUP_DIR": "/mnt/b", "JOB_FINDER_BACKUP_KEEP": "30"}
+    )
+    assert (s.backup_dir, s.backup_keep) == (Path("/mnt/b"), 30)
