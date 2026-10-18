@@ -45,12 +45,17 @@ def save_extraction(
     )
 
 
-def latest_facts(conn: sqlite3.Connection, posting_id: int) -> Facts | None:
-    row = conn.execute(
-        "SELECT facts FROM extractions WHERE posting_id = ? AND status = 'ok'"
+def latest_extraction(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None:
+    """The newest successful extraction (any prompt version) of a posting."""
+    return conn.execute(
+        "SELECT * FROM extractions WHERE posting_id = ? AND status = 'ok'"
         " ORDER BY created_at DESC, id DESC LIMIT 1",
         (posting_id,),
     ).fetchone()
+
+
+def latest_facts(conn: sqlite3.Connection, posting_id: int) -> Facts | None:
+    row = latest_extraction(conn, posting_id)
     return Facts.model_validate_json(row["facts"]) if row else None
 
 
@@ -88,3 +93,13 @@ def log_ai_call(
             at.isoformat(timespec="seconds"),
         ),
     )
+
+
+def usage_by_day(conn: sqlite3.Connection, *, since: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT substr(at, 1, 10) AS day, model, count(*) AS calls,"
+        " sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens"
+        " FROM ai_calls WHERE substr(at, 1, 10) >= ?"
+        " GROUP BY day, model ORDER BY day DESC, model",
+        (since,),
+    ).fetchall()

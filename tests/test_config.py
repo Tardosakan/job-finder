@@ -38,3 +38,35 @@ def test_values_from_env():
         7.5,
         "https://discord.example/hook",
     )
+
+
+def test_extract_defaults():
+    s = load_settings({})
+    assert (s.extract_model, s.max_details, s.detail_days, s.anthropic_api_key) == (
+        "claude-haiku-5-5",
+        150,
+        14,
+        None,
+    )
+
+
+def test_extract_values_from_env():
+    s = load_settings(
+        {
+            "JOB_FINDER_EXTRACT_MODEL": "claude-sonnet-5-5",
+            "JOB_FINDER_MAX_DETAILS": "40",
+            "JOB_FINDER_DETAIL_DAYS": "7",
+            "ANTHROPIC_API_KEY": "sk-ant-test",
+        }
+    )
+    assert (s.extract_model, s.max_details, s.detail_days, s.anthropic_api_key) == (
+        "claude-sonnet-5-5",
+        40,
+        7,
+        "sk-ant-test",
+    )
+
+
+def test_api_key_not_in_repr():
+    s = load_settings({"ANTHROPIC_API_KEY": "sk-ant-secret"})
+    assert "sk-ant-secret" not in repr(s)

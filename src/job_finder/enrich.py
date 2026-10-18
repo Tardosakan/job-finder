@@ -14,6 +14,8 @@ from job_finder.db.details import (
     save_detail_failure,
 )
 from job_finder.db.extractions import log_ai_call, pending_extractions, save_extraction
+from job_finder.db.postings import mark_reposts
+from job_finder.db.runs import record_enrich
 from job_finder.extract.ai import (
     ExtractionInvalid,
     ExtractorUnavailable,
@@ -21,6 +23,7 @@ from job_finder.extract.ai import (
     Usage,
 )
 from job_finder.extract.facts import Facts
+from job_finder.health import Problem, evaluate_enrich
 from job_finder.sources.base import AdGone, DetailSource, SourceBlocked
 
 log = logging.getLogger(__name__)
@@ -177,3 +180,53 @@ def _extract_one(
         log_call("ok", usage)
         return facts, None
     return None, reason
+
+
+@dataclass
+class EnrichReport:
+    details: DetailStats
+    extraction: ExtractStats | None
+    problems: list[Problem]
+    status: str  # the run's status after this step
+
+
+def run_enrich(
+    conn: sqlite3.Connection,
+    run_id: int,
+    sources: Mapping[str, DetailSource],
+    extractor: FactExtractor | None,
+    *,
+    now: Callable[[], datetime],
+    since: date,
+    max_details: int,
+    skip_sources: Collection[str] = (),
+) -> EnrichReport:
+    marked = mark_reposts(conn)
+    conn.commit()
+    if marked:
+        log.info("marked %d reposts as duplicates", marked)
+    details = fetch_details(
+        conn,
+        sources,
+        now=now,
+        since=since,
+        limit=max_details,
+        skip_sources=skip_sources,
+    )
+    extraction = None
+    if extractor is not None:
+        extraction = extract_pending(
+            conn, extractor, run_id=run_id, now=now, limit=max_details
+        )
+    problems = evaluate_enrich(details, extraction, ai_enabled=extractor is not None)
+    status = record_enrich(
+        conn,
+        run_id,
+        finished_at=now(),
+        ads_fetched=details.fetched,
+        ads_failed=details.failed,
+        facts_extracted=extraction.extracted if extraction else 0,
+        facts_failed=extraction.failed if extraction else 0,
+        problems=problems,
+    )
+    return EnrichReport(details, extraction, problems, status)

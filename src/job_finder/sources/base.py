@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +78,7 @@ class Source(Protocol):
     def search(self, keyword: str, max_pages: int) -> SearchOutcome: ...
 
 
+@runtime_checkable
 class DetailSource(Protocol):
     name: str
 

@@ -5,7 +5,7 @@ from factories import card
 
 from job_finder import cli
 from job_finder.config import Settings
-from job_finder.sources.base import SearchOutcome
+from job_finder.sources.base import AdDetail, SearchOutcome
 
 
 def settings(tmp_path: Path, webhook: str | None = None) -> Settings:
@@ -152,3 +152,98 @@ def test_collect_crash_still_alerts(tmp_path, monkeypatch, capsys):
     assert cli.main(["collect"], settings=s) == 1
     assert len(calls) == 1 and "database is locked" in calls[0]
     assert "database is locked" in capsys.readouterr().err
+
+
+class FakeAdSource(FakeSource):
+    """A source that can also fetch each ad's page."""
+
+    def fetch_ad(self, url: str) -> AdDetail:
+        return AdDetail("Feladatok\nMunka.", None, None, {})
+
+
+def collected(tmp_path: Path, capsys, *args: str) -> Settings:
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    cli.main(["collect", *args], settings=s, sources={"profession": FakeAdSource(2)})
+    capsys.readouterr()
+    return s
+
+
+def test_collect_runs_enrich_with_fake_sources(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    capsys.readouterr()
+    code = cli.main(["collect"], settings=s, sources={"profession": FakeAdSource(2)})
+    out = capsys.readouterr().out
+    assert code == 0  # a missing key is a warning, not a failure
+    assert "Ads read: 2, closed: 0, failed: 0; AI facts: off (no API key)" in out
+    assert "[warning] ANTHROPIC_API_KEY is not set" in out
+
+
+def test_collect_no_enrich(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    capsys.readouterr()
+    cli.main(
+        ["collect", "--no-enrich"], settings=s, sources={"profession": FakeAdSource(2)}
+    )
+    assert "Ads read" not in capsys.readouterr().out
+
+
+def test_enrich_command_reads_pending_ads(tmp_path, capsys):
+    s = collected(tmp_path, capsys, "--no-enrich")
+    code = cli.main(["enrich"], settings=s, sources={"profession": FakeAdSource(0)})
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "Ads read: 2" in out
+    cli.main(["runs", "--limit", "1"], settings=s)
+    assert "ads 2, AI 0" in capsys.readouterr().out
+
+
+def test_show_prints_card_ad_and_missing_facts(tmp_path, capsys):
+    s = collected(tmp_path, capsys)
+    assert cli.main(["show", "1"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "Job 0" in out
+    assert "Feladatok\nMunka." in out
+    assert "facts: none (card fields used)" in out
+
+
+def test_show_unknown_id_is_usage_error(tmp_path, capsys):
+    assert cli.main(["show", "99"], settings=settings(tmp_path)) == 2
+    assert "no job with id 99" in capsys.readouterr().err
+
+
+def test_usage_sums_tokens(tmp_path, capsys):
+    from datetime import datetime
+
+    from job_finder.db import open_db
+    from job_finder.db.extractions import log_ai_call
+    from job_finder.extract.ai import Usage
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    for tokens in (Usage(1000, 500), Usage(2000, 500)):
+        log_ai_call(
+            conn,
+            run_id=None,
+            posting_id=None,
+            purpose="extract",
+            model="claude-haiku-5-5",
+            prompt_version="extract-v1",
+            outcome="ok",
+            usage=tokens,
+            at=datetime.now().astimezone(),
+        )
+    conn.commit()
+    conn.close()
+    assert cli.main(["usage"], settings=s) == 0
+    out = capsys.readouterr().out
+    # 3000 in × $0.10/M + 1000 out × $0.50/M = $0.0008
+    assert "claude-haiku-5-5  calls 2  in 3,000  out 1,000  ≈ $0.0008 (estimate)" in out
+
+
+def test_jobs_show_ids(tmp_path, capsys):
+    s = collected(tmp_path, capsys)
+    cli.main(["jobs"], settings=s)
+    assert "#1 " in capsys.readouterr().out

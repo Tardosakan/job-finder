@@ -4,22 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phases 1–4 of `docs/design.md` (plan: `docs/plan-phase-1-4.md`): a daily collector for
-profession.hu saved searches. Later phases (AI extraction, preferences/ranking, web swipe
+Phases 1–5 of `docs/design.md` (plans: `docs/plan-phase-1-4.md`, `docs/plan-phase-5-6.md`):
+a daily collector for profession.hu saved searches that also reads each new ad (ad page +
+Claude Haiku facts). Phase 6 (preferences/ranking) is in progress; later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
 ## Architecture
 
-- `sources/` — `JobCard`/`SearchOutcome` records and the `Source` protocol (`base.py`);
-  `profession.py` parses search pages and pages through results via `PoliteFetcher`.
+- `sources/` — `JobCard`/`SearchOutcome`/`AdDetail` records and the `Source`/`DetailSource`
+  protocols (`base.py`); `profession.py` parses search pages, pages through results and
+  fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's JSON-LD.
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
   `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
   (upsert by `(source, source_id)`), `runs.py`.
+- `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
+  `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
+- `enrich.run_enrich()` runs after collection: marks reposts, fetches ad pages
+  (`db/details.py`), extracts facts (`db/extractions.py`, token use in `ai_calls`) and adds
+  its problems to the run (`health.evaluate_enrich()`).
 - `pipeline.run_collect()` runs every enabled saved search, stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
-- `cli.py` — `job-finder init | search add/list/remove | collect | runs | jobs`.
+- `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
+  show | usage`.
 - `deploy/systemd/` — user timer running `collect` daily at 07:00.
 
 ## Commands

@@ -76,6 +76,10 @@ def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:
     return marked
 
 
+def get_posting(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM postings WHERE id = ?", (posting_id,)).fetchone()
+
+
 def recent_postings(conn: sqlite3.Connection, *, limit: int = 20) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM postings ORDER BY first_seen DESC, id DESC LIMIT ?", (limit,)

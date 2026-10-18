@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import datetime
 
-from job_finder.health import Problem
+from job_finder.health import Problem, overall_status
 from job_finder.sources.base import SearchOutcome
 
 
@@ -68,3 +68,43 @@ def recent_runs(conn: sqlite3.Connection, *, limit: int = 10) -> list[sqlite3.Ro
     return conn.execute(
         "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,)
     ).fetchall()
+
+
+_SEVERITY = {"running": 0, "ok": 0, "warning": 1, "failed": 2}
+
+
+def record_enrich(
+    conn: sqlite3.Connection,
+    run_id: int,
+    *,
+    finished_at: datetime,
+    ads_fetched: int,
+    ads_failed: int,
+    facts_extracted: int,
+    facts_failed: int,
+    problems: Sequence[Problem],
+) -> str:
+    """Add the enrich step to a run; returns the run's status, never better than before."""
+    row = conn.execute(
+        "SELECT status, problems FROM runs WHERE id = ?", (run_id,)
+    ).fetchone()
+    status = max(row["status"], overall_status(problems), key=_SEVERITY.__getitem__)
+    if status == "running":
+        status = "ok"
+    all_problems = json.loads(row["problems"]) + [asdict(p) for p in problems]
+    conn.execute(
+        "UPDATE runs SET finished_at = ?, status = ?, problems = ?, ads_fetched = ?,"
+        " ads_failed = ?, facts_extracted = ?, facts_failed = ? WHERE id = ?",
+        (
+            finished_at.isoformat(timespec="seconds"),
+            status,
+            json.dumps(all_problems, ensure_ascii=False),
+            ads_fetched,
+            ads_failed,
+            facts_extracted,
+            facts_failed,
+            run_id,
+        ),
+    )
+    conn.commit()
+    return status

@@ -5,9 +5,10 @@ choose (for now: [profession.hu](https://www.profession.hu)) for **your own save
 searches**, stores new ads in a local SQLite database without duplicates, and warns
 you when collection looks broken.
 
-This is phase 1–4 of a larger design (`docs/design.md`): later phases add AI
-reading of each ad, your own ranking preferences, a phone swipe feed and AI-tailored
-CVs.
+It then opens each new ad once and has Claude read it into structured facts
+(work mode, places, required vs preferred languages, education and skills, years of
+experience). This is phase 1–5 of a larger design (`docs/design.md`): later phases add
+your own ranking preferences, a phone swipe feed and AI-tailored CVs.
 
 ## How it behaves on the site
 
@@ -54,6 +55,32 @@ JOB_FINDER_LOG_DIR=logs
 JOB_FINDER_REQUEST_INTERVAL=5        # seconds between requests; values below 5 are refused
 ```
 
+## Reading the ads
+
+After the searches, `collect` reads the new ads (skip with `--no-enrich`):
+
+1. Same-site reposts (same title, company and place within 3 days) are marked as
+   duplicates and not read again.
+2. Each remaining new ad page is fetched once, at most 150 per run
+   (`JOB_FINDER_MAX_DETAILS`), with the same 5-second spacing. Ads first seen more than
+   14 days ago (`JOB_FINDER_DETAIL_DAYS`) are not fetched. A removed ad (404/410) is
+   marked closed; an unreadable page is tried again on up to two later days.
+3. With `ANTHROPIC_API_KEY` set in `.env`, Claude Haiku (`claude-haiku-5-5`, change with
+   `JOB_FINDER_EXTRACT_MODEL`) reads each ad's text into structured facts. Only the
+   public ad text is sent to the Anthropic API. An invalid answer is retried once; API
+   errors leave the ad for the next run. Without a key, ranking uses the card fields.
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-...             # in .env, never committed
+uv run job-finder enrich --limit 5       # read up to 5 unread ads now
+uv run job-finder show 42                # one job: card, ad text, AI facts
+uv run job-finder enrich --retry-failed  # let the AI try failed ads again
+uv run job-finder usage                  # AI calls, tokens and estimated cost per day
+```
+
+A typical ad costs a fraction of a US cent to read (about 2,000 input and a few
+hundred output tokens on Haiku).
+
 ## Daily schedule (systemd user timer)
 
 ```bash
@@ -74,7 +101,10 @@ systemctl --user list-timers job-finder.timer    # shows the next run (07:00–0
 
 ## Health check
 
-Each run is checked so a broken scraper never looks like a quiet morning. A run is
+Each run is checked so a broken scraper never looks like a quiet morning. The ad step
+adds its own checks: ad pages refused (failed), 3 or more ad pages unreadable and over
+20% of them (failed), AI extraction stopped, e.g. a rejected key (failed), no API key
+(warning), more than half of the ads not read by the AI (warning). A run is
 **failed** when there are no saved searches, the site blocks us, every search returns
 pages without job cards (the layout probably changed), or more than 20% of cards fail to
 parse. It is a **warning** when a single search fails or comes back empty, or when every

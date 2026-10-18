@@ -2,10 +2,12 @@
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+from job_finder.extract.ai import EXTRACT_MODEL
 
 MIN_REQUEST_INTERVAL = 5.0
 
@@ -17,6 +19,10 @@ class Settings:
     request_interval: float
     retry_wait: float
     discord_webhook_url: str | None
+    extract_model: str = EXTRACT_MODEL
+    max_details: int = 150  # ad pages fetched (and ads read by AI) per run at most
+    detail_days: int = 14  # ads first seen longer ago are not fetched any more
+    anthropic_api_key: str | None = field(default=None, repr=False)
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -34,4 +40,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         request_interval=interval,
         retry_wait=float(env.get("JOB_FINDER_RETRY_WAIT") or 30.0),
         discord_webhook_url=env.get("DISCORD_WEBHOOK_URL") or None,
+        extract_model=env.get("JOB_FINDER_EXTRACT_MODEL") or EXTRACT_MODEL,
+        max_details=int(env.get("JOB_FINDER_MAX_DETAILS") or 150),
+        detail_days=int(env.get("JOB_FINDER_DETAIL_DAYS") or 14),
+        anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
     )

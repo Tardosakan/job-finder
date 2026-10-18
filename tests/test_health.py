@@ -1,6 +1,7 @@
 from factories import card
 
-from job_finder.health import Problem, evaluate, overall_status
+from job_finder.enrich import DetailStats, ExtractStats
+from job_finder.health import Problem, evaluate, evaluate_enrich, overall_status
 from job_finder.sources.base import SearchOutcome
 
 
@@ -118,3 +119,61 @@ def test_every_search_failing_to_fetch_is_a_failure():
         "failed", "All 2 searches failed to fetch - check the network or the site."
     )
     assert overall_status(problems) == "failed"
+
+
+# --- enrich step (ad pages + AI facts) ---
+
+
+def test_healthy_enrich_has_no_problems():
+    details = DetailStats(fetched=10, failed=1)
+    assert evaluate_enrich(details, ExtractStats(extracted=10), ai_enabled=True) == []
+
+
+def test_blocked_ad_pages_fail():
+    details = DetailStats(fetched=2, blocked={"profession": 429})
+    assert evaluate_enrich(details, ExtractStats(extracted=2), ai_enabled=True) == [
+        Problem(
+            "failed",
+            "profession refused ad pages (HTTP 429); stopped fetching ads for this run.",
+        )
+    ]
+
+
+def test_many_unreadable_ad_pages_fail():
+    details = DetailStats(fetched=6, failed=4)
+    assert evaluate_enrich(details, ExtractStats(extracted=6), ai_enabled=True) == [
+        Problem(
+            "failed",
+            "40% of ad pages could not be read - the ad page parser may need updating.",
+        )
+    ]
+
+
+def test_few_unreadable_ad_pages_are_fine():
+    # 2 of 2 failed is 100%, but fewer than 3 failures is not a pattern yet.
+    details = DetailStats(fetched=0, failed=2)
+    assert evaluate_enrich(details, None, ai_enabled=False) == []
+
+
+def test_missing_key_is_warning():
+    assert evaluate_enrich(DetailStats(fetched=3), None, ai_enabled=False) == [
+        Problem(
+            "warning",
+            "ANTHROPIC_API_KEY is not set - ads are not read by AI;"
+            " ranking uses card fields only.",
+        )
+    ]
+
+
+def test_stopped_extraction_fails_without_ratio_warning():
+    stats = ExtractStats(errors=1, stopped="API key rejected (HTTP 401)")
+    assert evaluate_enrich(DetailStats(fetched=3), stats, ai_enabled=True) == [
+        Problem("failed", "AI extraction stopped: API key rejected (HTTP 401)")
+    ]
+
+
+def test_mostly_failed_extraction_warns():
+    stats = ExtractStats(extracted=2, failed=2, errors=1)
+    assert evaluate_enrich(DetailStats(fetched=5), stats, ai_enabled=True) == [
+        Problem("warning", "AI extraction failed for 3 of 5 ads.")
+    ]

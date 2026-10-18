@@ -2,14 +2,21 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from job_finder.sources.base import SearchOutcome
+
+if TYPE_CHECKING:  # enrich imports this module at run time
+    from job_finder.enrich import DetailStats, ExtractStats
 
 Status = Literal["ok", "warning", "failed"]
 
 # Share of cards that may fail to parse before the run counts as failed.
 PARSE_ERROR_LIMIT = 0.2
+# Fewer unreadable ad pages than this in one run is not yet a pattern.
+MIN_AD_FAILURES = 3
+# Share of ads the AI could not read before the run warns.
+EXTRACT_FAILURE_LIMIT = 0.5
 
 
 @dataclass(frozen=True)
@@ -87,3 +94,47 @@ def overall_status(problems: Sequence[Problem]) -> Status:
     if problems:
         return "warning"
     return "ok"
+
+
+def evaluate_enrich(
+    details: "DetailStats", extraction: "ExtractStats | None", *, ai_enabled: bool
+) -> list[Problem]:
+    problems = [
+        Problem(
+            "failed",
+            f"{source} refused ad pages (HTTP {code}); stopped fetching ads for this run.",
+        )
+        for source, code in details.blocked.items()
+    ]
+    tried = details.fetched + details.failed
+    if details.failed >= MIN_AD_FAILURES and details.failed / tried > PARSE_ERROR_LIMIT:
+        problems.append(
+            Problem(
+                "failed",
+                f"{round(100 * details.failed / tried)}% of ad pages could not be read"
+                " - the ad page parser may need updating.",
+            )
+        )
+    if not ai_enabled and details.fetched:
+        problems.append(
+            Problem(
+                "warning",
+                "ANTHROPIC_API_KEY is not set - ads are not read by AI;"
+                " ranking uses card fields only.",
+            )
+        )
+    if extraction is None:
+        return problems
+    if extraction.stopped:
+        # The stop reason already explains every ad that was not read.
+        problems.append(
+            Problem("failed", f"AI extraction stopped: {extraction.stopped}")
+        )
+        return problems
+    missed = extraction.failed + extraction.errors
+    attempted = extraction.extracted + missed
+    if missed and missed / attempted > EXTRACT_FAILURE_LIMIT:
+        problems.append(
+            Problem("warning", f"AI extraction failed for {missed} of {attempted} ads.")
+        )
+    return problems

@@ -5,13 +5,18 @@ import json
 import logging
 import sqlite3
 import sys
-from collections.abc import Mapping, Sequence
-from datetime import datetime
+from collections.abc import Collection, Mapping, Sequence
+from datetime import datetime, timedelta
+
+import anthropic
+import httpx
 
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
-from job_finder.db.postings import recent_postings
-from job_finder.db.runs import recent_runs
+from job_finder.db.details import get_detail
+from job_finder.db.extractions import delete_failed, latest_extraction, usage_by_day
+from job_finder.db.postings import get_posting, recent_postings
+from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
     EXAMPLE_KEYWORDS,
     add_search,
@@ -19,11 +24,13 @@ from job_finder.db.searches import (
     list_searches,
     remove_search,
 )
+from job_finder.enrich import EnrichReport, run_enrich
+from job_finder.extract.ai import PROMPT_VERSION, ClaudeExtractor
 from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
-from job_finder.sources.base import Source
+from job_finder.sources.base import DetailSource, Source
 from job_finder.sources.profession import ProfessionSource
 
 log = logging.getLogger(__name__)
@@ -78,7 +85,20 @@ def _parser() -> argparse.ArgumentParser:
 
     collect = commands.add_parser("collect", help="run all saved searches now")
     collect.add_argument("-v", "--verbose", action="store_true")
+    collect.add_argument(
+        "--no-enrich", action="store_true", help="skip reading the new ads"
+    )
     collect.set_defaults(handler=_collect)
+
+    enrich = commands.add_parser(
+        "enrich", help="read ads not read yet (ad pages and AI facts)"
+    )
+    enrich.add_argument("-v", "--verbose", action="store_true")
+    enrich.add_argument("--limit", type=int, help="most ads to read (default: 150)")
+    enrich.add_argument(
+        "--retry-failed", action="store_true", help="let the AI try failed ads again"
+    )
+    enrich.set_defaults(handler=_enrich)
 
     runs = commands.add_parser("runs", help="show recent collection runs")
     runs.add_argument("--limit", type=int, default=10)
@@ -87,6 +107,14 @@ def _parser() -> argparse.ArgumentParser:
     jobs = commands.add_parser("jobs", help="show recently found jobs")
     jobs.add_argument("--limit", type=int, default=20)
     jobs.set_defaults(handler=_jobs)
+
+    show = commands.add_parser("show", help="show one job: card, ad text, AI facts")
+    show.add_argument("id", type=int)
+    show.set_defaults(handler=_show)
+
+    usage = commands.add_parser("usage", help="AI calls, tokens and estimated cost")
+    usage.add_argument("--days", type=int, default=30)
+    usage.set_defaults(handler=_usage)
     return parser
 
 
@@ -139,15 +167,17 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
     configure_logging(settings.log_dir, verbose=args.verbose)
     client = make_client()
     try:
-        if sources is None:
-            fetcher = PoliteFetcher(
-                client,
-                min_interval=settings.request_interval,
-                retry_wait=settings.retry_wait,
-            )
-            sources = {ProfessionSource.name: ProfessionSource(fetcher)}
+        sources = sources or _default_sources(client, settings)
         try:
-            report = run_collect(conn, sources, now=lambda: datetime.now().astimezone())
+            report = run_collect(conn, sources, now=_now)
+            enriched = None
+            if not args.no_enrich:
+                # Never ask a site for ad pages after it refused the searches.
+                enriched = _run_enrich(
+                    conn, report.run_id, settings, sources, skip=report.blocked
+                )
+                report.problems.extend(enriched.problems)
+                report.status = enriched.status
         except Exception as exc:
             # A crash is exactly the morning that must not look quiet: alert, exit 1.
             log.exception("collect crashed")
@@ -158,6 +188,8 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
             return 1
         print(f"Run #{report.run_id}: {report.status}")
         print(f"New jobs: {report.new_postings}, already seen: {report.seen_postings}")
+        if enriched is not None:
+            print(_enrich_summary(enriched))
         for problem in report.problems:
             print(f"  [{problem.level}] {problem.message}")
         if report.status != "ok" and settings.discord_webhook_url:
@@ -169,12 +201,82 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
     return 1 if report.status == "failed" else 0
 
 
+def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    configure_logging(settings.log_dir, verbose=args.verbose)
+    client = make_client()
+    try:
+        sources = sources or _default_sources(client, settings)
+        if args.retry_failed:
+            removed = delete_failed(conn, prompt_version=PROMPT_VERSION)
+            conn.commit()
+            print(f"Failed AI extractions cleared for retry: {removed}")
+        run_id = start_run(conn, started_at=_now())
+        enriched = _run_enrich(conn, run_id, settings, sources, limit=args.limit)
+    finally:
+        client.close()
+    print(f"Run #{run_id}: {enriched.status}")
+    print(_enrich_summary(enriched))
+    for problem in enriched.problems:
+        print(f"  [{problem.level}] {problem.message}")
+    return 1 if enriched.status == "failed" else 0
+
+
+def _default_sources(client: httpx.Client, settings: Settings) -> dict[str, Source]:
+    # One fetcher for searches and ad pages: the spacing between requests holds across both.
+    fetcher = PoliteFetcher(
+        client, min_interval=settings.request_interval, retry_wait=settings.retry_wait
+    )
+    return {ProfessionSource.name: ProfessionSource(fetcher)}
+
+
+def _run_enrich(
+    conn: sqlite3.Connection,
+    run_id: int,
+    settings: Settings,
+    sources: Mapping[str, Source],
+    *,
+    skip: Collection[str] = (),
+    limit: int | None = None,
+) -> EnrichReport:
+    extractor = None
+    if settings.anthropic_api_key:
+        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+        extractor = ClaudeExtractor(client, model=settings.extract_model)
+    return run_enrich(
+        conn,
+        run_id,
+        {name: s for name, s in sources.items() if isinstance(s, DetailSource)},
+        extractor,
+        now=_now,
+        since=_now().date() - timedelta(days=settings.detail_days),
+        max_details=limit or settings.max_details,
+        skip_sources=skip,
+    )
+
+
+def _enrich_summary(report: EnrichReport) -> str:
+    d, x = report.details, report.extraction
+    ai = (
+        f"{x.extracted} (failed {x.failed}, errors {x.errors})"
+        if x
+        else "off (no API key)"
+    )
+    return (
+        f"Ads read: {d.fetched}, closed: {d.closed}, failed: {d.failed}; AI facts: {ai}"
+    )
+
+
+def _now() -> datetime:
+    return datetime.now().astimezone()
+
+
 def _runs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     for run in recent_runs(conn, limit=args.limit):
         problems = "; ".join(p["message"] for p in json.loads(run["problems"]))
         print(
             f"#{run['id']}  {run['started_at']}  {run['status']:<7}  "
-            f"new {run['new_postings']}, seen {run['seen_postings']}"
+            f"new {run['new_postings']}, seen {run['seen_postings']}, "
+            f"ads {run['ads_fetched']}, AI {run['facts_extracted']}"
             + (f"  - {problems}" if problems else "")
         )
     return 0
@@ -190,8 +292,74 @@ def _jobs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         # posted = the date on the ad; found = the run that first saw it (sort order).
         posted = job["posted_on"] or job["posted_text"] or "?"
         print(
-            f"posted {posted} · found {job['first_seen']}  {job['title']}"
+            f"#{job['id']}  posted {posted} · found {job['first_seen']}  {job['title']}"
             + (f"  ({details})" if details else "")
         )
         print(f"            {job['url']}")
+    return 0
+
+
+def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    job = get_posting(conn, args.id)
+    if job is None:
+        raise UsageError(f"no job with id {args.id}")
+    print(f"#{job['id']}  {job['title']}")
+    for label, value in (
+        ("company", job["company"]),
+        ("location", job["location"]),
+        ("experience", job["experience"]),
+        ("salary", job["salary"]),
+        ("card", " · ".join(json.loads(job["requirements"]))),
+        ("tags", ", ".join(json.loads(job["tags"]))),
+        ("posted", job["posted_on"] or job["posted_text"]),
+        ("found", f"{job['first_seen']}, last seen {job['last_seen']}"),
+        ("closed", job["closed_at"]),
+        ("duplicate of", job["duplicate_of"] and f"#{job['duplicate_of']}"),
+        ("url", job["url"]),
+    ):
+        if value:
+            print(f"  {label}: {value}")
+
+    detail = get_detail(conn, args.id)
+    if detail is None:
+        print("\nad: not read yet")
+    elif detail["status"] != "ok":
+        print(f"\nad: failed {detail['attempts']}x ({detail['error']})")
+    else:
+        print(f"\nad (read {detail['fetched_at']}):\n{detail['text']}")
+
+    extraction = latest_extraction(conn, args.id)
+    if extraction is None:
+        print("\nfacts: none (card fields used)")
+    else:
+        facts = json.dumps(
+            json.loads(extraction["facts"]), ensure_ascii=False, indent=2
+        )
+        print(
+            f"\nfacts ({extraction['model']}, {extraction['prompt_version']}):\n{facts}"
+        )
+    return 0
+
+
+# USD per million input / output tokens, for the estimate in `job-finder usage`.
+PRICES_PER_MTOK = {"claude-haiku-5-5": (0.10, 0.50)}
+
+
+def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    since = (_now().date() - timedelta(days=args.days)).isoformat()
+    total = 0.0
+    for row in usage_by_day(conn, since=since):
+        prices = PRICES_PER_MTOK.get(row["model"])
+        cost = "?"
+        if prices:
+            usd = (
+                row["input_tokens"] * prices[0] + row["output_tokens"] * prices[1]
+            ) / 1e6
+            total += usd
+            cost = f"≈ ${usd:.4f} (estimate)"
+        print(
+            f"{row['day']}  {row['model']}  calls {row['calls']}  "
+            f"in {row['input_tokens']:,}  out {row['output_tokens']:,}  {cost}"
+        )
+    print(f"Total for the last {args.days} days ≈ ${total:.4f} (estimate)")
     return 0

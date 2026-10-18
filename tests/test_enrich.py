@@ -123,3 +123,45 @@ def test_limit_respected(db):
     source = FakeDetailSource({1: ad(1), 2: ad(2), 3: ad(3)})
     assert fetch(db, source, limit=2).fetched == 2
     assert len(source.calls) == 2
+
+
+def test_run_enrich_records_counts_and_worsens_status(db):
+    import json
+
+    from job_finder.db.runs import finish_run, start_run
+    from job_finder.enrich import run_enrich
+
+    add(db, 1, 2, 3)
+    run_id = start_run(db, started_at=NOW())
+    finish_run(db, run_id, finished_at=NOW(), status="ok", new=3, seen=0, problems=[])
+    source = FakeDetailSource({1: ad(1), 2: SourceBlocked("profession", 403), 3: ad(3)})
+    report = run_enrich(
+        db, run_id, {"profession": source}, None, now=NOW, since=SINCE, max_details=50
+    )
+    assert report.details.fetched == 1
+    assert report.extraction is None
+    run = db.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+    assert run["status"] == "failed"
+    assert (run["ads_fetched"], run["ads_failed"], run["facts_extracted"]) == (1, 0, 0)
+    messages = [p["message"] for p in json.loads(run["problems"])]
+    assert messages[0].startswith("profession refused ad pages (HTTP 403)")
+    assert any(m.startswith("ANTHROPIC_API_KEY is not set") for m in messages)
+
+
+def test_run_enrich_marks_reposts_before_fetching(db):
+    from dataclasses import replace
+
+    from job_finder.db.runs import start_run
+    from job_finder.enrich import run_enrich
+
+    jobs = [
+        replace(card(n), title="Rendszergazda", company="Példa Kft.") for n in (1, 2)
+    ]
+    upsert_cards(db, jobs, seen_on=date(2026, 10, 18))
+    db.commit()
+    source = FakeDetailSource({1: ad(1), 2: ad(2)})
+    run_id = start_run(db, started_at=NOW())
+    run_enrich(
+        db, run_id, {"profession": source}, None, now=NOW, since=SINCE, max_details=50
+    )
+    assert source.calls == [url(1)]
