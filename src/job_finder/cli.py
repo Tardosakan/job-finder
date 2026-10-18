@@ -14,7 +14,7 @@ import httpx
 
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
-from job_finder.db.details import get_detail
+from job_finder.db.details import forget_ad_texts, get_detail
 from job_finder.db.extractions import (
     delete_failed,
     latest_extraction,
@@ -113,6 +113,11 @@ def _parser() -> argparse.ArgumentParser:
     enrich.add_argument("--limit", type=int, help="most ads to read (default: 150)")
     enrich.add_argument(
         "--retry-failed", action="store_true", help="let the AI try failed ads again"
+    )
+    enrich.add_argument(
+        "--refetch-ads",
+        action="store_true",
+        help="fetch the ad pages again (after a parser fix); keeps AI facts",
     )
     enrich.set_defaults(handler=_enrich)
 
@@ -254,6 +259,11 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = make_client()
     try:
         sources = sources or _default_sources(client, settings)
+        if args.refetch_ads:
+            since = _now().date() - timedelta(days=settings.detail_days)
+            cleared = forget_ad_texts(conn, since=since)
+            conn.commit()
+            print(f"Ad texts cleared for re-fetch: {cleared}")
         if args.retry_failed:
             removed = delete_failed(conn, prompt_version=PROMPT_VERSION)
             conn.commit()

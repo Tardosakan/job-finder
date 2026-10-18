@@ -66,3 +66,16 @@ def get_detail(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT * FROM posting_details WHERE posting_id = ?", (posting_id,)
     ).fetchone()
+
+
+def forget_ad_texts(conn: sqlite3.Connection, *, since: date) -> int:
+    """Drop stored ad texts so the next run fetches them again (after a parser fix).
+
+    Only ads the next run will fetch again: open, not a repost, first seen since `since`.
+    """
+    return conn.execute(
+        "DELETE FROM posting_details WHERE posting_id IN ("
+        " SELECT id FROM postings WHERE duplicate_of IS NULL AND closed_at IS NULL"
+        " AND first_seen >= ?)",
+        (since.isoformat(),),
+    ).rowcount

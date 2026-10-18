@@ -449,3 +449,31 @@ def test_ranked_uses_ad_address_for_area(tmp_path, capsys):
     assert "Budaörsi helpdesk" in out
     assert "Miskolci helpdesk" not in out
     assert "1 shown, 1 hidden" in out
+
+
+class CountingAdSource(FakeAdSource):
+    def __init__(self, cards: int) -> None:
+        super().__init__(cards)
+        self.ad_calls = 0
+
+    def fetch_ad(self, url: str) -> AdDetail:
+        self.ad_calls += 1
+        return super().fetch_ad(url)
+
+
+def test_enrich_refetch_ads_reads_pages_again(tmp_path, capsys):
+    s = collected(tmp_path, capsys)  # collect read both ads already
+    source = CountingAdSource(0)
+    cli.main(["enrich"], settings=s, sources={"profession": source})
+    assert source.ad_calls == 0
+    capsys.readouterr()
+    assert (
+        cli.main(
+            ["enrich", "--refetch-ads"], settings=s, sources={"profession": source}
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert source.ad_calls == 2
+    assert "Ad texts cleared for re-fetch: 2" in out
+    assert "Ads read: 2" in out

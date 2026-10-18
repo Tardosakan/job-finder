@@ -112,3 +112,20 @@ def test_limit_and_newest_first(db):
     newer = add(db, 2, 3, seen_on=date(2026, 10, 18))
     assert pending_ids(db) == newer + older
     assert pending_ids(db, limit=2) == newer
+
+
+def test_forget_ad_texts_only_open_recent_canonical(db):
+    from job_finder.db.details import forget_ad_texts
+
+    recent, closed, duplicate = add(db, 1, 2, 3)
+    (old,) = add(db, 4, seen_on=date(2026, 9, 1))
+    for pid in (recent, closed, duplicate, old):
+        save_detail(db, pid, DETAIL, fetched_at=AT)
+    mark_closed(db, closed, closed_on=date(2026, 10, 18))
+    db.execute("UPDATE postings SET duplicate_of = ? WHERE id = ?", (recent, duplicate))
+
+    assert forget_ad_texts(db, since=SINCE) == 1
+    assert get_detail(db, recent) is None
+    assert pending_ids(db) == [recent]
+    for kept in (closed, duplicate, old):  # never re-fetched, so never forgotten
+        assert get_detail(db, kept) is not None
