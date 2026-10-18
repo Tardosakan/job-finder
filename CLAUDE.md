@@ -64,3 +64,5 @@ uv run pyright                   # type-check
   git-ignored check set of known tricky ads in the user's own DB (real ads never go into
   the repo). Add a check for every prompt fix.
 - `.gitignore` already excludes `.env`, `*.db` and `logs/`, which suggests local secrets, a local database file and log output are expected. Keep those out of the repo.
+- When a task or plan is finished, committed and pushed, remind me to run `/clear`, and first
+  offer to write a short 'where we are' note.
