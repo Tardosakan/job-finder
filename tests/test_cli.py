@@ -263,3 +263,30 @@ def test_init_example_loads_preferences_once(tmp_path, capsys):
     conn = open_db(s.db_path)
     assert len(list_preferences(conn, ensure_default_profile(conn))) == expected
     conn.close()
+
+
+def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
+    from job_finder.db import open_db
+    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.searches import ensure_default_profile
+    from job_finder.rank.prefs import Keywords, Preference
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    hide_job_0 = Preference(
+        label="no job 0",
+        group="other",
+        match=Keywords(terms=("0",), fields=("title",)),
+        action="hide",
+        weight=1,
+        on_card=True,
+    )
+    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    conn.commit()
+    conn.close()
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    capsys.readouterr()
+    cli.main(["collect"], settings=s, sources={"profession": FakeAdSource(2)})
+    out = capsys.readouterr().out
+    assert "Ads read: 1," in out
+    assert "skipped by card rules: 1" in out

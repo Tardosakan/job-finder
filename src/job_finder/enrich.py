@@ -2,7 +2,7 @@
 
 import logging
 import sqlite3
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import partial
@@ -24,6 +24,8 @@ from job_finder.extract.ai import (
 )
 from job_finder.extract.facts import Facts
 from job_finder.health import Problem, evaluate_enrich
+from job_finder.rank.prefs import Preference
+from job_finder.rank.ranker import card_hidden, job_view
 from job_finder.sources.base import AdGone, DetailSource, SourceBlocked
 
 log = logging.getLogger(__name__)
@@ -49,9 +51,14 @@ def fetch_details(
     since: date,
     limit: int,
     skip_sources: Collection[str] = (),
+    prefs: Sequence[Preference] = (),
 ) -> DetailStats:
     stats = DetailStats()
-    for posting in pending_details(conn, since=since, limit=limit):
+    tried = 0
+    # No SQL limit: ads hidden by card rules must not use up the per-run budget.
+    for posting in pending_details(conn, since=since, limit=-1):
+        if tried >= limit:
+            break
         source = sources.get(posting["source"])
         if (
             source is None
@@ -59,6 +66,12 @@ def fetch_details(
             or source.name in stats.blocked
         ):
             continue
+        if card_hidden(job_view(posting, None, None), prefs):
+            stats.skipped_card += (
+                1  # nothing stored: disabling the rule makes it pending again
+            )
+            continue
+        tried += 1
         try:
             detail = source.fetch_ad(posting["url"])
         except AdGone:
@@ -200,6 +213,7 @@ def run_enrich(
     since: date,
     max_details: int,
     skip_sources: Collection[str] = (),
+    prefs: Sequence[Preference] = (),
 ) -> EnrichReport:
     marked = mark_reposts(conn)
     conn.commit()
@@ -212,6 +226,7 @@ def run_enrich(
         since=since,
         limit=max_details,
         skip_sources=skip_sources,
+        prefs=prefs,
     )
     extraction = None
     if extractor is not None:

@@ -267,6 +267,7 @@ def _run_enrich(
         since=_now().date() - timedelta(days=settings.detail_days),
         max_details=limit or settings.max_details,
         skip_sources=skip,
+        prefs=list_preferences(conn, ensure_default_profile(conn), enabled_only=True),
     )
 
 
@@ -277,8 +278,10 @@ def _enrich_summary(report: EnrichReport) -> str:
         if x
         else "off (no API key)"
     )
+    skipped = f"; skipped by card rules: {d.skipped_card}" if d.skipped_card else ""
     return (
         f"Ads read: {d.fetched}, closed: {d.closed}, failed: {d.failed}; AI facts: {ai}"
+        + skipped
     )
 
 

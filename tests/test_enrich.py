@@ -6,6 +6,7 @@ from job_finder.db.details import get_detail
 from job_finder.db.postings import upsert_cards
 from job_finder.enrich import fetch_details
 from job_finder.http import FetchError
+from job_finder.rank.prefs import Keywords, Preference
 from job_finder.sources.base import AdDetail, AdGone, SourceBlocked
 
 BUDAPEST = timezone(timedelta(hours=2))
@@ -165,3 +166,60 @@ def test_run_enrich_marks_reposts_before_fetching(db):
         db, run_id, {"profession": source}, None, now=NOW, since=SINCE, max_details=50
     )
     assert source.calls == [url(1)]
+
+
+SENIOR_ON_CARD = Preference(
+    label="senior title",
+    group="experience",
+    match=Keywords(terms=("senior",), fields=("title",)),
+    action="hide",
+    weight=1,
+    on_card=True,
+)
+
+
+def add_titled(db, n: int, title: str) -> None:
+    from dataclasses import replace
+
+    upsert_cards(db, [replace(card(n), title=title)], seen_on=date(2026, 10, 18))
+    db.commit()
+
+
+def test_card_hidden_ad_not_fetched(db):
+    add_titled(db, 1, "Senior rendszergazda")
+    add_titled(db, 2, "Rendszergazda")
+    source = FakeDetailSource({2: ad(2)})
+    stats = fetch(db, source, prefs=[SENIOR_ON_CARD])
+    assert source.calls == [url(2)]
+    assert (stats.fetched, stats.skipped_card) == (1, 1)
+
+
+def test_disabling_pref_makes_ad_pending_again(db):
+    from dataclasses import replace
+
+    add_titled(db, 1, "Senior rendszergazda")
+    fetch(db, FakeDetailSource({}), prefs=[SENIOR_ON_CARD])
+    source = FakeDetailSource({1: ad(1)})
+    stats = fetch(db, source, prefs=[replace(SENIOR_ON_CARD, enabled=False)])
+    assert (source.calls, stats.fetched) == ([url(1)], 1)
+
+
+def test_non_card_prefs_do_not_block_fetch(db):
+    add_titled(db, 1, "Senior rendszergazda")
+    in_ad = Preference(
+        label="senior in ad",
+        group="experience",
+        match=Keywords(terms=("senior",), fields=("title", "description")),
+        action="hide",
+        weight=1,
+    )
+    source = FakeDetailSource({1: ad(1)})
+    assert fetch(db, source, prefs=[in_ad]).fetched == 1
+
+
+def test_card_hidden_ads_do_not_use_up_limit(db):
+    add_titled(db, 1, "Senior rendszergazda")  # newest-first order puts it first
+    add_titled(db, 2, "Rendszergazda")
+    source = FakeDetailSource({2: ad(2)})
+    stats = fetch(db, source, prefs=[SENIOR_ON_CARD], limit=1)
+    assert (source.calls, stats.fetched, stats.skipped_card) == ([url(2)], 1, 1)
