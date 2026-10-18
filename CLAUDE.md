@@ -56,4 +56,8 @@ uv run pyright                   # type-check
 
 - Source lives under `src/job_finder/`. With the src layout, code is importable only from the installed package, so run things through `uv run` rather than executing files directly.
 - Commit `uv.lock` together with any dependency change.
+- Changing the extraction prompt: bump `PROMPT_VERSION` (`extract/ai.py`), re-read with
+  `job-finder enrich --limit 200`, then run `uv run python local/fact_checks.py`: a
+  git-ignored check set of known tricky ads in the user's own DB (real ads never go into
+  the repo). Add a check for every prompt fix.
 - `.gitignore` already excludes `.env`, `*.db` and `logs/`, which suggests local secrets, a local database file and log output are expected. Keep those out of the repo.
