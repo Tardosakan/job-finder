@@ -1,5 +1,13 @@
 # Deployment to the Asus: Plan and Runbook
 
+> **Where we are (2026-10-19)**
+> - **Part A: done.** `job-finder backup` and the 06:30 backup timer are on `main` (`1a90437`, pushed): tested, units pass `systemd-analyze verify`, and a real backup of the dev database matched it exactly.
+> - **Repo access:** a read-only deploy key replaced `gh auth login` (the user's decision). B1/B2 below are already updated.
+> - **Part B: not started.** No output from the Asus yet.
+> - **Next:** the user runs **B0** (read-only pre-flight) on the Asus and pastes the output; Claude checks it before B1. Then one step at a time, B1 → B9.
+> - **Until B6 (cut-over):** the dev PC's `job-finder.db` is still the live copy. After B6, run `collect`/`enrich` only on the Asus.
+> - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
+
 **Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
 
 **Two parts:**
