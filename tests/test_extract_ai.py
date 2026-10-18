@@ -121,8 +121,13 @@ def test_500_is_nonfatal_unavailable():
     assert not exc.value.fatal
 
 
-def test_prompt_version_is_v3():
-    assert PROMPT_VERSION == "extract-v3"
+def test_prompt_version_is_v4():
+    assert PROMPT_VERSION == "extract-v4"
+
+
+def test_prompt_marks_either_or_languages_required():
+    # v3 regression (#46): "English and German, or English and Italian" read as optional.
+    assert "mark each alternative as required" in SYSTEM_PROMPT
 
 
 def test_prompt_says_text_requirements_count_beyond_the_card():

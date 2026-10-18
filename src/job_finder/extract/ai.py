@@ -10,7 +10,7 @@ from job_finder.extract.facts import FACTS_SCHEMA, Facts
 
 EXTRACT_MODEL = "claude-haiku-5-5"
 # Bump on every prompt or schema change: postings are then extracted again.
-PROMPT_VERSION = "extract-v3"  # v2: page fields; v3: text requirements beyond the card
+PROMPT_VERSION = "extract-v4"  # v2 page fields, v3 text beyond card, v4 either/or
 
 SYSTEM_PROMPT = """\
 You read one job ad from a Hungarian job site and record facts about it in the given \
@@ -31,6 +31,9 @@ text does not say otherwise. The ad text decides what is required and what is on
 preferred. "Card requirements" are requirements, but the card lists only some of them: \
 a requirement stated in the ad text counts as required even when the card does not \
 list it (e.g. a language "on a business level" or "a must").
+- When the ad requires one of several alternatives ("fluent German or Italian", "angol \
+vagy német"), mark each alternative as required: the candidate must have one of them, \
+so none of them is merely an advantage.
 - Places are where the work is done, not the company's seat or other offices. Write \
 counties without "megye" or "vármegye", e.g. "Pest".
 - Skills are short tool, technology or skill names as written in the ad \
