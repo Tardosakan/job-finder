@@ -16,6 +16,7 @@ from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
 from job_finder.db.connection import connect, schema_version
+from job_finder.db.decisions import all_decisions, swipe_counts
 from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
 from job_finder.db.extractions import (
     delete_failed,
@@ -45,9 +46,16 @@ from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
-from job_finder.rank.feed import ranked_jobs
+from job_finder.rank.feed import current_rankings, ranked_jobs
+from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import PreferenceError, load_preferences_file
 from job_finder.rank.ranker import card_hidden, job_view, rank
+from job_finder.rank.report import (
+    default_thresholds,
+    format_report,
+    mismatches,
+    snapshot_from_row,
+)
 from job_finder.sources.base import DetailSource, Source
 from job_finder.sources.profession import ProfessionSource
 
@@ -169,6 +177,16 @@ def _parser() -> argparse.ArgumentParser:
         "--all", action="store_true", help="also jobs you already swiped"
     )
     ranked.set_defaults(handler=_ranked)
+
+    swipes = commands.add_parser("swipes", help="your swipes: counts, or mismatches")
+    swipes.add_argument(
+        "--mismatches",
+        action="store_true",
+        help="swipes where you and the ranker disagreed",
+    )
+    swipes.add_argument("--high", type=int, help="default: 75th percentile of scores")
+    swipes.add_argument("--low", type=int, help="default: 25th percentile of scores")
+    swipes.set_defaults(handler=_swipes)
 
     web = commands.add_parser(
         "web", help="serve the phone app (loopback only; tailscale serve publishes it)"
@@ -485,6 +503,42 @@ def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         print(f"         {why}   [facts: {view.facts_source}]")
         print(f"         {row['url']}")
     print(f"{len(visible)} shown, {len(hidden)} hidden (job-finder ranked --hidden)")
+    return 0
+
+
+# Fewer swipes than this make quartile thresholds a rough guess.
+ROUGH_BELOW = 10
+
+
+def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    profile_id = ensure_default_profile(conn)
+    decisions = [snapshot_from_row(row) for row in all_decisions(conn, profile_id)]
+    if not decisions:
+        print("No swipes yet. Swipe some jobs in the phone app first.")
+        return 0
+    if not args.mismatches:
+        counts = swipe_counts(conn, profile_id)
+        print(
+            f"{counts.liked} liked ({counts.rescued} rescued), {counts.passed} passed,"
+            f" {counts.applied} applied  (job-finder swipes --mismatches)"
+        )
+        return 0
+
+    quartile_high, quartile_low = default_thresholds([d.score for d in decisions])
+    high = quartile_high if args.high is None else args.high
+    low = quartile_low if args.low is None else args.low
+    print(
+        f"Thresholds: high ≥ {high} ({'quartile' if args.high is None else 'given'}),"
+        f" low ≤ {low} ({'quartile' if args.low is None else 'given'})"
+    )
+    if len(decisions) < ROUGH_BELOW:
+        print(f"Only {len(decisions)} swipes so far: the thresholds are rough.")
+    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    current = current_rankings(conn, [d.posting_id for d in decisions], prefs)
+    report = mismatches(decisions, current, high=high, low=low)
+    print()
+    for line in format_report(report, fingerprint=prefs_fingerprint(prefs)):
+        print(line)
     return 0
 
 

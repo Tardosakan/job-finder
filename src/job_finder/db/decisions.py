@@ -3,11 +3,18 @@
 import json
 import sqlite3
 from datetime import datetime
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from job_finder.rank.ranker import Ranking
 
 Swipe = Literal["like", "pass"]
+
+
+class SwipeCounts(NamedTuple):
+    liked: int  # rescues included
+    passed: int
+    rescued: int  # likes of a job the ranker had hidden
+    applied: int
 
 
 class AlreadyDecided(Exception):
@@ -124,3 +131,24 @@ def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:
             "SELECT posting_id FROM decisions WHERE profile_id = ?", (profile_id,)
         )
     }
+
+
+def all_decisions(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
+    """Every decision with its snapshot and the posting's title, newest first."""
+    return conn.execute(
+        "SELECT d.*, p.title FROM decisions d JOIN postings p ON p.id = d.posting_id"
+        " WHERE d.profile_id = ? ORDER BY d.id DESC",
+        (profile_id,),
+    ).fetchall()
+
+
+def swipe_counts(conn: sqlite3.Connection, profile_id: int) -> SwipeCounts:
+    row = conn.execute(
+        "SELECT count(*) FILTER (WHERE swipe = 'like'),"
+        " count(*) FILTER (WHERE swipe = 'pass'),"
+        " count(*) FILTER (WHERE swipe = 'like' AND hidden = 1),"
+        " count(applied_at)"
+        " FROM decisions WHERE profile_id = ?",
+        (profile_id,),
+    ).fetchone()
+    return SwipeCounts(*row)

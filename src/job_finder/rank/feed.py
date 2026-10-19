@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 from job_finder.db.decisions import decided_posting_ids
 from job_finder.db.extractions import latest_facts
-from job_finder.db.postings import active_postings
+from job_finder.db.postings import active_postings, postings_with_ad
 from job_finder.db.runs import running_runs
 from job_finder.rank.prefs import Preference
 from job_finder.rank.ranker import JobView, Ranking, job_view, rank
@@ -78,6 +78,16 @@ def active_job(
         posting_id=posting_id,
     )
     return _feed_job(conn, rows[0], prefs) if rows else None
+
+
+def current_rankings(
+    conn: sqlite3.Connection, posting_ids: Sequence[int], prefs: Sequence[Preference]
+) -> dict[int, Ranking]:
+    """Today's ranking of decided postings, closed ones too: for the mismatch report."""
+    return {
+        row["id"]: _feed_job(conn, row, prefs).ranking
+        for row in postings_with_ad(conn, posting_ids)
+    }
 
 
 def runs_in_progress(conn: sqlite3.Connection, *, now: datetime) -> set[int]:

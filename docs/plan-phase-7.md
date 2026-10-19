@@ -181,15 +181,15 @@ CREATE TABLE decisions (
 
 ## Slice 5: Mismatch report
 
-- [ ] `rank/report.py`: `mismatches(decisions, current_rankings, *, high, low) -> Report` with three sections in this order:
+- [x] `rank/report.py`: `mismatches(decisions, current_rankings, *, high, low) -> Report` with three sections in this order:
   1. **Rescues**: `like` with snapshot `hidden=1`.
   2. **High score, passed**: `pass` with snapshot score ≥ `high`.
   3. **Low score, liked**: `like`, not hidden, snapshot score ≤ `low`.
-  Each line shows the snapshot score, the **current** score (recomputed with today's preferences, so the user sees whether an edit already fixed it), a `*` when the fingerprint differs from today's, `facts_source`, the reasons, and title + `#id`.
-- [ ] Defaults *(Claude's call)*: `high` = 75th percentile and `low` = 25th percentile of all snapshot scores, overridable with `--high N` / `--low N`. With fewer than 10 decisions, print the report but say thresholds are rough.
-- [ ] CLI: `job-finder swipes` (counts: liked, passed, rescued, applied) and `job-finder swipes --mismatches`.
-- Tests: [ ] `test_rescues_listed_first`, `test_high_pass_and_low_like_found`, `test_thresholds_default_to_quartiles`, `test_current_score_and_fingerprint_marker`, `test_no_decisions_message`.
-- [ ] Commit: `feat(cli): swipes report with ranking mismatches`.
+  Each line shows the snapshot score, the **current** score (recomputed with today's preferences, so the user sees whether an edit already fixed it), a `*` when the fingerprint differs from today's, `facts_source`, the reasons, and title + `#id`. *Built:* a hidden `pass` is never listed (the ranker hid it, the user agreed). `mismatches()` was written by the user. Current scores come from `feed.current_rankings()`, which re-ranks closed ads too.
+- [x] Defaults *(Claude's call)*: `high` = 75th percentile and `low` = 25th percentile of all snapshot scores, overridable with `--high N` / `--low N`. With fewer than 10 decisions, print the report but say thresholds are rough. *Built:* `default_thresholds()` rounds `high` up and `low` down (same scores as the raw quartiles, since scores are whole numbers).
+- [x] CLI: `job-finder swipes` (counts: liked, passed, rescued, applied) and `job-finder swipes --mismatches`.
+- Tests: [x] `test_rescues_listed_first`, `test_high_pass_and_low_like_found`, `test_thresholds_default_to_quartiles`, `test_current_score_and_fingerprint_marker`, `test_no_decisions_message`.
+- [x] Commit: `feat(cli): swipes report with ranking mismatches`.
 
 ## Slice 6: PWA, unit, Tailscale and deploy on the Asus
 

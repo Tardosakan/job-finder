@@ -597,3 +597,70 @@ def test_backup_failure_exits_1_and_alerts(tmp_path, monkeypatch, capsys):
     assert cli.main(["backup"], settings=s) == 1
     assert "database disk image is malformed" in capsys.readouterr().err
     assert len(calls) == 1 and "backup failed" in calls[0]
+
+
+def swiped_db(tmp_path: Path) -> Settings:
+    """ranked_db with prefs imported and three swipes: a rescue, a pass and a like."""
+    from datetime import datetime
+
+    from job_finder.db import open_db
+    from job_finder.db.decisions import add_decision, mark_applied
+    from job_finder.db.preferences import list_preferences
+    from job_finder.rank.fingerprint import prefs_fingerprint
+    from job_finder.rank.ranker import Ranking, Reason
+
+    s = ranked_db(tmp_path)
+    cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s)
+    conn = open_db(s.db_path)
+    today = prefs_fingerprint(list_preferences(conn, 1, enabled_only=True))
+    at = datetime(2026, 10, 19, 9, 0)
+    senior = Ranking(2, True, (Reason("hide", 0, "senior title: senior"),))
+    linux = Ranking(2, False, (Reason("boost", 2, "linux: linux"),))
+    add_decision(conn, 1, 3, "like", senior, "card", today, at=at)  # rescue
+    add_decision(conn, 1, 2, "pass", linux, "card", "old000000000", at=at)  # high pass
+    liked = add_decision(
+        conn, 1, 1, "like", Ranking(0, False, ()), "card", today, at=at
+    )
+    mark_applied(conn, 1, liked, at=at)
+    conn.commit()
+    conn.close()
+    return s
+
+
+def test_swipes_prints_counts(tmp_path, capsys):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    assert cli.main(["swipes"], settings=s) == 0
+    assert "2 liked (1 rescued), 1 passed, 1 applied" in capsys.readouterr().out
+
+
+def test_no_decisions_message(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    for argv in (["swipes"], ["swipes", "--mismatches"]):
+        assert cli.main(argv, settings=s) == 0
+        assert "No swipes yet" in capsys.readouterr().out
+
+
+def test_swipes_mismatches_report(tmp_path, capsys):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    assert cli.main(["swipes", "--mismatches"], settings=s) == 0
+    out = capsys.readouterr().out
+    # Snapshot scores 2, 2, 0: quartiles 2 and 1.
+    assert "Thresholds: high ≥ 2 (quartile), low ≤ 1 (quartile)" in out
+    assert "Only 3 swipes so far: the thresholds are rough." in out
+    assert out.index("Rescues") < out.index("#3  Senior Linux mérnök")
+    assert "#2  Linux rendszergazda" in out
+    assert "+2 → +2 *  [card]  #2" in out  # passed under older preferences
+    assert "#1  Rendszergazda" in out  # liked with score 0 <= low
+
+
+def test_swipes_mismatches_thresholds_given(tmp_path, capsys):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    argv = ["swipes", "--mismatches", "--high", "5", "--low", "-1"]
+    assert cli.main(argv, settings=s) == 0
+    out = capsys.readouterr().out
+    assert "Thresholds: high ≥ 5 (given), low ≤ -1 (given)" in out
+    assert "#2  Linux" not in out and "#1  Rendszergazda" not in out
+    assert "#3  Senior Linux mérnök" in out  # a rescue needs no threshold

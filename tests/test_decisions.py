@@ -9,9 +9,11 @@ from job_finder.db.decisions import (
     NotALike,
     Swipe,
     add_decision,
+    all_decisions,
     latest_decision,
     mark_applied,
     saved_jobs,
+    swipe_counts,
     undo_last,
 )
 from job_finder.db.postings import upsert_cards
@@ -141,3 +143,23 @@ def test_saved_jobs_likes_newest_first_with_closed(db, profile):
     assert {"title", "company", "url", "decided_at", "applied_at"} <= set(
         rows[0].keys()
     )
+
+
+def test_all_decisions_newest_first_with_title(db, profile):
+    first = like(db, profile, 1)
+    second = like(db, profile, 2, "pass")
+    rows = all_decisions(db, profile)
+    assert [r["id"] for r in rows] == [second, first]
+    assert rows[0]["title"] == "Job 2"
+    assert rows[0]["score"] == 1 and rows[0]["prefs_fingerprint"] == "abc123def456"
+
+
+def test_swipe_counts(db, profile):
+    like(db, profile, 1)
+    applied = like(db, profile, 2)
+    mark_applied(db, profile, applied, at=AT)
+    add_decision(
+        db, profile, 3, "like", Ranking(0, True, ()), "card", "abc123def456", at=AT
+    )
+    assert swipe_counts(db, profile) == (3, 0, 1, 1)  # liked, passed, rescued, applied
+    assert swipe_counts(db, profile).rescued == 1

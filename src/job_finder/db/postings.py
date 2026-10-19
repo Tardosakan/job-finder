@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -148,6 +148,20 @@ def active_postings(
         " AND (? IS NULL OR p.id = ?)"
         " ORDER BY p.first_seen DESC, p.id",
         (seen_since.isoformat(), today.isoformat(), posting_id, posting_id),
+    ).fetchall()
+
+
+def postings_with_ad(
+    conn: sqlite3.Connection, posting_ids: Sequence[int]
+) -> list[sqlite3.Row]:
+    """These postings, closed or not, with their ad as `active_postings` has it."""
+    marks = ", ".join("?" * len(posting_ids))
+    return conn.execute(
+        "SELECT p.*, CASE WHEN d.status = 'ok' THEN d.text END AS detail_text,"
+        " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured"
+        " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
+        f" WHERE p.id IN ({marks})",
+        tuple(posting_ids),
     ).fetchall()
 
 

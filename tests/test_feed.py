@@ -6,7 +6,7 @@ from factories import card
 from job_finder.db.postings import upsert_cards
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
-from job_finder.rank.feed import ranked_jobs
+from job_finder.rank.feed import current_rankings, ranked_jobs
 from job_finder.rank.prefs import Keywords, Preference
 
 CEST = timezone(timedelta(hours=2))
@@ -144,3 +144,11 @@ def test_feed_order_score_then_newest(db):
     store(db, "Helpdesk", "New linux")
     feed = ranked_jobs(db, profile, PREFS, now=NOW)
     assert titles(feed.visible) == ["New linux", "Old linux", "Helpdesk"]
+
+
+def test_current_rankings_include_closed_postings(db):
+    store(db, "Linux admin", "Senior Linux admin")
+    db.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
+    rankings = current_rankings(db, [1, 2], PREFS)
+    assert rankings[1].score == 2 and not rankings[1].hidden
+    assert rankings[2].hidden
