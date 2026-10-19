@@ -1,3 +1,4 @@
+import hashlib
 import importlib
 import json
 import sqlite3
@@ -511,7 +512,7 @@ def test_saved_lists_likes_only(client, db_path):
     assert 'target="_blank" rel="noopener"' in page
     assert f"Saved {date.today().isoformat()}" in page
     assert page.count("data-applied=") == 2
-    assert '<script src="/static/saved.js"' in page
+    assert '<script src="/static/saved.js?v=' in page
     assert client.get("/static/saved.js", headers=ME).status_code == 200
 
 
@@ -632,7 +633,7 @@ def test_pass_not_offered_on_hidden_tab(client):
     assert 'data-swipe="pass"' not in page
     assert 'data-swipe="like"' in page and "Rescue" in page
     assert "data-undo" in page
-    assert '<script src="/static/swipe.js"' in page
+    assert '<script src="/static/swipe.js?v=' in page
 
 
 def test_hidden_tab_behind_csrf_protection(client, db_path):
@@ -657,12 +658,27 @@ def test_hidden_tab_behind_csrf_protection(client, db_path):
     assert rescue.status_code == 200
 
 
+def test_static_links_are_versioned(client):
+    # After a deploy the phone must not keep an old script with the new pages.
+    static = Path(create_app.__code__.co_filename).parent / "static"
+    for path, name in (
+        ("/", "app.css"),
+        ("/", "swipe.js"),
+        ("/hidden", "swipe.js"),
+        ("/saved", "saved.js"),
+    ):
+        digest = hashlib.sha256((static / name).read_bytes()).hexdigest()[:8]
+        url = f"/static/{name}?v={digest}"
+        assert f'"{url}"' in client.get(path, headers=ME).text, (path, name)
+        assert client.get(url, headers=ME).status_code == 200
+
+
 def test_feed_has_swipe_controls(client):
     page = client.get("/", headers=ME).text
     assert 'data-posting-id="2"' in page
     for control in ('data-swipe="pass"', 'data-swipe="like"', "data-undo"):
         assert control in page
-    assert '<script src="/static/swipe.js"' in page
+    assert '<script src="/static/swipe.js?v=' in page
     assert client.get("/static/swipe.js", headers=ME).status_code == 200
 
 

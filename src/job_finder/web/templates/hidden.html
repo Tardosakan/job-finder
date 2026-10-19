@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<script src="/static/swipe.js" defer></script>{% endblock %}
+{% block head %}<script src="{{ static_url("swipe.js") }}" defer></script>{% endblock %}
 {% block content %}
 {% if result is none %}
 <p class="empty">No profile yet: run <code>job-finder init</code> on the Asus.</p>

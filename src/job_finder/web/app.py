@@ -4,9 +4,10 @@ Reads ranked jobs and records decisions, nothing else: it never collects, enrich
 or calls the AI, so nothing done from the phone can cost money.
 """
 
+import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -53,7 +54,9 @@ def create_app(settings: Settings) -> FastAPI:
         raise ValueError("ALLOWED_TAILSCALE_LOGIN is not set")
     allowed = settings.allowed_tailscale_login.strip().casefold()
     templates = Jinja2Templates(directory=_HERE / "templates")
-    templates.env.globals.update(card_info=card_info, detail_info=detail_info)
+    templates.env.globals.update(
+        card_info=card_info, detail_info=detail_info, static_url=_static_urls()
+    )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -234,6 +237,20 @@ def create_app(settings: Settings) -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=_HERE / "static"), name="static")
     return app
+
+
+def _static_urls() -> Callable[[str], str]:
+    """static_url("swipe.js") → "/static/swipe.js?v=<hash>", hashed once at start.
+
+    A new file means a new URL, so after a deploy the phone can't keep an old
+    script next to the new pages.
+    """
+    versions = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+        for path in (_HERE / "static").iterdir()
+        if path.is_file()
+    }
+    return lambda name: f"/static/{name}?v={versions[name]}"
 
 
 def _last_run(conn: sqlite3.Connection) -> dict | None:

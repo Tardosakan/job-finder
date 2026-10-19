@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<script src="/static/saved.js" defer></script>{% endblock %}
+{% block head %}<script src="{{ static_url("saved.js") }}" defer></script>{% endblock %}
 {% block content %}
 {% for job in jobs %}
 <article class="card saved">

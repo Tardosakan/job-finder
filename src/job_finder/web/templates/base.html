@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b5cad">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{ static_url("app.css") }}">
   <script>
     // Only for the "Can't reach the Asus" page, see sw.js.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
