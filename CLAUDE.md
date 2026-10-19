@@ -17,6 +17,9 @@ first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on t
 Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): built on the dev PC, **not
 yet deployed**; open: the manual tap/drag check on the phone. Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.
+Next: `docs/roadmap.md` (stages A/B/C, phases 8–12; phase 8a starts with the source-adapter
+refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on by the author's
+choice until the email-alert adapter works.
 
 ## Architecture
 

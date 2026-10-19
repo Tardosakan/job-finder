@@ -1,0 +1,411 @@
+# Job Finder — Roadmap (stages A, B, C)
+
+Date: 2026-10-20 · Author: Lauber Tardos (with Claude) · Builds on `docs/design.md` (phases 1–7 done).
+This is a planning document, not an implementation plan: each phase below gets its own
+`docs/plan-phase-N.md` before any code.
+
+## 0. The principle that decides every design question
+
+**Everything should be easier and less effort for the user.** When two designs compete, the
+one that asks less of the user wins, unless a mistake would reach an employer.
+
+What that means in practice:
+
+- **Human checks only where a mistake reaches an employer:** the master CV's facts (checked
+  once) and what actually gets sent (each tailored CV and cover letter). Nowhere else.
+- **The master CV is reviewed once.** The review screen highlights only the low-confidence
+  fields: the ones the AI flags itself, plus the ones code checks catch (dates that don't
+  add up, a skill that's in no job, an empty field that most CVs have). Everything else is
+  shown but not asked about.
+- **A draft profile is active immediately** with sensible defaults. The user tunes it by
+  swiping, not by filling in a form first.
+- **The second language** (HU ↔ EN) of the master CV is generated once, skimmed once and reused.
+- **Tailored CV and cover letter** show their changes highlighted against the master CV.
+  Approval is one tap.
+- **The master CV is updated in plain words** ("add my honeypot project"). The AI proposes the
+  structured change, and the user approves it like any other change.
+- **One master CV, shared by all profiles.**
+
+## 1. The headline goal
+
+**Cut the time per application from an hour or more to a few minutes.**
+
+```
+collect → rank → swipe → (saved job) one tap: tailored CV + cover letter
+        → review the highlighted changes, edit if needed → approve
+        → the user applies on the site themselves → mark applied
+        → (later) follow-up reminder
+```
+
+- **The app never sends an application.** No auto-apply, no logging into job sites, no
+  messaging employers. The user does the last step.
+- **Cover letter rules**, enforced in the prompt and checked in code where possible:
+  - short (a few paragraphs);
+  - why this role;
+  - 2–3 concrete matches between the master CV and the ad;
+  - a clear close;
+  - no stock phrases ("I am writing to express my interest…");
+  - nothing that isn't in the master CV;
+  - in the ad's language.
+- The tailored-CV rules from `design.md` §8 stay: reorder, reword, emphasise or omit only.
+  A code post-check flags any skill, tool, employer, date or qualification not in the
+  master CV, and blocks approval until it's resolved.
+
+## 2. Stages: portfolio first
+
+| Stage | Who | What gets built |
+|---|---|---|
+| **A** | The author only, on the Asus | Built fully: several profiles, more sources behind adapters, CV → master CV → draft profile, tailored CV + cover letter, tracker. |
+| **B** (maybe) | A few trusted testers | Small: the same app, with each tester as a user. Only if A works well and only after the GDPR items in §7 for B are done. |
+| **C** | The public | **On paper only:** this architecture, a DPIA outline and the legal route to job data for commercial use. No build. |
+
+It is a portfolio project. A product is a possible later option, not the plan. Stage A code is
+still shaped so C would need no rewrite: `users → profiles`, collect once / rank per user,
+source adapters.
+
+**First imagined B/C user:** a final-year student or recent graduate in Hungary looking for an
+entry-level job, IT first.
+
+## 3. Stage A in detail
+
+### 3.1 Profiles
+
+- The author runs at least two profiles, each with its own saved searches and weights. Code
+  must not assume two.
+  - **Technical:** helpdesk, IT support, junior SOC.
+  - **GRC / compliance:** junior IT audit, risk advisory, privacy/DPO assistant, junior GRC,
+    compliance analyst.
+  - Maybe later, a third: field service / hardware repair.
+- **Purpose:** compare which route brings better jobs, and which jobs the author actually
+  swipes right on.
+- Collected ads are shared: collected once, ranked per profile.
+
+### 3.2 Morning view
+
+- **Separate feeds, with a profile switcher at the top.** No mixed feed.
+- A profile's feed holds the postings its own searches or alerts found, ranked by its own
+  preferences. *(My call: today the feed shows every active posting, because there is only one
+  profile. With several profiles, "found by this profile" becomes the filter. See §6.)*
+
+### 3.3 An ad that belongs to several profiles
+
+- It shows in whichever feed is opened first.
+- **One swipe records a decision in every profile whose feed contains it.** Each decision
+  gets that profile's own ranking snapshot and preferences fingerprint.
+- **Undo removes all of them.** The ad does not come back in the other feed.
+- The card shows an **"also in ‹profile›"** tag.
+- The comparison report counts these as **"shared"**, not as evidence for either route.
+- *(My call:)* if the other profile hides the ad, it gets no decision there and stays in that
+  profile's Hidden tab.
+
+### 3.4 Comparison report
+
+A CLI command in the style of `swipes --mismatches`, over a chosen period (e.g.
+`job-finder compare --since 2026-11-01`). Per profile, with "shared" ads counted separately:
+
+- new jobs;
+- liked, and the like rate (likes ÷ swiped);
+- applied;
+- typical score (median);
+- how many posted a salary, and its range;
+- the preferences that fired most often.
+
+A web view can come later; CLI first.
+
+### 3.5 AI calls stay out of the web app: requests and a worker
+
+- The web app stays offline (`IPAddressDeny=any`, imports no AI module, enforced by a test).
+  "Generate CV + cover letter" on the phone **writes a request row** (an ordinary JSON POST,
+  same CSRF rules as swipes).
+- A **separate worker unit** (`job-finder-worker.service`) picks up requests, calls Claude,
+  stores the result and marks the request done. Its only outbound network is the Anthropic API.
+  The phone sees "generating…" and then the result.
+- The same worker later runs the other on-demand AI jobs: CV import, plain-words CV updates,
+  the second-language version.
+- **Cost cap** *(my call; this was not discussed)*: a monthly limit in the config. The worker
+  refuses new requests above it and says so on the phone. Usage already lands in `ai_calls`.
+
+## 4. Sources: one interface, switched in config
+
+### 4.1 Design (decided)
+
+- **Every job source is an adapter behind one interface.** It turns its own input into the
+  existing `JobCard` / `AdDetail` records. Ingest, cross-source dedup, AI facts, ranking,
+  swipes and the web app stay source-agnostic.
+- **On/off in a git-ignored `sources.toml`**, one `[sources.<name>]` table per adapter, holding
+  that adapter's own settings:
+  - profession.hu: its saved searches;
+  - IMAP: mailbox, folder and sender filter;
+  - aggregators: query terms;
+  - ATS: company board names.
+
+  An example file ships in the repo.
+- **Each adapter declares its terms status in code**, so anyone who copies the repo sees it
+  before flipping the switch. Examples: `"official API"`, `"own inbox"`,
+  `"forbidden by ÁSZF VI.1"`.
+- **A source marked forbidden is off by default.** When the config turns it on, the run log
+  records that it ran and under which terms status.
+- **Visible, not allowed.** The off-by-default switch and the log entry only make the choice
+  visible. They do not make it allowed. With the profession.hu adapter on, the app still does
+  what profession.hu's terms (VI.1) forbid.
+- **The existing profession.hu collector becomes one adapter, unchanged in behaviour.**
+- **Easy to leave out.** The profession.hu adapter lives in its own module that nothing else
+  imports. Adapters are found through a registry keyed by name, so deleting that module (for a
+  public repo, say) leaves a working app.
+- **The author's choice (2026-10-20):** the profession.hu adapter stays available, and the
+  author decides in their own `sources.toml` whether it is on. For now it stays on, until the
+  email-alert adapter (phase 8a) works. Then the author will reconsider.
+
+### 4.2 Planned adapters, in order
+
+1. **Email alerts (IMAP).** The job-alert emails that sites send to the author's own inbox.
+   This is the service used as intended. For profession.hu alerts, the adapter stores the
+   posting under source `profession.hu` with the id from the ad link, so it merges with
+   scraped postings without any extra dedup.
+2. **ATS public job APIs**: Greenhouse, Lever, Workable. These are published so that
+   companies can show their jobs elsewhere. They need a list of companies (boards) to follow,
+   which the author keeps in the config. Few Hungarian entry-level employers use them, so
+   the yield is likely small, but the data route is clean.
+3. **Aggregator APIs**: Jooble, Careerjet, **only if their terms allow** this use (not checked yet).
+4. **Share-to-app**: the PWA as an Android share target. The user shares the ad's **text**
+   (not only the link) from any site or app, so the app never fetches the site itself.
+
+**Open point for the 8a plan:** ad pages. Today `enrich` fetches every new ad page from
+profession.hu, which is also automated access. With the profession.hu adapter off,
+email-alert postings have only what the email carries. The 8a plan decides whether that is
+enough for useful AI facts, or whether those postings rank on card facts only.
+
+### 4.3 Site recon (checked 2026-10-19/20)
+
+robots.txt was fetched with the project's honest user-agent. Only terms pages were read; no
+job pages were fetched for this. Overlap with profession.hu was **not measured**. It is a
+judgement from public information, and the email alerts will let us measure it later.
+I'm not a lawyer; this table records what the documents say, not legal advice.
+
+| Site | Operator | robots.txt | Terms on automated access | API / feed | IT entry-level relevance | Overlap with profession.hu | Verdict |
+|---|---|---|---|---|---|---|---|
+| **profession.hu** | profession.hu Kft. | Allows `/allasok/` search pages; per-keyword RSS disallowed | **Forbidden.** Felhasználási Feltételek in force from 2026-04-24, **VI.1**: no software, scripts or robots for "adatok szisztematikus kimásolása, szöveg- és adatbányászat"; "kifejezetten tiltja … adatgyűjtését … (data scraping)". Only exception: a separate licence agreement. **VI.7**: copyright and database maker's right reserved; beyond reading, only personal non-commercial saving or printing is allowed. Also forbids using the content for software development or AI training. | No public API. The global RSS has only the latest 15 ads. Job-alert emails exist. | High: the largest Hungarian board | — | Adapter stays, marked "forbidden by ÁSZF VI.1", off by default; the author's own config decides (§4.1). Email alerts are the clean route. For stage C: a licence or nothing. |
+| **cvonline.hu** | CVO Digital Kft. | `Crawl-delay: 10`, `Disallow: /search/` | Job-seeker terms (2018) §5.10: the ad and CV collection is a protected database, and any unauthorised use of all or part of it is unlawful. §5.11: no commercial use of the job-seeker services. Employer ÁSZF (2025-07-01) 2.2.3: no automated extraction of the CV database. | None found | Medium–high: called the #2 general board (2020) | Likely high: employers often post on both | No scraping (search pages disallowed). Email alerts if it offers them (to check). |
+| **jobline.hu** | HVG Kiadó Zrt. (the HVG Állásbörze terms cover hvgallasborze.hu, jobline.hu, frissdiplomas.hu) | Only a Cloudflare content-signals comment, no rules | **Current terms not read** (`/adatvedelem` returned 404; only an old third-party copy found) | None found | Medium; **frissdiplomas.hu** targets graduates, the first imagined user | Unknown | Read the current terms before anything else. Email alerts if offered. |
+| **No Fluff Jobs (HU)** | No Fluff Jobs (Poland) | `Disallow: /hu/posting/` (the ad pages) and `/api/` | **Terms not read** (the page could not be fetched) | No official public API | High for IT (IT-only), but few entry-level roles | Partial: IT ads only | No scraping (ad pages disallowed). Email alerts if offered. |
+| **NFSZ VMP** (vmp.munka.hu) | Nemzeti Foglalkoztatási Szolgálat (public employment service) | vmp.munka.hu: fetch failed. nfsz.munka.hu: allows `/`, blocks `/nfsz/` | **Terms not found** | No open data or API found; only aggregate statistics | Low for IT; more relevant for a field-service profile | Low (a different employer mix, more public sector and manual work) | Ask NFSZ for data under public-sector information reuse (EU Open Data Directive 2019/1024). No scraping. |
+| **karrierportal.hu** | ATS vendor | 404 (none) | Only a cookie policy found | — | — | — | **Excluded:** it sells recruitment software that hosts client career sites (`*.karrierportal.hu/allasok`). It is not a job board. |
+| **workania.hu** | (Alma Media) | — | — | — | — | — | **Excluded:** closed in 2020, now redirects to almacareer.com. |
+| **LinkedIn** | LinkedIn | `User-agent: * Disallow: /`; automated access needs written permission | Forbids scraping | Partner APIs only | High | High | **Excluded** (anti-goal in `design.md`). |
+| **Indeed** | Indeed | Allows search for `*` | Terms forbid scraping and automated access | No open job-search API | Medium | High (aggregates other boards) | **Excluded** (anti-goal in `design.md`). |
+| Jooble, Careerjet | — | not checked | **not checked** | Publisher/partner APIs exist | Medium (aggregators) | High (they aggregate) | Check terms in phase 8c. |
+| Greenhouse, Lever, Workable | — | — | Public job-board APIs meant for reuse; check each one's terms | Yes | Low–medium (larger, international employers) | Low | Phase 8b. |
+
+Sources:
+- [profession.hu Felhasználási Feltételek, 2026-04-24](https://www.profession.hu/hu/ff/contract/10113), [profession.hu Rólunk](https://www.profession.hu/rolunk/)
+- [cvonline.hu felhasználási feltételek](https://www.cvonline.hu/hu/allasportal/felhasznalasi-feltetelek), [cvonline.hu ÁSZF](https://www.cvonline.hu/hu/content/aszf)
+- [HVG Állásbörze terms (third-party copy)](https://adoc.pub/hvg-allasbrze-felhasznalasi-feltetelek.html)
+- [vmp.munka.hu](https://vmp.munka.hu/), [KRTK Adatbank](https://adatbank.krtk.mta.hu/en/?p=2634)
+- [Economx on Workania's closure](https://www.economx.hu/vallalatok/2020/10/13/allasportal-allaskereso-workaniahu-munka-fizetes-715496/)
+- [Indeed legal](https://hu.indeed.com/legal)
+
+## 5. Architecture for stage C (on paper)
+
+```
+             ┌─────────────── shared, collected once ────────────────┐
+ adapters ──▶│ ingest → postings (source, source_id) → cross-source    │
+ (licensed,  │ dedup (duplicate_of) → ad text → AI facts per ad (once) │
+  APIs, own  └──────────────────────────┬──────────────────────────────┘
+  inboxes)                              │ facts, never re-asked per user
+                                        ▼
+ users ─▶ profiles ─▶ saved searches / alerts ─▶ "found by" links
+                    ─▶ preferences ─▶ ranking per profile (computed on read)
+                    ─▶ decisions, master CV, tailored CVs, cover letters, applications
+                                        │
+ web app (no AI, no outbound network) ──┤── request rows ──▶ worker (Claude)
+```
+
+- **Collect once.** Postings, ad text and AI facts belong to no one. One AI call per ad
+  serves every user, so the AI cost grows with the number of ads, not users.
+- **Rank per user.** Ranking is deterministic code over facts and a profile's preferences,
+  computed on read, as it is today.
+- **`users → profiles`.** A user owns one master CV and several profiles. Personal tables keep
+  their `profile_id`. CV tables take a `user_id`.
+- **Source adapters + cross-site dedup.** Each adapter declares its terms status. In stage C
+  only adapters with a lawful route run: licences, official APIs, users' own forwarded alerts,
+  and share-to-app. Dedup marks the same job from two sites with `postings.duplicate_of`,
+  matching on normalised company + title + place within a posting-date window. Feeds and
+  decisions use the canonical posting.
+- **Collection scales with ads, not users.** The collector runs the union of all users'
+  searches. In C, broad category searches would replace per-user keywords, and per-user
+  queries only filter.
+- **Web and worker are split.** The request/worker split of §3.5 is the same in A and C.
+- **Auth.** Stage A and B: the Tailscale login header, mapped to a `users` row. Stage C would
+  need real accounts. That is the one layer C replaces, and it is kept in the middleware only.
+
+## 6. What the current code needs to change
+
+The schema already does most of the work: `profiles`, with `profile_id` on `saved_searches`,
+`preferences` and `decisions`; `postings` keyed by `(source, source_id)`; `postings.duplicate_of`;
+and the `Source` / `DetailSource` protocols in `sources/base.py`. What's left:
+
+| Area | Today | Change |
+|---|---|---|
+| Source wiring | `cli._default_sources()` imports `ProfessionSource` directly | A registry of adapters keyed by name. `sources.toml` loader. Each adapter declares its terms status. `cli` and `pipeline` know only the registry. |
+| Adapter interface | `Source.search(keyword, max_pages)` and `DetailSource.fetch_ad(url)`, both page-shaped | A wider `collect(settings) → list[SearchOutcome]` that suits an inbox or an API too. The profession.hu adapter wraps today's search loop unchanged. Ad-page fetching becomes optional per adapter. |
+| Run log | `runs` + `run_searches(source, keyword)` | A new migration records, per run, which adapters ran with which terms status (and flags a forbidden one that was enabled). The health check works per adapter. |
+| Saved searches | Per profile, profession.hu keywords; the collector runs their union | Keep. Add a "found by" link (`posting_id`, `saved_search_id`, or alert id) so a feed can show only its own profile's finds. Email alerts map to a profile in the config. |
+| Feed | `ranked_jobs()` takes every active posting | Filter by "found by this profile". Leave out postings that are `duplicate_of` another. |
+| Profiles | `default_profile_id()` everywhere | The profile comes from the request (the switcher) and is checked to belong to the user. The CLI gets `--profile`. |
+| Decisions | One per `(profile_id, posting_id)`, single undo | A swipe writes one row per profile whose feed contains the ad, grouped by a shared `swipe_group` id, so undo removes the group. |
+| Users | None | A `users` table and `profiles.user_id`. The allowed Tailscale login(s) map to a user. One user in stage A. |
+| CV | None | `master_cv` (per user, versioned, HU + EN, confidence flags), `tailored_cvs`, `cover_letters`, `generation_requests`. Contact details stay out of AI calls (`design.md` §8). |
+| Worker | None | `job-finder worker` + a hardened systemd unit (outbound only to the Anthropic API) + a cost cap. |
+| Card link | "Open on profession.hu ↗" | The source's display name comes from the adapter. |
+| Repo going public | profession.hu-specific code in `sources/` | The profession.hu adapter is one module that can be deleted. Fixtures stay anonymised. |
+
+## 7. Legal and GDPR items to check
+
+Not legal advice: these are the questions to answer, and for B and C, to get answered properly.
+
+### 7.1 Job data
+
+- **Terms (ÁSZF / Felhasználási Feltételek).** profession.hu VI.1 forbids automated
+  collection (§4.3). It binds the user of the site. For stage A this is the author's own
+  risk and choice (§4.1). For B and C, use only sources whose terms or licence allow it.
+- **robots.txt.** It is a technical signal, not a permission. A site can allow a path in
+  robots.txt and still forbid scraping in its terms (profession.hu does).
+- **EU database right** (sui generis, Directive 96/9/EC, Art. 7). It protects a database
+  whose maker invested substantially. It forbids extracting or re-using a substantial part,
+  and also the repeated, systematic extraction of insubstantial parts (Art. 7(5)), which is
+  what a daily collector does. The CJEU's *CV-Online Latvia v Melons* (C-762/19, 2021), a
+  case about a job-ad search engine, says it infringes when it risks the maker's investment.
+  profession.hu (VI.7) and cvonline.hu (§5.10) both claim this right.
+- **Text and data mining exception** (DSM Directive 2019/790, Art. 4, implemented in
+  Hungarian copyright law). Mining lawfully accessible content is allowed unless the
+  rightholder has reserved it "in an appropriate manner, such as machine-readable means" for
+  online content. profession.hu reserves it in its terms text, not in robots.txt. **To check:**
+  whether a reservation in the terms counts, and whether AI fact extraction is "mining" at all.
+- **Copyright in the ad text.** Storing ad text privately for personal use is one thing.
+  Showing it to other users (B, C) is re-use. In C, show facts and a link, not the ad text,
+  unless licensed.
+- **Stage C route to job data:** a licence or data agreement with the boards (profession.hu
+  names this route itself in VI.1); official and aggregator APIs under their terms; public
+  sector data (NFSZ, via the Open Data Directive); users' own alerts and shares.
+
+### 7.2 Personal data (GDPR)
+
+- **Stage A:** the author's own CV, for their own job search. That is most likely the
+  household exemption (GDPR Art. 2(2)(c)). Job ads may contain recruiters' names and
+  emails: keep them only as part of the ad, and don't build anything on them.
+- **Stage B:** the household exemption ends. The author becomes the **controller** of the
+  testers' CVs. Needed:
+  - a short privacy notice;
+  - a legal basis (consent or contract);
+  - Anthropic as **processor** under its commercial terms and DPA, with the transfer outside
+    the EU covered (DPF or SCCs);
+  - retention limits;
+  - export and delete on request;
+  - no special-category data (health, photo, religion, and so on) in the master CV, with a
+    warning in the import.
+- **Employment intermediation (C):** check whether matching jobs for job-seekers at scale
+  counts as munkaközvetítés under Hungarian law (the Flt. and the private employment agency
+  rules), which would need registration. The brief ruled out becoming one.
+- **EU AI Act (C):** Annex III lists, as high-risk, AI used *by or for employers* to recruit,
+  target job ads or filter candidates. A job-seeker-side ranker and CV helper does not look
+  like that, but check.
+
+### 7.3 DPIA outline for stage C
+
+A DPIA is likely required (profiling and new technology at scale; check NAIH's Art. 35(4) list).
+
+1. **Description:**
+   - Data: CV, profiles, swipes, generated documents, ad data.
+   - Purposes: ranking, tailoring.
+   - Recipients: Anthropic as processor; hosting.
+   - Retention.
+2. **Necessity and proportionality:**
+   - Contact details never go to the AI.
+   - Only the CV parts needed for a task are sent.
+   - Ranking is deterministic code, explainable through its reasons.
+3. **Risks to users:**
+   - A CV leak.
+   - Invented facts reaching an employer.
+   - Special-category data in CVs.
+   - Opaque ranking that hides good jobs.
+   - The transfer to the US.
+   - Lock-in.
+4. **Measures:**
+   - The code post-check against invented facts.
+   - Mandatory review before anything is used.
+   - The Hidden tab with its reasons.
+   - Encryption at rest.
+   - Export and delete.
+   - The processor DPA.
+   - Minimal logs.
+   - A cost and abuse cap.
+5. **Consultation and sign-off:** the DPO or an advisor, and NAIH if the residual risk stays high.
+
+## 8. Phases for stage A
+
+Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
+phases 8–11. Every phase follows the usual rules: its own plan, test-first, all five checks,
+and a summary before each commit.
+
+### Phase 8: sources behind adapters
+
+- **8a. Adapter refactor, then email alerts.**
+  1. **First step, before any new source:** the registry, `sources.toml`, the terms status,
+     the run-log record, and the profession.hu collector moved into an adapter with
+     **unchanged behaviour**. The existing tests pass unchanged, and a collect run gives the
+     same postings as before.
+  2. The IMAP email-alert adapter (profession.hu alerts first, then others that offer them).
+     Includes the open point on ad pages (§4.2).
+  3. Then the author reconsiders whether the profession.hu adapter stays on.
+- **8b.** ATS API adapters (Greenhouse, Lever, Workable) + **cross-source dedup** (the first
+  time two different sites can hold the same job).
+- **8c.** Aggregator APIs (Jooble, Careerjet), after their terms are read. Read jobline.hu's
+  current terms too, and ask NFSZ about data.
+- **8d.** Share-to-app (the PWA as a share target, sharing the ad text).
+
+### Phase 9: profiles, and CV → master CV → draft profile
+
+- **9a. Several profiles:**
+  - `users` table;
+  - "found by" links;
+  - feed switcher;
+  - the shared-ad rules (§3.3), with the "also in" tag and group undo;
+  - `job-finder compare` (§3.4);
+  - the technical and GRC profiles set up from TOML.
+- **9b. Request rows + worker unit** (§3.5), with the cost cap. Built here because the CV
+  import is its first job.
+- **9c. CV import:**
+  - The existing HU/EN CVs go to a structured master CV.
+  - Review once, with only the low-confidence fields highlighted.
+  - The second language is generated once and skimmed once.
+  - Plain-words updates.
+- **9d. Draft profile from the CV:** suggested saved searches and preferences, **active
+  immediately** with sensible defaults, then tuned by swiping.
+
+### Phase 10: one-tap tailored CV + cover letter (the headline)
+
+- One tap on a saved job sends a request; the worker produces the tailored CV and cover
+  letter in the ad's language.
+- The review shows the changes highlighted, with one-tap approve and inline edit.
+- The code post-check blocks invented facts.
+- Rendered to PDF locally, with contact details inserted locally.
+- Copy or download, the user applies themselves, then "mark applied" (it already exists)
+  links the exact versions sent.
+
+### Later (stage A)
+
+- **11.** Application tracker: stages, history, follow-up reminders.
+- **12.** README / portfolio polish: architecture, the sources and their terms status, the
+  limitations, a stage C summary pointing to this document, and no real ad data.
+- **Stage B**, only if wanted: the §7.2 items first, then testers as users. *(My call: each
+  tester joins via Tailscale node sharing and their login maps to their own user. The cost
+  cap becomes per user.)*
+
+## 9. Calls made without a discussion (to check)
+
+- A profile's feed = the postings found by its own searches or alerts (§3.2).
+- A hidden ad in the other profile gets no decision there (§3.3).
+- The AI cost cap: monthly, in the config, enforced by the worker (§3.5).
+- The worker is built in phase 9b, before the CV import, not in phase 10.
+- Stage B access via Tailscale node sharing (§8).
+- Email-alert postings of profession.hu reuse source `profession.hu` and its ad id (§4.2).

@@ -35,7 +35,7 @@ Nothing about a job field, seniority or city is hard-coded. The author's own tar
 
 **Anti-goals (failure even if it "works")**
 - The AI adds skills, tools, employers, dates or qualifications not in the master CV.
-- A central service that scrapes on behalf of several people (turns the project into the employment intermediary the brief rules out, and multiplies load on sites from one IP).
+- A central service that scrapes on behalf of several people (turns the project into the employment intermediary the brief rules out, and multiplies load on sites from one IP). *Updated 2026-10-20 (`docs/roadmap.md`):* it is a portfolio project. Stage A (the author only) is built; a small stage B with trusted testers is possible; a public stage C exists **on paper only** (architecture, DPIA outline, legal route to job data) and would only ever collect through licensed or otherwise allowed sources, never by scraping for others.
 - Scraping sites whose robots.txt or terms forbid it (LinkedIn; heavily bot-protected sites such as Indeed), or evading blocks (fake browser user-agents, proxies, captcha solving).
 - Silent failure: a broken parser that looks like a quiet morning.
 
@@ -60,9 +60,9 @@ Nothing about a job field, seniority or city is hard-coded. The author's own tar
 | After a right swipe | Tailor a CV, then track the application (applied / interview / rejected / offer). |
 | CV languages | Hungarian and English. |
 | Scope of use | General-purpose: any job, any level, anywhere in Hungary. |
-| Other users | One installation = one person. Others would run their own copy once it is packaged (later). No accounts, logins or hosting other people's data in v1 — and a hosted multi-user service stays an anti-goal. Friends' likely platform is phone (iOS/Android). |
+| Other users | One installation = one person. Others would run their own copy once it is packaged (later). No accounts, logins or hosting other people's data in v1. *Updated 2026-10-20:* a hosted multi-user service is no longer an anti-goal but stays unbuilt: stage B (a few testers) maybe, stage C on paper only; see `docs/roadmap.md` §2. Friends' likely platform is phone (iOS/Android). |
 | Who codes | Claude writes the files and explains them; the user runs commands/tests and pastes output, occasionally writing a key 5–10 line piece. |
-| If ÁSZF forbids automated access | Scraping stops immediately; phase 2 becomes the job-alert email (IMAP) source instead. ÁSZF is read in phase 1, before any scraper code. |
+| If ÁSZF forbids automated access | Scraping stops immediately; phase 2 becomes the job-alert email (IMAP) source instead. ÁSZF is read in phase 1, before any scraper code. *Superseded 2026-10-20:* the ÁSZF does forbid it (see Recon facts). Decision: every source becomes an adapter switched in a git-ignored `sources.toml`; profession.hu's is marked "forbidden by ÁSZF VI.1" and off by default, and **the choice is the author's own, in their config**. It stays on until the email-alert adapter (phase 8a) works, then the author reconsiders. Off by default and logged only makes the choice visible, not allowed (`docs/roadmap.md` §4). |
 | Morning push | None. The user opens the feed; Discord is used only for the optional health alert. |
 | Planning cadence (Claude's call) | First implementation plan covers phases 1–4 only; swipe feed and CV tailoring get their own plans once real data exists. |
 
@@ -70,7 +70,7 @@ Nothing about a job field, seniority or city is hard-coded. The author's own tar
 - profession.hu `robots.txt` does not disallow `/allasok/...` search pages; HTTP 200 with an honest user-agent; job cards are server-rendered (no JS needed); no captcha seen.
 - Per-keyword RSS is disallowed (`Disallow: *?rss$`); the allowed global feed has only the latest 15 of ~18,700 ads → not usable.
 - Cards carry: title, company, location (incl. "Hibrid"), experience band ("Nem kell tapasztalat", "1-3 év", "3-5 év"), language ("Német felsőfok"), sometimes salary, tags, posted date; ad id is the numeric suffix in the URL (`…-3007117`).
-- **Not verified:** profession.hu terms of use (ÁSZF, a PDF). The user reads it for an automated-access clause before the repo goes public.
+- ~~Not verified: profession.hu terms of use.~~ **Checked 2026-10-20:** the Felhasználási Feltételek in force from 2026-04-24 ([link](https://www.profession.hu/hu/ff/contract/10113)) forbid automated collection: **VI.1** bans software, scripts and robots for systematic copying and text and data mining, and "kifejezetten tiltja … adatgyűjtését … (data scraping)", unless a separate licence agreement allows it; **VI.7** reserves copyright and the database maker's right (beyond reading, only personal non-commercial saving or printing). The collector (`collect` search pages, `enrich` ad pages) is that kind of access. Consequence and the author's choice: `docs/roadmap.md` §4 and the row above.
 
 ## 5. Architecture
 
@@ -153,6 +153,8 @@ Split: **facts about jobs** vs **things that belong to a person**. Personal tabl
 
 ## 9. Build phases (each tested before the next)
 
+> Phases 1–7 are done. From phase 8 on, `docs/roadmap.md` §8 replaces the list below (sources behind adapters → profiles and CV import → one-tap tailored CV + cover letter → tracker → README).
+
 1. Reachability + ToS read (user reads ÁSZF); save 1–2 sample pages as test fixtures (anonymised). **Branch:** if ÁSZF forbids automated access, phase 2 builds the email-alert source instead.
 2. Source interface + profession.hu collector/parser (or email-alert source, per phase 1); parser tests on fixtures.
 3. SQLite schema + migrations; ingest with dedup by (source, source_id); second run adds nothing.
@@ -172,7 +174,7 @@ Library choices (HTTP client, HTML parser, migration tool, web framework details
 ## 11. Risks
 
 - profession.hu changes markup or blocks the user-agent → health check catches it; email-alert source is the fallback.
-- ToS may forbid automated access → the user reads ÁSZF in phase 1; if forbidden, scraping stops at once and the email-alert source replaces it.
+- ToS may forbid automated access → the user reads ÁSZF in phase 1; if forbidden, scraping stops at once and the email-alert source replaces it. *2026-10-20:* it does forbid it (VI.1); the author keeps the adapter on by their own choice until the email-alert adapter works (`docs/roadmap.md` §4).
 - AI fabrication in CVs → code-level post-check + mandatory human review.
 - Old laptop reliability (sleep, disk) → systemd timer with `Persistent=true`, DB backups.
 - Scope creep: three sub-projects in one; the build order above is the guard.
