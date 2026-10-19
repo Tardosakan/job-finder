@@ -60,7 +60,12 @@ uv run pytest tests/test_x.py::test_name   # run a single test
 uv run ruff check .              # lint (add --fix to autofix)
 uv run ruff format .             # format
 uv run pyright                   # type-check
+sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'   # JS syntax
 ```
+
+Before every commit, all of these must be clean: `pytest`, `ruff check`, `ruff format --check`,
+`pyright` and the `node --check` loop. `node --check` takes one file per call (extra arguments go
+to the script), hence the loop that stops at the first error.
 
 ## Conventions
 
