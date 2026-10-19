@@ -569,13 +569,88 @@ def test_login_check_comes_first(client):
     assert client.post("/decisions/1/undo").status_code == 403
 
 
+# --- the PWA ------------------------------------------------------------------------
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def test_manifest_served(client):
+    response = client.get("/manifest.webmanifest", headers=ME)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/manifest+json")
+    manifest = response.json()
+    assert manifest["name"] == "Job Finder"
+    assert manifest["short_name"] == "Jobs"
+    assert manifest["start_url"] == "/"
+    assert manifest["display"] == "standalone"
+    assert manifest["theme_color"] and manifest["background_color"]
+    icons = {(i["sizes"], i.get("purpose", "any")): i["src"] for i in manifest["icons"]}
+    assert set(icons) == {
+        ("192x192", "any"),
+        ("512x512", "any"),
+        ("512x512", "maskable"),
+    }
+    for (sizes, _), src in icons.items():
+        icon = client.get(src, headers=ME)
+        assert icon.status_code == 200, src
+        assert icon.headers["content-type"] == "image/png"
+        width, height = png_size(icon.content)
+        assert f"{width}x{height}" == sizes, src
+
+
+def test_sw_served_with_js_type_and_root_scope(client):
+    response = client.get("/sw.js", headers=ME)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/javascript")
+    # The browser must look for a new sw.js, not use a cached one for a day.
+    assert response.headers["cache-control"] == "no-cache"
+    script = response.text
+    assert '"/offline"' in script
+    for status in ("502", "503", "504"):
+        assert status in script
+    # Served at the root, so its scope is "/" and it sees every page's navigation.
+    page = client.get("/", headers=ME).text
+    assert 'register("/sw.js")' in page
+    assert '<link rel="manifest" href="/manifest.webmanifest">' in page
+
+
+def test_offline_page_has_retry(client):
+    response = client.get("/offline", headers=ME)
+    assert response.status_code == 200
+    page = response.text
+    assert "Can&#39;t reach the Asus" in page or "Can't reach the Asus" in page
+    assert "location.reload()" in page
+    assert "Is Tailscale on on this phone?" in page
+    assert "Is the Asus switched on?" in page
+    # Cached alone by the service worker: it must not need any other file.
+    assert "/static/" not in page
+    assert "<script src" not in page
+
+
+def test_offline_page_needs_no_database(tmp_path):
+    # Served while the Asus is fine, but it must not depend on the run or the feed.
+    client = TestClient(create_app(web_settings(tmp_path / "missing" / "jobs.db")))
+    assert client.get("/offline", headers=ME).status_code == 200
+
+
 # --- safety --------------------------------------------------------------------------
 
 
 def test_get_routes_do_not_write(client, db_path):
     observer = sqlite3.connect(db_path)
     before = observer.execute("PRAGMA data_version").fetchone()[0]
-    for path in ("/", "/saved", "/hidden", "/static/app.css"):
+    for path in (
+        "/",
+        "/saved",
+        "/hidden",
+        "/static/app.css",
+        "/sw.js",
+        "/manifest.webmanifest",
+        "/offline",
+    ):
         assert client.get(path, headers=ME).status_code == 200
     # data_version changes when any other connection commits to the file.
     assert observer.execute("PRAGMA data_version").fetchone()[0] == before

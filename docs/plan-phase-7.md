@@ -194,11 +194,11 @@ CREATE TABLE decisions (
 ## Slice 6: PWA, unit, Tailscale and deploy on the Asus
 
 ### 6a. PWA basics (dev PC)
-- [ ] `manifest.webmanifest`: `name` "Job Finder", `short_name` "Jobs", `start_url` "/", `display` "standalone", theme/background colours, icons 192, 512 and a 512 maskable (simple generated PNGs committed as files, no new dependency).
-- [ ] `sw.js`, served at `/sw.js` (scope `/`): on `install`, cache **only** `/offline` and the files it needs (its CSS, icon). On `fetch` for **navigations only**: try the network. On a network error **or** a 502/503/504 response (what `tailscale serve` returns when the app is down), return the cached offline page. Never caches feed data or API responses. Bump a `CACHE` version constant when `offline.html` changes, and delete old caches on `activate`.
-- [ ] `offline.html`: "Can't reach the Asus", a **Retry** button (`location.reload()`) and two hints: "Is Tailscale on on this phone?" and "Is the Asus switched on?". No other content.
-- [ ] Tests: [ ] `test_manifest_served`, `test_sw_served_with_js_type_and_root_scope`, `test_offline_page_has_retry`.
-- [ ] Unit file `deploy/systemd/job-finder-web.service`:
+- [x] `manifest.webmanifest`: `name` "Job Finder", `short_name` "Jobs", `start_url` "/", `display` "standalone", theme/background colours, icons 192, 512 and a 512 maskable (simple generated PNGs committed as files, no new dependency).
+- [x] `sw.js`, served at `/sw.js` (scope `/`): on `install`, cache **only** `/offline` and the files it needs (its CSS, icon). On `fetch` for **navigations only**: try the network. On a network error **or** a 502/503/504 response (what `tailscale serve` returns when the app is down), return the cached offline page. Never caches feed data or API responses. Bump a `CACHE` version constant when `offline.html` changes, and delete old caches on `activate`.
+- [x] `offline.html`: "Can't reach the Asus", a **Retry** button (`location.reload()`) and two hints: "Is Tailscale on on this phone?" and "Is the Asus switched on?". No other content.
+- [x] Tests: [x] `test_manifest_served`, `test_sw_served_with_js_type_and_root_scope`, `test_offline_page_has_retry`. *Built:* `offline.html` is self-contained (inline CSS, no icon, no script file), so the service worker caches that one page and nothing else. It needs no DB (`test_offline_page_needs_no_database`). `tests/test_deploy.py` checks the unit's loopback `ExecStart`, port and hardening. The icons were drawn with stdlib `zlib`/`struct`. The wheel includes `web/templates` and `web/static` (checked with `uv build`).
+- [x] Unit file `deploy/systemd/job-finder-web.service`:
 
 ```ini
 [Unit]
@@ -237,7 +237,7 @@ IPAddressAllow=localhost
 WantedBy=multi-user.target
 ```
 
-- [ ] `uv run pytest` etc. clean. Commit: `feat(web): PWA manifest, offline page, web unit`. **Push.**
+- [x] `uv run pytest` etc. clean. Commit: `feat(web): PWA manifest, offline page, web unit`. **Push.**
 
 ### 6b. Deploy on the Asus (user runs each step, pastes output, waits for the go-ahead)
 

@@ -1,0 +1,39 @@
+import configparser
+from pathlib import Path
+
+from job_finder.config import load_settings
+
+UNITS = Path(__file__).parent.parent / "deploy" / "systemd"
+
+
+def unit(name: str) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(strict=False, interpolation=None)
+    parser.optionxform = str  # type: ignore[assignment]  # keys are case-sensitive
+    parser.read(UNITS / name)
+    return parser
+
+
+def test_web_unit_listens_on_loopback_with_the_venv_script():
+    service = unit("job-finder-web.service")["Service"]
+    exec_start = service["ExecStart"].split()
+    assert exec_start[:2] == ["/srv/job-finder/.venv/bin/job-finder", "web"]
+    assert exec_start[exec_start.index("--host") + 1] == "127.0.0.1"
+    port = int(exec_start[exec_start.index("--port") + 1])
+    assert port == load_settings({}).web_port
+
+
+def test_web_unit_is_hardened():
+    parsed = unit("job-finder-web.service")
+    service = parsed["Service"]
+    assert service["User"] == "tardos"
+    assert service["NoNewPrivileges"] == "yes"
+    assert service["ProtectHome"] == "yes"
+    assert service["ProtectSystem"] == "strict"
+    assert service["PrivateTmp"] == "yes"
+    # Write access only to the folder holding the DB and its -wal/-shm.
+    assert service["ReadWritePaths"] == "/srv/job-finder/data"
+    assert service["IPAddressDeny"] == "any"
+    assert service["IPAddressAllow"] == "localhost"
+    assert service["Restart"] == "on-failure"
+    assert parsed["Unit"]["OnFailure"] == "job-finder-alert@%n.service"
+    assert parsed["Install"]["WantedBy"] == "multi-user.target"

@@ -1,0 +1,34 @@
+[Unit]
+Description=job-finder: phone web app (loopback only, published by tailscale serve)
+Documentation=https://github.com/Tardosakan/job-finder
+OnFailure=job-finder-alert@%n.service
+After=network.target
+# Restart a few times, then give up: only then does the unit fail and alert.
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+# A system unit, not a user unit: the Asus home folder is encrypted (eCryptfs) and
+# unreadable until a password login, so nothing this needs may live under /home.
+[Service]
+Type=exec
+User=tardos
+Group=tardos
+WorkingDirectory=/srv/job-finder
+# The venv's own script, not `uv run`: uv may want to write .venv or its cache, and
+# everything except the DB folder is read-only here. One uvicorn worker (see cli._web).
+ExecStart=/srv/job-finder/.venv/bin/job-finder web --host 127.0.0.1 --port 8765
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+# Only the folder holding job-finder.db and its -wal/-shm (SQLite recreates those).
+ReadWritePaths=/srv/job-finder/data
+PrivateTmp=yes
+# No outbound network: the app can't call the AI API or profession.hu even by mistake.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

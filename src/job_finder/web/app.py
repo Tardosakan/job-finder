@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -197,6 +197,28 @@ def create_app(settings: Settings) -> FastAPI:
             if applied_at is None:
                 raise HTTPException(404, "No such saved job")
         return {"decision_id": decision_id, "applied_at": applied_at}
+
+    @app.get("/sw.js")
+    def service_worker() -> FileResponse:
+        # At the root, not under /static/: a worker only sees pages below its own
+        # path. no-cache: the phone checks for a new version on every visit.
+        return FileResponse(
+            _HERE / "static" / "sw.js",
+            media_type="text/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/manifest.webmanifest")
+    def manifest() -> FileResponse:
+        return FileResponse(
+            _HERE / "static" / "manifest.webmanifest",
+            media_type="application/manifest+json",
+        )
+
+    @app.get("/offline", response_class=HTMLResponse)
+    def offline(request: Request) -> Response:
+        # No DB: the service worker caches this page to show when the app is down.
+        return templates.TemplateResponse(request, "offline.html")
 
     app.mount("/static", StaticFiles(directory=_HERE / "static"), name="static")
     return app
