@@ -153,16 +153,16 @@ CREATE TABLE decisions (
 
 ## Slice 2: Swipes and undo
 
-- [ ] `rank/fingerprint.py`: `prefs_fingerprint(prefs) -> str`, the first 12 hex digits of SHA-256 over the canonical JSON (sorted keys) of the **enabled** preferences' `label, match, action, weight, negate, on_card`. Order-independent. Disabling a preference changes it.
-- [ ] `db/decisions.py`: `add_decision(conn, profile_id, posting_id, swipe, ranking, facts_source, fingerprint, *, at) -> int`, `undo_last(conn, profile_id, decision_id) -> bool`, `latest_decision(conn, profile_id)`.
-- [ ] `POST /decisions` (form or JSON: `posting_id`, `swipe`): recompute `job_view` + `rank` for that posting **now**, then store the snapshot. Responses: `409` if already decided, or if the posting is from a running run (stale page). `404` for an unknown or inactive posting. Returns `{decision_id}`.
-- [ ] `POST /decisions/{id}/undo`: deletes it only if it is the profile's latest decision and `applied_at IS NULL`. Otherwise `409`.
-- [ ] `swipe.js`: pointer events, drag the top card. Past ~30 % of the card width it flies off and POSTs. Below that it springs back. Buttons ✕ / ♥ / ↶ Undo do the same without gestures. On a failed POST the card comes back with a short error line. Undo puts the card back on top. No framework.
+- [x] `rank/fingerprint.py`: `prefs_fingerprint(prefs) -> str`, the first 12 hex digits of SHA-256 over the canonical JSON (sorted keys) of the **enabled** preferences' `label, match, action, weight, negate, on_card`. Order-independent. Disabling a preference changes it.
+- [x] `db/decisions.py`: `add_decision(conn, profile_id, posting_id, swipe, ranking, facts_source, fingerprint, *, at) -> int`, `undo_last(conn, profile_id, decision_id) -> bool`, `latest_decision(conn, profile_id)`.
+- [x] `POST /decisions` (JSON: `posting_id`, `swipe`. *Built:* JSON only, forms would need `python-multipart` and `swipe.js` sends JSON): recompute `job_view` + `rank` for that posting **now**, then store the snapshot. Responses: `409` if already decided, or if the posting is from a running run (stale page). `404` for an unknown or inactive posting. Returns `{decision_id}`.
+- [x] `POST /decisions/{id}/undo`: deletes it only if it is the profile's latest decision and `applied_at IS NULL`. Otherwise `409`.
+- [x] `swipe.js`: pointer events, drag the top card. Past ~30 % of the card width it flies off and POSTs. Below that it springs back. Buttons ✕ / ♥ / ↶ Undo do the same without gestures. On a failed POST the card comes back with a short error line. Undo puts the card back on top. No framework. *(Not tested yet: first real test on the phone in Slice 6.)*
 - Tests:
-  - [ ] `test_like_stores_snapshot` (score, hidden=0, reasons JSON, facts_source, fingerprint), `test_snapshot_computed_server_side` (extra client fields are ignored), `test_second_decision_409`, `test_running_run_posting_409`.
-  - [ ] `test_undo_deletes_latest`, `test_undo_refuses_older_decision`, `test_undoed_job_back_in_feed`.
-  - [ ] `test_fingerprint_order_independent`, `test_fingerprint_changes_with_weight`, `test_fingerprint_ignores_disabled`.
-- [ ] Commit: `feat(web): swipe right/left with ranking snapshot, undo`.
+  - [x] `test_like_stores_snapshot` (score, hidden=0, reasons JSON, facts_source, fingerprint), `test_snapshot_computed_server_side` (extra client fields are ignored), `test_second_decision_409`, `test_running_run_posting_409`.
+  - [x] `test_undo_deletes_latest`, `test_undo_refuses_older_decision`, `test_undoed_job_back_in_feed`.
+  - [x] `test_fingerprint_order_independent`, `test_fingerprint_changes_with_weight`, `test_fingerprint_ignores_disabled`.
+- [x] Commit: `feat(web): swipe right/left with ranking snapshot, undo`.
 
 ## Slice 3: Saved and applied
 

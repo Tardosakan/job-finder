@@ -1,4 +1,5 @@
 import importlib
+import json
 import sqlite3
 import sys
 from dataclasses import replace
@@ -17,6 +18,7 @@ from job_finder.db.preferences import replace_preferences
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
 from job_finder.health import Problem
+from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.web.app import create_app
 
@@ -215,6 +217,120 @@ def test_tab_bar_and_placeholder_tabs(client):
         assert href in page
     assert client.get("/saved", headers=ME).status_code == 200
     assert client.get("/hidden", headers=ME).status_code == 200
+
+
+# --- swipes and undo ----------------------------------------------------------------
+
+
+def swipe(client: TestClient, posting_id: int, how: str = "like", **extra):
+    return client.post(
+        "/decisions", json={"posting_id": posting_id, "swipe": how, **extra}, headers=ME
+    )
+
+
+def decisions(db_path: Path) -> list[sqlite3.Row]:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM decisions ORDER BY id").fetchall()
+    conn.close()
+    return rows
+
+
+def test_like_stores_snapshot(client, db_path):
+    response = swipe(client, 2)  # "Linux rendszergazda": +2
+    assert response.status_code == 200
+    [row] = decisions(db_path)
+    assert response.json() == {"decision_id": row["id"]}
+    assert (row["posting_id"], row["swipe"]) == (2, "like")
+    assert (row["score"], row["hidden"], row["facts_source"]) == (2, 0, "card")
+    assert json.loads(row["reasons"]) == [
+        {"action": "boost", "points": 2, "text": "linux: linux"}
+    ]
+    assert row["prefs_fingerprint"] == prefs_fingerprint(PREFS)
+    assert row["applied_at"] is None
+
+
+def test_pass_stores_snapshot_of_hidden_job(client, db_path):
+    assert swipe(client, 3, "pass").status_code == 200  # "Senior Linux mérnök"
+    [row] = decisions(db_path)
+    assert (row["swipe"], row["score"], row["hidden"]) == ("pass", 2, 1)
+    assert [r["action"] for r in json.loads(row["reasons"])] == ["hide", "boost"]
+
+
+def test_snapshot_computed_server_side(client, db_path):
+    response = swipe(
+        client, 1, score=99, hidden=1, reasons=[], facts_source="ai", fingerprint="x"
+    )
+    assert response.status_code == 200
+    [row] = decisions(db_path)
+    assert (row["score"], row["hidden"], row["facts_source"]) == (0, 0, "card")
+    assert row["prefs_fingerprint"] == prefs_fingerprint(PREFS)
+
+
+def test_second_decision_409(client, db_path):
+    assert swipe(client, 2).status_code == 200
+    assert swipe(client, 2, "pass").status_code == 409
+    assert [r["swipe"] for r in decisions(db_path)] == ["like"]
+
+
+def test_running_run_posting_409(tmp_path):
+    started = datetime.now().astimezone() - timedelta(minutes=10)
+    make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    assert swipe(client, 1).status_code == 409
+    assert decisions(tmp_path / "x.db") == []
+
+
+def test_unknown_or_closed_posting_404(client, db_path):
+    assert swipe(client, 99).status_code == 404
+    conn = sqlite3.connect(db_path)
+    conn.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    assert swipe(client, 1).status_code == 404
+    assert decisions(db_path) == []
+
+
+def test_bad_swipe_rejected(client, db_path):
+    assert swipe(client, 1, "maybe").status_code == 422
+    assert decisions(db_path) == []
+
+
+def test_post_needs_the_login(client, db_path):
+    response = client.post("/decisions", json={"posting_id": 1, "swipe": "like"})
+    assert response.status_code == 403
+    assert decisions(db_path) == []
+
+
+def test_undo_deletes_latest(client, db_path):
+    first = swipe(client, 1).json()["decision_id"]
+    second = swipe(client, 2, "pass").json()["decision_id"]
+    assert client.post(f"/decisions/{second}/undo", headers=ME).status_code == 200
+    assert [r["id"] for r in decisions(db_path)] == [first]
+
+
+def test_undo_refuses_older_decision(client, db_path):
+    first = swipe(client, 1).json()["decision_id"]
+    swipe(client, 2)
+    assert client.post(f"/decisions/{first}/undo", headers=ME).status_code == 409
+    assert client.post("/decisions/999/undo", headers=ME).status_code == 409
+    assert len(decisions(db_path)) == 2
+
+
+def test_undoed_job_back_in_feed(client):
+    decision_id = swipe(client, 2).json()["decision_id"]
+    assert "Linux rendszergazda" not in client.get("/", headers=ME).text
+    client.post(f"/decisions/{decision_id}/undo", headers=ME)
+    assert "Linux rendszergazda" in client.get("/", headers=ME).text
+
+
+def test_feed_has_swipe_controls(client):
+    page = client.get("/", headers=ME).text
+    assert 'data-posting-id="2"' in page
+    for control in ('data-swipe="pass"', 'data-swipe="like"', "data-undo"):
+        assert control in page
+    assert '<script src="/static/swipe.js"' in page
+    assert client.get("/static/swipe.js", headers=ME).status_code == 200
 
 
 # --- safety --------------------------------------------------------------------------

@@ -129,17 +129,25 @@ def get_posting(conn: sqlite3.Connection, posting_id: int) -> sqlite3.Row | None
 
 
 def active_postings(
-    conn: sqlite3.Connection, *, seen_since: date, today: date
+    conn: sqlite3.Connection,
+    *,
+    seen_since: date,
+    today: date,
+    posting_id: int | None = None,
 ) -> list[sqlite3.Row]:
-    """Postings still worth showing, with their ad (detail_text, detail_structured)."""
+    """Postings still worth showing, with their ad (detail_text, detail_structured).
+
+    posting_id narrows it to that one posting, if it is still active.
+    """
     return conn.execute(
         "SELECT p.*, CASE WHEN d.status = 'ok' THEN d.text END AS detail_text,"
         " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured"
         " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.last_seen >= ?"
         " AND (d.valid_through IS NULL OR d.valid_through >= ?)"
+        " AND (? IS NULL OR p.id = ?)"
         " ORDER BY p.first_seen DESC, p.id",
-        (seen_since.isoformat(), today.isoformat()),
+        (seen_since.isoformat(), today.isoformat(), posting_id, posting_id),
     ).fetchall()
 
 

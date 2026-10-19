@@ -40,28 +40,59 @@ def ranked_jobs(
     seen_days: int = 7,
     include_swiped: bool = False,
 ) -> FeedResult:
-    today = now.date()
-    # Parsed, not compared as text: started_at carries +02:00 or +01:00 (DST).
-    in_progress = {
-        run["id"]
-        for run in running_runs(conn)
-        if now - datetime.fromisoformat(run["started_at"]) < RUN_GUARD
-    }
+    in_progress = runs_in_progress(conn, now=now)
     decided = set() if include_swiped else decided_posting_ids(conn, profile_id)
     jobs = []
     rows = active_postings(
-        conn, seen_since=today - timedelta(days=seen_days), today=today
+        conn, seen_since=now.date() - timedelta(days=seen_days), today=now.date()
     )
     for row in rows:  # newest first; the stable sort below keeps that within a score
         # A card-only score that changes minutes later would be a wrong swipe snapshot.
         if row["id"] in decided or row["first_run_id"] in in_progress:
             continue
-        address = json.loads(row["detail_structured"] or "{}")
-        view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]), address)
-        jobs.append(FeedJob(row, view, rank(view, prefs)))
+        jobs.append(_feed_job(conn, row, prefs))
     jobs.sort(key=lambda j: -j.ranking.score)
     return FeedResult(
         visible=[j for j in jobs if not j.ranking.hidden],
         hidden=[j for j in jobs if j.ranking.hidden],
         run_in_progress=bool(in_progress),
     )
+
+
+def active_job(
+    conn: sqlite3.Connection,
+    posting_id: int,
+    prefs: Sequence[Preference],
+    *,
+    now: datetime,
+    seen_days: int = 7,
+) -> FeedJob | None:
+    """One posting ranked as the feed would rank it now; None if it is not active.
+
+    Decisions and running runs are the caller's to check.
+    """
+    rows = active_postings(
+        conn,
+        seen_since=now.date() - timedelta(days=seen_days),
+        today=now.date(),
+        posting_id=posting_id,
+    )
+    return _feed_job(conn, rows[0], prefs) if rows else None
+
+
+def runs_in_progress(conn: sqlite3.Connection, *, now: datetime) -> set[int]:
+    """Runs still storing postings; one older than RUN_GUARD has crashed."""
+    # Parsed, not compared as text: started_at carries +02:00 or +01:00 (DST).
+    return {
+        run["id"]
+        for run in running_runs(conn)
+        if now - datetime.fromisoformat(run["started_at"]) < RUN_GUARD
+    }
+
+
+def _feed_job(
+    conn: sqlite3.Connection, row: sqlite3.Row, prefs: Sequence[Preference]
+) -> FeedJob:
+    address = json.loads(row["detail_structured"] or "{}")
+    view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]), address)
+    return FeedJob(row, view, rank(view, prefs))

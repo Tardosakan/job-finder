@@ -71,3 +71,34 @@ main { padding: 0.5rem 1rem; max-width: 40rem; margin: 0 auto; }
   font-weight: 600;
 }
 .tabs a[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+
+/* Swiping: the first card in the stack is the one you drag. */
+.stack .card { touch-action: pan-y; transition: transform 0.2s ease-out; }
+.stack .card.dragging { transition: none; }
+.swipe-error { color: var(--bad); font-weight: 600; text-align: center; }
+
+body:has(.controls) { padding-bottom: 9rem; }
+.controls {
+  position: fixed;
+  bottom: 3.6rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 0.6rem 0;
+  pointer-events: none;
+}
+.controls button {
+  pointer-events: auto;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1.5rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+.controls [data-swipe="pass"] { color: var(--bad); }
+.controls [data-swipe="like"] { color: var(--accent); }
+.controls button:disabled { opacity: 0.35; }

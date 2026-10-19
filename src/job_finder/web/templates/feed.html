@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block head %}<script src="/static/swipe.js" defer></script>{% endblock %}
 {% block content %}
 {% if result is none %}
 <p class="empty">No profile yet: run <code>job-finder init</code> on the Asus.</p>
@@ -6,6 +7,7 @@
 {% if result.run_in_progress %}
 <p class="note">Today's run is still going. New jobs appear when it's done.</p>
 {% endif %}
+<div class="stack">
 {% for job in cards %}
 {% include "_card.html" %}
 {% else %}
@@ -13,5 +15,13 @@
 <p class="empty">That's all for now. {{ result.hidden | length }} hidden.</p>
 {% endif %}
 {% endfor %}
+</div>
+<p class="empty" data-done hidden>Done with this page. <a href="/">Check for more</a></p>
+<p class="swipe-error" role="alert" hidden></p>
+<div class="controls">
+  <button type="button" data-swipe="pass" aria-label="Not for me">✕</button>
+  <button type="button" data-undo aria-label="Undo the last swipe" disabled>↶</button>
+  <button type="button" data-swipe="like" aria-label="Interested">♥</button>
+</div>
 {% endif %}
 {% endblock %}

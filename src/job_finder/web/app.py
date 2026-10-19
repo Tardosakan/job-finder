@@ -1,7 +1,7 @@
 """The phone app: the ranked feed, behind the Tailscale login check.
 
-Reads ranked jobs and (from slice 2) records decisions, nothing else: it never
-collects, enriches or calls the AI, so nothing done from the phone can cost money.
+Reads ranked jobs and records decisions, nothing else: it never collects, enriches
+or calls the AI, so nothing done from the phone can cost money.
 """
 
 import json
@@ -11,22 +11,32 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
 from starlette.middleware.base import RequestResponseEndpoint
 
 from job_finder.config import Settings
 from job_finder.db.connection import connect
+from job_finder.db.decisions import AlreadyDecided, Swipe, add_decision, undo_last
 from job_finder.db.preferences import list_preferences
 from job_finder.db.runs import recent_runs
 from job_finder.db.searches import default_profile_id
-from job_finder.rank.feed import FeedResult, ranked_jobs
+from job_finder.rank.feed import FeedResult, active_job, ranked_jobs, runs_in_progress
+from job_finder.rank.fingerprint import prefs_fingerprint
 
 FEED_CARDS = 30
 LOGIN_HEADER = "Tailscale-User-Login"
 _HERE = Path(__file__).parent
+
+
+class SwipeIn(BaseModel):
+    """Only what the user chose: the snapshot is computed here, never sent."""
+
+    posting_id: int
+    swipe: Swipe
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -54,6 +64,22 @@ def create_app(settings: Settings) -> FastAPI:
             yield conn
         finally:
             conn.close()
+
+    @contextmanager
+    def writing() -> Iterator[sqlite3.Connection]:
+        # Only the POST routes write; the transaction commits when the block succeeds.
+        conn = connect(settings.db_path)
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
+    def profile_of(conn: sqlite3.Connection) -> int:
+        profile_id = default_profile_id(conn)
+        if profile_id is None:
+            raise HTTPException(404, "No profile yet")
+        return profile_id
 
     def feed_now(conn: sqlite3.Connection) -> FeedResult | None:
         profile_id = default_profile_id(conn)
@@ -88,6 +114,40 @@ def create_app(settings: Settings) -> FastAPI:
     def hidden(request: Request) -> Response:
         with reading() as conn:
             return page(request, "hidden.html", conn)
+
+    @app.post("/decisions")
+    def decide(choice: SwipeIn) -> dict[str, int]:
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            profile_id = profile_of(conn)
+            prefs = list_preferences(conn, profile_id, enabled_only=True)
+            # Ranked again now, as the feed would: the phone's page may be old.
+            job = active_job(conn, choice.posting_id, prefs, now=now)
+            if job is None:
+                raise HTTPException(404, "This job is no longer listed")
+            if job.row["first_run_id"] in runs_in_progress(conn, now=now):
+                raise HTTPException(409, "Today's run is still reading this job")
+            try:
+                decision_id = add_decision(
+                    conn,
+                    profile_id,
+                    choice.posting_id,
+                    choice.swipe,
+                    job.ranking,
+                    job.view.facts_source,
+                    prefs_fingerprint(prefs),
+                    at=now,
+                )
+            except AlreadyDecided:
+                raise HTTPException(409, "Already decided") from None
+        return {"decision_id": decision_id}
+
+    @app.post("/decisions/{decision_id}/undo")
+    def undo(decision_id: int) -> dict[str, int]:
+        with writing() as conn:
+            if not undo_last(conn, profile_of(conn), decision_id):
+                raise HTTPException(409, "Only the last swipe can be undone")
+        return {"undone": decision_id}
 
     app.mount("/static", StaticFiles(directory=_HERE / "static"), name="static")
     return app
