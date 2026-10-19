@@ -15,8 +15,7 @@ phone swipe app over Tailscale): all slices done and deployed (D1–D7: DB moved
 installed as a PWA; offline screen, alert and reboot test passed). Still open: D8, the
 first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on the Asus).
 Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): built on the dev PC, **not
-yet deployed**; open: the user's `salary_line()` (`web/display.py`, its tests are strict
-xfails) and the manual tap/drag check on the phone. Docs use
+yet deployed**; open: the manual tap/drag check on the phone. Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.
 
 ## Architecture

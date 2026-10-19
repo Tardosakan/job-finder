@@ -94,7 +94,7 @@ docs/plan-phase-7.md, CLAUDE.md        # decisions 9 and 20 updated (modify)
   - `test_requirements_lines`: experience ("At least 2 years" / "Beginners welcome" / card text / "not stated"), languages ("English: intermediate, required" / "German: advantage"), education ("Degree required", "Secondary required, degree an advantage", "not stated"), skills ("Skills: Windows, Active Directory", none → no line)
   - `test_key_tasks_empty_for_card_facts`
 - [x] `display.py`: `@dataclass(frozen=True) class CardInfo` (`title, company, place, work_mode, employment, salary, score, hide_reasons`) and `DetailInfo` (`key_tasks, requirements, posted, reasons, facts_source, url`); `card_info(job: FeedJob) -> CardInfo`, `detail_info(job) -> DetailInfo`.
-- [ ] **The user writes `salary_line()`** (like `mismatches()`): Claude writes its tests first, then a stub with a TODO and a plain-words explanation with a C# comparison, and builds everything else around it. The salary tests stay red until the user fills it in; the other slices don't depend on its output.
+- [x] **The user writes `salary_line()`** (like `mismatches()`): Claude writes its tests first, then a stub with a TODO and a plain-words explanation with a C# comparison, and builds everything else around it. The salary tests stay red until the user fills it in; the other slices don't depend on its output.
 - [x] Commit: `feat(web): display rules for the card and the detail view`.
 
 ## Slice 2: New card front

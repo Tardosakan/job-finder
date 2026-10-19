@@ -2,7 +2,6 @@ from dataclasses import replace
 from datetime import date
 from typing import Any
 
-import pytest
 from factories import ai_facts, card
 
 from job_finder.db.postings import active_postings, upsert_cards
@@ -13,12 +12,6 @@ from job_finder.rank.ranker import job_view, rank
 from job_finder.web.display import card_info, detail_info, huf, salary_line
 
 TODAY = date(2026, 10, 19)
-
-# salary_line()'s AI fallback is the user's TODO. strict: once it passes, the XPASS
-# fails the run, so the marker gets removed.
-user_todo = pytest.mark.xfail(
-    strict=True, reason="salary_line() AI fallback: TODO(user)"
-)
 
 
 def feed_job(
@@ -52,7 +45,6 @@ def test_salary_card_text_wins(db):
     assert salary_line(job.view) == "Br. 650e - 800e Ft havi bér"
 
 
-@user_todo
 def test_salary_from_ai_when_card_has_none(db):
     job = feed_job(
         db,
@@ -63,7 +55,6 @@ def test_salary_from_ai_when_card_has_none(db):
     assert salary_line(job.view) == "1 000 000 Ft / month (from the ad text)"
 
 
-@user_todo
 def test_salary_ai_range_hourly(db):
     job = feed_job(
         db, ai_facts(salary_min_huf=2145, salary_max_huf=2327, salary_period="hour")
@@ -71,7 +62,6 @@ def test_salary_ai_range_hourly(db):
     assert salary_line(job.view) == "2 145 – 2 327 Ft / hour (from the ad text)"
 
 
-@user_todo
 def test_salary_ai_only_one_end(db):
     low = feed_job(db, ai_facts(salary_min_huf=400_000, salary_period="month"))
     assert salary_line(low.view) == "from 400 000 Ft / month (from the ad text)"
@@ -80,7 +70,6 @@ def test_salary_ai_only_one_end(db):
     assert salary_line(high.view) == "up to 500 000 Ft / year (from the ad text)"
 
 
-@user_todo
 def test_salary_ai_period_unknown(db):
     job = feed_job(db, ai_facts(salary_min_huf=300_000, salary_max_huf=300_000))
     assert salary_line(job.view) == "300 000 Ft (from the ad text)"

@@ -90,28 +90,28 @@ def huf(amount: int) -> str:
 def salary_line(view: JobView) -> str:
     """The salary line on the card. Written by the user (decision 3 of the plan).
 
-    In plain words: the card's salary text is exact and says gross (Br.) or net
-    (Nettó), so it comes first, word for word. Only when the card has none do we use
-    the AI's numbers from the ad text, and say so, because the AI drops gross/net
-    and sometimes misreads. With neither: "Salary not posted".
-
-    The pieces you have:
-      - view.salary_text: the card's text, e.g. "Br. 600e - 700e Ft havi bér", or None
-      - view.facts.salary_min_huf / salary_max_huf: int or None (either can be missing)
-      - view.facts.salary_period: "month", "hour", "year" or "unknown"
-      - huf(n): 1000000 → "1 000 000"
-    The expected strings are in tests/test_display.py (test_salary_*): a range uses
-    " – " (en dash), one end only is "from …" / "up to …", an unknown period leaves
-    out " / …", and every AI line ends with " (from the ad text)".
-
-    C# comparison: like a method with `??` fallbacks, `card ?? FromAi() ?? "Salary
-    not posted"`. `x or y` in Python is close to `x ?? y`, except that it also skips
-    an empty string. f"{a} – {b}" is C#'s $"{a} – {b}". There's no switch needed:
-    an `if`/`elif` chain on which of min and max is None reads fine.
+    The card's salary text is exact and says gross (Br.) or net (Nettó), so it comes
+    first, word for word. Only when the card has none do we use the AI's numbers
+    from the ad text, and say so, because the AI drops gross/net and sometimes
+    misreads. With neither: "Salary not posted".
     """
-    # TODO(user): the AI fallback. Until then, only the card's text and the
-    # "not posted" line; the AI tests in test_display.py are marked xfail.
-    return view.salary_text or "Salary not posted"
+    if view.salary_text:
+        return view.salary_text
+
+    facts = view.facts
+    low, high = facts.salary_min_huf, facts.salary_max_huf
+
+    if low is not None and high is not None:
+        amount = huf(low) if low == high else f"{huf(low)} – {huf(high)}"
+    elif low is not None:
+        amount = f"from {huf(low)}"
+    elif high is not None:
+        amount = f"up to {huf(high)}"
+    else:
+        return "Salary not posted"
+
+    period = "" if facts.salary_period == "unknown" else f" / {facts.salary_period}"
+    return f"{amount} Ft{period} (from the ad text)"
 
 
 def _place(facts: Facts) -> str:
