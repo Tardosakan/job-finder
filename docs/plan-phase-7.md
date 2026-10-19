@@ -128,28 +128,28 @@ CREATE TABLE decisions (
 
 `reasons` is a JSON list of `{"action", "points", "text"}`, in `Ranking.reasons` order.
 
-- [ ] Migration + `test_migrate` update (user_version 4, both columns present). Export `LATEST_VERSION` from `migrate.py`.
-- [ ] `upsert_cards(conn, cards, *, seen_on, run_id)` sets `first_run_id` on **insert only**. `run_collect` passes its run id. Update the existing tests' calls.
-- [ ] `rank/feed.py`: move the loop from `cli._ranked` into `ranked_jobs(conn, profile_id, prefs, *, today, seen_days=7, now, include_swiped=False) -> FeedResult`. `FeedResult` has `visible`, `hidden` (each a list of `(row, JobView, Ranking)`, best score first, ties newest first) and `run_in_progress: bool`. Rules:
+- [x] Migration + `test_migrate` update (user_version 4, both columns present). Export `LATEST_VERSION` from `migrate.py`.
+- [x] `upsert_cards(conn, cards, *, seen_on, run_id)` sets `first_run_id` on **insert only**. `run_collect` passes its run id. Update the existing tests' calls.
+- [x] `rank/feed.py`: move the loop from `cli._ranked` into `ranked_jobs(conn, profile_id, prefs, *, today, seen_days=7, now, include_swiped=False) -> FeedResult`. `FeedResult` has `visible`, `hidden` (each a list of `(row, JobView, Ranking)`, best score first, ties newest first) and `run_in_progress: bool`. Rules:
   - start from `active_postings` (not duplicate, not closed, not expired, `last_seen` within `seen_days`);
   - unless `include_swiped`, leave out postings with a decision for this profile;
   - running-run rule: find `runs` with `status = 'running'` whose `started_at` is less than 2 h before `now`. Leave out postings whose `first_run_id` is one of them, and set `run_in_progress = True`. Compare **parsed datetimes in Python**, not strings in SQL: `started_at` carries a UTC offset (`+02:00`/`+01:00`), so a string comparison breaks around a DST change.
-- [ ] `cli.main()`: commands declare whether they need a migrated DB (e.g. a `migrate=False` default on the subparser). `web` and `backup` don't, so they never call `open_db()`. Test `test_backup_does_not_migrate` (a v3 DB stays v3 after `backup`, and so does its backup copy).
-- [ ] `cli._ranked` uses `ranked_jobs`. Add `--all` (`include_swiped=True`). Output otherwise unchanged.
-- [ ] `config.py`: `allowed_tailscale_login: str | None` (`ALLOWED_TAILSCALE_LOGIN`), `web_port: int` (`JOB_FINDER_WEB_PORT`, default 8765).
-- [ ] `web/app.py`: `create_app(settings) -> FastAPI`.
+- [x] `cli.main()`: commands declare whether they need a migrated DB (e.g. a `migrate=False` default on the subparser). `web` and `backup` don't, so they never call `open_db()`. Test `test_backup_does_not_migrate` (a v3 DB stays v3 after `backup`, and so does its backup copy).
+- [x] `cli._ranked` uses `ranked_jobs`. Add `--all` (`include_swiped=True`). Output otherwise unchanged.
+- [x] `config.py`: `allowed_tailscale_login: str | None` (`ALLOWED_TAILSCALE_LOGIN`), `web_port: int` (`JOB_FINDER_WEB_PORT`, default 8765).
+- [x] `web/app.py`: `create_app(settings) -> FastAPI`.
   - Middleware: compare `Tailscale-User-Login` (casefold, stripped) with the setting, else `403` with a plain "Not allowed" body. Applies to every path.
   - One `connect()` per request (sqlite3 connections are per-thread), closed after the request.
   - `GET /` → feed: up to 30 visible cards + the "run still going" note when `run_in_progress` + an empty state ("That's all for now. N hidden.") + a one-line header with the last run's time and status *(Claude's call: a failed run shouldn't look like a quiet day)*.
   - Tab bar: Feed / Saved / Hidden (Saved and Hidden are placeholders until Slices 3–4).
-- [ ] `_card.html` (v1 content, to be replaced after the user's notes): title, company, place + work mode (from facts), score, top 3 reasons as `str(Reason)`, posted date, a small `card facts` marker when `facts_source == 'card'`.
-- [ ] `cli.py`: `job-finder web [--host 127.0.0.1] [--port N]`. Refuses a host other than `127.0.0.1`/`localhost`/`::1`. Refuses to start when `allowed_tailscale_login` is unset or `schema_version != LATEST_VERSION` (message: "run `job-finder init` to migrate"). Opens with `connect()`, never `open_db()`. Runs `uvicorn.run(app, host=..., port=..., workers=1, proxy_headers=False)`. Logs to stderr only (journal on the Asus): **no** `configure_logging(log_dir)`, since `logs/` is read-only for the web unit.
+- [x] `_card.html` (v1 content, to be replaced after the user's notes): title, company, place + work mode (from facts), score, top 3 reasons as `str(Reason)`, posted date, a small `card facts` marker when `facts_source == 'card'`.
+- [x] `cli.py`: `job-finder web [--host 127.0.0.1] [--port N]`. Refuses a host other than `127.0.0.1`/`localhost`/`::1`. Refuses to start when `allowed_tailscale_login` is unset or `schema_version != LATEST_VERSION` (message: "run `job-finder init` to migrate"). Opens with `connect()`, never `open_db()`. Runs `uvicorn.run(app, host=..., port=..., workers=1, proxy_headers=False)`. Logs to stderr only (journal on the Asus): **no** `configure_logging(log_dir)`, since `logs/` is read-only for the web unit.
 - Tests (`tests/test_feed.py`, `tests/test_web.py`):
-  - [ ] `test_auth_right_login_200`, `test_auth_wrong_login_403`, `test_auth_missing_header_403`, `test_auth_applies_to_static_and_sw`, `test_web_refuses_without_allowed_login`, `test_web_refuses_non_loopback_host`, `test_web_refuses_old_schema`.
-  - [ ] `test_feed_hides_swiped`, `test_feed_all_includes_swiped`, `test_feed_hidden_goes_to_hidden_list`, `test_feed_skips_closed_and_duplicates`, `test_feed_leaves_out_running_run_postings`, `test_feed_keeps_earlier_runs_while_running`, `test_feed_ignores_running_run_older_than_2h`, `test_feed_order_score_then_newest`.
-  - [ ] `test_web_never_imports_costly_modules`: import `job_finder.web.app` in a subprocess-free way (check `sys.modules` after a fresh import via `importlib`) and assert none of `job_finder.enrich`, `job_finder.pipeline`, `job_finder.extract.ai`, `anthropic`, `subprocess` were imported **by it**. *(If the stdlib or uvicorn pulls in `subprocess` itself, narrow the check to the job_finder modules plus `anthropic`.)*
-  - [ ] `test_get_routes_do_not_write`: `total_changes` is unchanged after every GET.
-- [ ] Commit: `feat(web): read-only feed behind the Tailscale login check`.
+  - [x] `test_auth_right_login_200`, `test_auth_wrong_login_403`, `test_auth_missing_header_403`, `test_auth_applies_to_static_and_sw`, `test_web_refuses_without_allowed_login`, `test_web_refuses_non_loopback_host`, `test_web_refuses_old_schema`.
+  - [x] `test_feed_hides_swiped`, `test_feed_all_includes_swiped`, `test_feed_hidden_goes_to_hidden_list`, `test_feed_skips_closed_and_duplicates`, `test_feed_leaves_out_running_run_postings`, `test_feed_keeps_earlier_runs_while_running`, `test_feed_ignores_running_run_older_than_2h`, `test_feed_order_score_then_newest`.
+  - [x] `test_web_never_imports_costly_modules`: import `job_finder.web.app` in a subprocess-free way (check `sys.modules` after a fresh import via `importlib`) and assert none of `job_finder.enrich`, `job_finder.pipeline`, `job_finder.extract.ai`, `anthropic`, `subprocess` were imported **by it**. *(If the stdlib or uvicorn pulls in `subprocess` itself, narrow the check to the job_finder modules plus `anthropic`.)*
+  - [x] `test_get_routes_do_not_write`: `total_changes` is unchanged after every GET.
+- [x] Commit: `feat(web): read-only feed behind the Tailscale login check`.
 
 ## Slice 2: Swipes and undo
 

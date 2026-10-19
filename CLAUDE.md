@@ -9,10 +9,11 @@ a daily collector for profession.hu saved searches that reads each new ad (ad pa
 Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
-**Where we are (2026-10-19):** deployed on the Asus. Phase 7 plan done
-(`docs/plan-phase-7.md`, phone swipe app over Tailscale). Next: Slice 0 (small
-enrich commit-before-retry fix), then Slice 1 (read-only feed). Card content waits for
-the user's notes from this week.
+**Where we are (2026-10-19):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
+phone swipe app over Tailscale): Slices 0–1 done and pushed (enrich commit-before-retry;
+migration 0004, `rank/feed.py`, `ranked --all`, `job-finder web` read-only feed behind the
+login check). The Asus is untouched until Slice 6. Next: Slice 2 (swipes, snapshot, undo).
+`_card.html` is v1; its content waits for the user's notes from this week.
 
 ## Architecture
 
