@@ -10,10 +10,14 @@ Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web 
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
 **Where we are (2026-10-19):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
-phone swipe app over Tailscale): Slices 0–1 done and pushed (enrich commit-before-retry;
-migration 0004, `rank/feed.py`, `ranked --all`, `job-finder web` read-only feed behind the
-login check). The Asus is untouched until Slice 6. Next: Slice 2 (swipes, snapshot, undo).
-`_card.html` is v1; its content waits for the user's notes from this week.
+phone swipe app over Tailscale): Slices 0–4 done and pushed (enrich commit-before-retry;
+migration 0004, `rank/feed.py`, `ranked --all`, read-only feed behind the login check;
+swipes with server-side snapshot and undo; Saved + mark applied; CSRF protection, JSON-only
+POST, no cross-site; Hidden tab with rescue). The Asus is untouched until Slice 6. Next:
+Slice 5 (mismatch report). The user writes `mismatches()` in `rank/report.py` themselves:
+prepare the surrounding code and tests, leave that function to them. Swipe gestures are
+untested on a real phone until Slice 6. `_card.html` is v1; its content waits for the
+user's notes from this week.
 
 ## Architecture
 
