@@ -7,16 +7,19 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from factories import card
+from bs4 import BeautifulSoup, Tag
+from factories import ai_facts, card
 from fastapi.testclient import TestClient
 
 from job_finder import cli
 from job_finder.config import Settings
 from job_finder.db import open_db
+from job_finder.db.extractions import save_extraction
 from job_finder.db.postings import upsert_cards
 from job_finder.db.preferences import replace_preferences
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
+from job_finder.extract.facts import LanguageReq
 from job_finder.health import Problem
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Keywords, Preference
@@ -219,6 +222,165 @@ def test_tab_bar(client):
         assert href in page
     assert client.get("/saved", headers=ME).status_code == 200
     assert client.get("/hidden", headers=ME).status_code == 200
+
+
+# --- the card front and its detail block --------------------------------------------
+
+
+def cards_of(page: str) -> dict[str, Tag]:
+    """Each card on the page by its posting id."""
+    soup = BeautifulSoup(page, "html.parser")
+    return {str(c["data-posting-id"]): c for c in soup.select("article.card")}
+
+
+def front(card: Tag) -> str:
+    part = card.select_one(".front")
+    assert part is not None
+    return part.get_text(" ", strip=True)
+
+
+def detail(card: Tag) -> Tag:
+    part = card.select_one("section.detail")
+    assert part is not None
+    return part
+
+
+def one_job_db(path: Path, prefs: list[Preference] = PREFS, **card_fields) -> None:
+    conn = open_db(path)
+    replace_preferences(conn, ensure_default_profile(conn), prefs)
+    upsert_cards(
+        conn, [replace(card(1), **card_fields)], seen_on=date.today(), run_id=None
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_card_front_shows_six_fields(tmp_path):
+    one_job_db(
+        tmp_path / "x.db",
+        title="Linux rendszergazda",
+        company="Példa Kft.",
+        location="Hibrid • Budapest XIII.kerület",
+        employment=("Teljes munkaidő", "Alkalmazotti jogviszony"),
+        salary="Br. 600e - 700e Ft havi bér",
+    )
+    page = TestClient(create_app(web_settings(tmp_path / "x.db"))).get("/", headers=ME)
+    text = front(cards_of(page.text)["1"])
+    for shown in (
+        "Linux rendszergazda",
+        "Példa Kft.",
+        "Budapest",
+        "Hybrid",
+        "Full-time",
+        "Br. 600e - 700e Ft havi bér",
+    ):
+        assert shown in text
+
+
+def test_card_front_salary_not_posted_and_unknowns(client):
+    text = front(cards_of(client.get("/", headers=ME).text)["1"])
+    assert "Salary not posted" in text
+    assert "Hours not stated" in text
+    assert "Place not given" in text
+
+
+def test_card_front_score_small_and_no_reasons(client):
+    card = cards_of(client.get("/", headers=ME).text)["2"]
+    score = card.select_one(".front .score")
+    assert score is not None and score.get_text(strip=True) == "+2"
+    assert "linux: linux" not in front(card)  # reasons live in the detail view
+
+
+def test_hidden_card_front_shows_hide_reason(client):
+    card = cards_of(client.get("/hidden", headers=ME).text)["3"]
+    assert "✕ senior: senior" in front(card)
+    assert "+2 linux: linux" not in front(card)
+
+
+def test_detail_block_starts_hidden(client):
+    card = cards_of(client.get("/", headers=ME).text)["2"]
+    assert detail(card).has_attr("hidden")
+
+
+def test_detail_has_tasks_requirements_posted(tmp_path):
+    path = tmp_path / "x.db"
+    one_job_db(path, experience="1-3 év tapasztalat")
+    conn = open_db(path)
+    facts = ai_facts(
+        key_tasks=["Felhasználók támogatása"],
+        min_years_experience=1,
+        languages=[LanguageReq(language="english", level="basic", required=True)],
+        education_required="secondary",
+        skills_required=["Windows"],
+    )
+    save_extraction(
+        conn,
+        1,
+        model="m",
+        prompt_version="v",
+        facts=facts,
+        error=None,
+        created_at=datetime.now().astimezone(),
+    )
+    conn.commit()
+    conn.close()
+    page = TestClient(create_app(web_settings(path))).get("/", headers=ME).text
+    text = detail(cards_of(page)["1"]).get_text(" ", strip=True)
+    for shown in (
+        "Felhasználók támogatása",
+        "At least 1 year",
+        "English (basic, required)",
+        "Secondary school required",
+        "Windows",
+        "Posted 2026-10-17",
+    ):
+        assert shown in text
+    assert "card facts" not in text
+
+
+def test_detail_card_facts_marker_and_no_tasks(client):
+    text = detail(cards_of(client.get("/", headers=ME).text)["2"]).get_text(" ")
+    assert "card facts" in text
+    assert "Ad not read yet" in text
+
+
+def test_detail_lists_every_reason(tmp_path):
+    prefs = [
+        Preference(f"term {n}", "skill", Keywords((f"t{n}",), ("title",)), "boost", n)
+        for n in range(1, 6)
+    ]
+    one_job_db(tmp_path / "x.db", prefs, title="t1 t2 t3 t4 t5")
+    page = TestClient(create_app(web_settings(tmp_path / "x.db"))).get("/", headers=ME)
+    reasons = detail(cards_of(page.text)["1"]).select(".reasons li")
+    assert [r.get_text() for r in reasons][:2] == ["+5 term 5: t5", "+4 term 4: t4"]
+    assert len(reasons) == 5  # every one, not the top 3
+
+
+def test_detail_links_to_ad(client):
+    link = detail(cards_of(client.get("/", headers=ME).text)["2"]).select_one("a")
+    assert link is not None
+    assert link["href"] == "https://www.profession.hu/allas/x-2"
+    assert link["target"] == "_blank"
+    assert link["rel"] == ["noopener", "noreferrer"]
+    assert "profession.hu" in link.get_text()
+
+
+def test_detail_view_controls(client):
+    feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    view = feed.select_one("dialog.detail-view")
+    assert view is not None
+    for control in (
+        "[data-close]",
+        '[data-detail-swipe="pass"]',
+        '[data-detail-swipe="like"]',
+    ):
+        assert view.select_one(control) is not None, control
+    hidden = BeautifulSoup(client.get("/hidden", headers=ME).text, "html.parser")
+    view = hidden.select_one("dialog.detail-view")
+    assert view is not None
+    assert view.select_one('[data-detail-swipe="pass"]') is None  # rescue only
+    rescue = view.select_one('[data-detail-swipe="like"]')
+    assert rescue is not None and "Rescue" in rescue.get_text()
 
 
 # --- swipes and undo ----------------------------------------------------------------
@@ -435,7 +597,8 @@ def test_hidden_tab_shows_every_hide_reason(tmp_path):
     conn.commit()
     conn.close()
     page = TestClient(create_app(web_settings(path))).get("/hidden", headers=ME).text
-    assert page.count("<li>✕ ") == 4  # the feed card stops at 3 reasons
+    assert page.count("<li>✕ ") == 4  # the detail lists every reason
+    assert page.count('<p class="hide-why">✕ ') == 4  # and so does the front
 
 
 def test_hidden_tab_empty_state(tmp_path):

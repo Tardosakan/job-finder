@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any
 
 import pytest
-from factories import card
+from factories import ai_facts, card
 
 from job_finder.db.postings import active_postings, upsert_cards
 from job_finder.extract.facts import Facts, LanguageReq, Place
@@ -19,28 +19,6 @@ TODAY = date(2026, 10, 19)
 user_todo = pytest.mark.xfail(
     strict=True, reason="salary_line() AI fallback: TODO(user)"
 )
-
-
-def ai_facts(**overrides: Any) -> Facts:
-    """Neutral AI facts (nothing known) with overrides."""
-    base = {
-        "work_mode": "unknown",
-        "places": [],
-        "min_years_experience": None,
-        "entry_level_ok": False,
-        "student_job": False,
-        "education_required": "unknown",
-        "education_preferred": "unknown",
-        "languages": [],
-        "skills_required": [],
-        "skills_preferred": [],
-        "key_tasks": [],
-        "job_type": "",
-        "salary_min_huf": None,
-        "salary_max_huf": None,
-        "salary_period": "unknown",
-    }
-    return Facts.model_validate({**base, **overrides})
 
 
 def feed_job(

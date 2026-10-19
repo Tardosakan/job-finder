@@ -34,6 +34,7 @@ from job_finder.db.runs import recent_runs
 from job_finder.db.searches import default_profile_id
 from job_finder.rank.feed import FeedResult, active_job, ranked_jobs, runs_in_progress
 from job_finder.rank.fingerprint import prefs_fingerprint
+from job_finder.web.display import card_info, detail_info
 
 FEED_CARDS = 30
 LOGIN_HEADER = "Tailscale-User-Login"
@@ -52,6 +53,7 @@ def create_app(settings: Settings) -> FastAPI:
         raise ValueError("ALLOWED_TAILSCALE_LOGIN is not set")
     allowed = settings.allowed_tailscale_login.strip().casefold()
     templates = Jinja2Templates(directory=_HERE / "templates")
+    templates.env.globals.update(card_info=card_info, detail_info=detail_info)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")

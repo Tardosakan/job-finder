@@ -1,0 +1,14 @@
+{# One dialog per page; swipe.js fills it from the tapped card. Buttons, not gestures:
+   the body scrolls, and a sideways drag inside scrolling text would misfire. #}
+<dialog class="detail-view" aria-label="Job details">
+  <div class="detail-body"></div>
+  <div class="detail-controls">
+    <button type="button" data-close>Close</button>
+    {% if can_pass %}
+    <button type="button" data-detail-swipe="pass" aria-label="Not for me">✕</button>
+    <button type="button" data-detail-swipe="like" aria-label="Interested">♥</button>
+    {% else %}
+    <button type="button" data-detail-swipe="like" class="rescue">♥ Rescue</button>
+    {% endif %}
+  </div>
+</dialog>

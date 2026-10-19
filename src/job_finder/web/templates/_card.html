@@ -1,28 +1,35 @@
-{# v1 content: what `job-finder ranked` shows. Redesigned after the user's notes. #}
-{% set facts = job.view.facts %}
-<article class="card" data-posting-id="{{ job.row.id }}">
-  <div class="card-top">
-    <h2>{{ job.view.title }}</h2>
-    <span class="score">{{ "%+d" | format(job.ranking.score) }}</span>
+{# Front: what decides "worth a look?". Detail: shown in the dialog on a tap (swipe.js). #}
+{% set c = card_info(job) %}
+{% set d = detail_info(job) %}
+<article class="card" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
+  <div class="front">
+    <span class="score" aria-label="Score">{{ c.score }}</span>
+    <h2>{{ c.title }}</h2>
+    {% if c.company %}<p class="company">{{ c.company }}</p>{% endif %}
+    <p class="where">{{ c.place }} · {{ c.work_mode }}</p>
+    <p class="hours">{{ c.employment }}</p>
+    <p class="salary">{{ c.salary }}</p>
+    {# The Hidden tab is for spotting wrong hide rules: the why must not need a tap. #}
+    {% if tab == "hidden.html" %}
+    {% for reason in c.hide_reasons %}<p class="hide-why">{{ reason }}</p>{% endfor %}
+    {% endif %}
   </div>
-  {% if job.view.company %}<p class="company">{{ job.view.company }}</p>{% endif %}
-  {% set places = facts.places | map(attribute="settlement") | select | list %}
-  {% if not places %}{% set places = facts.places | map(attribute="county") | select | list %}{% endif %}
-  <p class="where">
-    {{ places | join(", ") or "Place not given" }}
-    {% if facts.work_mode != "unknown" %} · {{ {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}[facts.work_mode] }}{% endif %}
-  </p>
-  {# Hides come first in Ranking.reasons; every one shows, so a Hidden card never loses why. #}
-  {% set hides = job.ranking.reasons | selectattr("action", "equalto", "hide") | list %}
-  <ul class="reasons">
-    {% for reason in job.ranking.reasons[:[3, hides | length] | max] %}
-    <li>{{ reason }}</li>
+  <section class="detail" hidden>
+    <h3>Key tasks</h3>
+    {% if d.key_tasks %}
+    <ul>{% for task in d.key_tasks %}<li>{{ task }}</li>{% endfor %}</ul>
     {% else %}
-    <li>No matching preferences</li>
-    {% endfor %}
-  </ul>
-  <p class="meta">
-    Posted {{ job.row.posted_on or job.row.posted_text or "?" }}
-    {% if job.view.facts_source == "card" %}<span class="marker">card facts</span>{% endif %}
-  </p>
+    <p class="muted">Ad not read yet: card facts only.</p>
+    {% endif %}
+    <h3>Requirements</h3>
+    <dl>
+      {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
+    </dl>
+    <p class="meta">Posted {{ d.posted }}</p>
+    <h3>Score {{ c.score }}{% if d.facts_source == "card" %} <span class="marker">card facts</span>{% endif %}</h3>
+    <ul class="reasons">
+      {% for reason in d.reasons %}<li>{{ reason }}</li>{% else %}<li>No matching preferences</li>{% endfor %}
+    </ul>
+    <p><a class="ad-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">Open on profession.hu ↗</a></p>
+  </section>
 </article>
