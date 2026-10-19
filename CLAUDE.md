@@ -14,7 +14,9 @@ phone swipe app over Tailscale): all slices done and deployed (D1–D7: DB moved
 `/srv/job-finder/data/`, schema 4; `job-finder-web.service` behind `tailscale serve`;
 installed as a PWA; offline screen, alert and reboot test passed). Still open: D8, the
 first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on the Asus).
-`_card.html` is v1; its content waits for the user's notes from this week. Docs use
+Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): built on the dev PC, **not
+yet deployed**; open: the user's `salary_line()` (`web/display.py`, its tests are strict
+xfails) and the manual tap/drag check on the phone. Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.
 
 ## Architecture
@@ -47,7 +49,10 @@ first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on t
   Hidden tabs; every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
   must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. Never imports
   `enrich`, `pipeline` or `extract.ai` (a test enforces it). `sw.js` caches only `/offline`
-  ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes.
+  ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes. `display.py`:
+  `card_info()`/`detail_info()` turn a `FeedJob` into the card front and the detail view
+  (`_card.html`, shown in `_detail_view.html`'s dialog on a tap). CSS/JS links go through
+  `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
 - `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
   backup | web`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old

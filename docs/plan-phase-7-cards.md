@@ -1,6 +1,6 @@
 # Card Redesign and Detail View (Phase 7, card content) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan slice by slice. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan slice by slice. Steps use checkbox (`- [x]`) syntax for tracking.
 
 Date: 2026-10-19 · Requested by the user (replaces phase 7 decision 20, "card content deferred"). Decisions marked *(Claude's call)* were proposed by Claude and accepted. Everything else is the user's.
 
@@ -84,7 +84,7 @@ docs/plan-phase-7.md, CLAUDE.md        # decisions 9 and 20 updated (modify)
 
 ## Slice 1: `web/display.py`, the display rules
 
-- [ ] Tests first (`tests/test_display.py`, using `factories` rows + `job_view` + `rank`):
+- [x] Tests first (`tests/test_display.py`, using `factories` rows + `job_view` + `rank`):
   - `test_salary_card_text_wins` (card text and AI numbers → card text verbatim)
   - `test_salary_from_ai_when_card_has_none` (`1 000 000 Ft / month (from the ad text)`), `test_salary_ai_range_hourly`
   - `test_salary_not_posted`
@@ -93,31 +93,33 @@ docs/plan-phase-7.md, CLAUDE.md        # decisions 9 and 20 updated (modify)
   - `test_place_settlements_then_counties` (moves the rule out of `_card.html`)
   - `test_requirements_lines`: experience ("At least 2 years" / "Beginners welcome" / card text / "not stated"), languages ("English: intermediate, required" / "German: advantage"), education ("Degree required", "Secondary required, degree an advantage", "not stated"), skills ("Skills: Windows, Active Directory", none → no line)
   - `test_key_tasks_empty_for_card_facts`
-- [ ] `display.py`: `@dataclass(frozen=True) class CardInfo` (`title, company, place, work_mode, employment, salary, score, hide_reasons`) and `DetailInfo` (`key_tasks, requirements, posted, reasons, facts_source, url`); `card_info(job: FeedJob) -> CardInfo`, `detail_info(job) -> DetailInfo`.
+- [x] `display.py`: `@dataclass(frozen=True) class CardInfo` (`title, company, place, work_mode, employment, salary, score, hide_reasons`) and `DetailInfo` (`key_tasks, requirements, posted, reasons, facts_source, url`); `card_info(job: FeedJob) -> CardInfo`, `detail_info(job) -> DetailInfo`.
 - [ ] **The user writes `salary_line()`** (like `mismatches()`): Claude writes its tests first, then a stub with a TODO and a plain-words explanation with a C# comparison, and builds everything else around it. The salary tests stay red until the user fills it in; the other slices don't depend on its output.
-- [ ] Commit: `feat(web): display rules for the card and the detail view`.
+- [x] Commit: `feat(web): display rules for the card and the detail view`.
 
 ## Slice 2: New card front
 
-- [ ] Tests (`test_web.py`): `test_card_front_shows_six_fields` (title, company, place, "Hybrid", "Full-time", card salary text), `test_card_front_salary_not_posted`, `test_card_front_has_no_reasons_list`, `test_hidden_card_front_shows_hide_reason`.
-- [ ] `_card.html` front from `CardInfo`; score as a small corner badge; CSS.
-- [ ] Commit: `feat(web): card front with salary, hours and work mode`.
+*As built:* the detail block's markup and its tests landed here too (removing the reasons from the front would otherwise break the old tests until Slice 3); Slice 3 became the tap and dialog JS only.
+
+- [x] Tests (`test_web.py`): `test_card_front_shows_six_fields` (title, company, place, "Hybrid", "Full-time", card salary text), `test_card_front_salary_not_posted`, `test_card_front_has_no_reasons_list`, `test_hidden_card_front_shows_hide_reason`.
+- [x] `_card.html` front from `CardInfo`; score as a small corner badge; CSS.
+- [x] Commit: `feat(web): card front with salary, hours and work mode`.
 
 ## Slice 3: Detail view
 
-- [ ] Tests: `test_detail_block_has_tasks_requirements_posted` , `test_detail_lists_every_reason` (a job with 5 reasons → all 5, not 3), `test_detail_links_to_ad` (href = `postings.url`, `rel="noopener noreferrer"`), `test_detail_card_facts_marker`, `test_hidden_detail_has_rescue_but_no_pass`, and `test_get_routes_do_not_write` still green.
-- [ ] `_card.html`: `<section class="detail" hidden>` per card; `feed.html`/`hidden.html`: one `<dialog class="detail-view">` with Close, ✕, ♥ (Hidden: Rescue).
-- [ ] `swipe.js`: in `end`, a tap (decision 10) copies the card's detail into the dialog and calls `showModal()`; dialog buttons call `dialog.close()` then `decide(card, swipe)`; backdrop tap closes. Enter on a focused card opens.
-- [ ] CSS: dialog full width on the phone, scrollable body, buttons sticky at the bottom.
+- [x] Tests: `test_detail_block_has_tasks_requirements_posted` , `test_detail_lists_every_reason` (a job with 5 reasons → all 5, not 3), `test_detail_links_to_ad` (href = `postings.url`, `rel="noopener noreferrer"`), `test_detail_card_facts_marker`, `test_hidden_detail_has_rescue_but_no_pass`, and `test_get_routes_do_not_write` still green.
+- [x] `_card.html`: `<section class="detail" hidden>` per card; `feed.html`/`hidden.html`: one `<dialog class="detail-view">` with Close, ✕, ♥ (Hidden: Rescue).
+- [x] `swipe.js`: in `end`, a tap (decision 10) copies the card's detail into the dialog and calls `showModal()`; dialog buttons call `dialog.close()` then `decide(card, swipe)`; backdrop tap closes. Enter on a focused card opens.
+- [x] CSS: dialog full width on the phone, scrollable body, buttons sticky at the bottom.
 - [ ] Manual check on the dev PC (`job-finder web` + a header-adding proxy or Chrome device mode): tap opens, small wobble opens, drag swipes, drag from inside the dialog does nothing, Undo after a detail swipe restores the card.
-- [ ] Commit: `feat(web): tap a card for its details`.
+- [x] Commit: `feat(web): tap a card for its details`.
 
 ## Slice 4: Versioned static links, docs
 
-- [ ] Test `test_static_links_are_versioned`: `/` contains `/static/app.css?v=` and `/static/swipe.js?v=` with the file's hash; the versioned URL still serves the file (200).
-- [ ] `create_app`: hash `app.css`, `swipe.js`, `saved.js` once; Jinja global `static_url(name)`.
-- [ ] Update `docs/plan-phase-7.md` decisions 9, 20 and 23, and `CLAUDE.md` ("`_card.html` is v1" → the new card and the detail view).
-- [ ] Commit: `feat(web): versioned static links` and `docs: card redesign done`.
+- [x] Test `test_static_links_are_versioned`: `/` contains `/static/app.css?v=` and `/static/swipe.js?v=` with the file's hash; the versioned URL still serves the file (200).
+- [x] `create_app`: hash `app.css`, `swipe.js`, `saved.js` once; Jinja global `static_url(name)`.
+- [x] Update `docs/plan-phase-7.md` decisions 9, 20 and 23, and `CLAUDE.md` ("`_card.html` is v1" → the new card and the detail view).
+- [x] Commit: `feat(web): versioned static links` and `docs: card redesign done`.
 
 ---
 
