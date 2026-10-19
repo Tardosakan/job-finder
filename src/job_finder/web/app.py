@@ -56,22 +56,32 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.middleware("http")
     async def only_the_user(request: Request, call_next: RequestResponseEndpoint):
+        response = await _checked(request, call_next)
+        # No site may show these pages in a frame (clickjacking): that is what keeps
+        # a cross-site GET harmless, since GETs never write.
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
+
+    async def _checked(request: Request, call_next: RequestResponseEndpoint):
         # Trusted only because the app listens on loopback, behind `tailscale serve`.
         login = request.headers.get(LOGIN_HEADER, "").strip().casefold()
         if login != allowed:
             return PlainTextResponse("Not allowed", status_code=403)
-        # CSRF protection: `tailscale serve` adds the login header to a request that
-        # another site makes the phone's browser send, too. Two layers: browsers
-        # mark such requests cross-site, and a JSON POST can't be sent cross-site
-        # without a CORS preflight, which this app never answers.
-        if request.headers.get("Sec-Fetch-Site") == "cross-site":
-            return PlainTextResponse("Not allowed from another site", status_code=403)
-        content_type = request.headers.get("Content-Type", "")
-        if (
-            request.method == "POST"
-            and content_type.split(";")[0].strip().lower() != "application/json"
-        ):
-            return PlainTextResponse("Send JSON", status_code=415)
+        # CSRF protection for writes: `tailscale serve` adds the login header to a
+        # request that another site makes the phone's browser send, too. Two layers:
+        # browsers mark such requests cross-site, and a JSON POST can't be sent
+        # cross-site without a CORS preflight, which this app never answers. GETs
+        # pass: the installed PWA's first load from the home screen can come marked
+        # cross-site.
+        if request.method == "POST":
+            if request.headers.get("Sec-Fetch-Site") == "cross-site":
+                return PlainTextResponse(
+                    "Not allowed from another site", status_code=403
+                )
+            content_type = request.headers.get("Content-Type", "")
+            if content_type.split(";")[0].strip().lower() != "application/json":
+                return PlainTextResponse("Send JSON", status_code=415)
         return await call_next(request)
 
     @contextmanager

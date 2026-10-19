@@ -474,7 +474,7 @@ def test_pass_not_offered_on_hidden_tab(client):
 
 def test_hidden_tab_behind_csrf_protection(client, db_path):
     cross = {"Sec-Fetch-Site": "cross-site"}
-    assert client.get("/hidden", headers={**ME, **cross}).status_code == 403
+    assert client.get("/hidden", headers={**ME, **cross}).status_code == 200
     form_rescue = client.post(
         "/decisions", content="posting_id=3&swipe=like", headers=FORM
     )
@@ -526,15 +526,45 @@ def test_form_post_to_decisions_refused(client, db_path):
     assert decisions(db_path) == []
 
 
-def test_cross_site_request_refused(client, db_path):
-    decision_id = swipe(client, 1).json()["decision_id"]
+NO_FRAMING = {
+    "content-security-policy": "frame-ancestors 'none'",
+    "x-frame-options": "DENY",
+}
+
+
+def assert_no_framing(response) -> None:
+    for name, value in NO_FRAMING.items():
+        assert response.headers.get(name) == value, (response.url, name)
+
+
+def test_cross_site_get_allowed_but_not_framed(client):
+    # The installed PWA's first load from the home screen can come marked
+    # cross-site: a GET only reads, so it gets the page, which no site may frame.
     cross = {"Sec-Fetch-Site": "cross-site"}
-    assert client.get("/", headers={**ME, **cross}).status_code == 403
+    for path in ("/", "/saved", "/hidden", "/offline", "/sw.js", "/static/app.css"):
+        response = client.get(path, headers={**ME, **cross})
+        assert response.status_code == 200, path
+        assert_no_framing(response)
+
+
+def test_no_framing_on_refusals_too(client):
+    assert_no_framing(client.get("/"))  # 403, no login
+    assert_no_framing(client.post("/decisions/1/undo", headers=ME))  # 415
+
+
+def test_cross_site_post_refused(client, db_path):
+    cross = {**JSON, "Sec-Fetch-Site": "cross-site"}
     response = client.post(
-        f"/decisions/{decision_id}/applied", headers={**JSON, **cross}
+        "/decisions", json={"posting_id": 1, "swipe": "like"}, headers=cross
     )
     assert response.status_code == 403
-    assert decisions(db_path)[0]["applied_at"] is None
+    assert decisions(db_path) == []
+    decision_id = swipe(client, 1).json()["decision_id"]
+    for action in ("applied", "undo"):
+        response = client.post(f"/decisions/{decision_id}/{action}", headers=cross)
+        assert response.status_code == 403, action
+        assert response.text == "Not allowed from another site"
+    assert [d["applied_at"] for d in decisions(db_path)] == [None]
 
 
 def test_own_pages_requests_still_work(client, db_path):
