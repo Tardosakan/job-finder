@@ -12,8 +12,10 @@
     {{ places | join(", ") or "Place not given" }}
     {% if facts.work_mode != "unknown" %} · {{ {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}[facts.work_mode] }}{% endif %}
   </p>
+  {# Hides come first in Ranking.reasons; every one shows, so a Hidden card never loses why. #}
+  {% set hides = job.ranking.reasons | selectattr("action", "equalto", "hide") | list %}
   <ul class="reasons">
-    {% for reason in job.ranking.reasons[:3] %}
+    {% for reason in job.ranking.reasons[:[3, hides | length] | max] %}
     <li>{{ reason }}</li>
     {% else %}
     <li>No matching preferences</li>

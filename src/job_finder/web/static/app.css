@@ -76,6 +76,9 @@ main { padding: 0.5rem 1rem; max-width: 40rem; margin: 0 auto; }
 .stack .card { touch-action: pan-y; transition: transform 0.2s ease-out; }
 .stack .card.dragging { transition: none; }
 .swipe-error { color: var(--bad); font-weight: 600; text-align: center; }
+.swipe-hint { color: var(--muted); text-align: center; transition: opacity 0.4s; }
+.swipe-hint.fading { opacity: 0; }
+.intro { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.9rem; }
 
 body:has(.controls) { padding-bottom: 9rem; }
 .controls {
@@ -101,6 +104,7 @@ body:has(.controls) { padding-bottom: 9rem; }
 }
 .controls [data-swipe="pass"] { color: var(--bad); }
 .controls [data-swipe="like"] { color: var(--accent); }
+.controls .rescue { width: auto; padding: 0 1.2rem; border-radius: 1.8rem; font-size: 1.1rem; font-weight: 600; }
 .controls button:disabled { opacity: 0.35; }
 
 /* Saved: the title opens the ad on profession.hu. */

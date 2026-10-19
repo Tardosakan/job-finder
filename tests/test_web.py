@@ -213,7 +213,7 @@ def test_feed_header_shows_last_run_status(db_path):
     assert "profession.hu blocked us (403)" in page
 
 
-def test_tab_bar_and_placeholder_tabs(client):
+def test_tab_bar(client):
     page = client.get("/", headers=ME).text
     for href in ('href="/"', 'href="/saved"', 'href="/hidden"'):
         assert href in page
@@ -409,6 +409,89 @@ def test_undo_refused_after_applied(client, db_path):
         client.post(f"/decisions/{decision_id}/undo", headers=JSON).status_code == 409
     )
     assert len(decisions(db_path)) == 1
+
+
+# --- the Hidden tab and rescue -----------------------------------------------------
+
+
+def test_hidden_tab_shows_reason(client):
+    page = client.get("/hidden", headers=ME).text
+    assert "Senior Linux mérnök" in page
+    assert ">Rendszergazda<" not in page  # visible jobs stay in the feed
+    assert page.index("✕ senior: senior") < page.index("+2 linux: linux")
+    assert 'data-posting-id="3"' in page
+    assert '<a href="/hidden" aria-current="page">Hidden</a>' in page
+
+
+def test_hidden_tab_shows_every_hide_reason(tmp_path):
+    path = tmp_path / "x.db"
+    make_db(path, "Senior Java Python Go fejlesztő")
+    conn = open_db(path)
+    hides = [
+        Preference(w, "skill", Keywords((w,), ("title",)), "hide", 0)
+        for w in ("senior", "java", "python", "go")
+    ]
+    replace_preferences(conn, ensure_default_profile(conn), hides)
+    conn.commit()
+    conn.close()
+    page = TestClient(create_app(web_settings(path))).get("/hidden", headers=ME).text
+    assert page.count("<li>✕ ") == 4  # the feed card stops at 3 reasons
+
+
+def test_hidden_tab_empty_state(tmp_path):
+    make_db(tmp_path / "x.db", "Helpdesk")
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    assert "Nothing hidden right now." in client.get("/hidden", headers=ME).text
+
+
+def test_hidden_tab_leaves_out_running_run_postings(tmp_path):
+    started = datetime.now().astimezone() - timedelta(minutes=10)
+    make_db(tmp_path / "x.db", "Senior Linux mérnök", run_id_started=started)
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    page = client.get("/hidden", headers=ME).text
+    assert "Today's run is still going. New jobs appear when it's done." in page
+    assert "Senior Linux mérnök" not in page
+    assert "Nothing hidden right now." not in page
+
+
+def test_rescue_goes_to_saved_with_hidden_snapshot(client, db_path):
+    response = swipe(client, 3)  # the Rescue button: a like on a hidden job
+    assert response.status_code == 200
+    [row] = decisions(db_path)
+    assert (row["swipe"], row["hidden"], row["score"]) == ("like", 1, 2)
+    assert json.loads(row["reasons"])[0]["action"] == "hide"
+    assert "Senior Linux mérnök" not in client.get("/hidden", headers=ME).text
+    assert "Senior Linux mérnök" in client.get("/saved", headers=ME).text
+
+
+def test_pass_not_offered_on_hidden_tab(client):
+    page = client.get("/hidden", headers=ME).text
+    assert 'data-swipe="pass"' not in page
+    assert 'data-swipe="like"' in page and "Rescue" in page
+    assert "data-undo" in page
+    assert '<script src="/static/swipe.js"' in page
+
+
+def test_hidden_tab_behind_csrf_protection(client, db_path):
+    cross = {"Sec-Fetch-Site": "cross-site"}
+    assert client.get("/hidden", headers={**ME, **cross}).status_code == 403
+    form_rescue = client.post(
+        "/decisions", content="posting_id=3&swipe=like", headers=FORM
+    )
+    assert form_rescue.status_code == 415
+    cross_rescue = client.post(
+        "/decisions",
+        json={"posting_id": 3, "swipe": "like"},
+        headers={**JSON, **cross},
+    )
+    assert cross_rescue.status_code == 403
+    assert decisions(db_path) == []
+    same_site = {**JSON, "Sec-Fetch-Site": "same-origin"}
+    assert client.get("/hidden", headers=same_site).status_code == 200
+    rescue = client.post(
+        "/decisions", json={"posting_id": 3, "swipe": "like"}, headers=same_site
+    )
+    assert rescue.status_code == 200
 
 
 def test_feed_has_swipe_controls(client):

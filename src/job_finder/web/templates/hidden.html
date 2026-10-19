@@ -1,4 +1,29 @@
 {% extends "base.html" %}
+{% block head %}<script src="/static/swipe.js" defer></script>{% endblock %}
 {% block content %}
-<p class="empty">Hidden jobs will be listed here, with a way to rescue them.</p>
+{% if result is none %}
+<p class="empty">No profile yet: run <code>job-finder init</code> on the Asus.</p>
+{% else %}
+{% if result.run_in_progress %}
+<p class="note">Today's run is still going. New jobs appear when it's done.</p>
+{% endif %}
+<p class="intro">Hidden by your preferences. Rescue one if a rule got it wrong.</p>
+<div class="stack">
+{% for job in cards %}
+{% include "_card.html" %}
+{% else %}
+{% if not result.run_in_progress %}
+<p class="empty">Nothing hidden right now.</p>
+{% endif %}
+{% endfor %}
+</div>
+<p class="empty" data-done hidden>Done with this page. <a href="/hidden">Check for more</a></p>
+<p class="swipe-hint" aria-live="polite" hidden></p>
+<p class="swipe-error" role="alert" hidden></p>
+<div class="controls">
+  {# No pass control: a hidden job already stays out of the feed. #}
+  <button type="button" data-undo aria-label="Undo the last rescue" disabled>↶</button>
+  <button type="button" data-swipe="like" class="rescue">♥ Rescue</button>
+</div>
+{% endif %}
 {% endblock %}

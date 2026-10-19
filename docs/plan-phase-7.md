@@ -174,10 +174,10 @@ CREATE TABLE decisions (
 
 ## Slice 4: Hidden tab and rescue
 
-- [ ] `GET /hidden`: `FeedResult.hidden`, same `_card.html`, with the hide reason(s) (the `✕` reasons) shown first. The running-run rule applies here too.
-- [ ] Rescue = swipe right or a **Rescue** button. Same `POST /decisions` with `swipe=like`. The snapshot naturally has `hidden=1`. Left swipe is disabled on this tab.
-- Tests: [ ] `test_hidden_tab_shows_reason`, `test_rescue_goes_to_saved_with_hidden_snapshot`, `test_pass_not_offered_on_hidden_tab` (the template has no pass control. The API itself doesn't need to forbid it).
-- [ ] Commit: `feat(web): hidden tab with rescue`.
+- [x] `GET /hidden`: `FeedResult.hidden`, same `_card.html`, with the hide reason(s) (the `✕` reasons) shown first. The running-run rule applies here too.
+- [x] Rescue = swipe right or a **Rescue** button. Same `POST /decisions` with `swipe=like`. The snapshot naturally has `hidden=1`. Left swipe is disabled on this tab.
+- Tests: [x] `test_hidden_tab_shows_reason`, `test_rescue_goes_to_saved_with_hidden_snapshot`, `test_pass_not_offered_on_hidden_tab` (the template has no pass control. The API itself doesn't need to forbid it). *Built:* every `✕` reason shows on a card, even past the top 3. A left drag on this tab springs back with "Hidden jobs can only be rescued" (fades after ~2 s). Rescue goes through the same CSRF middleware: `test_hidden_tab_behind_csrf_protection`.
+- [x] Commit: `feat(web): hidden tab with rescue`.
 
 ## Slice 5: Mismatch report
 

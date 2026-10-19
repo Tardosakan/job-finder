@@ -7,7 +7,12 @@
   const errorLine = document.querySelector(".swipe-error");
   const doneLine = document.querySelector("[data-done]");
   const undoButton = document.querySelector("[data-undo]");
+  const hintLine = document.querySelector(".swipe-hint");
+  // The Hidden tab has no ✕ button: there, a left swipe only shows a hint.
+  const canPass = Boolean(document.querySelector('[data-swipe="pass"]'));
   const THRESHOLD = 0.3; // of the card's width
+  const HINT_MS = 2000;
+  let hintTimers = [];
   let last = null; // { card, decisionId } of the latest swipe, for Undo
   let busy = false;
 
@@ -17,6 +22,18 @@
   function showError(text) {
     errorLine.textContent = text;
     errorLine.hidden = !text;
+  }
+
+  function showHint(text) {
+    if (!hintLine) return;
+    hintTimers.forEach(clearTimeout);
+    hintLine.textContent = text;
+    hintLine.classList.remove("fading");
+    hintLine.hidden = false;
+    hintTimers = [
+      setTimeout(() => hintLine.classList.add("fading"), HINT_MS),
+      setTimeout(() => { hintLine.hidden = true; }, HINT_MS + 400), // after the fade
+    ];
   }
 
   function place(card, dx) {
@@ -95,9 +112,11 @@
       card.removeEventListener("pointercancel", end);
       card.classList.remove("dragging");
       // pointercancel: the browser took over (a vertical scroll), so spring back.
-      if (e.type === "pointerup" && Math.abs(dx) > card.offsetWidth * THRESHOLD) {
+      const far = e.type === "pointerup" && Math.abs(dx) > card.offsetWidth * THRESHOLD;
+      if (far && (dx > 0 || canPass)) {
         decide(card, dx > 0 ? "like" : "pass");
       } else {
+        if (far) showHint("Hidden jobs can only be rescued");
         place(card, 0);
       }
     };

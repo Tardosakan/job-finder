@@ -134,8 +134,17 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/hidden", response_class=HTMLResponse)
     def hidden(request: Request) -> Response:
+        # Same feed result, so the running-run rule holds here too. Rescue is a
+        # plain like on POST /decisions: its snapshot then says hidden = 1.
         with reading() as conn:
-            return page(request, "hidden.html", conn)
+            result = feed_now(conn)
+            return page(
+                request,
+                "hidden.html",
+                conn,
+                result=result,
+                cards=result.hidden[:FEED_CARDS] if result else [],
+            )
 
     @app.post("/decisions")
     def decide(choice: SwipeIn) -> dict[str, int]:
