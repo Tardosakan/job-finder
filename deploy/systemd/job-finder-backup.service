@@ -11,6 +11,9 @@ Group=tardos
 WorkingDirectory=/srv/job-finder
 Environment=UV_CACHE_DIR=/srv/uv/cache
 Environment=UV_PYTHON_INSTALL_DIR=/srv/uv/python
+# Only uv's own Python: a system Python (e.g. /usr/bin/python3.12) could vanish in a
+# distro upgrade and silently break the venv.
+Environment=UV_PYTHON_PREFERENCE=only-managed
 # --dir: the default backup folder is under ~, which is hidden here.
 ExecStart=/usr/local/bin/uv run --frozen job-finder backup --dir /srv/job-finder-backups
 Nice=10

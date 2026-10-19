@@ -181,6 +181,9 @@ in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("har
 
 ## Daily schedule and backups (systemd timers)
 
+job-finder runs this way on an old Asus laptop (Linux Mint) at home: since 2026-10-19 the
+Asus is the only copy that collects.
+
 Two system timers, both running as your normal user (`User=` in the units): a database
 backup at 06:30, then the collect at 07:00–07:10. The units expect the project in
 `/srv/job-finder`, uv in `/usr/local/bin` and backups in `/srv/job-finder-backups`,

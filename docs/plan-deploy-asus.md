@@ -2,12 +2,19 @@
 
 > **Where we are (2026-10-19)**
 > - **Part A: done.** `job-finder backup` and the 06:30 backup timer are on `main` (`1a90437`, pushed): tested, units pass `systemd-analyze verify`, and a real backup of the dev database matched it exactly.
-> - **Repo access:** a read-only deploy key replaced `gh auth login` (the user's decision). B2 below uses it.
-> - **B0: done.** It found that `/home/tardos` is encrypted with eCryptfs (see "Why not ~" below). The approach changed: everything lives under `/srv`, uv is in `/usr/local/bin`, and hardened **system** units replace the user units and linger. git is already installed (B1 is skipped).
-> - **Next:** B2 (folders under `/srv`, deploy key, clone). Then one step at a time, B2 → B9. The user runs each step on the Asus and pastes the output; Claude checks it before the next.
-> - **Until B6 (cut-over):** the dev PC's `job-finder.db` is still the live copy. After B6, run `collect`/`enrich` only on the Asus.
+> - **Part B: done (B0–B9).** The Asus runs job-finder unattended. The first manual run was Run #8 (ok); the first automatic runs (06:30 backup, 07:00 collect) were both ok.
+>   - B0 found that `/home/tardos` is encrypted with eCryptfs (see "Why not ~" below), so everything lives under `/srv`, uv is in `/usr/local/bin`, and hardened **system** units replace the user units and linger.
+>   - git was already installed (B1 skipped). Repo access uses a read-only deploy key (B2).
+>   - uv first picked Mint's system Python (`/usr/bin/python3.12`). A Mint upgrade could remove it and silently break the venv, so the venv was rebuilt with uv's own Python 3.12.15 (in `/srv/uv/python`), and `UV_PYTHON_PREFERENCE=only-managed` is now set in both units and in `/etc/environment` (B3/B4).
+>   - The Asus has its own Anthropic API key (`job-finder-asus`). `.env` also sets `DISCORD_WEBHOOK_URL`, which was never set on the dev PC, so no alert ever went out before.
+>   - The units are root-owned copies in `/etc/systemd/system` (not symlinks into the repo), so `tardos` can't change `User=`. After a unit change: rerun the `sudo cp` in "Updating later".
+>   - **Cut-over done:** run `collect`/`enrich` only on the Asus. The dev PC's database is a frozen copy.
 > - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
-> - **Later, after B9 works:** (a) an `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run); (b) extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
+> - **Later:**
+>   - (a) Create backup files with mode 600 (they hold the same data as the database).
+>   - (b) Move SSH `authorized_keys` out of the encrypted home (`AuthorizedKeysFile` in `/etc/ssh/sshd_config`), so SSH logins work after a reboot; then a reboot test without logging in at the laptop.
+>   - (c) An `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run).
+>   - (d) Extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
 
 **Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user `tardos`. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
 
@@ -169,19 +176,21 @@ Expect `/usr/local/bin/uv` and `uv 0.13.1`. That is the path the units use.
 
 Make your own shells use the `/srv/uv` folders too. Otherwise a manual `uv sync` would put Python under `~` and the units couldn't run it:
 ```bash
-$ printf 'UV_CACHE_DIR=/srv/uv/cache\nUV_PYTHON_INSTALL_DIR=/srv/uv/python\n' | sudo tee -a /etc/environment
-$ export UV_CACHE_DIR=/srv/uv/cache UV_PYTHON_INSTALL_DIR=/srv/uv/python   # this shell; new logins read /etc/environment
+$ printf 'UV_CACHE_DIR=/srv/uv/cache\nUV_PYTHON_INSTALL_DIR=/srv/uv/python\nUV_PYTHON_PREFERENCE=only-managed\n' | sudo tee -a /etc/environment
+$ export UV_CACHE_DIR=/srv/uv/cache UV_PYTHON_INSTALL_DIR=/srv/uv/python UV_PYTHON_PREFERENCE=only-managed   # this shell; new logins read /etc/environment
 ```
 `/etc/environment` is read at every login (desktop, terminal, SSH) and lives outside `~`. Check after your next login with `echo $UV_CACHE_DIR`.
+
+`UV_PYTHON_PREFERENCE=only-managed` makes uv use only its own Python under `/srv/uv/python`. Without it, uv took Mint's `/usr/bin/python3.12` on the Asus; a Mint upgrade could remove that Python and the venv would break without warning. The units set the same variable.
 
 ### B4. Install and self-test (makes no `job-finder.db`)
 ```bash
 $ cd /srv/job-finder
 $ uv sync --frozen                   # .venv exactly from uv.lock; downloads Python 3.12 into /srv/uv/python
-$ readlink -f .venv/bin/python       # must start with /srv/uv/python
+$ readlink -f .venv/bin/python       # must start with /srv/uv/python, never /usr/bin
 $ uv run pytest -q | tail -1         # the test suite on the Asus itself
 ```
-Expect a Python path under `/srv/uv/python` and `… passed`, the same count as on the dev PC (336). **Don't run any `job-finder` command yet**: the first one would create an empty database before the real one arrives in B6.
+Expect a Python path under `/srv/uv/python` (on the Asus: Python 3.12.15) and `… passed`, the same count as on the dev PC (336). If it points to `/usr/bin`, `UV_PYTHON_PREFERENCE` wasn't set: `rm -rf .venv`, set it (B3) and sync again. **Don't run any `job-finder` command yet**: the first one would create an empty database before the real one arrives in B6.
 
 ### B5. `.env` (typed on the Asus)
 ```bash
