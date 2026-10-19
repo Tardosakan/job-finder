@@ -9,6 +9,7 @@
 >   - The Asus has its own Anthropic API key (`job-finder-asus`). `.env` also sets `DISCORD_WEBHOOK_URL`, which was never set on the dev PC, so no alert ever went out before.
 >   - The units are root-owned copies in `/etc/systemd/system` (not symlinks into the repo), so `tardos` can't change `User=`. After a unit change: rerun the `sudo cp` in "Updating later".
 >   - **Cut-over done:** run `collect`/`enrich` only on the Asus. The dev PC's database is a frozen copy.
+> - **Phone app (phase 7): done (2026-10-19), see "B11. Phone app" below.** `job-finder-web.service` runs on `127.0.0.1:8765`, published on the tailnet by `tailscale serve` at `https://asus.<tailnet>.ts.net` and installed on the phone as a PWA. The database moved to `/srv/job-finder/data/job-finder.db` (schema 4). Offline screen, alert and reboot test passed. Still open: the first real morning (`docs/plan-phase-7.md` D8).
 > - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
 > - **Later:**
 >   - (a) Create backup files with mode 600 (they hold the same data as the database).
@@ -32,7 +33,8 @@ So nothing the timers need lives under `/home`:
 
 | What | Where |
 |---|---|
-| Repo, `.env`, `my-preferences.toml`, `job-finder.db`, `logs/` | `/srv/job-finder` (owned `tardos:tardos`, mode 750) |
+| Repo, `.env`, `my-preferences.toml`, `logs/` | `/srv/job-finder` (owned `tardos:tardos`, mode 750) |
+| `job-finder.db` and its `-wal`/`-shm` (since phase 7) | `/srv/job-finder/data` (owned `tardos:tardos`, mode 700): the web unit's only writable folder |
 | Backups | `/srv/job-finder-backups` (owned `tardos:tardos`, mode 750) |
 | uv | `/usr/local/bin/uv` (owned by root) |
 | uv's cache and Python | `/srv/uv/cache`, `/srv/uv/python` (`UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`) |
@@ -61,11 +63,12 @@ Nothing else reads `~`, `$HOME` or `XDG_*` (checked with grep over `src/`). The 
 | Topic | Decision |
 |---|---|
 | Location | `/srv/job-finder` (the path the unit files use), outside the encrypted home |
-| Database | `/srv/job-finder/job-finder.db` (git-ignored), absolute path in `.env` |
+| Database | `/srv/job-finder/data/job-finder.db` (git-ignored), absolute path in `.env`. Until phase 7 it was `/srv/job-finder/job-finder.db`; it moved into its own folder so the web unit can write the DB and nothing else |
 | Logs | `/srv/job-finder/logs/job-finder.log` (rotated at 1 MB, 5 kept) plus the systemd journal: `journalctl -u job-finder` |
 | Backups | `/srv/job-finder-backups/job-finder-YYYY-MM-DD.db`, 14 days kept, outside the repo so a `git clean` can never touch them |
 | Backup time | 06:30, before the 07:00 collect: each backup holds the state from before that morning's run |
-| Units | System units in `/etc/systemd/system` with `User=tardos`, hardened: `NoNewPrivileges`, `ProtectHome`, `ProtectSystem=strict` with `ReadWritePaths` for the project, backup and uv folders, `PrivateTmp`. |
+| Units | System units in `/etc/systemd/system` with `User=tardos`, hardened: `NoNewPrivileges`, `ProtectHome`, `ProtectSystem=strict` with `ReadWritePaths` for the project, backup and uv folders, `PrivateTmp`. The web unit (phase 7) is stricter: it writes only to `/srv/job-finder/data` and has no outbound network (`IPAddressDeny=any`, `IPAddressAllow=localhost`). |
+| Phone access | Tailscale on the Asus (`--accept-dns=false`, so Pi-hole keeps its resolver) and the phone. `tailscale serve` publishes the loopback app with HTTPS on the tailnet only. Never a router port, never `tailscale funnel`. |
 | Secrets | `.env` typed on the Asus (`chmod 600`), never copied over the network. Not encrypted on disk (accepted risk, see above). |
 | Repo access | A **read-only deploy key** in `~/.ssh`: an SSH key that only works for this one repo and cannot push. Used only for manual `git pull` while logged in. The Asus never holds a token for the whole GitHub account. No `gh` needed. |
 | Cut-over | Once the Asus has the database, the dev PC stops running `collect`/`enrich`, so the two databases never diverge and nothing is paid twice |
@@ -287,20 +290,39 @@ $ systemctl status job-finder-alert@job-finder.service.service --no-pager | head
 ```
 Expect "job-finder: job-finder.service failed on <asus hostname>, check journalctl -u job-finder.service" in the Discord channel, and `status=0/SUCCESS`. If it fails, `journalctl -u 'job-finder-alert@*' -n 20 --no-pager` shows curl's error (e.g. `(3) URL rejected` = bad URL in `.env`, `(22) … 404` = webhook deleted).
 
+### B11. Phone app (phase 7, done 2026-10-19)
+The full steps are D1–D8 in `docs/plan-phase-7.md`, section 6b. What they left on the Asus:
+- **Code:** the Asus ran `fee805e` before the phase 7 pull. That is the rollback point for phase 7, together with the version-3 backup taken just before the pull (`/srv/job-finder-backups/job-finder-<that day>.db`). Rotation deletes it after 14 days: copy it elsewhere if you want to keep it.
+- **Database:** `/srv/job-finder/data/job-finder.db`, schema 4. `.env` sets `JOB_FINDER_DB` to that path and `ALLOWED_TAILSCALE_LOGIN` to the Tailscale login.
+- **Tailscale:** installed from Tailscale's apt repo, `tailscale up --accept-dns=false`. In the admin console the machine is named `asus`, key expiry is disabled, and MagicDNS and HTTPS certificates are on.
+- **Web unit:** `job-finder-web.service`, enabled, on `127.0.0.1:8765`. `sudo tailscale serve --bg 8765` maps `https://asus.<tailnet>.ts.net` to it. The mapping lives in tailscaled's state and survived the reboot test.
+- **Port 443:** `pihole-FTL` listens on `0.0.0.0:443`, and `tailscale serve` on 443 still works: tailscaled answers on the Tailscale address itself, so they don't clash.
+- **Checks passed:** 403 without and 200 with the login header (curl on the Asus), the "Can't reach the Asus" screen with the app stopped and with Tailscale off on the phone, the Discord alert for `job-finder-web.service`, and a reboot with nobody logged in.
+
+```bash
+$ systemctl is-active tailscaled job-finder-web && tailscale serve status    # quick health check
+$ journalctl -u job-finder-web -n 20 --no-pager                              # the app's log (it can't write logs/)
+```
+
 ### Restore drill (only when needed)
 ```bash
-$ sudo systemctl stop job-finder.timer job-finder-backup.timer
-$ cd /srv/job-finder && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
+$ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+$ cd /srv/job-finder/data && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
 $ cp /srv/job-finder-backups/job-finder-YYYY-MM-DD.db job-finder.db && chmod 600 job-finder.db && uv run job-finder runs --limit 1
-$ sudo systemctl start job-finder.timer job-finder-backup.timer
+$ sudo systemctl start job-finder.timer job-finder-backup.timer job-finder-web
 ```
+A backup from before 2026-10-19 is schema 3: run `uv run job-finder init` before starting the units again, or the web unit refuses to start.
 
 ### Updating later
 Log in first: `git pull` uses the deploy key in `~/.ssh`.
 ```bash
 $ cd /srv/job-finder && git pull && uv sync --frozen && uv run pytest -q | tail -1
 $ sudo cp deploy/systemd/job-finder*.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload   # only if unit files changed
+$ sudo systemctl restart job-finder-web                                     # the app keeps running the old code until restarted
 ```
+**An update with a new migration** goes through a maintenance window like phase 7's D3, outside 06:25–07:40: stop the timers and `job-finder-web`, take a backup with the **old** code, then `git pull`, `uv sync --frozen`, `uv run job-finder init`, and start everything again. Only the CLI migrates; the web unit refuses to start on an old schema.
+
+A change to `offline.html` needs a bump of `CACHE` in `sw.js`, or the phone keeps the old offline page.
 Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).
 
 ## Review Focus
@@ -311,3 +333,4 @@ Updating uv itself: rerun the B3 install line with the new version number (`uv s
 4. **A second database:** any `job-finder` command run before B6 creates an empty `job-finder.db`. B6 checks for this before moving the real one in.
 5. **Data under `/srv` is not encrypted** (accepted risk, see "Why not ~").
 6. **Nothing may move back under `~`.** `ProtectHome=yes` makes such a mistake fail at the next run (the unit shows as failed in `systemctl --failed`), instead of only after a reboot. Since B10, any failure of either service, also one before Python starts (e.g. uv can't run), sends a Discord alert through `OnFailure=`. Only a failure of the alert itself (e.g. Discord down, webhook deleted) stays silent: check `systemctl --failed` now and then.
+7. **The phone app (phase 7).** It reaches only the tailnet (`tailscale serve`, never `funnel` or a router port) and checks `Tailscale-User-Login` on every request. A lost phone: remove it in the Tailscale admin console. If the Asus disappears from the tailnet, check its key expiry is still disabled.

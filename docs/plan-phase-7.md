@@ -241,9 +241,11 @@ WantedBy=multi-user.target
 
 ### 6b. Deploy on the Asus (user runs each step, pastes output, waits for the go-ahead)
 
+*Status (2026-10-19):* D1–D7 done by the user, D8 still to do. What the deploy left on the Asus: `docs/plan-deploy-asus.md`, B11.
+
 `$` lines are commands. "Expect" describes a good result. `sudo` only appears where something outside `/srv/job-finder` changes.
 
-**D1. Tailscale on the Asus** (any time, doesn't touch job-finder)
+- [x] **D1. Tailscale on the Asus** (any time, doesn't touch job-finder)
 ```
 $ grep UBUNTU_CODENAME /etc/os-release          # Mint 22.x → noble, Mint 21.x → jammy
 $ CODENAME=<from above>
@@ -255,9 +257,9 @@ $ tailscale status && tailscale ip -4
 ```
 Expect the Asus in the list with a `100.x.y.z` address. Pi-hole check: `dig @127.0.0.1 example.com +short` still answers, and `cat /etc/resolv.conf` is unchanged. **Admin console** (login.tailscale.com): Machines → the Asus → ⋯ → **Disable key expiry** (otherwise the node drops off the tailnet when its key expires, after 180 days by default). DNS page → **MagicDNS on** and **HTTPS Certificates enabled** (needed by `tailscale serve` and for the phone to resolve `*.ts.net`). Note the tailnet name (`<tailnet>.ts.net`).
 
-**D2. Tailscale on the phone:** install Tailscale from the Play Store, sign in with the same account, leave "Use Tailscale DNS" on. Expect the phone in `tailscale status` on the Asus.
+- [x] **D2. Tailscale on the phone:** install Tailscale from the Play Store, sign in with the same account, leave "Use Tailscale DNS" on. Expect the phone in `tailscale status` on the Asus.
 
-**D3. Maintenance window: migrate and move the DB.** Not between **06:25 and 07:40**: backup runs at 06:30, and collect starts at 07:00 plus up to 10 min random delay and takes ~12 min. The timers are stopped anyway.
+- [x] **D3. Maintenance window: migrate and move the DB.** Not between **06:25 and 07:40**: backup runs at 06:30, and collect starts at 07:00 plus up to 10 min random delay and takes ~12 min. The timers are stopped anyway.
 ```
 $ sudo systemctl stop job-finder.timer job-finder-backup.timer
 $ systemctl is-active job-finder.service job-finder-backup.service   # expect: inactive inactive (if "activating": wait, check again)
@@ -277,9 +279,9 @@ $ uv run job-finder ranked | tail -1
 $ test ! -e job-finder.db && echo "no stray db in the old place"
 $ sudo systemctl start job-finder.timer job-finder-backup.timer && systemctl list-timers 'job-finder*'
 ```
-Expect `(4,)`, the same "N shown, M hidden" as before, "no stray db", and both timers listed with their next run. **Rollback** if anything is off: stop the timers, `cp /srv/job-finder-backups/job-finder-<today>.db /srv/job-finder/job-finder.db`, put the old `JOB_FINDER_DB` back in `.env`, `git checkout <previous commit>`, `uv sync --frozen`, start the timers.
+Expect `(4,)`, the same "N shown, M hidden" as before, "no stray db", and both timers listed with their next run. **Rollback** if anything is off: stop the timers, `cp /srv/job-finder-backups/job-finder-<today>.db /srv/job-finder/job-finder.db`, put the old `JOB_FINDER_DB` back in `.env`, `git checkout <previous commit>` (on the Asus: `fee805e`), `uv sync --frozen`, start the timers.
 
-**D4. Web unit**
+- [x] **D4. Web unit**
 ```
 $ sudo cp deploy/systemd/job-finder-web.service /etc/systemd/system/
 $ sudo systemd-analyze verify /etc/systemd/system/job-finder-web.service   # silent when fine
@@ -289,19 +291,19 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8765/               
 $ curl -s -o /dev/null -w '%{http_code}\n' -H "Tailscale-User-Login: <your login>" http://127.0.0.1:8765/  # expect 200
 ```
 
-**D5. Publish on the tailnet**
+- [x] **D5. Publish on the tailnet**
 ```
 $ sudo tailscale serve --bg 8765
 $ tailscale serve status
 ```
-Expect `https://<asus>.<tailnet>.ts.net (tailnet only)` → `proxy http://127.0.0.1:8765`. *Check:* Pi-hole's own web server may also use port 443. `tailscale serve` answers on the Tailscale address inside tailscaled, so normally there is no clash. If it reports one, use `--https=8443` and add `:8443` to the URL. On the phone, on **Wi-Fi** and then on **mobile data** with Wi-Fi off: open the URL in Chrome, wait for the first certificate (a few seconds the first time), see the feed. Then ⋮ → **Install app**. Expect a "Jobs" icon that opens full-screen.
+Expect `https://<asus>.<tailnet>.ts.net (tailnet only)` → `proxy http://127.0.0.1:8765`. *Check:* Pi-hole's own web server may also use port 443. `tailscale serve` answers on the Tailscale address inside tailscaled, so normally there is no clash. If it reports one, use `--https=8443` and add `:8443` to the URL. *Deploy:* no clash, 443 works although `pihole-FTL` listens on `0.0.0.0:443`. The machine is named `asus`, so the URL is `https://asus.<tailnet>.ts.net`. On the phone, on **Wi-Fi** and then on **mobile data** with Wi-Fi off: open the URL in Chrome, wait for the first certificate (a few seconds the first time), see the feed. Then ⋮ → **Install app**. Expect a "Jobs" icon that opens full-screen.
 
-**D6. Failure screens**
+- [x] **D6. Failure screens**
 - `sudo systemctl stop job-finder-web` → open the app → expect the **Can't reach the Asus** screen (the 502 path). `sudo systemctl start job-finder-web` → Retry → feed.
 - Turn Tailscale off on the phone → open the app → the same screen (the network-error path). Turn it back on.
 - `sudo systemctl start job-finder-alert@job-finder-web.service.service` → expect the Discord message (alert wiring for the new unit's name).
 
-**D7. Reboot test**
+- [x] **D7. Reboot test**
 ```
 $ sudo reboot
 ```
@@ -311,9 +313,9 @@ $ systemctl is-active tailscaled job-finder-web && tailscale serve status && sys
 ```
 Expect `active active`, the same serve mapping (it lives in tailscaled's state, `--bg` makes it persistent), and both timers scheduled.
 
-**D8. First real morning:** after the next 07:00 run, swipe a few jobs, run `uv run job-finder swipes` on the Asus, and check `ranked` no longer lists them.
+- [ ] **D8. First real morning:** after the next 07:00 run, swipe a few jobs, run `uv run job-finder swipes` on the Asus, and check `ranked` no longer lists them.
 
-- [ ] Update `CLAUDE.md` (architecture: `web/`, `rank/feed.py`, `decisions`, `job-finder web`/`swipes`, `ranked --all`; deploy: third unit, `data/` folder) and `docs/plan-deploy-asus.md` (DB path, Tailscale). Commit and push.
+- [x] Update `CLAUDE.md` (architecture: `web/`, `rank/feed.py`, `decisions`, `job-finder web`/`swipes`, `ranked --all`; deploy: third unit, `data/` folder) and `docs/plan-deploy-asus.md` (DB path, Tailscale). Commit and push.
 
 ---
 
@@ -330,4 +332,4 @@ CSS styling (keep it light, readable in sunlight, thumb-reachable buttons), exac
 ## Self-review notes
 
 - Every user requirement maps to a slice: Saved + applied (S3), safe migration with backup and window (D3), Tailscale apt repo, `--accept-dns=false`, key expiry, serve persistence across a reboot (D1, D5, D7), web unit hardening, ReadWritePaths, single worker, OnFailure, reboot test (6a, D4, D7), PWA manifest + icons + offline-only SW (6a), tests for auth, feed rules, undo, rescue and report (S1–S5), slice order (Global Constraints).
-- Not verified yet, checked during the build: that `tailscale serve` strips a client-supplied `Tailscale-User-Login` header (it should, since it sets it itself. D4's curl shows the app side). That uvicorn doesn't import `subprocess` at module import (affects only the import test's scope). That `uv_build` packages `web/templates` and `web/static`.
+- Not verified yet, checked during the build: that `tailscale serve` strips a client-supplied `Tailscale-User-Login` header (it should, since it sets it itself. D4's curl shows the app side). That uvicorn doesn't import `subprocess` at module import (affects only the import test's scope). That `uv_build` packages `web/templates` and `web/static` (*verified* in 6a with `uv build`).

@@ -10,14 +10,12 @@ Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web 
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
 **Where we are (2026-10-19):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
-phone swipe app over Tailscale): Slices 0–4 done and pushed (enrich commit-before-retry;
-migration 0004, `rank/feed.py`, `ranked --all`, read-only feed behind the login check;
-swipes with server-side snapshot and undo; Saved + mark applied; CSRF protection, JSON-only
-POST, no cross-site; Hidden tab with rescue). The Asus is untouched until Slice 6. Next:
-Slice 5 (mismatch report). The user writes `mismatches()` in `rank/report.py` themselves:
-prepare the surrounding code and tests, leave that function to them. Swipe gestures are
-untested on a real phone until Slice 6. `_card.html` is v1; its content waits for the
-user's notes from this week.
+phone swipe app over Tailscale): all slices done and deployed (D1–D7: DB moved to
+`/srv/job-finder/data/`, schema 4; `job-finder-web.service` behind `tailscale serve`;
+installed as a PWA; offline screen, alert and reboot test passed). Still open: D8, the
+first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on the Asus).
+`_card.html` is v1; its content waits for the user's notes from this week. Docs use
+`<tailnet>` as a placeholder: never write the real tailnet name into the repo.
 
 ## Architecture
 
@@ -27,7 +25,8 @@ user's notes from this week.
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
   `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
-  (upsert by `(source, source_id)`), `runs.py`.
+  (upsert by `(source, source_id)`, sets `first_run_id`), `runs.py`; `decisions.py`: swipes
+  (`like`/`pass`) with their ranking snapshot, undo, Saved, `applied_at`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
   `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
 - `enrich.run_enrich()` runs after collection: marks reposts, fetches ad pages
@@ -35,19 +34,32 @@ user's notes from this week.
   its problems to the run (`health.evaluate_enrich()`).
 - `rank/` — `match.py`: Hungarian-aware keyword matching (`term_pattern`, `find_terms`);
   `prefs.py`: `Preference` model, TOML parsing/validation; `ranker.py`: `job_view()`,
-  `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch).
+  `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch);
+  `feed.py`: `ranked_jobs()` shared by `ranked` and the web app (leaves out swiped ads and
+  postings of a run still going); `fingerprint.py`: `prefs_fingerprint()`; `report.py`: the
+  `swipes --mismatches` report (`mismatches()` was written by the user).
   Preferences are stored in `db/preferences.py`; `examples/` holds the example profile;
   personal preferences go in the git-ignored `my-preferences.toml`.
 - `pipeline.run_collect()` runs every enabled saved search, stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
+- `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): Feed, Saved,
+  Hidden tabs; every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
+  must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. Never imports
+  `enrich`, `pipeline` or `extract.ai` (a test enforces it). `sw.js` caches only `/offline`
+  ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes.
 - `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
-  show | usage | ranked | prefs list/import/enable/disable | backup`.
+  show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
+  backup | web`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old
+  schema and a non-loopback `--host`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
   rotated; default folder `~/job-finder-backups`.
 - `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
-  06:30, `collect` at 07:00. Deployment to the Asus home server: `docs/plan-deploy-asus.md`
-  (read-only deploy key; everything outside the eCryptfs-encrypted home).
+  06:30, `collect` at 07:00, and `web` (always on, `127.0.0.1:8765`, one worker, no outbound
+  network, writes only to `/srv/job-finder/data/`, which holds the DB). All three alert on
+  failure via `job-finder-alert@.service`. Deployment to the Asus home server:
+  `docs/plan-deploy-asus.md` (read-only deploy key; everything outside the
+  eCryptfs-encrypted home; Tailscale and `tailscale serve` for the phone).
 
 ## Commands
 
