@@ -1,6 +1,7 @@
 // Swipe the top card: right = interested, left = not for me. The buttons do the
-// same without gestures. The server ranks the job again and stores the snapshot;
-// all we send is which job and which way.
+// same without gestures. A tap opens the card's details in a dialog, whose buttons
+// decide too. The server ranks the job again and stores the snapshot; all we send
+// is which job and which way.
 (() => {
   const stack = document.querySelector(".stack");
   if (!stack) return;
@@ -10,11 +11,18 @@
   const hintLine = document.querySelector(".swipe-hint");
   // The Hidden tab has no ✕ button: there, a left swipe only shows a hint.
   const canPass = Boolean(document.querySelector('[data-swipe="pass"]'));
+  const view = document.querySelector(".detail-view");
+  const viewBody = view.querySelector(".detail-body");
   const THRESHOLD = 0.3; // of the card's width
+  // A tap: released within TAP_MS, having moved under TAP_PX either way. A small
+  // wobble still opens; a slow, deliberate drag never does.
+  const TAP_PX = 10;
+  const TAP_MS = 500;
   const HINT_MS = 2000;
   let hintTimers = [];
   let last = null; // { card, decisionId } of the latest swipe, for Undo
   let busy = false;
+  let shown = null; // the card whose details the dialog shows
 
   const topCard = () => stack.querySelector(".card");
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -76,6 +84,16 @@
     }
   }
 
+  function openDetails(card) {
+    const front = card.querySelector(".front").cloneNode(true);
+    const detail = card.querySelector(".detail").cloneNode(true);
+    detail.hidden = false;
+    viewBody.replaceChildren(front, detail);
+    viewBody.scrollTop = 0;
+    shown = card;
+    view.showModal(); // closes on Esc and, in Chrome on Android, on the back gesture
+  }
+
   async function undo() {
     if (busy || !last) return;
     busy = true;
@@ -98,12 +116,16 @@
     const card = topCard();
     if (busy || !card || !card.contains(event.target)) return;
     const startX = event.clientX;
+    const startY = event.clientY;
+    const startTime = event.timeStamp;
     let dx = 0;
+    let dy = 0;
     card.setPointerCapture(event.pointerId);
     card.classList.add("dragging");
 
     const move = (e) => {
       dx = e.clientX - startX;
+      dy = e.clientY - startY;
       place(card, dx);
     };
     const end = (e) => {
@@ -111,6 +133,16 @@
       card.removeEventListener("pointerup", end);
       card.removeEventListener("pointercancel", end);
       card.classList.remove("dragging");
+      const tap =
+        e.type === "pointerup" &&
+        Math.abs(dx) < TAP_PX &&
+        Math.abs(dy) < TAP_PX &&
+        e.timeStamp - startTime < TAP_MS;
+      if (tap) {
+        place(card, 0);
+        openDetails(card);
+        return;
+      }
       // pointercancel: the browser took over (a vertical scroll), so spring back.
       const far = e.type === "pointerup" && Math.abs(dx) > card.offsetWidth * THRESHOLD;
       if (far && (dx > 0 || canPass)) {
@@ -132,4 +164,24 @@
     });
   }
   undoButton.addEventListener("click", undo);
+
+  stack.addEventListener("keydown", (event) => {
+    const card = event.target.closest(".card");
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      openDetails(card);
+    }
+  });
+  view.querySelector("[data-close]").addEventListener("click", () => view.close());
+  view.addEventListener("click", (event) => {
+    if (event.target === view) view.close(); // a tap on the backdrop
+  });
+  view.addEventListener("close", () => { shown = null; });
+  for (const button of view.querySelectorAll("[data-detail-swipe]")) {
+    button.addEventListener("click", () => {
+      const card = shown;
+      view.close();
+      if (card) decide(card, button.dataset.detailSwipe);
+    });
+  }
 })();
