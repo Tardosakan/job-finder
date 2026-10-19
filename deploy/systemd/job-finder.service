@@ -1,6 +1,7 @@
 [Unit]
 Description=job-finder: collect new job ads from saved searches
 Documentation=https://github.com/Tardosakan/job-finder
+OnFailure=job-finder-alert@%n.service
 Wants=network-online.target
 After=network-online.target
 

@@ -1,0 +1,23 @@
+[Unit]
+Description=job-finder: Discord alert that %i failed
+Documentation=https://github.com/Tardosakan/job-finder
+
+# Started by OnFailure=job-finder-alert@%n.service in the other units, so %i is the
+# failed unit's name. Plain curl, not uv/Python: the alert must still go out when uv
+# or the venv is what broke.
+[Service]
+Type=oneshot
+User=tardos
+Group=tardos
+# Read by systemd, not by python-dotenv: no inline comments here (they would become
+# part of the value).
+EnvironmentFile=/srv/job-finder/.env
+# ${...} keeps the URL one argument; unset, curl gets an empty URL and this unit fails.
+ExecStart=/usr/bin/curl --fail --silent --show-error --max-time 30 --retry 3 \
+    -H "Content-Type: application/json" \
+    -d '{"content": "job-finder: %i failed on %H, check journalctl -u %i"}' \
+    ${DISCORD_WEBHOOK_URL}
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes

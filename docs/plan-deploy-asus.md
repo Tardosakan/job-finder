@@ -13,7 +13,7 @@
 > - **Later:**
 >   - (a) Create backup files with mode 600 (they hold the same data as the database).
 >   - (b) Move SSH `authorized_keys` out of the encrypted home (`AuthorizedKeysFile` in `/etc/ssh/sshd_config`), so SSH logins work after a reboot; then a reboot test without logging in at the laptop.
->   - (c) An `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run).
+>   - ~~(c) An `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run).~~ **Done:** `job-finder-alert@.service` (plain curl); install and test in B10.
 >   - (d) Extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
 
 **Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user `tardos`. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
@@ -198,11 +198,15 @@ $ nano /srv/job-finder/.env
 ```
 ```
 ANTHROPIC_API_KEY=sk-ant-...
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...   # recommended now that it runs unattended
-JOB_FINDER_DB=/srv/job-finder/job-finder.db                # absolute: manual runs work from any folder
+# recommended now that it runs unattended
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+# absolute: manual runs work from any folder
+JOB_FINDER_DB=/srv/job-finder/job-finder.db
 JOB_FINDER_LOG_DIR=/srv/job-finder/logs
-JOB_FINDER_BACKUP_DIR=/srv/job-finder-backups              # manual `job-finder backup` goes here too
+# manual `job-finder backup` goes here too
+JOB_FINDER_BACKUP_DIR=/srv/job-finder-backups
 ```
+Comments only on their own lines: the alert unit (B10) reads this file with systemd's `EnvironmentFile=`, which keeps an inline `# …` as part of the value (python-dotenv would strip it). No quotes or `export` needed.
 ```bash
 $ chmod 600 .env && ls -l .env                     # only you can read it
 $ uv run python -c "from job_finder.config import load_settings as l; s=l(); print('key set:', bool(s.anthropic_api_key), '| webhook:', bool(s.discord_webhook_url), '| db:', s.db_path, '| backups:', s.backup_dir)"
@@ -256,6 +260,33 @@ $ systemctl --failed                              # should list nothing
 ```
 The real test of the move out of `~` is a morning after a reboot with nobody logged in: the run should be there just the same.
 
+### B10. Failure alert (added after B9)
+`job-finder-alert@.service` sends "job-finder: <unit> failed on <host>, check journalctl -u <unit>" to Discord with plain curl, so it also works when uv or the venv is what broke. Both services start it through `OnFailure=job-finder-alert@%n.service`. Tested on the dev PC as a user unit: a failing service triggered it and a local fake webhook got the message.
+
+**Check `.env` first.** systemd's `EnvironmentFile=` keeps inline comments as part of the value. If `.env` was typed from the old B5 template, the webhook line ends in `# recommended …`, which would break the URL. Move such comments onto their own lines:
+```bash
+$ cd /srv/job-finder && grep -nE '=[^#]*[[:space:]]#|^export ' .env | sed 's/=.*/=…/'   # names only, never the values
+$ command -v curl                                   # /usr/bin/curl
+```
+Expect no output from the `grep` (or fix the lines it names with `nano .env`) and `/usr/bin/curl` (else `sudo apt install curl`).
+
+**Install** (log in first: `git pull` uses the deploy key in `~/.ssh`):
+```bash
+$ cd /srv/job-finder && git pull && uv sync --frozen && uv run pytest -q | tail -1
+$ sudo cp deploy/systemd/job-finder*.{service,timer} /etc/systemd/system/
+$ sudo systemd-analyze verify /etc/systemd/system/job-finder*.{service,timer}   # silent when fine
+$ sudo systemctl daemon-reload
+$ systemctl show -p OnFailure job-finder.service job-finder-backup.service
+```
+Expect `OnFailure=job-finder-alert@job-finder.service.service` and `OnFailure=job-finder-alert@job-finder-backup.service.service` (the instance name is the failed unit's full name, so the double `.service` is right). The timers need no re-enable.
+
+**Test** (sends one real message):
+```bash
+$ sudo systemctl start job-finder-alert@job-finder.service.service
+$ systemctl status job-finder-alert@job-finder.service.service --no-pager | head -5
+```
+Expect "job-finder: job-finder.service failed on <asus hostname>, check journalctl -u job-finder.service" in the Discord channel, and `status=0/SUCCESS`. If it fails, `journalctl -u 'job-finder-alert@*' -n 20 --no-pager` shows curl's error (e.g. `(3) URL rejected` = bad URL in `.env`, `(22) … 404` = webhook deleted).
+
 ### Restore drill (only when needed)
 ```bash
 $ sudo systemctl stop job-finder.timer job-finder-backup.timer
@@ -279,4 +310,4 @@ Updating uv itself: rerun the B3 install line with the new version number (`uv s
 3. **Pi-hole blocking an API domain** would make every morning fail with a network error. B0 checks this.
 4. **A second database:** any `job-finder` command run before B6 creates an empty `job-finder.db`. B6 checks for this before moving the real one in.
 5. **Data under `/srv` is not encrypted** (accepted risk, see "Why not ~").
-6. **Nothing may move back under `~`.** `ProtectHome=yes` makes such a mistake fail at the next run (the unit shows as failed in `systemctl --failed`), instead of only after a reboot. A failure before Python starts (e.g. uv can't run) sends no Discord alert: check `systemctl --failed` now and then.
+6. **Nothing may move back under `~`.** `ProtectHome=yes` makes such a mistake fail at the next run (the unit shows as failed in `systemctl --failed`), instead of only after a reboot. Since B10, any failure of either service, also one before Python starts (e.g. uv can't run), sends a Discord alert through `OnFailure=`. Only a failure of the alert itself (e.g. Discord down, webhook deleted) stays silent: check `systemctl --failed` now and then.
