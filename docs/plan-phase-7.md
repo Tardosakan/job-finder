@@ -96,9 +96,9 @@ Static files are package data under `src/job_finder/web/`, so they ship with the
 
 ## Slice 0: Commit before an extraction retry
 
-- [ ] In `enrich._extract_one` (or `_log_call`), commit after logging an `invalid` attempt, before the next `extractor.extract` call.
-- [ ] Test `test_invalid_attempt_committed_before_retry`: a fake extractor whose second call checks, from a **second connection**, that the first `ai_calls` row is already visible (and that `BEGIN IMMEDIATE` succeeds there).
-- [ ] Commit: `fix(enrich): commit before retrying an invalid extraction`.
+- [x] In `enrich._extract_one` (or `_log_call`), commit after logging an `invalid` attempt, before the next `extractor.extract` call.
+- [x] Test `test_invalid_attempt_committed_before_retry`: a fake extractor whose second call checks, from a **second connection**, that the first `ai_calls` row is already visible (and that `BEGIN IMMEDIATE` succeeds there).
+- [x] Commit: `fix(enrich): commit before retrying an invalid extraction`.
 
 ## Slice 1: Read-only feed
 

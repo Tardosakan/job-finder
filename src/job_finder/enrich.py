@@ -127,7 +127,6 @@ def extract_pending(
         except ExtractorUnavailable as exc:
             log.warning("AI extraction unavailable: %s", exc.reason)
             log_call("error", Usage(0, 0))
-            conn.commit()
             stats.errors += 1
             errors_in_row += 1
             if exc.fatal:
@@ -177,6 +176,9 @@ def _log_call(
         usage=usage,
         at=now(),
     )
+    # Commit at once: an invalid answer is retried next, and holding the write lock
+    # through that API call would block the web app for seconds.
+    conn.commit()
 
 
 def ad_input(row: sqlite3.Row | Mapping[str, Any]) -> AdInput:

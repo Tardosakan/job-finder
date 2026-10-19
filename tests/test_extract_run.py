@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -113,6 +114,29 @@ def test_invalid_twice_marks_failed_and_not_pending_again(db):
     again = ScriptedExtractor()
     assert run(db, again).failed == 0
     assert again.calls == []
+
+
+def test_invalid_attempt_committed_before_retry(db):
+    add_with_details(db, 1)
+    path = db.execute("PRAGMA database_list").fetchone()["file"]
+    seen: list[list[str]] = []
+
+    class PeekingExtractor(ScriptedExtractor):
+        def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
+            if self.calls:  # the retry: another process must see and lock the DB
+                other = sqlite3.connect(path, timeout=0, isolation_level=None)
+                try:
+                    seen.append(
+                        [r[0] for r in other.execute("SELECT outcome FROM ai_calls")]
+                    )
+                    other.execute("BEGIN IMMEDIATE")  # raises if the write lock is held
+                    other.execute("ROLLBACK")
+                finally:
+                    other.close()
+            return super().extract(ad)
+
+    assert run(db, PeekingExtractor(invalid(), FACTS)).extracted == 1
+    assert seen == [["invalid"]]
 
 
 def test_api_error_leaves_no_row(db):
