@@ -9,6 +9,11 @@ a daily collector for profession.hu saved searches that reads each new ad (ad pa
 Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
+**Where we are (2026-10-19):** deployed on the Asus. Phase 7 plan done
+(`docs/plan-phase-7.md`, phone swipe app over Tailscale). Next: Slice 0 (small
+enrich commit-before-retry fix), then Slice 1 (read-only feed). Card content waits for
+the user's notes from this week.
+
 ## Architecture
 
 - `sources/` — `JobCard`/`SearchOutcome`/`AdDetail` records and the `Source`/`DetailSource`
