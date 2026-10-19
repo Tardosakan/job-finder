@@ -60,6 +60,18 @@ def create_app(settings: Settings) -> FastAPI:
         login = request.headers.get(LOGIN_HEADER, "").strip().casefold()
         if login != allowed:
             return PlainTextResponse("Not allowed", status_code=403)
+        # CSRF protection: `tailscale serve` adds the login header to a request that
+        # another site makes the phone's browser send, too. Two layers: browsers
+        # mark such requests cross-site, and a JSON POST can't be sent cross-site
+        # without a CORS preflight, which this app never answers.
+        if request.headers.get("Sec-Fetch-Site") == "cross-site":
+            return PlainTextResponse("Not allowed from another site", status_code=403)
+        content_type = request.headers.get("Content-Type", "")
+        if (
+            request.method == "POST"
+            and content_type.split(";")[0].strip().lower() != "application/json"
+        ):
+            return PlainTextResponse("Send JSON", status_code=415)
         return await call_next(request)
 
     @contextmanager

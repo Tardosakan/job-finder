@@ -62,6 +62,7 @@ Date: 2026-10-19 · Decided in a design session between the user and Claude. Dec
 3. **Feed rules:** swiped, hidden, closed, duplicate, running-run and 2-hour guard cases. → Slice 1 `test_feed_*`.
 4. **Undo can't destroy tracking:** undo deletes only the profile's latest decision, and only while `applied_at IS NULL`. → Slice 2/3 tests.
 5. **No write without intent:** GET requests never write. Only `POST /decisions`, `POST /decisions/{id}/undo` and `POST /decisions/{id}/applied` write.
+6. **CSRF protection, two layers:** `tailscale serve` adds the login header to any request from the phone's browser, also one that another site triggers. (a) Every POST must be `Content-Type: application/json`, else **415**: a JSON POST can't be sent cross-site without a CORS preflight, which the app never answers. (b) A request with `Sec-Fetch-Site: cross-site` gets **403**. Requests without the header (curl, tests) pass. Side effect: a link to the app from another site gets 403. → `test_form_post_to_*`, `test_cross_site_request_refused`, `test_own_pages_requests_still_work`.
 
 ---
 
@@ -167,7 +168,7 @@ CREATE TABLE decisions (
 ## Slice 3: Saved and applied
 
 - [x] `GET /saved`: likes, newest first. Each shows title, company, saved date, a link to the profession.hu ad (`target="_blank" rel="noopener"`), a **Mark applied** button or "Applied on <date>", and a "closed" label if `closed_at` is set. Saved shows closed ads too: they were the user's choice.
-- [x] `POST /decisions/{id}/applied`: sets `applied_at` once (idempotent). `409` for a `pass`. *Built:* JSON response `{decision_id, applied_at}`, `404` for an unknown decision. The button POSTs with `fetch` (`static/saved.js`). *Open:* `applied` and `undo` take no body, so a cross-site form POST reaches them (`POST /decisions` is safe: a non-JSON body gets 422).
+- [x] `POST /decisions/{id}/applied`: sets `applied_at` once (idempotent). `409` for a `pass`. *Built:* JSON response `{decision_id, applied_at}`, `404` for an unknown decision. The button POSTs with `fetch` (`static/saved.js`). *Closed:* `applied` and `undo` take no body, so a cross-site form POST reached them. Fixed with CSRF protection in the middleware, after the login check (see Review Focus 6).
 - Tests: [x] `test_saved_lists_likes_only`, `test_mark_applied_sets_date`, `test_mark_applied_twice_keeps_first_date`, `test_applied_on_pass_409`, `test_undo_refused_after_applied`.
 - [x] Commit: `feat(web): saved list with mark-applied`.
 

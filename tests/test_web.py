@@ -24,6 +24,8 @@ from job_finder.web.app import create_app
 
 LOGIN = "Me@Example.com"
 ME = {"Tailscale-User-Login": " me@example.com "}  # case and spaces don't matter
+# How swipe.js and saved.js POST: every write must say it is JSON (CSRF protection).
+JSON = {**ME, "Content-Type": "application/json"}
 
 PREFS = [
     Preference("senior", "experience", Keywords(("senior",), ("title",)), "hide", 0),
@@ -305,22 +307,22 @@ def test_post_needs_the_login(client, db_path):
 def test_undo_deletes_latest(client, db_path):
     first = swipe(client, 1).json()["decision_id"]
     second = swipe(client, 2, "pass").json()["decision_id"]
-    assert client.post(f"/decisions/{second}/undo", headers=ME).status_code == 200
+    assert client.post(f"/decisions/{second}/undo", headers=JSON).status_code == 200
     assert [r["id"] for r in decisions(db_path)] == [first]
 
 
 def test_undo_refuses_older_decision(client, db_path):
     first = swipe(client, 1).json()["decision_id"]
     swipe(client, 2)
-    assert client.post(f"/decisions/{first}/undo", headers=ME).status_code == 409
-    assert client.post("/decisions/999/undo", headers=ME).status_code == 409
+    assert client.post(f"/decisions/{first}/undo", headers=JSON).status_code == 409
+    assert client.post("/decisions/999/undo", headers=JSON).status_code == 409
     assert len(decisions(db_path)) == 2
 
 
 def test_undoed_job_back_in_feed(client):
     decision_id = swipe(client, 2).json()["decision_id"]
     assert "Linux rendszergazda" not in client.get("/", headers=ME).text
-    client.post(f"/decisions/{decision_id}/undo", headers=ME)
+    client.post(f"/decisions/{decision_id}/undo", headers=JSON)
     assert "Linux rendszergazda" in client.get("/", headers=ME).text
 
 
@@ -328,7 +330,7 @@ def test_undoed_job_back_in_feed(client):
 
 
 def applied(client: TestClient, decision_id: int):
-    return client.post(f"/decisions/{decision_id}/applied", headers=ME)
+    return client.post(f"/decisions/{decision_id}/applied", headers=JSON)
 
 
 def test_saved_lists_likes_only(client, db_path):
@@ -403,7 +405,9 @@ def test_applied_needs_the_login(client, db_path):
 def test_undo_refused_after_applied(client, db_path):
     decision_id = swipe(client, 1).json()["decision_id"]
     applied(client, decision_id)
-    assert client.post(f"/decisions/{decision_id}/undo", headers=ME).status_code == 409
+    assert (
+        client.post(f"/decisions/{decision_id}/undo", headers=JSON).status_code == 409
+    )
     assert len(decisions(db_path)) == 1
 
 
@@ -414,6 +418,72 @@ def test_feed_has_swipe_controls(client):
         assert control in page
     assert '<script src="/static/swipe.js"' in page
     assert client.get("/static/swipe.js", headers=ME).status_code == 200
+
+
+# --- CSRF protection ----------------------------------------------------------------
+
+FORM = {**ME, "Content-Type": "application/x-www-form-urlencoded"}
+
+
+def test_form_post_to_applied_and_undo_refused(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    for kind in ("applied", "undo"):
+        for headers in (FORM, {**ME, "Content-Type": "text/plain"}, ME):
+            response = client.post(f"/decisions/{decision_id}/{kind}", headers=headers)
+            assert response.status_code == 415, (kind, headers)
+    [row] = decisions(db_path)
+    assert row["applied_at"] is None
+
+
+def test_form_post_to_decisions_refused(client, db_path):
+    response = client.post(
+        "/decisions", content="posting_id=1&swipe=like", headers=FORM
+    )
+    assert response.status_code == 415
+    assert decisions(db_path) == []
+
+
+def test_cross_site_request_refused(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    cross = {"Sec-Fetch-Site": "cross-site"}
+    assert client.get("/", headers={**ME, **cross}).status_code == 403
+    response = client.post(
+        f"/decisions/{decision_id}/applied", headers={**JSON, **cross}
+    )
+    assert response.status_code == 403
+    assert decisions(db_path)[0]["applied_at"] is None
+
+
+def test_own_pages_requests_still_work(client, db_path):
+    # Our pages send same-origin; opening the app from the home screen sends none.
+    for site in ("same-origin", "none"):
+        headers = {"Sec-Fetch-Site": site}
+        assert client.get("/saved", headers={**ME, **headers}).status_code == 200
+        first = client.post(
+            "/decisions",
+            json={"posting_id": 1, "swipe": "like"},
+            headers={**ME, **headers},
+        )
+        assert first.status_code == 200
+        decision_id = first.json()["decision_id"]
+        undo = client.post(
+            f"/decisions/{decision_id}/undo",
+            headers={
+                **JSON,
+                **headers,
+                "Content-Type": "application/json; charset=utf-8",
+            },
+        )
+        assert undo.status_code == 200
+    decision_id = swipe(client, 1).json()["decision_id"]
+    response = applied(client, decision_id)
+    assert response.status_code == 200
+    assert decisions(db_path)[0]["applied_at"] is not None
+
+
+def test_login_check_comes_first(client):
+    # A stranger learns nothing about the CSRF rules: 403 before 415.
+    assert client.post("/decisions/1/undo").status_code == 403
 
 
 # --- safety --------------------------------------------------------------------------
