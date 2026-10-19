@@ -1,0 +1,258 @@
+import importlib
+import sqlite3
+import sys
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from factories import card
+from fastapi.testclient import TestClient
+
+from job_finder import cli
+from job_finder.config import Settings
+from job_finder.db import open_db
+from job_finder.db.postings import upsert_cards
+from job_finder.db.preferences import replace_preferences
+from job_finder.db.runs import finish_run, start_run
+from job_finder.db.searches import ensure_default_profile
+from job_finder.health import Problem
+from job_finder.rank.prefs import Keywords, Preference
+from job_finder.web.app import create_app
+
+LOGIN = "Me@Example.com"
+ME = {"Tailscale-User-Login": " me@example.com "}  # case and spaces don't matter
+
+PREFS = [
+    Preference("senior", "experience", Keywords(("senior",), ("title",)), "hide", 0),
+    Preference("linux", "skill", Keywords(("linux",), ("title",)), "boost", 2),
+]
+
+
+def web_settings(db_path: Path, login: str | None = LOGIN) -> Settings:
+    return Settings(
+        db_path=db_path,
+        log_dir=db_path.parent / "logs",
+        request_interval=5.0,
+        retry_wait=30.0,
+        discord_webhook_url=None,
+        allowed_tailscale_login=login,
+    )
+
+
+def make_db(path: Path, *titles: str, run_id_started: datetime | None = None) -> None:
+    conn = open_db(path)
+    replace_preferences(conn, ensure_default_profile(conn), PREFS)
+    run_id = None
+    if run_id_started is not None:
+        run_id = start_run(conn, started_at=run_id_started)
+    jobs = [replace(card(n), title=t) for n, t in enumerate(titles, start=1)]
+    upsert_cards(conn, jobs, seen_on=date.today(), run_id=run_id)
+    conn.commit()
+    conn.close()
+
+
+@pytest.fixture
+def db_path(tmp_path: Path) -> Path:
+    path = tmp_path / "jobs.db"
+    make_db(path, "Rendszergazda", "Linux rendszergazda", "Senior Linux mérnök")
+    return path
+
+
+@pytest.fixture
+def client(db_path: Path) -> TestClient:
+    return TestClient(create_app(web_settings(db_path)))
+
+
+# --- the login check ---------------------------------------------------------------
+
+
+def test_auth_right_login_200(client):
+    assert client.get("/", headers=ME).status_code == 200
+
+
+def test_auth_wrong_login_403(client):
+    response = client.get("/", headers={"Tailscale-User-Login": "someone@else.com"})
+    assert response.status_code == 403
+    assert response.text == "Not allowed"
+
+
+def test_auth_missing_header_403(client):
+    assert client.get("/").status_code == 403
+    assert client.get("/", headers={"Tailscale-User-Login": ""}).status_code == 403
+
+
+def test_auth_applies_to_static_and_sw(client):
+    assert client.get("/static/app.css", headers=ME).status_code == 200
+    for path in ("/static/app.css", "/sw.js", "/manifest.webmanifest", "/saved"):
+        assert client.get(path).status_code == 403, path
+
+
+def test_create_app_refuses_without_login(db_path):
+    with pytest.raises(ValueError, match="ALLOWED_TAILSCALE_LOGIN"):
+        create_app(web_settings(db_path, login=None))
+
+
+# --- job-finder web ----------------------------------------------------------------
+
+
+@pytest.fixture
+def served(monkeypatch) -> list[dict]:
+    import uvicorn
+
+    calls: list[dict] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: calls.append(kw))
+    return calls
+
+
+def test_web_refuses_without_allowed_login(db_path, served, capsys):
+    assert cli.main(["web"], settings=web_settings(db_path, login=None)) == 2
+    assert "ALLOWED_TAILSCALE_LOGIN" in capsys.readouterr().err
+    assert served == []
+
+
+def test_web_refuses_non_loopback_host(db_path, served, capsys):
+    s = web_settings(db_path)
+    for host in ("0.0.0.0", "192.168.1.10", "::"):
+        assert cli.main(["web", "--host", host], settings=s) == 2
+    assert "only listens on 127.0.0.1" in capsys.readouterr().err
+    assert served == []
+
+
+def test_web_refuses_old_schema(v3_db_path, served, capsys):
+    assert cli.main(["web"], settings=web_settings(v3_db_path)) == 2
+    assert "run `job-finder init` to migrate" in capsys.readouterr().err
+    assert served == []
+    conn = sqlite3.connect(v3_db_path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3  # not migrated
+    conn.close()
+
+
+def test_web_serves_on_loopback_with_one_worker(db_path, served):
+    for host in ("127.0.0.1", "localhost", "::1"):
+        assert (
+            cli.main(
+                ["web", "--host", host, "--port", "9000"],
+                settings=web_settings(db_path),
+            )
+            == 0
+        )
+    assert served[0] == {
+        "host": "127.0.0.1",
+        "port": 9000,
+        "workers": 1,
+        "proxy_headers": False,
+    }
+    assert [c["host"] for c in served] == ["127.0.0.1", "localhost", "::1"]
+    assert cli.main(["web"], settings=web_settings(db_path)) == 0
+    assert served[-1]["port"] == 8765  # Settings.web_port
+
+
+# --- the feed page -----------------------------------------------------------------
+
+
+def test_feed_shows_cards_best_first(client):
+    page = client.get("/", headers=ME).text
+    assert page.index("Linux rendszergazda") < page.index(">Rendszergazda<")
+    assert "Senior Linux mérnök" not in page  # hidden
+    assert "+2 linux: linux" in page
+    assert "card facts" in page
+
+
+def test_feed_escapes_ad_text(tmp_path):
+    make_db(tmp_path / "x.db", "<script>alert(1)</script>")
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    page = client.get("/", headers=ME).text
+    assert "<script>alert(1)" not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_feed_shows_at_most_30_cards(tmp_path):
+    make_db(tmp_path / "x.db", *(f"Helpdesk {n}" for n in range(35)))
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    assert client.get("/", headers=ME).text.count('class="card"') == 30
+
+
+def test_feed_empty_state_counts_hidden(tmp_path):
+    make_db(tmp_path / "x.db", "Senior Linux mérnök")
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    assert "That's all for now. 1 hidden." in client.get("/", headers=ME).text
+
+
+def test_feed_notes_run_in_progress(tmp_path):
+    started = datetime.now().astimezone() - timedelta(minutes=10)
+    make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    page = client.get("/", headers=ME).text
+    assert "Today's run is still going. New jobs appear when it's done." in page
+    assert "Helpdesk" not in page
+    assert "That's all for now" not in page  # not "no jobs today"
+
+
+def test_feed_header_shows_last_run_status(db_path):
+    conn = open_db(db_path)
+    started = datetime(2026, 10, 19, 7, 3).astimezone()
+    run_id = start_run(conn, started_at=started)
+    problem = Problem("failed", "profession.hu blocked us (403)")
+    finish_run(
+        conn,
+        run_id,
+        finished_at=started,
+        status="failed",
+        new=0,
+        seen=0,
+        problems=[problem],
+    )
+    conn.close()
+    page = TestClient(create_app(web_settings(db_path))).get("/", headers=ME).text
+    assert "Last run 2026-10-19 07:03: failed" in page
+    assert "profession.hu blocked us (403)" in page
+
+
+def test_tab_bar_and_placeholder_tabs(client):
+    page = client.get("/", headers=ME).text
+    for href in ('href="/"', 'href="/saved"', 'href="/hidden"'):
+        assert href in page
+    assert client.get("/saved", headers=ME).status_code == 200
+    assert client.get("/hidden", headers=ME).status_code == 200
+
+
+# --- safety --------------------------------------------------------------------------
+
+
+def test_get_routes_do_not_write(client, db_path):
+    observer = sqlite3.connect(db_path)
+    before = observer.execute("PRAGMA data_version").fetchone()[0]
+    for path in ("/", "/saved", "/hidden", "/static/app.css"):
+        assert client.get(path, headers=ME).status_code == 200
+    # data_version changes when any other connection commits to the file.
+    assert observer.execute("PRAGMA data_version").fetchone()[0] == before
+    observer.close()
+
+
+COSTLY = (
+    "job_finder.enrich",
+    "job_finder.pipeline",
+    "job_finder.extract.ai",
+    "anthropic",
+)
+
+
+def test_web_never_imports_costly_modules():
+    saved = {
+        name: module
+        for name, module in sys.modules.items()
+        if name.split(".")[0] in ("job_finder", "anthropic")
+    }
+    for name in saved:
+        del sys.modules[name]
+    try:
+        importlib.import_module("job_finder.web.app")
+        loaded = [name for name in COSTLY if name in sys.modules]
+    finally:
+        for name in [
+            n for n in sys.modules if n.split(".")[0] in ("job_finder", "anthropic")
+        ]:
+            del sys.modules[name]
+        sys.modules.update(saved)
+    assert loaded == []

@@ -49,3 +49,19 @@ def db(tmp_path: Path):
     conn = open_db(tmp_path / "t.db")
     yield conn
     conn.close()
+
+
+@pytest.fixture
+def v3_db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A database still at schema version 3, as on the Asus before phase 7."""
+    import importlib
+
+    from job_finder.db import open_db
+
+    # The package re-exports the migrate() function under the module's name.
+    migrate = importlib.import_module("job_finder.db.migrate")
+    real = migrate._pending
+    with monkeypatch.context() as m:
+        m.setattr(migrate, "_pending", lambda current: real(current)[:3])
+        open_db(tmp_path / "v3.db").close()
+    return tmp_path / "v3.db"

@@ -24,7 +24,7 @@ DETAIL = AdDetail(
 
 
 def add(db, *numbers: int, seen_on: date = date(2026, 10, 18)) -> list[int]:
-    upsert_cards(db, [card(n) for n in numbers], seen_on=seen_on)
+    upsert_cards(db, [card(n) for n in numbers], seen_on=seen_on, run_id=None)
     db.commit()
     return [
         db.execute("SELECT id FROM postings WHERE source_id = ?", (str(n),)).fetchone()[

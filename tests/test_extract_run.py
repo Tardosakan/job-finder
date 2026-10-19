@@ -57,7 +57,9 @@ def invalid() -> ExtractionInvalid:
 
 
 def add_with_details(db, *numbers: int) -> list[int]:
-    upsert_cards(db, [card(n) for n in numbers], seen_on=date(2026, 10, 18))
+    upsert_cards(
+        db, [card(n) for n in numbers], seen_on=date(2026, 10, 18), run_id=None
+    )
     ids = []
     for n in numbers:
         pid = db.execute(
@@ -188,7 +190,9 @@ def test_delete_failed_allows_retry(db):
 
 def test_limit_and_postings_without_details_skipped(db):
     add_with_details(db, 1, 2)
-    upsert_cards(db, [card(3)], seen_on=date(2026, 10, 18))  # no ad text yet
+    upsert_cards(
+        db, [card(3)], seen_on=date(2026, 10, 18), run_id=None
+    )  # no ad text yet
     extractor = ScriptedExtractor(FACTS, FACTS)
     assert run(db, extractor, limit=5).extracted == 2
 

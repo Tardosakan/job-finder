@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+{% if result is none %}
+<p class="empty">No profile yet: run <code>job-finder init</code> on the Asus.</p>
+{% else %}
+{% if result.run_in_progress %}
+<p class="note">Today's run is still going. New jobs appear when it's done.</p>
+{% endif %}
+{% for job in cards %}
+{% include "_card.html" %}
+{% else %}
+{% if not result.run_in_progress %}
+<p class="empty">That's all for now. {{ result.hidden | length }} hidden.</p>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}

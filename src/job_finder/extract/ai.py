@@ -6,9 +6,9 @@ from typing import Protocol
 import anthropic
 import pydantic
 
+from job_finder.config import EXTRACT_MODEL
 from job_finder.extract.facts import FACTS_SCHEMA, Facts
 
-EXTRACT_MODEL = "claude-haiku-5-5"
 # Bump on every prompt or schema change: postings are then extracted again.
 PROMPT_VERSION = "extract-v4"  # v2 page fields, v3 text beyond card, v4 either/or
 

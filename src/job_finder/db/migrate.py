@@ -35,3 +35,7 @@ def _pending(current: int) -> list[tuple[int, str]]:
 
 def _statements(sql: str) -> list[str]:
     return [s.strip() for s in sql.split(";") if s.strip()]
+
+
+# The schema this code expects: the web app refuses to run on anything else.
+LATEST_VERSION = _pending(0)[-1][0]

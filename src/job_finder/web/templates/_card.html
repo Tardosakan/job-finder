@@ -1,0 +1,26 @@
+{# v1 content: what `job-finder ranked` shows. Redesigned after the user's notes. #}
+{% set facts = job.view.facts %}
+<article class="card">
+  <div class="card-top">
+    <h2>{{ job.view.title }}</h2>
+    <span class="score">{{ "%+d" | format(job.ranking.score) }}</span>
+  </div>
+  {% if job.view.company %}<p class="company">{{ job.view.company }}</p>{% endif %}
+  {% set places = facts.places | map(attribute="settlement") | select | list %}
+  {% if not places %}{% set places = facts.places | map(attribute="county") | select | list %}{% endif %}
+  <p class="where">
+    {{ places | join(", ") or "Place not given" }}
+    {% if facts.work_mode != "unknown" %} · {{ {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}[facts.work_mode] }}{% endif %}
+  </p>
+  <ul class="reasons">
+    {% for reason in job.ranking.reasons[:3] %}
+    <li>{{ reason }}</li>
+    {% else %}
+    <li>No matching preferences</li>
+    {% endfor %}
+  </ul>
+  <p class="meta">
+    Posted {{ job.row.posted_on or job.row.posted_text or "?" }}
+    {% if job.view.facts_source == "card" %}<span class="marker">card facts</span>{% endif %}
+  </p>
+</article>

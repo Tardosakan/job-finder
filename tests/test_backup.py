@@ -21,7 +21,7 @@ def postings_in(path: Path) -> int:
 
 
 def test_backup_creates_dated_copy_with_the_data(db, tmp_path):
-    upsert_cards(db, [card(1), card(2)], seen_on=TODAY)
+    upsert_cards(db, [card(1), card(2)], seen_on=TODAY, run_id=None)
     db.commit()
     result = backup_database(db, tmp_path / "backups", today=TODAY, keep=14)
     assert result.path == tmp_path / "backups" / "job-finder-2026-10-19.db"
@@ -38,7 +38,7 @@ def test_backup_dir_created(db, tmp_path):
 def test_same_day_backup_replaces_file(db, tmp_path):
     out = tmp_path / "backups"  # tmp_path itself holds the live t.db of the db fixture
     backup_database(db, out, today=TODAY, keep=14)
-    upsert_cards(db, [card(1)], seen_on=TODAY)
+    upsert_cards(db, [card(1)], seen_on=TODAY, run_id=None)
     db.commit()
     result = backup_database(db, out, today=TODAY, keep=14)
     assert postings_in(result.path) == 1
@@ -73,7 +73,7 @@ def test_backup_of_wal_database_is_complete(tmp_path):
     # this is why a plain file copy is not good enough.
     live = open_db(tmp_path / "live.db")
     live.execute("PRAGMA wal_autocheckpoint = 0")
-    upsert_cards(live, [card(n) for n in range(5)], seen_on=TODAY)
+    upsert_cards(live, [card(n) for n in range(5)], seen_on=TODAY, run_id=None)
     live.commit()
     assert (tmp_path / "live.db-wal").stat().st_size > 0
     result = backup_database(live, tmp_path / "backups", today=TODAY, keep=14)

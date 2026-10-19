@@ -128,7 +128,7 @@ def test_jobs_shows_posted_and_found_dates(tmp_path, capsys):
     s = settings(tmp_path)
     conn = open_db(s.db_path)
     upsert_cards(
-        conn, [card(1)], seen_on=date(2026, 10, 20)
+        conn, [card(1)], seen_on=date(2026, 10, 20), run_id=None
     )  # card(1) posted 2026-10-17
     conn.commit()
     conn.close()
@@ -322,7 +322,7 @@ def ranked_db(tmp_path: Path) -> Settings:
     conn = open_db(s.db_path)
     titles = ["Rendszergazda", "Linux rendszergazda", "Senior Linux mérnök"]
     jobs = [replace(card(n), title=t) for n, t in enumerate(titles, start=1)]
-    upsert_cards(conn, jobs, seen_on=date.today())
+    upsert_cards(conn, jobs, seen_on=date.today(), run_id=None)
     conn.commit()
     conn.close()
     (tmp_path / "prefs.toml").write_text(PREFS_TOML, "utf-8")
@@ -340,6 +340,27 @@ def test_ranked_orders_by_score_and_prints_reasons(tmp_path, capsys):
     assert "[facts: card]" in out
     assert "Senior Linux" not in out
     assert "2 shown, 1 hidden (job-finder ranked --hidden)" in out
+
+
+def test_ranked_skips_swiped_unless_all(tmp_path, capsys):
+    from job_finder.db import open_db
+
+    s = ranked_db(tmp_path)
+    cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s)
+    conn = open_db(s.db_path)
+    conn.execute(
+        "INSERT INTO decisions (profile_id, posting_id, swipe, decided_at, score, hidden,"
+        " facts_source, prefs_fingerprint) VALUES (1, 2, 'pass', '2026-10-19', 2, 0,"
+        " 'card', 'x')"
+    )
+    conn.commit()
+    conn.close()
+    capsys.readouterr()
+    assert cli.main(["ranked"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "Linux rendszergazda" not in out and "1 shown, 1 hidden" in out
+    assert cli.main(["ranked", "--all"], settings=s) == 0
+    assert "Linux rendszergazda" in capsys.readouterr().out
 
 
 def test_ranked_hidden_lists_hide_reason(tmp_path, capsys):
@@ -422,7 +443,7 @@ def test_ranked_uses_ad_address_for_area(tmp_path, capsys):
         replace(card(1), title="Budaörsi helpdesk", location="Budaörs"),
         replace(card(2), title="Miskolci helpdesk", location="Miskolc"),
     ]
-    upsert_cards(conn, jobs, seen_on=date.today())
+    upsert_cards(conn, jobs, seen_on=date.today(), run_id=None)
     for posting_id, town, county in (
         (1, "Budaörs", "Pest"),
         (2, "Miskolc", "Borsod-Abaúj-Zemplén"),
@@ -527,11 +548,32 @@ def test_backup_uses_settings_dir_and_keep(tmp_path, capsys):
     from dataclasses import replace
 
     s = replace(settings(tmp_path), backup_dir=tmp_path / "b", backup_keep=1)
+    cli.main(["init"], settings=s)
     (tmp_path / "b").mkdir()
     (tmp_path / "b" / "job-finder-2020-01-01.db").write_bytes(b"old")
     assert cli.main(["backup"], settings=s) == 0
     assert "removed 1 old" in capsys.readouterr().out
     assert [p.name for p in (tmp_path / "b").iterdir()] != ["job-finder-2020-01-01.db"]
+
+
+def test_backup_does_not_migrate(v3_db_path, tmp_path, capsys):
+    import sqlite3
+    from dataclasses import replace
+
+    s = replace(settings(tmp_path), db_path=v3_db_path)
+    assert cli.main(["backup", "--dir", str(tmp_path / "b")], settings=s) == 0
+    (copy,) = (tmp_path / "b").glob("job-finder-*.db")
+    for path in (v3_db_path, copy):
+        conn = sqlite3.connect(path)
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        conn.close()
+
+
+def test_backup_refuses_missing_database(tmp_path, capsys):
+    s = settings(tmp_path)
+    assert cli.main(["backup", "--dir", str(tmp_path / "b")], settings=s) == 2
+    assert "no database at" in capsys.readouterr().err
+    assert not s.db_path.exists()  # no empty stray database left behind
 
 
 def test_backup_failure_exits_1_and_alerts(tmp_path, monkeypatch, capsys):
@@ -550,6 +592,8 @@ def test_backup_failure_exits_1_and_alerts(tmp_path, monkeypatch, capsys):
         settings(tmp_path, webhook="https://discord.example/hook"),
         backup_dir=tmp_path / "b",
     )
+    cli.main(["init"], settings=s)
+    capsys.readouterr()
     assert cli.main(["backup"], settings=s) == 1
     assert "database disk image is malformed" in capsys.readouterr().err
     assert len(calls) == 1 and "backup failed" in calls[0]

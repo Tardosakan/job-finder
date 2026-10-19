@@ -15,6 +15,7 @@ import httpx
 from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
+from job_finder.db.connection import connect, schema_version
 from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
 from job_finder.db.extractions import (
     delete_failed,
@@ -22,7 +23,8 @@ from job_finder.db.extractions import (
     latest_facts,
     usage_by_day,
 )
-from job_finder.db.postings import active_postings, get_posting, recent_postings
+from job_finder.db.migrate import LATEST_VERSION
+from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
     example_preferences,
     list_preferences,
@@ -43,6 +45,7 @@ from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
+from job_finder.rank.feed import ranked_jobs
 from job_finder.rank.prefs import PreferenceError, load_preferences_file
 from job_finder.rank.ranker import card_hidden, job_view, rank
 from job_finder.sources.base import DetailSource, Source
@@ -63,7 +66,18 @@ def main(
 ) -> int:
     args = _parser().parse_args(argv)
     settings = settings or load_settings()
-    conn = open_db(settings.db_path)
+    # Only deliberate commands change the schema: never the web app behind the timers'
+    # back, and a backup "before the migration" must really be the old schema.
+    if getattr(args, "migrate", True):
+        conn = open_db(settings.db_path)
+    elif not settings.db_path.exists():
+        print(
+            f"job-finder: no database at {settings.db_path}: run `job-finder init`",
+            file=sys.stderr,
+        )
+        return 2
+    else:
+        conn = connect(settings.db_path)
     try:
         return args.handler(args, conn, settings, sources)
     except UsageError as exc:
@@ -143,7 +157,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     backup.add_argument("--dir", help="backup folder (default: ~/job-finder-backups)")
     backup.add_argument("--keep", type=int, help="daily backups to keep (default: 14)")
-    backup.set_defaults(handler=_backup)
+    backup.set_defaults(handler=_backup, migrate=False)
 
     ranked = commands.add_parser("ranked", help="jobs ranked by your preferences")
     ranked.add_argument(
@@ -151,7 +165,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     ranked.add_argument("--limit", type=int, default=30)
     ranked.add_argument("--days", type=int, default=7, help="seen in the last N days")
+    ranked.add_argument(
+        "--all", action="store_true", help="also jobs you already swiped"
+    )
     ranked.set_defaults(handler=_ranked)
+
+    web = commands.add_parser(
+        "web", help="serve the phone app (loopback only; tailscale serve publishes it)"
+    )
+    web.add_argument("--host", default="127.0.0.1")
+    web.add_argument("--port", type=int, help="default: JOB_FINDER_WEB_PORT or 8765")
+    web.set_defaults(handler=_web, migrate=False)
 
     prefs = commands.add_parser("prefs", help="manage your preferences")
     prefs_commands = prefs.add_subparsers(dest="prefs_command", required=True)
@@ -432,25 +456,23 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 
 def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
+    profile_id = ensure_default_profile(conn)
+    prefs = list_preferences(conn, profile_id, enabled_only=True)
     if not prefs:
         print(
             "No preferences yet. Import some with: job-finder prefs import <file.toml>"
             "  (example: src/job_finder/examples/it_support_preferences.toml)"
         )
-    today = _now().date()
-    rows = active_postings(
-        conn, seen_since=today - timedelta(days=args.days), today=today
+    feed = ranked_jobs(
+        conn,
+        profile_id,
+        prefs,
+        now=_now(),
+        seen_days=args.days,
+        include_swiped=args.all,
     )
-    jobs = []
-    for row in rows:  # newest first; the stable sort below keeps that within a score
-        address = json.loads(row["detail_structured"] or "{}")
-        view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]), address)
-        jobs.append((row, view, rank(view, prefs)))
-    hidden = [j for j in jobs if j[2].hidden]
-    visible = [j for j in jobs if not j[2].hidden]
+    visible, hidden = feed.visible, feed.hidden
     shown = hidden if args.hidden else visible
-    shown.sort(key=lambda j: -j[2].score)
     for row, view, ranking in shown[: args.limit]:
         company = f" - {row['company']}" if row["company"] else ""
         where = f" · {row['location']}" if row["location"] else ""
@@ -497,6 +519,42 @@ def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -
     conn.commit()
     state = "enabled" if args.enabled else "disabled (until the next prefs import)"
     print(f"Preference #{args.id} {state}.")
+    return 0
+
+
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def _web(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    # The login header can be trusted only on loopback, where just `tailscale serve`
+    # (or a process on the Asus itself) can reach the app.
+    if args.host not in LOOPBACK_HOSTS:
+        raise UsageError(
+            f"web only listens on 127.0.0.1, localhost or ::1, not {args.host}"
+            " (tailscale serve publishes it on the tailnet)"
+        )
+    if not settings.allowed_tailscale_login:
+        raise UsageError(
+            "ALLOWED_TAILSCALE_LOGIN is not set (.env): without it nobody is let in"
+        )
+    version = schema_version(conn)
+    if version != LATEST_VERSION:
+        raise UsageError(
+            f"the database is at schema version {version}, this code needs"
+            f" {LATEST_VERSION}: run `job-finder init` to migrate"
+        )
+    import uvicorn
+
+    from job_finder.web.app import create_app
+
+    # Logs go to stderr (the journal on the Asus): logs/ is read-only for the web unit.
+    uvicorn.run(
+        create_app(settings),
+        host=args.host,
+        port=args.port or settings.web_port,
+        workers=1,
+        proxy_headers=False,
+    )
     return 0
 
 

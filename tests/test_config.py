@@ -82,3 +82,14 @@ def test_backup_values_from_env():
         {"JOB_FINDER_BACKUP_DIR": "/mnt/b", "JOB_FINDER_BACKUP_KEEP": "30"}
     )
     assert (s.backup_dir, s.backup_keep) == (Path("/mnt/b"), 30)
+
+
+def test_web_settings():
+    assert (load_settings({}).allowed_tailscale_login, load_settings({}).web_port) == (
+        None,
+        8765,
+    )
+    s = load_settings(
+        {"ALLOWED_TAILSCALE_LOGIN": "me@example.com", "JOB_FINDER_WEB_PORT": "9000"}
+    )
+    assert (s.allowed_tailscale_login, s.web_port) == ("me@example.com", 9000)

@@ -97,6 +97,14 @@ def test_unknown_source_is_reported(db):
     assert report.outcomes[0].error == "unknown source"
 
 
+def test_run_records_itself_as_first_run_of_new_postings(db):
+    add(db, "helpdesk")
+    first = run_collect(db, {"profession": returning({"helpdesk": [1]})}, now=NOW)
+    second = run_collect(db, {"profession": returning({"helpdesk": [1, 2]})}, now=NOW)
+    rows = db.execute("SELECT source_id, first_run_id FROM postings ORDER BY id")
+    assert [tuple(r) for r in rows] == [("1", first.run_id), ("2", second.run_id)]
+
+
 def test_second_run_same_day_adds_nothing(db):
     add(db, "helpdesk")
     fake = returning({"helpdesk": [1, 2]})

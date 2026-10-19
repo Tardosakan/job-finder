@@ -45,7 +45,7 @@ def run_collect(
             outcome = _search(sources, blocked, source_name, keyword, max_pages)
             fresh = [c for c in outcome.cards if (c.source, c.source_id) not in handled]
             handled.update((c.source, c.source_id) for c in fresh)
-            result = upsert_cards(conn, fresh, seen_on=now().date())
+            result = upsert_cards(conn, fresh, seen_on=now().date(), run_id=run_id)
             new, seen = new + result.new, seen + result.seen
             record_search(conn, run_id, outcome)
             conn.commit()  # keep finished searches even if a later one crashes

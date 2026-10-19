@@ -23,8 +23,13 @@ _CARD_COLUMNS = (
 
 
 def upsert_cards(
-    conn: sqlite3.Connection, cards: Iterable[JobCard], *, seen_on: date
+    conn: sqlite3.Connection,
+    cards: Iterable[JobCard],
+    *,
+    seen_on: date,
+    run_id: int | None,
 ) -> UpsertResult:
+    """run_id: the run storing them, kept on new postings only (postings.first_run_id)."""
     unique = {(c.source, c.source_id): c for c in cards}
     new = seen = 0
     for (source, source_id), card in unique.items():
@@ -39,9 +44,16 @@ def upsert_cards(
             seen += 1
             continue
         conn.execute(
-            f"INSERT INTO postings (source, source_id, {_CARD_COLUMNS}, first_seen, last_seen)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (source, source_id, *values, seen_on.isoformat(), seen_on.isoformat()),
+            f"INSERT INTO postings (source, source_id, {_CARD_COLUMNS}, first_seen,"
+            " last_seen, first_run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                source,
+                source_id,
+                *values,
+                seen_on.isoformat(),
+                seen_on.isoformat(),
+                run_id,
+            ),
         )
         new += 1
     return UpsertResult(new=new, seen=seen)

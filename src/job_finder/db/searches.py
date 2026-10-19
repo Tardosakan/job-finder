@@ -44,6 +44,14 @@ def ensure_default_profile(conn: sqlite3.Connection) -> int:
     ).fetchone()[0]
 
 
+def default_profile_id(conn: sqlite3.Connection) -> int | None:
+    """Like ensure_default_profile, without writing: for read-only callers."""
+    row = conn.execute(
+        "SELECT id FROM profiles WHERE name = ?", (DEFAULT_PROFILE,)
+    ).fetchone()
+    return row[0] if row else None
+
+
 def add_search(
     conn: sqlite3.Connection,
     profile_id: int,

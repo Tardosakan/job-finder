@@ -2,9 +2,12 @@
 
 import sqlite3
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from job_finder.extract.ai import Usage
 from job_finder.extract.facts import Facts
+
+if TYPE_CHECKING:  # the web app reads facts and must not import the AI client
+    from job_finder.extract.ai import Usage
 
 
 def pending_extractions(
@@ -76,7 +79,7 @@ def log_ai_call(
     model: str,
     prompt_version: str,
     outcome: str,
-    usage: Usage,
+    usage: "Usage",
     at: datetime,
 ) -> None:
     conn.execute(

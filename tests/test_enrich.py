@@ -41,7 +41,9 @@ class FakeDetailSource:
 
 
 def add(db, *numbers: int) -> dict[int, int]:
-    upsert_cards(db, [card(n) for n in numbers], seen_on=date(2026, 10, 18))
+    upsert_cards(
+        db, [card(n) for n in numbers], seen_on=date(2026, 10, 18), run_id=None
+    )
     db.commit()
     return {
         n: db.execute(
@@ -158,7 +160,7 @@ def test_run_enrich_marks_reposts_before_fetching(db):
     jobs = [
         replace(card(n), title="Rendszergazda", company="Példa Kft.") for n in (1, 2)
     ]
-    upsert_cards(db, jobs, seen_on=date(2026, 10, 18))
+    upsert_cards(db, jobs, seen_on=date(2026, 10, 18), run_id=None)
     db.commit()
     source = FakeDetailSource({1: ad(1), 2: ad(2)})
     run_id = start_run(db, started_at=NOW())
@@ -181,7 +183,9 @@ SENIOR_ON_CARD = Preference(
 def add_titled(db, n: int, title: str) -> None:
     from dataclasses import replace
 
-    upsert_cards(db, [replace(card(n), title=title)], seen_on=date(2026, 10, 18))
+    upsert_cards(
+        db, [replace(card(n), title=title)], seen_on=date(2026, 10, 18), run_id=None
+    )
     db.commit()
 
 

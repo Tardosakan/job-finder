@@ -1,12 +1,12 @@
 import json
 import sqlite3
-from datetime import UTC, date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from job_finder.db import open_db
-from job_finder.db.migrate import migrate
+from job_finder.db.migrate import LATEST_VERSION, migrate
 from job_finder.db.postings import UpsertResult, recent_postings, upsert_cards
 from job_finder.db.searches import (
     EXAMPLE_KEYWORDS,
@@ -28,9 +28,17 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == 3  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 4  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+def test_migration_4_adds_decisions_and_first_run_id(db):
+    posting_columns = {r["name"] for r in db.execute("PRAGMA table_info(postings)")}
+    assert "first_run_id" in posting_columns
+    decision_columns = {r["name"] for r in db.execute("PRAGMA table_info(decisions)")}
+    assert {"swipe", "score", "hidden", "reasons", "facts_source"} <= decision_columns
+    assert {"prefs_fingerprint", "applied_at"} <= decision_columns
 
 
 def test_reopening_keeps_data(tmp_path):
@@ -93,12 +101,12 @@ def test_planned_searches_unions_profiles(db):
 
 def test_second_upsert_adds_nothing(db):
     cards = parse_fixture()
-    assert upsert_cards(db, cards, seen_on=date(2026, 10, 17)) == UpsertResult(
-        new=3, seen=0
-    )
-    assert upsert_cards(db, cards, seen_on=date(2026, 10, 18)) == UpsertResult(
-        new=0, seen=3
-    )
+    assert upsert_cards(
+        db, cards, seen_on=date(2026, 10, 17), run_id=None
+    ) == UpsertResult(new=3, seen=0)
+    assert upsert_cards(
+        db, cards, seen_on=date(2026, 10, 18), run_id=None
+    ) == UpsertResult(new=0, seen=3)
     row = db.execute(
         "SELECT first_seen, last_seen FROM postings WHERE source_id = '3000001'"
     ).fetchone()
@@ -106,25 +114,37 @@ def test_second_upsert_adds_nothing(db):
     assert db.execute("SELECT count(*) FROM postings").fetchone()[0] == 3
 
 
+def test_first_run_id_set_on_insert_only(db):
+    from job_finder.db.runs import start_run
+
+    first = start_run(db, started_at=datetime(2026, 10, 17, 7, 0, tzinfo=UTC))
+    second = start_run(db, started_at=datetime(2026, 10, 18, 7, 0, tzinfo=UTC))
+    cards = parse_fixture()
+    upsert_cards(db, cards[:1], seen_on=date(2026, 10, 17), run_id=first)
+    upsert_cards(db, cards, seen_on=date(2026, 10, 18), run_id=second)
+    rows = db.execute("SELECT first_run_id FROM postings ORDER BY id").fetchall()
+    assert [r[0] for r in rows] == [first, second, second]
+
+
 def test_upsert_dedups_within_one_call(db):
     card = parse_fixture()[0]
-    assert upsert_cards(db, [card, card], seen_on=date(2026, 10, 17)) == UpsertResult(
-        new=1, seen=0
-    )
+    assert upsert_cards(
+        db, [card, card], seen_on=date(2026, 10, 17), run_id=None
+    ) == UpsertResult(new=1, seen=0)
 
 
 def test_upsert_refreshes_card_fields(db):
     card = parse_fixture()[0]
-    upsert_cards(db, [card], seen_on=date(2026, 10, 17))
+    upsert_cards(db, [card], seen_on=date(2026, 10, 17), run_id=None)
     renamed = JobCard(
         **{**{f: getattr(card, f) for f in card.__slots__}, "title": "Új cím"}
     )
-    upsert_cards(db, [renamed], seen_on=date(2026, 10, 18))
+    upsert_cards(db, [renamed], seen_on=date(2026, 10, 18), run_id=None)
     assert db.execute("SELECT title FROM postings").fetchone()[0] == "Új cím"
 
 
 def test_hungarian_text_round_trips(db):
-    upsert_cards(db, parse_fixture(), seen_on=date(2026, 10, 17))
+    upsert_cards(db, parse_fixture(), seen_on=date(2026, 10, 17), run_id=None)
     raw = db.execute(
         "SELECT categories FROM postings WHERE source_id = '3000001'"
     ).fetchone()[0]
@@ -137,8 +157,8 @@ def test_hungarian_text_round_trips(db):
 
 def test_recent_postings_newest_first(db):
     cards = parse_fixture()
-    upsert_cards(db, cards[:1], seen_on=date(2026, 10, 16))
-    upsert_cards(db, cards[1:], seen_on=date(2026, 10, 17))
+    upsert_cards(db, cards[:1], seen_on=date(2026, 10, 16), run_id=None)
+    upsert_cards(db, cards[1:], seen_on=date(2026, 10, 17), run_id=None)
     rows = recent_postings(db, limit=2)
     assert [r["source_id"] for r in rows] == ["3000003", "3000002"]
     assert isinstance(rows[0], sqlite3.Row)
@@ -157,8 +177,10 @@ def test_active_postings_excludes_closed_duplicate_expired_and_old(db):
         replace(card, source_id=str(n))
         for n, card in enumerate(parse_fixture()[:1] * 5)
     ]
-    upsert_cards(db, cards, seen_on=today)
-    upsert_cards(db, [replace(cards[0], source_id="old")], seen_on=date(2026, 10, 1))
+    upsert_cards(db, cards, seen_on=today, run_id=None)
+    upsert_cards(
+        db, [replace(cards[0], source_id="old")], seen_on=date(2026, 10, 1), run_id=None
+    )
     ids = {
         r["source_id"]: r["id"]
         for r in db.execute("SELECT id, source_id FROM postings")

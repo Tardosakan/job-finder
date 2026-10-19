@@ -70,6 +70,13 @@ def recent_runs(conn: sqlite3.Connection, *, limit: int = 10) -> list[sqlite3.Ro
     ).fetchall()
 
 
+def running_runs(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Runs not finished: still going, or crashed without a word."""
+    return conn.execute(
+        "SELECT id, started_at FROM runs WHERE status = 'running'"
+    ).fetchall()
+
+
 _SEVERITY = {"running": 0, "ok": 0, "warning": 1, "failed": 2}
 
 

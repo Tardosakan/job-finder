@@ -18,7 +18,7 @@ def add(
     job = replace(
         card(n), title=title, company=company, location=location, posted_on=posted_on
     )
-    upsert_cards(db, [job], seen_on=date(2026, 10, 18))
+    upsert_cards(db, [job], seen_on=date(2026, 10, 18), run_id=None)
     return db.execute(
         "SELECT id FROM postings WHERE source_id = ?", (str(n),)
     ).fetchone()[0]
