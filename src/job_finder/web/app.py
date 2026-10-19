@@ -20,7 +20,15 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from job_finder.config import Settings
 from job_finder.db.connection import connect
-from job_finder.db.decisions import AlreadyDecided, Swipe, add_decision, undo_last
+from job_finder.db.decisions import (
+    AlreadyDecided,
+    NotALike,
+    Swipe,
+    add_decision,
+    mark_applied,
+    saved_jobs,
+    undo_last,
+)
 from job_finder.db.preferences import list_preferences
 from job_finder.db.runs import recent_runs
 from job_finder.db.searches import default_profile_id
@@ -108,7 +116,9 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:
         with reading() as conn:
-            return page(request, "saved.html", conn)
+            profile_id = default_profile_id(conn)
+            jobs = saved_jobs(conn, profile_id) if profile_id is not None else []
+            return page(request, "saved.html", conn, jobs=jobs)
 
     @app.get("/hidden", response_class=HTMLResponse)
     def hidden(request: Request) -> Response:
@@ -148,6 +158,24 @@ def create_app(settings: Settings) -> FastAPI:
             if not undo_last(conn, profile_of(conn), decision_id):
                 raise HTTPException(409, "Only the last swipe can be undone")
         return {"undone": decision_id}
+
+    @app.post("/decisions/{decision_id}/applied")
+    def applied(decision_id: int) -> dict[str, int | str]:
+        with writing() as conn:
+            try:
+                applied_at = mark_applied(
+                    conn,
+                    profile_of(conn),
+                    decision_id,
+                    at=datetime.now().astimezone(),
+                )
+            except NotALike:
+                raise HTTPException(
+                    409, "Only a saved job can be marked applied"
+                ) from None
+            if applied_at is None:
+                raise HTTPException(404, "No such saved job")
+        return {"decision_id": decision_id, "applied_at": applied_at}
 
     app.mount("/static", StaticFiles(directory=_HERE / "static"), name="static")
     return app

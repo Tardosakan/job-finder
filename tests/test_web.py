@@ -324,6 +324,89 @@ def test_undoed_job_back_in_feed(client):
     assert "Linux rendszergazda" in client.get("/", headers=ME).text
 
 
+# --- saved and applied --------------------------------------------------------------
+
+
+def applied(client: TestClient, decision_id: int):
+    return client.post(f"/decisions/{decision_id}/applied", headers=ME)
+
+
+def test_saved_lists_likes_only(client, db_path):
+    swipe(client, 1)
+    swipe(client, 2, "pass")
+    swipe(client, 3)  # liked, though hidden: still the user's choice
+    conn = sqlite3.connect(db_path)
+    conn.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    page = client.get("/saved", headers=ME).text
+    assert "Linux rendszergazda" not in page
+    assert page.index("Senior Linux mérnök") < page.index(">Rendszergazda<")
+    assert page.count("closed") == 1
+    assert 'href="https://www.profession.hu/allas/x-1"' in page
+    assert 'target="_blank" rel="noopener"' in page
+    assert f"Saved {date.today().isoformat()}" in page
+    assert page.count("data-applied=") == 2
+    assert '<script src="/static/saved.js"' in page
+    assert client.get("/static/saved.js", headers=ME).status_code == 200
+
+
+def test_saved_empty_state(client):
+    assert "Nothing saved yet" in client.get("/saved", headers=ME).text
+
+
+def test_mark_applied_sets_date(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    response = applied(client, decision_id)
+    assert response.status_code == 200
+    [row] = decisions(db_path)
+    assert response.json() == {
+        "decision_id": decision_id,
+        "applied_at": row["applied_at"],
+    }
+    assert row["applied_at"].startswith(date.today().isoformat())
+    page = client.get("/saved", headers=ME).text
+    assert f"Applied on {date.today().isoformat()}" in page
+    assert "data-applied=" not in page
+
+
+def test_mark_applied_twice_keeps_first_date(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    applied(client, decision_id)
+    conn = sqlite3.connect(db_path)
+    conn.execute("UPDATE decisions SET applied_at = '2026-10-01T10:00:00+02:00'")
+    conn.commit()
+    conn.close()
+    response = applied(client, decision_id)
+    assert response.status_code == 200
+    assert response.json()["applied_at"] == "2026-10-01T10:00:00+02:00"
+    assert decisions(db_path)[0]["applied_at"] == "2026-10-01T10:00:00+02:00"
+
+
+def test_applied_on_pass_409(client, db_path):
+    decision_id = swipe(client, 1, "pass").json()["decision_id"]
+    assert applied(client, decision_id).status_code == 409
+    assert decisions(db_path)[0]["applied_at"] is None
+
+
+def test_applied_unknown_decision_404(client):
+    assert applied(client, 999).status_code == 404
+
+
+def test_applied_needs_the_login(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    response = client.post(f"/decisions/{decision_id}/applied")
+    assert response.status_code == 403
+    assert decisions(db_path)[0]["applied_at"] is None
+
+
+def test_undo_refused_after_applied(client, db_path):
+    decision_id = swipe(client, 1).json()["decision_id"]
+    applied(client, decision_id)
+    assert client.post(f"/decisions/{decision_id}/undo", headers=ME).status_code == 409
+    assert len(decisions(db_path)) == 1
+
+
 def test_feed_has_swipe_controls(client):
     page = client.get("/", headers=ME).text
     assert 'data-posting-id="2"' in page

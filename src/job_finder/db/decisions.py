@@ -14,6 +14,10 @@ class AlreadyDecided(Exception):
     """The profile has already swiped this posting (a stale page, or a double tap)."""
 
 
+class NotALike(Exception):
+    """Only a saved job can be marked applied."""
+
+
 def add_decision(
     conn: sqlite3.Connection,
     profile_id: int,
@@ -76,6 +80,41 @@ def undo_last(conn: sqlite3.Connection, profile_id: int, decision_id: int) -> bo
         ).rowcount
         > 0
     )
+
+
+def mark_applied(
+    conn: sqlite3.Connection, profile_id: int, decision_id: int, *, at: datetime
+) -> str | None:
+    """Set `applied_at` once and return it; a second tap keeps the first date.
+
+    None for an unknown decision or another profile's.
+    """
+    conn.execute(
+        "UPDATE decisions SET applied_at = ? WHERE id = ? AND profile_id = ?"
+        " AND swipe = 'like' AND applied_at IS NULL",
+        (at.isoformat(timespec="seconds"), decision_id, profile_id),
+    )
+    row = conn.execute(
+        "SELECT swipe, applied_at FROM decisions WHERE id = ? AND profile_id = ?",
+        (decision_id, profile_id),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["swipe"] != "like":
+        raise NotALike(decision_id)
+    return row["applied_at"]
+
+
+def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
+    """The likes, newest first; closed ads stay, they were the user's choice."""
+    return conn.execute(
+        "SELECT d.id AS decision_id, d.decided_at, d.applied_at,"
+        " p.id AS posting_id, p.title, p.company, p.url, p.closed_at"
+        " FROM decisions d JOIN postings p ON p.id = d.posting_id"
+        " WHERE d.profile_id = ? AND d.swipe = 'like'"
+        " ORDER BY d.id DESC",
+        (profile_id,),
+    ).fetchall()
 
 
 def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:

@@ -1,4 +1,22 @@
 {% extends "base.html" %}
+{% block head %}<script src="/static/saved.js" defer></script>{% endblock %}
 {% block content %}
-<p class="empty">Saved jobs will be listed here. Swiping comes in the next update.</p>
+{% for job in jobs %}
+<article class="card saved">
+  <div class="card-top">
+    <h2><a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a></h2>
+    {% if job.closed_at %}<span class="marker">closed</span>{% endif %}
+  </div>
+  {% if job.company %}<p class="company">{{ job.company }}</p>{% endif %}
+  <p class="meta">Saved {{ job.decided_at[:10] }}</p>
+  {% if job.applied_at %}
+  <p class="applied">Applied on {{ job.applied_at[:10] }}</p>
+  {% else %}
+  <button type="button" class="apply" data-applied="{{ job.decision_id }}">Mark applied</button>
+  {% endif %}
+</article>
+{% else %}
+<p class="empty">Nothing saved yet. Swipe right on a job to keep it here.</p>
+{% endfor %}
+<p class="swipe-error" role="alert" hidden></p>
 {% endblock %}

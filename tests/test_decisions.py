@@ -6,9 +6,12 @@ from factories import card
 
 from job_finder.db.decisions import (
     AlreadyDecided,
+    NotALike,
     Swipe,
     add_decision,
     latest_decision,
+    mark_applied,
+    saved_jobs,
     undo_last,
 )
 from job_finder.db.postings import upsert_cards
@@ -99,3 +102,42 @@ def test_undo_last_refuses_another_profiles_decision(db, profile):
     theirs = like(db, other, 1)
     assert undo_last(db, profile, theirs) is False
     assert undo_last(db, profile, 999) is False
+
+
+def test_mark_applied_sets_date_once(db, profile):
+    decision_id = like(db, profile, 1)
+    assert mark_applied(db, profile, decision_id, at=AT) == "2026-10-19T09:00:00+02:00"
+    later = AT + timedelta(days=2)
+    assert mark_applied(db, profile, decision_id, at=later) == AT.isoformat()
+
+
+def test_mark_applied_refuses_a_pass(db, profile):
+    decision_id = like(db, profile, 1, "pass")
+    with pytest.raises(NotALike):
+        mark_applied(db, profile, decision_id, at=AT)
+
+
+def test_mark_applied_unknown_or_other_profile(db, profile):
+    other = db.execute(
+        "INSERT INTO profiles (name, created_at) VALUES ('friend', ?)",
+        (AT.isoformat(),),
+    ).lastrowid
+    assert other is not None
+    theirs = like(db, other, 1)
+    assert mark_applied(db, profile, theirs, at=AT) is None
+    assert mark_applied(db, profile, 999, at=AT) is None
+    row = db.execute("SELECT applied_at FROM decisions WHERE id = ?", (theirs,))
+    assert row.fetchone()[0] is None
+
+
+def test_saved_jobs_likes_newest_first_with_closed(db, profile):
+    first = like(db, profile, 1)
+    like(db, profile, 2, "pass")
+    third = like(db, profile, 3)
+    db.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
+    rows = saved_jobs(db, profile)
+    assert [r["decision_id"] for r in rows] == [third, first]
+    assert rows[1]["closed_at"] == "2026-10-18"
+    assert {"title", "company", "url", "decided_at", "applied_at"} <= set(
+        rows[0].keys()
+    )

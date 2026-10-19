@@ -102,3 +102,18 @@ body:has(.controls) { padding-bottom: 9rem; }
 .controls [data-swipe="pass"] { color: var(--bad); }
 .controls [data-swipe="like"] { color: var(--accent); }
 .controls button:disabled { opacity: 0.35; }
+
+/* Saved: the title opens the ad on profession.hu. */
+.saved h2 a { color: var(--accent); }
+.applied { margin: 0.6rem 0 0; font-weight: 600; }
+.apply {
+  margin-top: 0.6rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+.apply:disabled { opacity: 0.5; }

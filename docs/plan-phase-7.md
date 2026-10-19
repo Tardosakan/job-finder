@@ -166,10 +166,10 @@ CREATE TABLE decisions (
 
 ## Slice 3: Saved and applied
 
-- [ ] `GET /saved`: likes, newest first. Each shows title, company, saved date, a link to the profession.hu ad (`target="_blank" rel="noopener"`), a **Mark applied** button or "Applied on <date>", and a "closed" label if `closed_at` is set. Saved shows closed ads too: they were the user's choice.
-- [ ] `POST /decisions/{id}/applied`: sets `applied_at` once (idempotent). `409` for a `pass`.
-- Tests: [ ] `test_saved_lists_likes_only`, `test_mark_applied_sets_date`, `test_mark_applied_twice_keeps_first_date`, `test_applied_on_pass_409`, `test_undo_refused_after_applied`.
-- [ ] Commit: `feat(web): saved list with mark-applied`.
+- [x] `GET /saved`: likes, newest first. Each shows title, company, saved date, a link to the profession.hu ad (`target="_blank" rel="noopener"`), a **Mark applied** button or "Applied on <date>", and a "closed" label if `closed_at` is set. Saved shows closed ads too: they were the user's choice.
+- [x] `POST /decisions/{id}/applied`: sets `applied_at` once (idempotent). `409` for a `pass`. *Built:* JSON response `{decision_id, applied_at}`, `404` for an unknown decision. The button POSTs with `fetch` (`static/saved.js`). *Open:* `applied` and `undo` take no body, so a cross-site form POST reaches them (`POST /decisions` is safe: a non-JSON body gets 422).
+- Tests: [x] `test_saved_lists_likes_only`, `test_mark_applied_sets_date`, `test_mark_applied_twice_keeps_first_date`, `test_applied_on_pass_409`, `test_undo_refused_after_applied`.
+- [x] Commit: `feat(web): saved list with mark-applied`.
 
 ## Slice 4: Hidden tab and rescue
 
