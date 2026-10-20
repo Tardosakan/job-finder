@@ -176,7 +176,7 @@ none ran. Deviations from the plan: the forbidden-notice test does not check the
 (the `search_page.html` fixture has deliberately broken cards, so that run fails), and the
 equivalence test compares the requested URLs too.
 
-## Deploy on the Asus (not done yet)
+## Deploy on the Asus (done 2026-10-20)
 
 Outside 06:25–07:40. Create `sources.toml` **before** pulling, so no timer run can see the
 new code without it.
@@ -203,6 +203,8 @@ that plan's open tap/drag check on the phone
 "new / seen" numbers in the usual range, and the journal shows the terms notice:
 `journalctl -u job-finder.service --since today | grep "terms status"`.
 Rollback: `git checkout <previous commit> && uv sync --frozen` (`sources.toml` can stay).
+
+**Done:** deployed 2026-10-20; runs #10 and #11 ok, the terms line is in the journal.
 
 ## Not in this step
 

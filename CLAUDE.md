@@ -13,14 +13,15 @@ feed, CV tailoring) come with their own plans and new numbered migrations.
 phone swipe app over Tailscale): complete (D1–D8: DB moved to `/srv/job-finder/data/`,
 schema 4; `job-finder-web.service` behind `tailscale serve`; installed as a PWA; offline
 screen, alert and reboot test passed; first real morning done, swipes counted on the Asus).
-Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): built on the dev PC, **not
-yet deployed**; open: the manual tap/drag check on the phone. Docs use
+Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): done, deployed with 8a.1
+(phone check passed: tap opens the detail view, swiping still works). Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.
 Next: `docs/roadmap.md` (stages A/B/C, phases 8–12; phase 8a starts with the source-adapter
 refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on by the author's
 choice until the email-alert adapter works. Phase 8a step 1 (`docs/plan-phase-8a-1.md`,
-source adapters + `sources.toml`): built, **not yet deployed**; the Asus needs a
-`sources.toml` with profession on before it runs this code.
+source adapters + `sources.toml`): **done**, deployed on the Asus (runs #10 and #11 ok,
+terms line logged). Next: phase 8a step 2, the IMAP email-alert adapter; waiting for the
+author's alert account and sample `.eml` files in `local/alerts/` before planning.
 
 ## Architecture
 

@@ -174,6 +174,9 @@ A web view can come later; CLI first.
 profession.hu, which is also automated access. With the profession.hu adapter off,
 email-alert postings have only what the email carries. The 8a plan decides whether that is
 enough for useful AI facts, or whether those postings rank on card facts only.
+*The author's decision (2026-10-20):* ad pages are fetched only while the profession adapter
+is enabled in `sources.toml`. With it off, email-alert postings get AI facts from the email
+text only.
 
 ### 4.3 Site recon (checked 2026-10-19/20)
 
@@ -353,7 +356,7 @@ and a summary before each commit.
   1. **First step, before any new source:** the registry, `sources.toml`, the terms status,
      the run-log record, and the profession.hu collector moved into an adapter with
      **unchanged behaviour**. The existing tests pass unchanged, and a collect run gives the
-     same postings as before. *Built 2026-10-20 (`docs/plan-phase-8a-1.md`), not deployed;
+     same postings as before. *Done 2026-10-20 (`docs/plan-phase-8a-1.md`), deployed (runs #10, #11 ok);
      the run-log record moved to step 2 (its migration would break `test_db.py`'s
      schema-4 pin).*
   2. The IMAP email-alert adapter (profession.hu alerts first, then others that offer them).

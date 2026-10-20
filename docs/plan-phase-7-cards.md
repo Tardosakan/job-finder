@@ -123,7 +123,7 @@ docs/plan-phase-7.md, CLAUDE.md        # decisions 9 and 20 updated (modify)
 
 ---
 
-## Deploy on the Asus (code only: no migration, no unit change)
+## Deploy on the Asus (code only: no migration, no unit change) — done 2026-10-20
 
 Any time outside 06:25–07:40 (the collect run). Log in first, `git pull` uses the deploy key in `~/.ssh`:
 
@@ -134,6 +134,8 @@ $ systemctl status job-finder-web --no-pager | head -5        # active (running)
 ```
 
 On the phone: open the app, pull to refresh once. Check: the new front, tap opens the detail, Android back closes it, the profession.hu link opens, a swipe from the detail then Undo brings the card back. Unit files and `sw.js` are unchanged, so no `daemon-reload` and no new service worker.
+
+**Done:** deployed with phase 8a step 1 (2026-10-20); on the phone, tap opens the detail view and swiping still works.
 
 ---
 
