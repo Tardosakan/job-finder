@@ -9,11 +9,10 @@ a daily collector for profession.hu saved searches that reads each new ad (ad pa
 Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
-**Where we are (2026-10-19):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
-phone swipe app over Tailscale): all slices done and deployed (D1–D7: DB moved to
-`/srv/job-finder/data/`, schema 4; `job-finder-web.service` behind `tailscale serve`;
-installed as a PWA; offline screen, alert and reboot test passed). Still open: D8, the
-first real morning (swipe a few jobs, then `job-finder swipes` and `ranked` on the Asus).
+**Where we are (2026-10-20):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
+phone swipe app over Tailscale): complete (D1–D8: DB moved to `/srv/job-finder/data/`,
+schema 4; `job-finder-web.service` behind `tailscale serve`; installed as a PWA; offline
+screen, alert and reboot test passed; first real morning done, swipes counted on the Asus).
 Card redesign + tap-for-details (`docs/plan-phase-7-cards.md`): built on the dev PC, **not
 yet deployed**; open: the manual tap/drag check on the phone. Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.

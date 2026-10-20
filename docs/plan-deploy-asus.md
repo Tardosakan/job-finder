@@ -9,7 +9,7 @@
 >   - The Asus has its own Anthropic API key (`job-finder-asus`). `.env` also sets `DISCORD_WEBHOOK_URL`, which was never set on the dev PC, so no alert ever went out before.
 >   - The units are root-owned copies in `/etc/systemd/system` (not symlinks into the repo), so `tardos` can't change `User=`. After a unit change: rerun the `sudo cp` in "Updating later".
 >   - **Cut-over done:** run `collect`/`enrich` only on the Asus. The dev PC's database is a frozen copy.
-> - **Phone app (phase 7): done (2026-10-19), see "B11. Phone app" below.** `job-finder-web.service` runs on `127.0.0.1:8765`, published on the tailnet by `tailscale serve` at `https://asus.<tailnet>.ts.net` and installed on the phone as a PWA. The database moved to `/srv/job-finder/data/job-finder.db` (schema 4). Offline screen, alert and reboot test passed. Still open: the first real morning (`docs/plan-phase-7.md` D8).
+> - **Phone app (phase 7): done (2026-10-19), see "B11. Phone app" below.** `job-finder-web.service` runs on `127.0.0.1:8765`, published on the tailnet by `tailscale serve` at `https://asus.<tailnet>.ts.net` and installed on the phone as a PWA. The database moved to `/srv/job-finder/data/job-finder.db` (schema 4). Offline screen, alert and reboot test passed. The first real morning (`docs/plan-phase-7.md` D8) was done on 2026-10-20: swipes counted on the Asus. Phase 7 is complete.
 > - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
 > - **Later:**
 >   - (a) Create backup files with mode 600 (they hold the same data as the database).

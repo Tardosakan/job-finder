@@ -241,7 +241,7 @@ WantedBy=multi-user.target
 
 ### 6b. Deploy on the Asus (user runs each step, pastes output, waits for the go-ahead)
 
-*Status (2026-10-19):* D1–D7 done by the user, D8 still to do. What the deploy left on the Asus: `docs/plan-deploy-asus.md`, B11.
+*Status (2026-10-20):* D1–D8 done by the user (D8, the first real morning: 2026-10-20). Slice 6 is complete. What the deploy left on the Asus: `docs/plan-deploy-asus.md`, B11.
 
 `$` lines are commands. "Expect" describes a good result. `sudo` only appears where something outside `/srv/job-finder` changes.
 
@@ -313,7 +313,7 @@ $ systemctl is-active tailscaled job-finder-web && tailscale serve status && sys
 ```
 Expect `active active`, the same serve mapping (it lives in tailscaled's state, `--bg` makes it persistent), and both timers scheduled.
 
-- [ ] **D8. First real morning:** after the next 07:00 run, swipe a few jobs, run `uv run job-finder swipes` on the Asus, and check `ranked` no longer lists them.
+- [x] **D8. First real morning:** after the next 07:00 run, swipe a few jobs, run `uv run job-finder swipes` on the Asus, and check `ranked` no longer lists them.
 
 - [x] Update `CLAUDE.md` (architecture: `web/`, `rank/feed.py`, `decisions`, `job-finder web`/`swipes`, `ranked --all`; deploy: third unit, `data/` folder) and `docs/plan-deploy-asus.md` (DB path, Tailscale). Commit and push.
 
