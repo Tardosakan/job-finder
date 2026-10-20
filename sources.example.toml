@@ -1,0 +1,13 @@
+# Which job sources run. Copy to sources.toml (git-ignored) and edit:
+#   cp sources.example.toml sources.toml
+# One [sources.<name>] table per adapter. Without a sources.toml nothing is collected.
+#
+# Each adapter declares its terms status in code (TERMS in its module). A source whose terms forbid this kind of access is
+# off unless its table says `enabled = true`. Turning it on makes the choice visible in
+# the output and the log; it does not make it allowed.
+
+[sources.profession]
+# profession.hu: terms status "forbidden by ÁSZF VI.1" (no scraping or data mining
+# without a licence: https://www.profession.hu/hu/ff/contract/10113).
+# Its saved searches live in the database: `job-finder search add/list/remove`.
+enabled = false

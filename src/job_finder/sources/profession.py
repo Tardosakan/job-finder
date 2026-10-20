@@ -2,8 +2,9 @@
 
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date, timedelta
+from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup, Tag
@@ -16,12 +17,23 @@ from job_finder.sources.base import (
     ParsedPage,
     SearchOutcome,
     SourceBlocked,
+    Terms,
 )
+from job_finder.sources.keyword import search_each
 from job_finder.sources.profession_ad import parse_ad_page
+from job_finder.sources.registry import AdapterSpec
 
 log = logging.getLogger(__name__)
 
 SOURCE_NAME = "profession"
+# Felhasználási Feltételek in force from 2026-04-24, VI.1: no robots or scripts for
+# systematic copying or data mining, "kifejezetten tiltja ... (data scraping)", unless a
+# separate licence allows it. Off unless sources.toml says otherwise: docs/roadmap.md §4.
+TERMS = Terms(
+    status="forbidden by ÁSZF VI.1",
+    forbidden=True,
+    url="https://www.profession.hu/hu/ff/contract/10113",
+)
 CARDS_PER_PAGE = 20
 
 _CARD_ID_PREFIX = "detailed-job-card-"
@@ -58,6 +70,9 @@ class ProfessionSource:
     ) -> None:
         self._fetcher = fetcher
         self._today = today
+
+    def collect(self, searches: Sequence[tuple[str, int]]) -> Iterator[SearchOutcome]:
+        yield from search_each(self, searches)
 
     def search(self, keyword: str, max_pages: int) -> SearchOutcome:
         cards: dict[str, JobCard] = {}
@@ -267,3 +282,12 @@ def _canonical_url(href: str) -> str:
 
 def _clean(text: str) -> str:
     return " ".join(text.split())
+
+
+def _build(fetcher: PoliteFetcher, settings: Mapping[str, Any]) -> ProfessionSource:
+    return ProfessionSource(fetcher)
+
+
+ADAPTER = AdapterSpec(
+    name=SOURCE_NAME, display_name="profession.hu", terms=TERMS, build=_build
+)

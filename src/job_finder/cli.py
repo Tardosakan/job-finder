@@ -56,8 +56,12 @@ from job_finder.rank.report import (
     mismatches,
     snapshot_from_row,
 )
-from job_finder.sources.base import DetailSource, Source
-from job_finder.sources.profession import ProfessionSource
+from job_finder.sources.base import Collector, DetailSource, Source
+from job_finder.sources.registry import (
+    SourceConfigError,
+    available,
+    load_source_config,
+)
 
 log = logging.getLogger(__name__)
 
@@ -70,7 +74,7 @@ def main(
     argv: Sequence[str] | None = None,
     *,
     settings: Settings | None = None,
-    sources: Mapping[str, Source] | None = None,
+    sources: Mapping[str, Collector | Source] | None = None,
 ) -> int:
     args = _parser().parse_args(argv)
     settings = settings or load_settings()
@@ -270,9 +274,11 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
     configure_logging(settings.log_dir, verbose=args.verbose)
     client = make_client()
     try:
-        sources = sources or _default_sources(client, settings)
+        off: set[str] = set()
+        if sources is None:
+            sources, off = _default_sources(client, settings)
         try:
-            report = run_collect(conn, sources, now=_now)
+            report = run_collect(conn, sources, now=_now, off=off)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.
@@ -308,7 +314,8 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     configure_logging(settings.log_dir, verbose=args.verbose)
     client = make_client()
     try:
-        sources = sources or _default_sources(client, settings)
+        if sources is None:
+            sources, _ = _default_sources(client, settings)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs hidden by card rules are not fetched again: keep their text.
@@ -338,19 +345,38 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     return 1 if enriched.status == "failed" else 0
 
 
-def _default_sources(client: httpx.Client, settings: Settings) -> dict[str, Source]:
+def _default_sources(
+    client: httpx.Client, settings: Settings
+) -> tuple[dict[str, Collector], set[str]]:
+    """The adapters sources.toml turns on, and the names of those it leaves off."""
+    specs = available()
+    try:
+        enabled = load_source_config(settings.sources_path, specs)
+    except SourceConfigError as exc:
+        raise UsageError(str(exc)) from exc
     # One fetcher for searches and ad pages: the spacing between requests holds across both.
     fetcher = PoliteFetcher(
         client, min_interval=settings.request_interval, retry_wait=settings.retry_wait
     )
-    return {ProfessionSource.name: ProfessionSource(fetcher)}
+    for name in enabled:
+        terms = specs[name].terms
+        if terms.forbidden:
+            # Visible, not allowed: the choice stays the user's, in their own config.
+            notice = (
+                f"{specs[name].display_name} is on in {settings.sources_path.name};"
+                f" its terms status: {terms.status}"
+            )
+            print(notice)
+            log.warning(notice)
+    sources = {name: specs[name].build(fetcher, cfg) for name, cfg in enabled.items()}
+    return sources, set(specs) - set(enabled)
 
 
 def _run_enrich(
     conn: sqlite3.Connection,
     run_id: int,
     settings: Settings,
-    sources: Mapping[str, Source],
+    sources: Mapping[str, Collector | Source],
     *,
     skip: Collection[str] = (),
     limit: int | None = None,

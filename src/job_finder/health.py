@@ -88,6 +88,26 @@ def evaluate(
     return problems
 
 
+def off_sources_problem(left_out: Mapping[str, int], *, planned: int) -> Problem | None:
+    """What to say about saved searches whose source is off in sources.toml.
+
+    left_out: source name -> how many enabled saved searches it has (none of them ran).
+    planned:  how many saved searches did run (their sources are on).
+
+    Called on every collect. Return None when there is nothing worth saying.
+    """
+    if not left_out or planned > 0:
+        return None
+
+    names = ", ".join(sorted(left_out))
+    searches = sum(left_out.values())
+    return Problem(
+        "failed",
+        f"No saved search ran: {searches} enabled search(es) belong to sources"
+        f" that are off ({names}). Check sources.toml.",
+    )
+
+
 def overall_status(problems: Sequence[Problem]) -> Status:
     if any(p.level == "failed" for p in problems):
         return "failed"

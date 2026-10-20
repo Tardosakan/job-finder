@@ -1,5 +1,6 @@
 """Records shared by every job source."""
 
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol, runtime_checkable
@@ -70,12 +71,37 @@ class SearchOutcome:
     parse_errors: int
     no_results: bool = False  # first page answered 404
     error: str | None = None  # fetch failure message for this keyword
+    blocked: int | None = (
+        None  # HTTP status when the site refused us during this search
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Terms:
+    """What a source's terms say about this kind of access, declared by its adapter."""
+
+    status: str  # e.g. "official API", "own inbox", "forbidden by ÁSZF VI.1"
+    forbidden: bool  # off unless sources.toml turns it on explicitly
+    url: str | None = None  # where the terms can be read
 
 
 class Source(Protocol):
+    """A site searched keyword by keyword; `keyword.search_each` drives it."""
+
     name: str
 
     def search(self, keyword: str, max_pages: int) -> SearchOutcome: ...
+
+
+@runtime_checkable
+class Collector(Protocol):
+    """Any adapter: turns its own input (pages, an inbox, an API) into outcomes."""
+
+    name: str
+
+    def collect(self, searches: Sequence[tuple[str, int]]) -> Iterator[SearchOutcome]:
+        """One outcome per (keyword, max_pages), in order; refusals set `blocked`."""
+        ...
 
 
 @runtime_checkable
