@@ -322,6 +322,8 @@ $ sudo systemctl restart job-finder-web                                     # th
 ```
 **An update with a new migration** goes through a maintenance window like phase 7's D3, outside 06:25–07:40: stop the timers and `job-finder-web`, take a backup with the **old** code, then `git pull`, `uv sync --frozen`, `uv run job-finder init`, and start everything again. Only the CLI migrates; the web unit refuses to start on an old schema.
 
+**Since phase 8a step 1, sources come from `/srv/job-finder/sources.toml`** (git-ignored, typed on the Asus). Without it nothing is collected and the run fails with an alert. profession.hu's adapter is marked "forbidden by ÁSZF VI.1" and runs only with `enabled = true`; that is the author's choice (`docs/roadmap.md` §4.1). The steps for the first deploy with it: `docs/plan-phase-8a-1.md`, "Deploy on the Asus".
+
 A change to `offline.html` needs a bump of `CACHE` in `sw.js`, or the phone keeps the old offline page.
 Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).
 

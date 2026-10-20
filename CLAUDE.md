@@ -18,13 +18,23 @@ yet deployed**; open: the manual tap/drag check on the phone. Docs use
 `<tailnet>` as a placeholder: never write the real tailnet name into the repo.
 Next: `docs/roadmap.md` (stages A/B/C, phases 8–12; phase 8a starts with the source-adapter
 refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on by the author's
-choice until the email-alert adapter works.
+choice until the email-alert adapter works. Phase 8a step 1 (`docs/plan-phase-8a-1.md`,
+source adapters + `sources.toml`): built, **not yet deployed**; the Asus needs a
+`sources.toml` with profession on before it runs this code.
 
 ## Architecture
 
-- `sources/` — `JobCard`/`SearchOutcome`/`AdDetail` records and the `Source`/`DetailSource`
-  protocols (`base.py`); `profession.py` parses search pages, pages through results and
-  fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's JSON-LD.
+- `sources/` — `JobCard`/`SearchOutcome`/`AdDetail`/`Terms` records and the
+  `Collector`/`Source`/`DetailSource` protocols (`base.py`). Every source is an adapter:
+  a module with a module-level `ADAPTER` (`registry.AdapterSpec`: name, display name, terms
+  status, build), found by `registry.available()`; nothing else imports adapter modules (a
+  test enforces it). `registry.load_source_config()` reads the git-ignored `sources.toml`
+  (`JOB_FINDER_SOURCES`; example: `sources.example.toml`): no file → nothing runs; a
+  forbidden adapter runs only with `enabled = true`, and the CLI prints its terms status.
+  `keyword.search_each()` drives keyword-searched sources (stops after a refusal).
+  `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
+  results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's
+  JSON-LD. Saved searches stay in the DB, per profile.
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
   `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
@@ -43,7 +53,9 @@ choice until the email-alert adapter works.
   `swipes --mismatches` report (`mismatches()` was written by the user).
   Preferences are stored in `db/preferences.py`; `examples/` holds the example profile;
   personal preferences go in the git-ignored `my-preferences.toml`.
-- `pipeline.run_collect()` runs every enabled saved search, stores cards, logs the run;
+- `pipeline.run_collect()` runs every enabled saved search through its source's collector
+  (searches of a source that is off are left out; `health.off_sources_problem()` fails the
+  run when nothing ran because of that), stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
 - `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): Feed, Saved,

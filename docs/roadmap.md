@@ -353,9 +353,12 @@ and a summary before each commit.
   1. **First step, before any new source:** the registry, `sources.toml`, the terms status,
      the run-log record, and the profession.hu collector moved into an adapter with
      **unchanged behaviour**. The existing tests pass unchanged, and a collect run gives the
-     same postings as before.
+     same postings as before. *Built 2026-10-20 (`docs/plan-phase-8a-1.md`), not deployed;
+     the run-log record moved to step 2 (its migration would break `test_db.py`'s
+     schema-4 pin).*
   2. The IMAP email-alert adapter (profession.hu alerts first, then others that offer them).
-     Includes the open point on ad pages (§4.2).
+     Includes the open point on ad pages (§4.2), and the run-log record of which adapters
+     ran under which terms status (migration 0005).
   3. Then the author reconsiders whether the profession.hu adapter stays on.
 - **8b.** ATS API adapters (Greenhouse, Lever, Workable) + **cross-source dedup** (the first
   time two different sites can hold the same job).
