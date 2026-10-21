@@ -9,3 +9,6 @@ ALTER TABLE postings ADD COLUMN place_unclear INTEGER NOT NULL DEFAULT 0
 
 -- Cards the place filter dropped before storing (never stored, fetched or read).
 ALTER TABLE run_searches ADD COLUMN cards_outside INTEGER NOT NULL DEFAULT 0;
+
+-- Duplicate groups are read on every feed load (a swipe covers its whole group).
+CREATE INDEX postings_duplicate_of ON postings (duplicate_of);

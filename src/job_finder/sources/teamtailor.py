@@ -1,6 +1,5 @@
 """Teamtailor job boards, read through each career site's official RSS feed."""
 
-from email.utils import parsedate_to_datetime
 from xml.etree.ElementTree import Element
 
 import defusedxml.ElementTree as SafeET
@@ -35,16 +34,20 @@ def read_board(fetcher: ats.Fetcher, board: Board) -> ats.BoardRead:
         )
         channel = _channel(ats.get(fetcher, url, NAME).text, url)
         items = channel.findall("item")
-        before = len(cards)
+        before, page_errors = len(cards), 0
         for item in items:
             try:
                 card = _card(board, item, channel.findtext("title"))
-            except (KeyError, TypeError, ValueError):
-                errors += 1
+            except (KeyError, TypeError, ValueError, AttributeError):
+                page_errors += 1
                 continue
             cards.setdefault(card.source_id, card)
-        # A short page is the last; one with nothing new means `offset` was ignored.
-        if len(items) < _PER_PAGE or len(cards) == before:
+        # A short page is the last; one with nothing new means `offset` was ignored,
+        # so it was page 1 again and its errors are already counted.
+        if len(cards) == before and page > 0:
+            break
+        errors += page_errors
+        if len(items) < _PER_PAGE:
             break
     return ats.BoardRead(list(cards.values()), board.board, errors)
 
@@ -67,7 +70,6 @@ def _card(board: Board, item: Element, company: str | None) -> JobCard:
 
     if not (text("guid") and text("link") and text("title")):
         raise ValueError("item without guid, link or title")
-    published = text("pubDate")
     return ats.job_card(
         board,
         job_id=text("guid"),
@@ -76,7 +78,7 @@ def _card(board: Board, item: Element, company: str | None) -> JobCard:
         feed_company=company.strip() if company else None,
         place=_place(item, text("remoteStatus")),
         categories=[text(f"{_TT}department")],
-        posted_on=parsedate_to_datetime(published).date() if published else None,
+        posted_on=ats.parse_date(text("pubDate")),
         feed_text=html_to_text(text("description")),
     )
 

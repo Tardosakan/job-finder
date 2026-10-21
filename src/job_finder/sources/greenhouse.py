@@ -1,7 +1,6 @@
 """Greenhouse job boards, read through the public Job Board API."""
 
 import html
-from datetime import date
 from typing import Any
 
 from job_finder.sources import ats
@@ -42,7 +41,7 @@ def _card(board: Board, job: dict[str, Any]) -> JobCard:
         feed_company=job.get("company_name"),
         place=_place(job),
         categories=[d.get("name") for d in job.get("departments") or []],
-        posted_on=_date(job.get("first_published")),
+        posted_on=ats.parse_date(job.get("first_published")),
         # `content` is HTML with its entities escaped once more.
         feed_text=html_to_text(html.unescape(job.get("content") or "")),
     )
@@ -56,15 +55,6 @@ def _place(job: dict[str, Any]) -> CardPlace:
     return CardPlace(
         countries_in(text), text, True if mentions(text, ["remote"]) else None
     )
-
-
-def _date(value: object) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value[:10])
-    except ValueError:
-        return None
 
 
 ADAPTER = AdapterSpec(

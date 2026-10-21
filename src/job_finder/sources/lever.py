@@ -1,6 +1,5 @@
 """Lever job boards, read through the public Postings API (global, then EU)."""
 
-from datetime import UTC, datetime
 from typing import Any
 
 from job_finder.sources import ats
@@ -37,14 +36,13 @@ def read_board(fetcher: ats.Fetcher, board: Board) -> ats.BoardRead:
     for posting in data:
         try:
             cards.append(_card(board, posting))
-        except (KeyError, TypeError, ValueError, AttributeError):
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             errors += 1
     return ats.BoardRead(cards, keyword, errors)
 
 
 def _card(board: Board, posting: dict[str, Any]) -> JobCard:
     categories = posting.get("categories") or {}
-    created = posting.get("createdAt")
     return ats.job_card(
         board,
         job_id=posting["id"],
@@ -54,11 +52,7 @@ def _card(board: Board, posting: dict[str, Any]) -> JobCard:
         place=_place(posting, categories),
         categories=[categories.get("team"), categories.get("department")],
         employment=[categories.get("commitment")],
-        posted_on=(
-            datetime.fromtimestamp(created / 1000, UTC).date()
-            if isinstance(created, int)
-            else None
-        ),
+        posted_on=ats.parse_date(posting.get("createdAt")),
         feed_text=_text(posting),
     )
 

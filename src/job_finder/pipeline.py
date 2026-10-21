@@ -98,7 +98,8 @@ def run_collect(
             if planned or not left_out
             else []
         )
-        problems += quiet_boards(conn, now().date(), empty_ok & ran)
+        read = {(o.source, o.keyword) for o in outcomes if o.source in empty_ok}
+        problems += quiet_boards(conn, now().date(), read)
         off_problem = off_sources_problem(left_out, planned=planned)
         if off_problem is not None:
             problems.append(off_problem)

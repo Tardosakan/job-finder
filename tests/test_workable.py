@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 
@@ -45,3 +46,11 @@ def test_cards_from_fixture():
 def test_unknown_board_is_an_error():
     with pytest.raises(BoardNotFound):
         workable.read_board(FakeFetcher({}), BOARD)
+
+
+def test_odd_date_keeps_the_job():
+    data = json.loads(FIXTURE.read_text("utf-8"))
+    data["jobs"][0]["published_on"] = "n/a"
+    fetcher = FakeFetcher({URL: (200, json.dumps(data))})
+    result = workable.read_board(fetcher, BOARD)
+    assert result.parse_errors == 0 and result.cards[0].posted_on is None

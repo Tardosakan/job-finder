@@ -157,3 +157,19 @@ def test_a_board_followed_twice_is_read_once(tmp_path):
     assert load_config(path, SPECS).sources["lever"]["boards"] == (
         Board("lever", "veeva", "Veeva"),
     )
+
+
+def test_following_never_turns_on_a_forbidden_adapter(tmp_path):
+    specs = {
+        **SPECS,
+        "lever": AdapterSpec(
+            "lever", "lever", Terms("no", True), SPECS["lever"].build, BOARDS
+        ),
+    }
+    path = write(tmp_path, '[profiles.default.follow]\nlever = ["veeva"]\n')
+    assert load_config(path, specs).sources == {}
+    path = write(
+        tmp_path,
+        '[sources.lever]\nenabled = true\n[profiles.default.follow]\nlever = ["veeva"]\n',
+    )
+    assert list(load_config(path, specs).sources) == ["lever"]

@@ -87,3 +87,16 @@ def test_a_board_that_ignores_offset_is_read_once():
     cards = teamtailor.read_board(fetcher, BOARD).cards
     assert fetcher.requested == [url(0), url(100)]  # page 2 brought nothing new
     assert len(cards) == 100
+
+
+def test_repeated_page_does_not_count_its_errors_twice():
+    broken = rss(100).replace("<guid>guid-0</guid>", "", 1)  # one item can't be read
+    fetcher = FakeFetcher({url(0): (200, broken), url(100): (200, broken)})
+    result = teamtailor.read_board(fetcher, BOARD)
+    assert (len(result.cards), result.parse_errors) == (99, 1)
+
+
+def test_odd_pubdate_keeps_the_job():
+    odd = rss(1).replace("<guid>", "<pubDate>someday</pubDate><guid>", 1)
+    result = teamtailor.read_board(FakeFetcher({url(0): (200, odd)}), BOARD)
+    assert result.parse_errors == 0 and result.cards[0].posted_on is None

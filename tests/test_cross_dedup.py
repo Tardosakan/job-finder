@@ -197,3 +197,21 @@ def test_swipe_covers_only_its_own_group(db):
     profile = _swipe(db, site)
     assert decided_posting_ids(db, profile) == {site}
     assert other not in decided_posting_ids(db, profile)
+
+
+def test_one_missed_board_read_keeps_the_board_canonical(db):
+    board = add(db, "greenhouse", 2, feed=True, seen=TODAY - timedelta(days=1))
+    site = add(db, "profession", 1, seen=TODAY - timedelta(days=1))
+    mark_duplicates(db, today=TODAY - timedelta(days=1))
+    add(db, "profession", 1, seen=TODAY)  # the board's read failed today
+    mark_duplicates(db, today=TODAY)
+    assert (duplicate_of(db, site), duplicate_of(db, board)) == (board, None)
+
+
+def test_board_gone_for_a_week_hands_over_to_the_site(db):
+    board = add(db, "greenhouse", 2, feed=True, seen=TODAY - timedelta(days=9))
+    site = add(db, "profession", 1, seen=TODAY - timedelta(days=9))
+    mark_duplicates(db, today=TODAY - timedelta(days=9))
+    add(db, "profession", 1, seen=TODAY)
+    mark_duplicates(db, today=TODAY)
+    assert (duplicate_of(db, site), duplicate_of(db, board)) == (None, site)

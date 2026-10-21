@@ -99,7 +99,7 @@ def test_keep_any_rule(
     monkeypatch: pytest.MonkeyPatch, a: str, b: str, expected: tuple[bool, bool]
 ) -> None:
     _verdicts(monkeypatch, {A: a, B: b})
-    assert places.keep(place({"HU"}, "x", None), [A, B]) == expected
+    assert places.keep(place({"HU"}, "x", True), [A, B]) == expected
 
 
 def test_job_card_has_place_and_feed_text() -> None:
@@ -117,3 +117,20 @@ def test_text_moved_unchanged() -> None:
     )
     assert html_to_text(html) == "Feladatok\nTesztelés\nsorban.\nEgy\nKéttő"
     assert profession_ad.html_to_text is html_to_text
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        None,
+        place(set(), "Debrecen", None),  # a town the table doesn't know
+        place(set(), "Europe", False),  # a region, but on site
+    ],
+    ids=repr,
+)
+def test_unknown_place_is_kept_but_not_marked_remote(where) -> None:
+    assert places.keep(where, [DEFAULT_RULE]) == (True, False)
+
+
+def test_plain_remote_is_kept_and_marked() -> None:
+    assert places.keep(place(set(), "Remote", True), [DEFAULT_RULE]) == (True, True)

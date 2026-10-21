@@ -144,7 +144,10 @@ def load_config(path: Path, specs: Mapping[str, AdapterSpec]) -> SourceConfig:
         else:
             followed.pop(name, None)
     # Following a board turns its adapter on; only `enabled = false` turns it off.
+    # A forbidden one still needs its own `enabled = true`.
     for name, boards in followed.items():
+        if specs[name].terms.forbidden and name not in enabled:
+            continue
         enabled.setdefault(name, {})[BOARDS] = tuple(sorted(boards.values()))
     return SourceConfig(enabled, profiles)
 

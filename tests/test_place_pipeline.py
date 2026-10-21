@@ -129,32 +129,32 @@ def _run(
 def test_quiet_board_warns_after_14_days(db):
     for days_ago in range(20, -1, -1):
         _run(db, TODAY - timedelta(days=days_ago), 3 if days_ago > 14 else 0)
-    problems = quiet_boards(db, TODAY, {"teamtailor"})
+    problems = quiet_boards(db, TODAY, {("teamtailor", "lensa")})
     assert [(p.level, p.message) for p in problems] == [
         (
             "warning",
             "no jobs on teamtailor/lensa for 14 days: check the name or unfollow",
         )
     ]
-    assert quiet_boards(db, TODAY, {"lever"}) == []  # only the sources asked about
+    assert quiet_boards(db, TODAY, {("teamtailor", "other")}) == []  # only these
 
 
 def test_board_with_one_job_in_14_days_is_not_quiet(db):
     for days_ago in range(20, -1, -1):
         _run(db, TODAY - timedelta(days=days_ago), 1 if days_ago == 5 else 0)
-    assert quiet_boards(db, TODAY, {"teamtailor"}) == []
+    assert quiet_boards(db, TODAY, {("teamtailor", "lensa")}) == []
 
 
 def test_new_board_is_not_quiet_yet(db):
     for days_ago in range(5, -1, -1):
         _run(db, TODAY - timedelta(days=days_ago), 0)
-    assert quiet_boards(db, TODAY, {"teamtailor"}) == []
+    assert quiet_boards(db, TODAY, {("teamtailor", "lensa")}) == []
 
 
 def test_too_few_runs_is_not_quiet(db):
     for days_ago in (20, 10, 0):
         _run(db, TODAY - timedelta(days=days_ago), 0)
-    assert quiet_boards(db, TODAY, {"teamtailor"}) == []
+    assert quiet_boards(db, TODAY, {("teamtailor", "lensa")}) == []
 
 
 def test_quiet_board_warning_reaches_the_run(db):
@@ -215,3 +215,12 @@ def test_runs_shows_the_outside_count(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["runs"], settings=s) == 0
     assert "outside 2" in capsys.readouterr().out
+
+
+def test_unfollowed_board_stops_warning(db):
+    for days_ago in range(20, 0, -1):
+        _run(db, TODAY - timedelta(days=days_ago), 0, source="lever", board="gone")
+    report = run_collect(
+        db, {"lever": lever_board("kinsta", [{**fixture_postings()[0]}])}, now=NOW
+    )
+    assert not any("gone" in p.message for p in report.problems)

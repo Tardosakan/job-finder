@@ -1,6 +1,7 @@
 """The shared board loop, and the four ATS adapters as the registry sees them."""
 
 import ast
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -136,3 +137,31 @@ def test_only_web_links_make_cards(link):
             posted_on=None,
             feed_text=None,
         )
+
+
+def test_an_unexpected_error_costs_only_its_board():
+    read = reader({"a": OverflowError("year out of range"), "b": 1})
+    outcomes = list(
+        BoardCollector("lever", boards("a", "b"), read, FakeFetcher({})).collect([])
+    )
+    assert [(o.keyword, len(o.cards)) for o in outcomes] == [("a", 0), ("b", 1)]
+    assert outcomes[0].error == "crashed: OverflowError: year out of range"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-10-01", date(2026, 10, 1)),
+        ("2026-09-01T10:00:00-04:00", date(2026, 9, 1)),
+        ("Wed, 05 Aug 2026 12:02:18 +0200", date(2026, 8, 5)),
+        ("n/a", None),
+        ("", None),
+        (None, None),
+        (1788000000000, date(2026, 8, 29)),  # Lever: milliseconds
+        (10**20, None),
+    ],
+)
+def test_dates_are_read_leniently(value, expected):
+    from job_finder.sources.ats import parse_date
+
+    assert parse_date(value) == expected

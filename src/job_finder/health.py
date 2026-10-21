@@ -101,19 +101,21 @@ def evaluate(
 def quiet_boards(
     conn: sqlite3.Connection,
     today: date,
-    sources: Collection[str],
+    boards: Collection[tuple[str, str]],
     *,
     days: int = 14,
     min_runs: int = 3,
 ) -> list[Problem]:
-    """Boards of `sources` with no jobs at all in every run of the last `days` days.
+    """Of `boards` ((source, keyword) read this run), those with no jobs at all in
+    every run of the last `days` days. An unfollowed board is not asked about.
 
     A company that moved to another ATS often leaves an empty board behind. A board
     followed for less than `days` days, or read fewer than `min_runs` times, is not
     judged yet. Failed requests count neither way.
     """
-    if not sources:
+    if not boards:
         return []
+    sources = sorted({source for source, _ in boards})
     since = today - timedelta(days=days)
     first: dict[tuple[str, str], date] = {}
     recent: dict[tuple[str, str], list[int]] = defaultdict(list)
@@ -125,6 +127,8 @@ def quiet_boards(
         tuple(sources),
     ):
         key, day = (row["source"], row["keyword"]), date.fromisoformat(row["day"])
+        if key not in boards:
+            continue
         first.setdefault(key, day)
         if day >= since:
             recent[key].append(row["cards_parsed"])

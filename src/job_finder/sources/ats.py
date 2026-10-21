@@ -6,7 +6,8 @@ can be deleted alone. A board's feed is the ad itself, so no ad page is ever fet
 
 import logging
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any, NamedTuple, Protocol
 from urllib.parse import urlsplit
 
@@ -60,6 +61,24 @@ def get_json(fetcher: Fetcher, url: str, ats: str) -> Any:
         return response.json()
     except ValueError as exc:
         raise BoardUnreadable(f"{url}: not JSON") from exc
+
+
+def parse_date(value: object) -> date | None:
+    """A feed's date: ISO text, RFC 822 text (RSS) or epoch milliseconds (Lever).
+
+    None for anything else: an odd date must not cost the job.
+    """
+    try:
+        if isinstance(value, int) and not isinstance(value, bool):
+            return datetime.fromtimestamp(value / 1000, UTC).date()
+        if isinstance(value, str) and value.strip():
+            try:
+                return date.fromisoformat(value.strip()[:10])
+            except ValueError:
+                return parsedate_to_datetime(value).date()
+    except (ValueError, TypeError, IndexError, OverflowError, OSError):
+        pass
+    return None
 
 
 def job_card(
@@ -150,6 +169,13 @@ class BoardCollector:
                 return  # stop asking this ATS for the rest of the run
             except (FetchError, BoardUnreadable) as exc:
                 yield self._failed(board, counting, error=str(exc))
+                continue
+            except Exception as exc:
+                # A feed change or an odd value must not cost the other boards.
+                log.exception("%s board %s crashed", self.name, board.board)
+                yield self._failed(
+                    board, counting, error=f"crashed: {type(exc).__name__}: {exc}"
+                )
                 continue
             yield SearchOutcome(
                 self.name,

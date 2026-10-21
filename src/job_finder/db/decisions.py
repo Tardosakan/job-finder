@@ -133,10 +133,11 @@ def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:
     return {
         row[0]
         for row in conn.execute(
-            "SELECT p.id FROM decisions d JOIN postings q ON q.id = d.posting_id"
-            " JOIN postings p"
-            " ON coalesce(p.duplicate_of, p.id) = coalesce(q.duplicate_of, q.id)"
-            " WHERE d.profile_id = ?",
+            "WITH heads AS (SELECT coalesce(p.duplicate_of, p.id) AS id"
+            " FROM decisions d JOIN postings p ON p.id = d.posting_id"
+            " WHERE d.profile_id = ?)"
+            " SELECT id FROM heads UNION"
+            " SELECT p.id FROM postings p WHERE p.duplicate_of IN (SELECT id FROM heads)",
             (profile_id,),
         )
     }

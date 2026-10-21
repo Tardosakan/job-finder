@@ -1,6 +1,5 @@
 """Workable job boards, read through the public jobs endpoint its help center offers."""
 
-from datetime import date
 from typing import Any
 
 from job_finder.sources import ats
@@ -34,7 +33,6 @@ def read_board(fetcher: ats.Fetcher, board: Board) -> ats.BoardRead:
 
 
 def _card(board: Board, job: dict[str, Any], company: str | None) -> JobCard:
-    published = job.get("published_on")
     return ats.job_card(
         board,
         job_id=job["shortcode"],
@@ -44,7 +42,7 @@ def _card(board: Board, job: dict[str, Any], company: str | None) -> JobCard:
         place=_place(job),
         categories=[job.get("department")],
         employment=[job.get("employment_type")],
-        posted_on=date.fromisoformat(published[:10]) if published else None,
+        posted_on=ats.parse_date(job.get("published_on")),
         feed_text=html_to_text(job.get("description") or ""),
     )
 

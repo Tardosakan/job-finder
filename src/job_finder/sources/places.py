@@ -117,10 +117,11 @@ def place_verdict(place: CardPlace | None, rule: PlaceRule) -> Verdict:
 
 
 def keep(place: CardPlace | None, rules: Sequence[PlaceRule]) -> tuple[bool, bool]:
-    """(kept, unclear): kept if any rule keeps it; unclear only if none plainly keeps it."""
+    """(kept, unclear): kept if any rule keeps it. unclear: a remote job no rule plainly
+    keeps, its region not stated. An unknown or unnamed place is kept, not marked."""
     verdicts = {place_verdict(place, rule) for rule in rules}
     if "keep" in verdicts:
         return True, False
     if "unclear" in verdicts:
-        return True, True
+        return True, bool(place and place.remote)
     return False, False

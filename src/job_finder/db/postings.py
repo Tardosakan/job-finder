@@ -240,18 +240,24 @@ def _promote_reposts(conn: sqlite3.Connection) -> int:
     """
     promoted = 0
     for original in conn.execute(
-        "SELECT id, closed_at, last_seen FROM postings c WHERE EXISTS ("
+        "SELECT id, source, closed_at, last_seen FROM postings c WHERE EXISTS ("
         " SELECT 1 FROM postings d WHERE d.duplicate_of = c.id)"
     ).fetchall():
         newest = conn.execute(
-            "SELECT id, last_seen FROM postings WHERE duplicate_of = ? AND closed_at IS NULL"
+            "SELECT id, source, last_seen FROM postings"
+            " WHERE duplicate_of = ? AND closed_at IS NULL"
             " ORDER BY last_seen DESC, coalesce(posted_on, first_seen) DESC, id DESC",
             (original["id"],),
         ).fetchone()
-        if newest is None or (
-            original["closed_at"] is None
-            and original["last_seen"] >= newest["last_seen"]
-        ):
+        if newest is None:
+            continue
+        # Another site's copy takes over only when the original has been gone a while:
+        # one failed read of a board must not hand its job to a site.
+        behind = date.fromisoformat(newest["last_seen"]) - date.fromisoformat(
+            original["last_seen"]
+        )
+        patience = 0 if newest["source"] == original["source"] else LIVE_DAYS
+        if original["closed_at"] is None and behind.days <= patience:
             continue
         conn.execute(
             "UPDATE postings SET duplicate_of = NULL WHERE id = ?", (newest["id"],)
