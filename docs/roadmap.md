@@ -387,6 +387,18 @@ and a summary before each commit.
   - Plain-words updates.
 - **9d. Draft profile from the CV:** suggested saved searches and preferences, **active
   immediately** with sensible defaults, then tuned by swiping.
+- **9e. Suggested job alerts per profile** *(idea, 2026-10-21)*. With the email source,
+  **the alerts are the net and the profiles are the sorting**: the alerts on each site
+  catch broadly, and each profile's preferences rank what they catch. So when a profile is
+  created (from the CV in 9d, or by hand), the app suggests the alerts to set up on each
+  email-alert site: a short list of broad keywords for that profile, each with a link to the
+  matching search on that site. The user opens the link and only clicks "save as alert".
+  - The app builds the links but never opens them: the user's own browser does, which is
+    the site used as intended. Each email-alert parser declares its site's search-URL
+    pattern next to its `ALERT_PARSER`.
+  - Keywords stay broad on purpose (e.g. "IT support", "helpdesk", not "junior L1 helpdesk
+    Budapest"): a narrow alert misses jobs, and the ranking filters the rest.
+  - A keyword that two profiles share is one alert, not two (collect once, rank per profile).
 
 ### Phase 10: one-tap tailored CV + cover letter (the headline)
 
