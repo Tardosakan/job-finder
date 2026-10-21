@@ -24,3 +24,31 @@ user = "alerts@example.com"
 # done_folder = "job-finder/done"
 # max_age_days = 7    # older emails are left alone
 # quiet_days = 3      # warn when no alert email arrived for this long
+
+# --- Profiles: where each person wants to work, and the job boards they follow -------
+# Today there is one profile, "default" (more come in phase 9a). Without a [profiles.*]
+# table the defaults below apply and no board is followed.
+#
+# The place filter runs for every source before a job is stored: a job no profile wants
+# is never stored, fetched or read by the AI (`job-finder runs` shows "outside N").
+#   countries:      ISO codes; the default keeps Hungary (Budapest included).
+#   remote_regions: a remote job is kept when its place names one of these (or
+#                   Worldwide/Anywhere/Global). A plain "Remote" is kept and marked
+#                   "region not stated".
+#
+# Following a board on an ATS turns that adapter on; `[sources.<ats>] enabled = false`
+# turns it off again. The boards are only a shape example: which companies a profile
+# follows depends on its field (an accountant follows other firms than a developer).
+# The board name is the one in the company's job-board URL; `company` (optional) is the
+# name shown instead of the feed's own. Each ATS is read through its
+# public feed (terms status in its module), one request per board per run.
+#
+# [profiles.default]
+# countries = ["HU"]
+# remote_regions = ["EU", "EMEA", "Europe"]
+#
+# [profiles.default.follow]
+# greenhouse = ["example"]                        # job-boards.greenhouse.io/example
+# lever = [{ board = "example", company = "Example Kft." }]   # jobs.lever.co/example
+# workable = ["example"]                          # apply.workable.com/example
+# teamtailor = ["example"]                        # example.teamtailor.com

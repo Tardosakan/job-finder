@@ -9,7 +9,7 @@ a daily collector for profession.hu saved searches that reads each new ad (ad pa
 Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
-**Where we are (2026-10-20):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
+**Where we are (2026-10-21):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
 phone swipe app over Tailscale): complete (D1–D8: DB moved to `/srv/job-finder/data/`,
 schema 4; `job-finder-web.service` behind `tailscale serve`; installed as a PWA; offline
 screen, alert and reboot test passed; first real morning done, swipes counted on the Asus).
@@ -25,11 +25,12 @@ terms line logged). Phase 8a step 2 (`docs/plan-phase-8a-2.md`, IMAP email alert
 icon, was written by the user). Open: the DKIM check on the first forwarded profession.hu
 alert (the author reports back; plan's "Deploy on the Asus", step 4). Then step 3: reconsider the profession adapter.
 Phase 8b (`docs/plan-phase-8b.md`, ATS boards: Greenhouse, Lever, Workable, Teamtailor +
-a per-profile place filter for every source + cross-source dedup, schema 6): **planned**,
-not built; next is Task 0. The author writes `place_verdict()` (Task 1; answers in the
-plan). The app must stay field-neutral: boards to follow are profile config, and the IT
-bias still in the prompt and the example profile is listed in `docs/roadmap.md` §8 ("Not
-tech-specific"), to be fixed later.
+a per-profile place filter for every source + cross-source dedup, schema 6): **built
+2026-10-21 on branch `phase-8b`, not merged or deployed** (deploy steps: the plan's "Deploy
+on the Asus"). `place_verdict()` was written by the author. The app must stay
+field-neutral: boards to follow are profile config, and the IT bias still in the prompt
+and the example profile is listed in `docs/roadmap.md` §8 ("Not tech-specific"), to be
+fixed later.
 
 ## Architecture
 
@@ -52,16 +53,33 @@ tech-specific"), to be fixed later.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
   results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's
   JSON-LD. Saved searches stay in the DB, per profile.
+  Job boards: `greenhouse.py`, `lever.py` (EU host on a 404, logged `eu:<board>`),
+  `workable.py`, `teamtailor.py` (RSS through `defusedxml`), each its own adapter and
+  terms; they share `ats.py` (not an adapter): `BoardCollector` (`searched = False`,
+  `empty_ok = True`, one outcome per board, 404 → "board 'x' not found", 403/429 stops
+  that ATS), `job_card()`. The feed is the ad: cards carry `feed_text`, no page is
+  fetched. `places.py`: each adapter states `JobCard.place = CardPlace(countries, text,
+  remote)` (profession and email cards: `HU`); `place_verdict()` (written by the author)
+  and `keep()` apply a profile's `PlaceRule`. `text.py`: `html_to_text()`.
+  `sources.toml` also holds `[profiles.<name>]` (`countries`, `remote_regions`,
+  `follow.<ats> = [boards]`; `registry.load_config()` → `SourceConfig(sources,
+  profiles)`): following a board turns its ATS on, only `enabled = false` turns it off;
+  only profile names in the DB are allowed (just `default` until 9a).
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
   `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
   (upsert by `(source, source_id)`, sets `first_run_id`; an alert card only fills empty
   columns), `runs.py` (`run_sources`: which adapters ran under which terms);
   `decisions.py`: swipes (`like`/`pass`) with their ranking snapshot, undo, Saved,
-  `applied_at`.
+  `applied_at`; `decided_posting_ids()` covers a whole duplicate group.
+  `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
+  without legal forms, same folded title, overlapping place, both seen in 7 days; the
+  posting with `feed_text` is canonical). Schema 6: `postings.feed_text`,
+  `postings.place_unclear`, `run_searches.cards_outside`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
   `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
-- `enrich.run_enrich()` runs after collection: marks reposts, fetches ad pages
+- `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
+  the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses
   an alert email's text as the ad text (`origin = 'alert'`) for postings whose source
   fetches no pages (a page fetched later replaces it and its facts), extracts facts
@@ -75,7 +93,9 @@ tech-specific"), to be fixed later.
   `swipes --mismatches` report (`mismatches()` was written by the user).
   Preferences are stored in `db/preferences.py`; `examples/` holds the example profile;
   personal preferences go in the git-ignored `my-preferences.toml`.
-- `pipeline.run_collect()` runs every enabled saved search through its source's collector
+- `pipeline.run_collect()` drops cards no profile's place rule keeps before storing
+  (`cards_outside`; unclear ones are stored with `place_unclear`), and warns on boards
+  with no jobs for 14 days (`health.quiet_boards()`). It runs every enabled saved search through its source's collector
   (searches of a source that is off are left out; `health.off_sources_problem()` fails the
   run when nothing ran because of that), stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional

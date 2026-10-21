@@ -403,6 +403,57 @@ the feed is cleaner, but a dropped job is never stored, so a wrong drop is silen
 Task 1's table test gets these cases: `test_place_verdict` adds "Remote - Germany" → drop
 and Lever US + "Remote - EMEA" → keep.
 
+## Deploy on the Asus (not run yet)
+
+Outside 06:25–07:40, after the merge. **Order matters:** the old code stops on the
+unknown top-level key `profiles` ("unknown top-level key(s) ['profiles']"), so the
+`[profiles.default]` table goes into `sources.toml` only **after** the pull (the same
+lesson as 8a.2). Schema 5 → 6 and the new dependency `defusedxml` (in `uv.lock`, so
+`uv sync --frozen` installs it).
+
+1. **One maintenance window:**
+   ```
+   $ cd /srv/job-finder
+   $ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+   $ uv run job-finder backup --dir /srv/job-finder-backups     # old code: schema 5
+   $ git pull && uv sync --frozen && uv run pytest -q | tail -1
+   $ uv run job-finder init                                      # schema 5 -> 6
+   $ nano sources.toml                                           # add at the end:
+   [profiles.default]
+   countries = ["HU"]
+   remote_regions = ["EU", "EMEA", "Europe"]
+
+   [profiles.default.follow]
+   greenhouse = ["formlabs", "wolt", "gravity"]   # gravity, not taboola: same jobs
+   lever = ["veeva", "zocks", "aleph", { board = "kinsta", company = "Kinsta" }]
+   workable = ["mito"]
+   teamtailor = ["lensa"]
+   $ sudo systemctl restart job-finder-web
+   $ sudo systemctl start job-finder.timer job-finder-backup.timer
+   ```
+   Check `PRAGMA user_version` = 6, and that `load_config()` lists `email`, `greenhouse`,
+   `lever`, `profession`, `teamtailor`, `workable` under `sources` and `default` under
+   `profiles`. No unit file changes: `job-finder.service` has no network limit, and the
+   web unit makes no outbound requests.
+2. **Preferences** (optional): the example profile gained one rule, "remote, region not
+   stated" (`push_down`, weight 1, `field = "place_unclear"`). To have it, add it to
+   `my-preferences.toml` and run `uv run job-finder prefs import my-preferences.toml`.
+3. **First run by hand**: `uv run job-finder collect`, then `uv run job-finder runs --limit 2`.
+   - The run line shows `outside N` (about 1,400 of ~1,500 jobs).
+   - The log (`logs/`) has one line per board, e.g. `lever 'veeva': 1 pages, 929 cards,
+     902 outside, 27 new`. A Lever board on the EU host shows as `eu:<board>`.
+   - A misspelt board is a warning "board 'x' not found on <ats>: check sources.toml";
+     the other boards still run.
+   - The enrich line shows `from feed: N` (the boards' ads, stored without any page
+     request). The AI reads at most `max_details` ads per run, so the first ~110 board
+     jobs may take more than one morning.
+   - The phone: a plain "Remote" job shows "Remote · region not stated"; a job on both
+     profession.hu and a board shows once, with the board's link.
+
+Rollback: stop everything, restore the backup from step 1, take the `[profiles.*]`
+tables out of `sources.toml`, `git checkout <previous commit>`, `uv sync --frozen`. The
+backup is needed: `job-finder web` refuses any schema other than its own.
+
 ## Not in this step
 
 - Personio (one module, once a Budapest board is known), SmartRecruiters and Recruitee

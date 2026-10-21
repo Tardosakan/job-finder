@@ -330,6 +330,12 @@ $ sudo systemctl restart job-finder-web                                     # th
 refuses an unknown adapter). The steps: `docs/plan-phase-8a-2.md`, "Deploy on the Asus"
 (done 2026-10-21).
 
+**Phase 8b (ATS job boards) brings migration 6** and the dependency `defusedxml` (in
+`uv.lock`), plus `[profiles.default]` tables in `sources.toml` (the boards to follow and
+the place filter), added only **after** the pull (the older code refuses the unknown
+top-level key `profiles`). The steps: `docs/plan-phase-8b.md`, "Deploy on the Asus"
+(not run yet).
+
 A change to `offline.html` needs a bump of `CACHE` in `sw.js`, or the phone keeps the old offline page.
 Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).
 

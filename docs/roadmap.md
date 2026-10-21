@@ -197,7 +197,14 @@ I'm not a lawyer; this table records what the documents say, not legal advice.
 | **LinkedIn** | LinkedIn | `User-agent: * Disallow: /`; automated access needs written permission | Forbids scraping | Partner APIs only | High | High | **Excluded** (anti-goal in `design.md`). |
 | **Indeed** | Indeed | Allows search for `*` | Terms forbid scraping and automated access | No open job-search API | Medium | High (aggregates other boards) | **Excluded** (anti-goal in `design.md`). |
 | Jooble, Careerjet | — | not checked | **not checked** | Publisher/partner APIs exist | Medium (aggregators) | High (they aggregate) | Check terms in phase 8c. |
-| Greenhouse, Lever, Workable | — | — | Public job-board APIs meant for reuse; check each one's terms | Yes | Low–medium (larger, international employers) | Low | Phase 8b. |
+| **Greenhouse** (checked 2026-10-21) | Greenhouse | API host: only `/embed/` disallowed | Documented Job Board API; "Job Board data is publicly available"; no GET limits stated | Yes: `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | Low–medium (smaller and international employers) | Low | **Built in 8b**, terms status "official public API". |
+| **Lever** (checked 2026-10-21) | Lever | `Allow: /`, `Crawl-delay: 1` | Documented Postings API; "published postings are public and may be scraped by third parties" | Yes: `api.lever.co/v0/postings/{board}` (EU: `api.eu.lever.co`) | Low–medium | Low | **Built in 8b**, "official public API". |
+| **Workable** (checked 2026-10-21) | Workable | nothing disallowed; `Content-Signal: ai-input=yes, ai-train=no` | The help center offers the public jobs list; less formal than the two above. We read ads into an AI (allowed), never train | Yes: `apply.workable.com/api/v1/widget/accounts/{board}` | Low–medium | Low | **Built in 8b**, "public endpoint (Workable help center)". |
+| **Teamtailor** (checked 2026-10-21) | Teamtailor | — | Official RSS feed "for sharing job data with other systems"; "all feed data is publicly available" | Yes: `{board}.teamtailor.com/jobs.rss` | Low | Low | **Built in 8b**, "official public RSS feed". |
+| Personio | Personio | — | Official XML feed for job boards, turned on by the company | Yes: `{board}.jobs.personio.de/xml` | — | — | Later: no Budapest board found to test against. |
+| SmartRecruiters | SmartRecruiters | `User-agent: * Disallow: /` (only LinkedInBot allowed) | Documented, but robots.txt says partners only | Partner API | — | — | **Not built.** |
+| Recruitee | Recruitee | — | Token required from 2027-02-10, made inside the company | Company-only | — | — | **Not built.** |
+| Workday, SuccessFactors, Taleo, Avature | — | — | No documented public jobs API for third parties; Workday's `/wday/cxs/` JSON is internal | No | High (the big shared-service centres) | High | **Not covered:** their ads reach the app through job-site alert emails (8a.2) and later share-to-app (8d). |
 
 Sources:
 - [profession.hu Felhasználási Feltételek, 2026-04-24](https://www.profession.hu/hu/ff/contract/10113), [profession.hu Rólunk](https://www.profession.hu/rolunk/)
@@ -374,6 +381,10 @@ and a summary before each commit.
   and a place filter are set per profile in `sources.toml`; the filter runs for every
   source before storing. Workday/SuccessFactors shared-service centres aren't covered:
   they have no public jobs API for third parties.*
+  *Built 2026-10-21 (branch `phase-8b`, schema 6), not deployed yet. `place_verdict()`
+  (what the filter keeps) was written by the author. Same job on a site and a board →
+  one posting, the board's canonical; a swipe covers the whole duplicate group. Known
+  miss: an English board title against a Hungarian site title stays two cards.*
 
 ### Not tech-specific (the author's rule, 2026-10-21)
 
@@ -405,6 +416,10 @@ its own prompt plan (bump `PROMPT_VERSION`, re-read, `local/fact_checks.py`).
 4. **Board lists** are profile config, never code (8b). The author's Technical profile
    follows IT employers. A GRC profile might follow Big4 firms and banks, an accountant
    other firms. The adapters don't change.
+5. **Cross-source dedup** matches titles word for word, so it works within one language
+   only; a field whose ads mix Hungarian and English titles sees more doubles. *(The
+   detail view's "Open on profession.hu" link text was site-specific; since 8b it names
+   the ad's own host.)*
 - **8c.** Aggregator APIs (Jooble, Careerjet), after their terms are read. Read jobline.hu's
   current terms too, and ask NFSZ about data.
 - **8d.** Share-to-app (the PWA as a share target, sharing the ad text).
