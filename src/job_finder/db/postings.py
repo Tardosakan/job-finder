@@ -34,18 +34,23 @@ def upsert_cards(
     new = seen = 0
     for (source, source_id), card in unique.items():
         values = _card_values(card)
-        updated = conn.execute(
-            "UPDATE postings SET url = ?, title = ?, company = ?, location = ?, categories = ?,"
-            " requirements = ?, experience = ?, salary = ?, employment = ?, tags = ?,"
-            " posted_text = ?, posted_on = ?, last_seen = ? WHERE source = ? AND source_id = ?",
-            (*values, seen_on.isoformat(), source, source_id),
-        )
-        if updated.rowcount:
+        if card.from_alert:
+            updated = _fill_gaps(conn, card, seen_on)
+        else:
+            updated = conn.execute(
+                "UPDATE postings SET url = ?, title = ?, company = ?, location = ?,"
+                " categories = ?, requirements = ?, experience = ?, salary = ?,"
+                " employment = ?, tags = ?, posted_text = ?, posted_on = ?, last_seen = ?,"
+                " alert_text = COALESCE(?, alert_text) WHERE source = ? AND source_id = ?",
+                (*values, seen_on.isoformat(), card.alert_text, source, source_id),
+            ).rowcount
+        if updated:
             seen += 1
             continue
         conn.execute(
             f"INSERT INTO postings (source, source_id, {_CARD_COLUMNS}, first_seen,"
-            " last_seen, first_run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " last_seen, first_run_id, alert_text)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 source,
                 source_id,
@@ -53,10 +58,40 @@ def upsert_cards(
                 seen_on.isoformat(),
                 seen_on.isoformat(),
                 run_id,
+                card.alert_text,
             ),
         )
         new += 1
     return UpsertResult(new=new, seen=seen)
+
+
+# An alert email carries less than the site's own card: it only fills what is empty.
+_FILL_COLUMNS = (
+    "company",
+    "location",
+    "experience",
+    "salary",
+    "posted_text",
+    "posted_on",
+)
+_FILL_LISTS = ("categories", "requirements", "employment", "tags")
+
+
+def _fill_gaps(conn: sqlite3.Connection, card: JobCard, seen_on: date) -> int:
+    values = dict(zip(_CARD_COLUMNS.replace(" ", "").split(","), _card_values(card)))
+    sets = [f"{c} = COALESCE({c}, ?)" for c in _FILL_COLUMNS]
+    sets += [f"{c} = CASE WHEN {c} = '[]' THEN ? ELSE {c} END" for c in _FILL_LISTS]
+    return conn.execute(
+        f"UPDATE postings SET {', '.join(sets)}, last_seen = ?,"
+        " alert_text = COALESCE(?, alert_text) WHERE source = ? AND source_id = ?",
+        (
+            *(values[c] for c in _FILL_COLUMNS + _FILL_LISTS),
+            seen_on.isoformat(),
+            card.alert_text,
+            card.source,
+            card.source_id,
+        ),
+    ).rowcount
 
 
 def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:

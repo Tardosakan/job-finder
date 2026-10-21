@@ -17,19 +17,34 @@ def pending_details(
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
-        " AND (d.posting_id IS NULL OR (d.status = 'failed' AND d.attempts < ?))"
+        " AND (d.posting_id IS NULL OR d.origin = 'alert'"
+        "  OR (d.status = 'failed' AND d.attempts < ?))"
         " ORDER BY p.first_seen DESC, p.id LIMIT ?",
         (since.isoformat(), MAX_DETAIL_ATTEMPTS, limit),
     ).fetchall()
 
 
 def save_detail(
-    conn: sqlite3.Connection, posting_id: int, detail: AdDetail, *, fetched_at: datetime
+    conn: sqlite3.Connection,
+    posting_id: int,
+    detail: AdDetail,
+    *,
+    fetched_at: datetime,
+    origin: str = "page",
 ) -> None:
+    """origin 'alert': the email's text. A page over it also drops the facts read from it."""
+    if origin == "page":
+        conn.execute(
+            "DELETE FROM extractions WHERE posting_id = ? AND EXISTS (SELECT 1 FROM"
+            " posting_details WHERE posting_id = ? AND origin = 'alert')",
+            (posting_id, posting_id),
+        )
     conn.execute(
         "INSERT INTO posting_details (posting_id, status, text, structured, posted_on,"
-        " valid_through, error, attempts, fetched_at) VALUES (?, 'ok', ?, ?, ?, ?, NULL, 1, ?)"
+        " valid_through, error, attempts, fetched_at, origin)"
+        " VALUES (?, 'ok', ?, ?, ?, ?, NULL, 1, ?, ?)"
         " ON CONFLICT (posting_id) DO UPDATE SET status = 'ok', text = excluded.text,"
+        " origin = excluded.origin,"
         " structured = excluded.structured, posted_on = excluded.posted_on,"
         " valid_through = excluded.valid_through, error = NULL,"
         " attempts = attempts + 1, fetched_at = excluded.fetched_at",
@@ -40,6 +55,7 @@ def save_detail(
             detail.posted_on.isoformat() if detail.posted_on else None,
             detail.valid_through.isoformat() if detail.valid_through else None,
             fetched_at.isoformat(timespec="seconds"),
+            origin,
         ),
     )
 

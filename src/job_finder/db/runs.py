@@ -2,12 +2,12 @@
 
 import json
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict
 from datetime import datetime
 
 from job_finder.health import Problem, overall_status
-from job_finder.sources.base import SearchOutcome
+from job_finder.sources.base import SearchOutcome, Terms
 
 
 def start_run(conn: sqlite3.Connection, *, started_at: datetime) -> int:
@@ -36,6 +36,17 @@ def record_search(
             int(outcome.no_results),
             outcome.error,
         ),
+    )
+
+
+def record_sources(
+    conn: sqlite3.Connection, run_id: int, rows: Iterable[tuple[str, str, Terms]]
+) -> None:
+    """Which adapters ran in this run, under which terms status: (name, display name, terms)."""
+    conn.executemany(
+        "INSERT OR REPLACE INTO run_sources (run_id, source, display_name, terms_status,"
+        " forbidden) VALUES (?, ?, ?, ?, ?)",
+        [(run_id, name, shown, t.status, int(t.forbidden)) for name, shown, t in rows],
     )
 
 
