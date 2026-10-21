@@ -353,6 +353,23 @@ A DPIA is likely required (profiling and new technology at scale; check NAIH's A
 
 ## 8. Phases for stage A
 
+### Priority order (the author's, 2026-10-22)
+
+This order decides what comes next. It overrides the phase numbers below, which stay as
+names.
+
+1. **README / portfolio write-up** (was 12): for a recruiter or hiring manager.
+2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
+3. **Share-to-app** (8d).
+4. **Design pass:** a design system, mockups of every existing and planned screen, then a
+   restyle. Built later with the frontend-design plugin and Ponytail lite.
+5. **Profiles** (9a).
+6. **Master CV** (9b, 9c).
+7. **Tailored CV + cover letter** (10).
+8. **Application tracking** (11).
+9. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
+   tech-specific"), stage B/C.
+
 Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
 phases 8–11. Every phase follows the usual rules: its own plan, test-first, all five checks,
 and a summary before each commit.

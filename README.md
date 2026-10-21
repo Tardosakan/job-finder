@@ -1,255 +1,222 @@
 # job-finder
 
-A personal job-search tool for Hungary. Every morning it reads the job sites you
-choose (for now: [profession.hu](https://www.profession.hu)) for **your own saved
-searches**, stores new ads in a local SQLite database without duplicates, and warns
-you when collection looks broken.
+I'm a business administration student moving into IT and cybersecurity.
+Searching for entry-level jobs meant checking several sites every day,
+reading every ad, and then rewriting my CV and a cover letter for each
+application, which took hours a week. So I built a tool that does the
+searching and sorting for me.
 
-It then opens each new ad once and has Claude read it into structured facts
-(work mode, places, required vs preferred languages, education and skills, years of
-experience), and ranks the jobs by **your own preferences**, with a reason for every
-point. This is phase 1–6 of a larger design (`docs/design.md`): later phases add a phone
-swipe feed and AI-tailored CVs.
+Every morning it collects new jobs from several sources, reads each ad
+with AI, ranks them by my own preferences, and puts them on my phone as
+cards I can swipe. It runs on an old laptop at home that I set up as a
+hardened server, reachable only through my own private network. Building
+it taught me as much about security decisions as about code: least
+privilege, checking a site's terms before collecting its data, and making
+failures loud instead of silent.
 
-## How it behaves on the site
+<!-- TODO: screenshot of the phone app (feed card + detail view), e.g.
+     docs/img/phone-feed.png. Use invented or blurred ads, no real tailnet name. -->
+> *Screenshot of the phone app goes here.*
 
-- Honest user-agent: `job-finder/<version> (+https://github.com/Tardosakan/job-finder)`.
-- At least 5 seconds between requests, 2 result pages per saved search by default
-  (maximum 5), one run a day.
-- Only your saved searches are fetched; never the whole site.
-- If the site answers 403 or 429, it stops asking for the rest of the run.
-- Ads are stored privately; nothing is republished.
+**At a glance**
 
-## Setup
+- Python 3.12, SQLite, FastAPI + Jinja2 + plain JavaScript (an installable PWA), the
+  Claude API for reading ads, systemd for scheduling, Tailscale for access.
+- Deployed in October 2026 and in daily use since.
+- 6,500+ lines of Python and 700+ tests that never touch the network.
+- Lint, format, type-check (pyright) and tests must all be clean before every commit.
+- Each phase was planned in writing before any code: see [`docs/`](docs/).
+
+## What it does
+
+```
+sources → collect → place filter → dedup → AI reads each ad → rank → phone: swipe
+(daily, 07:00)                                                         like / pass / save
+```
+
+1. **Collect.** Each source is an adapter that can be switched on or off in a config
+   file: job-alert emails in a dedicated mailbox, public job APIs of applicant tracking
+   systems (Greenhouse, Lever, Workable, Teamtailor), and saved searches on profession.hu.
+2. **Filter and deduplicate.** Jobs outside the countries I want are dropped before
+   they are stored. The same job seen twice on one site, or on two different sites, is
+   merged into one.
+3. **Read.** Claude Haiku turns each new ad into facts: work mode, places, required and
+   preferred languages, education, skills, years of experience, whether it's entry
+   level. A typical ad costs a fraction of a US cent.
+4. **Rank.** My preferences live in a TOML file (boost, push down, or hide, by keyword
+   or by fact). Every score comes with its reasons, e.g. `+4 my skills: linux, sql · +3
+   entry level`.
+5. **Swipe.** The phone app shows the best jobs first. Swipe right to save, left to
+   pass, tap for details. A report compares my swipes with the ranking, so I can see
+   where the preferences are wrong.
+6. **Watch itself.** A health check after each run turns "zero new jobs" into a warning
+   or a failure when it really means "the site changed" or "the mailbox stopped
+   receiving", and sends a Discord alert.
+
+## Architecture
+
+```
+            ┌──────────────────── home laptop (Linux Mint) ─────────────────────┐
+            │                                                                   │
+ IMAP  ───▶ │  job-finder.timer 07:00 ─▶ collect ─▶ enrich ─▶ SQLite (WAL)       │
+ ATS APIs ─▶│  (system unit, hardened)    adapters   AI facts   /srv/.../data    │
+ job site ─▶│                                                     ▲              │
+            │  job-finder-backup.timer 06:30 ─▶ online backup ─────┤              │
+            │                                                     │ read +       │
+            │  job-finder-web (127.0.0.1 only, no outbound net) ──┘ swipes       │
+            │          ▲                                                         │
+            │   tailscale serve (HTTPS, adds the user's login header)            │
+            └──────────┼────────────────────────────────────────────────────────┘
+                       │ private tailnet (WireGuard)
+                     phone (installed PWA)
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| Source adapters | `src/job_finder/sources/` | One module per source, found through a registry; each declares its terms-of-use status. Nothing else imports an adapter, so deleting one leaves a working app (a test enforces it). |
+| Database | `src/job_finder/db/` | SQLite with numbered SQL migrations, upserts by `(source, id)`, cross-source duplicate groups, swipes with a snapshot of the ranking at swipe time. |
+| AI facts | `src/job_finder/extract/` | A strict JSON schema (pydantic) for the model's answer, one retry on an invalid answer, token use logged, a prompt version stored with every answer. |
+| Ranking | `src/job_finder/rank/` | Computed on read, never stored. Hungarian-aware keyword matching (word stems, accents, suffixes like `SQL-t`). |
+| Web app | `src/job_finder/web/` | The phone PWA. Read-only database connection for GETs; never imports the AI or collection code (a test enforces it). |
+| Operations | `deploy/systemd/` | Three hardened system units (backup, collect, web), each alerting on failure. |
+
+## Decisions and problems I solved
+
+### The encrypted home folder: redesigning the deployment
+
+The first plan used systemd *user* units in my home folder. Before deploying, I
+checked the laptop and found the home folder was encrypted with eCryptfs: it is only
+unlocked after a password login at the keyboard. After a reboot, the code, the
+database, the secrets and even the alert webhook would have been unreadable, so the
+jobs would have failed silently, without even being able to alert.
+
+I moved everything to `/srv/job-finder` with *system* units and a uv install outside
+the home folder, and moved SSH's authorized keys to `/etc/ssh/authorized_keys/`, so
+remote logins work while the home folder is still locked. A reboot test confirmed it:
+the timers and the phone app came back, and SSH worked, with nobody logged in. The
+trade-off is written down as an accepted risk: the data
+under `/srv` is not encrypted at rest (folder mode 750, secrets 600; the laptop stays
+at home, and the keys to revoke if it's lost are listed).
+
+### Least-privilege systemd units
+
+Each unit gets only what it needs:
+
+- `ProtectSystem=strict` and `ProtectHome=yes`: the whole filesystem is read-only;
+  `ReadWritePaths` opens only the folders the unit writes to.
+- The web unit can write only to the database folder, and has **no outbound network**
+  (`IPAddressDeny=any`): even a bug in the web app can't call the AI API or a job site.
+- `NoNewPrivileges=yes`, `PrivateTmp=yes`, a non-root user, and an `OnFailure=` alert
+  unit on all three.
+- A test checks the web unit's loopback address and hardening, so they can't be
+  dropped by accident.
+
+### Tailscale instead of open ports
+
+The web app listens on `127.0.0.1` only, and the CLI refuses any other host.
+`tailscale serve` publishes it with HTTPS to my own devices on the tailnet: no port
+forwarding on the router, nothing reachable from the internet. Every request must carry
+the `Tailscale-User-Login` header matching one allowed login, and the check fails
+closed: a missing header, a wrong login or a missing setting all mean no access.
+
+### CSRF, and the rule that was too strict
+
+Tailscale adds the login header to *every* request from my phone's browser, including
+one that another website triggers. That makes the app open to cross-site request
+forgery, so I added two layers: every POST must be JSON (which a cross-site form can't
+send without a CORS preflight the app never answers), and a POST marked
+`Sec-Fetch-Site: cross-site` is refused.
+
+My first version refused cross-site *GETs* too. After deploying, the installed PWA
+showed "Not allowed from another site" on its first load: opening it from the home
+screen icon arrived marked cross-site. The fix kept the protection where it matters:
+GETs never write, so they are allowed, and every response now carries
+`Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no
+other site can load the app in a frame and trick a tap (clickjacking). Each case has a
+test.
+
+### Reading the terms: profession.hu forbids scraping
+
+The project started as a collector for profession.hu, the largest Hungarian job board.
+When I planned more sources, I read each site's terms of use and robots.txt. Section
+VI.1 of profession.hu's terms explicitly forbids scripts and robots that collect its
+data. I recorded the finding with a source table covering the other Hungarian boards and
+the ATS platforms (in [`docs/roadmap.md`](docs/roadmap.md) §4.3), and changed the design:
+
+- Every source became an adapter that **declares its terms status in code**
+  (`"official public API"`, `"own inbox"`, `"forbidden by ÁSZF VI.1"`).
+- A source marked forbidden is **off by default**. Turning it on is an explicit choice
+  in the config, and every run logs which sources ran under which terms.
+- Clean routes came first: job-alert emails (the site used as intended) and the
+  public job APIs that ATS vendors publish for exactly this use.
+
+The off switch makes the choice visible; it doesn't make scraping allowed. The
+profession.hu adapter is still on in my own config, as my own choice, until I've
+checked that the alert emails cover it.
+
+### An alerts-only mailbox, with a DKIM check
+
+Job sites email new jobs matching a saved alert. The app reads these over IMAP from a
+separate mailbox that holds only job alerts, so its app password can never reach my
+personal mail. The password lives only in `.env` on the laptop.
+
+An email is easy to fake, so a matching sender address isn't enough. The app also
+reads the receiving server's `Authentication-Results` header and accepts an alert
+only when DKIM passed for the job site's own domain. Anything else stays in the inbox
+and is reported once as a warning, never parsed. Processed emails are moved to a
+`done` label, and a mailbox that stays silent for a few days raises a warning, so a
+broken forwarding rule doesn't look like a quiet week.
+
+### The place filter
+
+The ATS feeds are global: one company's board can list hundreds of jobs in other
+countries (the first run with them dropped 1,317 jobs as outside the filter). Each
+adapter now states a job's place in one shared shape (countries, text, remote flag),
+and each profile's place rule decides **keep**, **drop** or **unclear** before
+anything is stored. "Remote" with no region is kept but marked as unclear, rather than
+guessed either way.
+
+### Code I wrote myself
+
+I planned and reviewed the whole project with an AI coding assistant (Claude Code),
+and wrote these myself where the rule was my own judgement:
+
+- `place_verdict()` in `src/job_finder/sources/places.py`: what the place filter keeps,
+  drops or marks unclear.
+- `_block_fields()` in `src/job_finder/sources/profession_alert.py`: reading the place
+  and salary from an alert email's rows by their icons, not by their position.
+- `mismatches()` in `src/job_finder/rank/report.py`: sorting my swipes into rescues,
+  high-score passes and low-score likes, the report that shows where the ranking is
+  wrong.
+
+## Running it yourself
 
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
 ```bash
-git clone https://github.com/Tardosakan/job-finder.git ~/projects/job-finder
-cd ~/projects/job-finder
-uv sync                               # create .venv with the locked dependencies
-uv run job-finder init --example      # create job-finder.db and add example IT searches
-uv run job-finder search list
+git clone https://github.com/Tardosakan/job-finder.git
+cd job-finder
+uv sync
+cp sources.example.toml sources.toml           # choose sources (none run without it)
+uv run job-finder init --example               # database + an example profile
+uv run job-finder collect                      # collect, read and store new ads
+uv run job-finder ranked                       # best jobs first, with reasons
+uv run pytest                                  # 700+ tests, no network
 ```
 
-Manage searches:
+The full usage guide (preferences, health checks, backups, the systemd timers) is in
+[`docs/usage.md`](docs/usage.md); the server setup is in
+[`docs/plan-deploy-asus.md`](docs/plan-deploy-asus.md).
 
-```bash
-uv run job-finder search add "rendszergazda" --pages 2
-uv run job-finder search remove 3
-```
+## Limitations and what's next
 
-Run once by hand and look at the result:
-
-```bash
-uv run job-finder collect             # ~5 s per page, so a few minutes for 12 searches
-uv run job-finder runs --limit 3      # status, counts and problems of recent runs
-uv run job-finder jobs --limit 20     # newest jobs first
-```
-
-Optional settings go in a `.env` file next to `pyproject.toml` (never committed):
-
-```bash
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...   # alert when a run is not ok
-JOB_FINDER_DB=job-finder.db
-JOB_FINDER_LOG_DIR=logs
-JOB_FINDER_REQUEST_INTERVAL=5        # seconds between requests; values below 5 are refused
-```
-
-## Reading the ads
-
-After the searches, `collect` reads the new ads (skip with `--no-enrich`):
-
-1. Same-site reposts (same title, company and place within 3 days) are marked as
-   duplicates and not read again.
-2. Each remaining new ad page is fetched once, at most 150 per run
-   (`JOB_FINDER_MAX_DETAILS`), with the same 5-second spacing. Ads first seen more than
-   14 days ago (`JOB_FINDER_DETAIL_DAYS`) are not fetched. A removed ad (404/410, or a
-   redirect to a search listing, which is how profession.hu answers for expired ads) is
-   marked closed; an unreadable page is tried again on up to two later days.
-3. With `ANTHROPIC_API_KEY` set in `.env`, Claude Haiku (`claude-haiku-5-5`, change with
-   `JOB_FINDER_EXTRACT_MODEL`) reads each ad's text into structured facts. Only the
-   public ad text is sent to the Anthropic API. An invalid answer is retried once; API
-   errors leave the ad for the next run. Without a key, ranking uses the card fields.
-
-```bash
-ANTHROPIC_API_KEY=sk-ant-...             # in .env, never committed
-uv run job-finder enrich --limit 5       # read up to 5 unread ads now
-uv run job-finder show 42                # one job: card, ad text, AI facts
-uv run job-finder enrich --retry-failed  # let the AI try failed ads again
-uv run job-finder enrich --refetch-ads   # fetch ad pages again, e.g. after a parser fix
-uv run job-finder usage                  # AI calls, tokens and estimated cost per day
-```
-
-The AI gets the ad text plus the ad page's own fields (town and county, experience
-band, education, the card's location and requirements), so facts the text leaves out
-still come through. Each answer is stored with its prompt version (`PROMPT_VERSION` in
-`src/job_finder/extract/ai.py`). Changing the prompt means bumping that version: the next
-`enrich` reads every open ad again (about $0.07 per 100 ads on Haiku), and until an ad is
-re-read its older facts stay in use.
-
-A typical ad costs a fraction of a US cent to read (about 2,000 input and a few
-hundred output tokens on Haiku).
-
-## Preferences and ranking
-
-```bash
-uv run job-finder ranked                 # active jobs, best first, with reasons
-uv run job-finder ranked --hidden        # the hidden pile, and why each job is in it
-uv run job-finder show 42                # one job, including its ranking
-```
-
-```
-   +7  #42  IT Ügyfélszolgálati munkatárs - Példa Zrt. · Budapest · posted 2026-10-15
-         +4 my skills: linux, sql · +3 entry level   [facts: ai]
-         https://www.profession.hu/allas/...
-```
-
-Preferences live in a TOML file. Keep yours in `my-preferences.toml` next to
-`pyproject.toml`: it is git-ignored, so your weights stay private. Start from the example:
-
-```bash
-cp src/job_finder/examples/it_support_preferences.toml my-preferences.toml
-uv run job-finder prefs import my-preferences.toml
-uv run job-finder prefs list
-```
-
-**To change a weight:** edit the `weight = ...` line of that preference in
-`my-preferences.toml`, save, and run `uv run job-finder prefs import my-preferences.toml`
-again, then `uv run job-finder ranked` to see the effect. An import **replaces all**
-preferences with the ones in the file: a preference you delete from the file is gone, and
-the whole file is checked first, so a typo changes nothing in the database.
-`prefs disable <id>` / `prefs enable <id>` switch one preference for a quick try, but the
-next import resets it; to switch one off for good, write `enabled = false` in the file.
-
-Each `[[preference]]` has a `label`, a `group` (location, experience, language, job_type,
-category, skill, salary, other), an `action` and one kind of match:
-
-| action | effect |
-|---|---|
-| `boost` | `+weight` (default 1) |
-| `push_down` | `-weight` |
-| `hide` | moves the job to the hidden pile (its score is still shown there) |
-
-```toml
-[[preference]]                 # words in job fields
-label = "my skills"
-group = "skill"
-action = "boost"
-weight = 2
-per_term = true                # weight counts once per word found
-keywords = ["linux", "sql", "hálózat*", "biztonság*"]   # "word*" = any word starting with it
-unless = ["biztonsági őr*"]    # blanked out first: a security guard is not IT security
-in = ["title", "description", "skills_required", "skills_preferred", "tags"]
-
-[[preference]]                 # a fact read from the ad (or from the card without AI)
-label = "degree required"
-group = "experience"
-action = "push_down"
-weight = 3
-field = "education_required"   # also: min_years_experience, entry_level_ok, student_job,
-op = "=="                      #   education_preferred, work_mode, salary_shown
-value = "degree"               # ops: == != >= <= in
-
-[[preference]]                 # languages outside the list
-label = "other language required"
-group = "language"
-action = "hide"
-languages_allowed = ["hungarian", "english"]   # required_only = false: also "nice to have"
-
-[[preference]]                 # where the job is; negate = true turns "inside" into "outside"
-label = "outside Budapest and Pest"
-group = "location"
-action = "hide"
-negate = true
-area_settlements = ["Budapest"]
-area_counties = ["Budapest", "Pest"]
-include_remote = true          # remote jobs count as inside
-```
-
-Keywords match whole words, ignoring case but not accents (`vezető` does not match
-*vezetői*, `sql` does not match *MSSQL*); a hyphenated suffix is fine (`SQL-t`). Text
-fields for `in`: title, company, categories, tags, card, description, skills_required,
-skills_preferred, key_tasks, job_type. `on_card = true` (hide only, keywords only in title,
-company or categories) hides a job straight from its search card, so its ad is never
-fetched. A job whose place or fact is unknown is never hidden by a rule that needs it.
-
-profession.hu's ad text often runs list items together ("feldolgozásaHelpdesk"), so
-`description` is also searched with those items split apart. `skills_required`,
-`skills_preferred` and `key_tasks` come from the AI and are clean; `key_tasks` is written
-in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("hardware").
-
-## Daily schedule and backups (systemd timers)
-
-job-finder runs this way on an old Asus laptop (Linux Mint) at home: since 2026-10-19 the
-Asus is the only copy that collects.
-
-Two system timers, both running as your normal user (`User=` in the units): a database
-backup at 06:30, then the collect at 07:00–07:10. The units expect the project in
-`/srv/job-finder`, uv in `/usr/local/bin` and backups in `/srv/job-finder-backups`,
-outside the home folder, which may be encrypted and locked until you log in. The
-step-by-step setup is in `docs/plan-deploy-asus.md`. Edit `User=`/`Group=` if your user
-name isn't `tardos`.
-
-```bash
-sudo cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer /etc/systemd/system/
-sudo systemctl daemon-reload          # make systemd read the new unit files
-sudo systemctl enable --now job-finder.timer job-finder-backup.timer   # now and at every boot
-systemctl list-timers 'job-finder*'   # shows the next runs
-```
-
-- Run the collect now: `sudo systemctl start job-finder.service`
-- Read its output: `journalctl -u job-finder -n 50 --no-pager`
-- Full log: `logs/job-finder.log` (rotated at 1 MB, 5 files kept)
-
-`Persistent=true` means a run missed because the laptop was off happens at the next boot.
-The units are hardened (`ProtectHome=yes`, `ProtectSystem=strict`, ...), so they can only
-write to the project, backup and uv folders.
-
-### Backups
-
-```bash
-uv run job-finder backup                     # ~/job-finder-backups/job-finder-YYYY-MM-DD.db (or JOB_FINDER_BACKUP_DIR)
-uv run job-finder backup --dir /mnt/usb --keep 30
-```
-
-A backup uses SQLite's online backup API, so it is safe while a collect is running (a
-plain file copy can miss data still in the `-wal` file). Each backup is one
-self-contained, checked file. The newest 14 are kept (`JOB_FINDER_BACKUP_KEEP`), and the
-folder can be changed with `JOB_FINDER_BACKUP_DIR`. A failed backup exits with code 1 and
-sends the Discord alert. The backups live on the same disk: copy the folder elsewhere now
-and then.
-
-To restore: stop both timers, move `job-finder.db` aside, delete `job-finder.db-wal` and
-`job-finder.db-shm`, copy a backup to `job-finder.db`, and start the timers again.
-
-## Health check
-
-Each run is checked so a broken scraper never looks like a quiet morning. The ad step
-adds its own checks: ad pages refused (failed), 3 or more ad pages unreadable and over
-20% of them (failed), AI extraction stopped, e.g. a rejected key (failed), no API key
-(warning), more than half of the ads not read by the AI (warning). A run is
-**failed** when there are no saved searches, the site blocks us, every search returns
-pages without job cards (the layout probably changed), or more than 20% of cards fail to
-parse. It is a **warning** when a single search fails or comes back empty, or when every
-search has no results. `collect` exits with code 1 on a failed run.
-
-## Development
-
-```bash
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
-uv run pyright
-```
-
-Tests never touch the network: HTML fixtures in `tests/fixtures/` are anonymised copies
-of the site's markup.
-
-## Limitations
-
-- One source (profession.hu). The parser depends on its HTML; when that changes, the
-  health check reports it and the parser needs an update.
-- Saved searches are keywords only (no region or category filter yet).
-- Location preferences match settlements and counties; distance from a point and a
-  shared category list from the design are not built yet.
-- profession.hu terms of use: checked on <date> — see `docs/plan-phase-1-4.md`, Task 1.
+- Built for one user so far. Several profiles (e.g. technical and GRC), a master CV and
+  a one-tap tailored CV and cover letter are planned in
+  [`docs/roadmap.md`](docs/roadmap.md). The app will never send an application itself.
+- The ranking needs a field/role rule per profile and a penalty for old ads: run #14
+  ranked a payroll job high on "entry level" alone.
+- The AI prompt and the example profile still lean towards IT; the app is meant to work
+  for any field.
+- Cross-source dedup matches titles word for word, so an English and a Hungarian title
+  for the same job stay two cards.
+- I'm not a lawyer: the terms findings record what the documents say, not legal advice.

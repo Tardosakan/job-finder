@@ -13,7 +13,7 @@
 > - **Still open, not part of this plan:** the deferred minor findings from the phase 5–6 review (e.g. a crashed standalone `enrich` stays "running"; `enrich --limit 0` means 150); reading the visible ad body instead of the glued JSON-LD text (deferred by the user).
 > - **Later:**
 >   - (a) Create backup files with mode 600 (they hold the same data as the database).
->   - (b) Move SSH `authorized_keys` out of the encrypted home (`AuthorizedKeysFile` in `/etc/ssh/sshd_config`), so SSH logins work after a reboot; then a reboot test without logging in at the laptop.
+>   - ~~(b) Move SSH `authorized_keys` out of the encrypted home (`AuthorizedKeysFile` in `/etc/ssh/sshd_config`), so SSH logins work after a reboot; then a reboot test without logging in at the laptop.~~ **Done 2026-10-19:** keys in `/etc/ssh/authorized_keys/<user>`; after a reboot, SSH login worked while the home folder was still locked.
 >   - ~~(c) An `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run).~~ **Done:** `job-finder-alert@.service` (plain curl); install and test in B10.
 >   - (d) Extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
 
