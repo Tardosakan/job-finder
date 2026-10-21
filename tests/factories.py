@@ -3,6 +3,8 @@
 from datetime import date
 from typing import Any
 
+import httpx
+
 from job_finder.extract.facts import Facts
 from job_finder.sources.base import JobCard
 
@@ -46,3 +48,16 @@ def ai_facts(**overrides: Any) -> Facts:
         "salary_period": "unknown",
     }
     return Facts.model_validate({**base, **overrides})
+
+
+class FakeFetcher:
+    """PoliteFetcher stand-in: URL -> (status, body); anything else answers 404."""
+
+    def __init__(self, routes: dict[str, tuple[int, str]]) -> None:
+        self.routes = routes
+        self.requested: list[str] = []
+
+    def get(self, url: str) -> httpx.Response:
+        self.requested.append(url)
+        status, body = self.routes.get(url, (404, ""))
+        return httpx.Response(status, text=body, request=httpx.Request("GET", url))
