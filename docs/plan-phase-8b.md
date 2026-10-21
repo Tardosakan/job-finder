@@ -403,7 +403,7 @@ the feed is cleaner, but a dropped job is never stored, so a wrong drop is silen
 Task 1's table test gets these cases: `test_place_verdict` adds "Remote - Germany" → drop
 and Lever US + "Remote - EMEA" → keep.
 
-## Deploy on the Asus (not run yet)
+## Deploy on the Asus (done 2026-10-21)
 
 Outside 06:25–07:40, after the merge. **Order matters:** the old code stops on the
 unknown top-level key `profiles` ("unknown top-level key(s) ['profiles']"), so the

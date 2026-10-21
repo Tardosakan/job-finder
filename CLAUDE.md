@@ -22,18 +22,21 @@ choice until the email-alert adapter works. Phase 8a step 1 (`docs/plan-phase-8a
 source adapters + `sources.toml`): **done**, deployed on the Asus (runs #10 and #11 ok,
 terms line logged). Phase 8a step 2 (`docs/plan-phase-8a-2.md`, IMAP email alerts, schema 5):
 **done**, deployed on the Asus (run #13: login ok; `_block_fields()`, place and salary by
-icon, was written by the user). Open: the DKIM check on the first forwarded profession.hu
-alert (the author reports back; plan's "Deploy on the Asus", step 4). Then step 3: reconsider the profession adapter.
+icon, was written by the user).
 Phase 8b (`docs/plan-phase-8b.md`, ATS boards: Greenhouse, Lever, Workable, Teamtailor +
-a per-profile place filter for every source + cross-source dedup, schema 6): **built
-2026-10-21, reviewed (`/code-review`, 8 fixes), merged into `main` and pushed; not
-deployed yet.** Next: deploy on the Asus (the plan's "Deploy on the Asus": schema 5 → 6,
-`defusedxml` via `uv sync --frozen`, `[profiles.default]` with the follow list added to
-`sources.toml` only after the pull), then check the first run's `outside N`, the per-board
-log lines and `from feed: N`. `place_verdict()` was written by the author. Deferred: an
+a per-profile place filter for every source + cross-source dedup, schema 6): **done,
+deployed on the Asus 2026-10-21** (run #14: 194 new, 1317 outside the place filter, 114
+read by AI, 113 from the feed; the only warning was 6 Google notices, archived by the
+user; Veeva via Lever near the top). `.env` on the Asus sets `JOB_FINDER_SOURCES` to the
+absolute path. `place_verdict()` was written by the author. Deferred: an
 edited board ad isn't re-read by the AI; a blocked board counts as a 0-job run for the
 quiet warning; `countries_in` reads US state codes ("CA") as countries; Workable's
-`Terms.url` is the help-center front page (swap in the exact article). The app must stay
+`Terms.url` is the help-center front page (swap in the exact article). Ranking findings
+from run #14 (`docs/roadmap.md`, "Ranking tuning"): profiles need a field/role rule
+("Junior Payroll Specialist" reached +9 on entry level alone), and old ads (posted 2022)
+need an age penalty. Still open from 8a.2: the DKIM check on the first forwarded
+profession.hu alert (the author reports back; `docs/plan-phase-8a-2.md`, "Deploy on the
+Asus", step 4), then 8a step 3 (reconsider the profession adapter). The app must stay
 field-neutral: boards to follow are profile config, and the IT bias still in the prompt
 and the example profile is listed in `docs/roadmap.md` §8 ("Not tech-specific"), to be
 fixed later.

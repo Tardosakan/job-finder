@@ -381,7 +381,8 @@ and a summary before each commit.
   and a place filter are set per profile in `sources.toml`; the filter runs for every
   source before storing. Workday/SuccessFactors shared-service centres aren't covered:
   they have no public jobs API for third parties.*
-  *Built 2026-10-21 (branch `phase-8b`, schema 6), not deployed yet. `place_verdict()`
+  *Built and deployed 2026-10-21 (schema 6; run #14: 194 new, 1317 outside the place
+  filter, 113 ads from the feed). `place_verdict()`
   (what the filter keeps) was written by the author. Same job on a site and a board →
   one posting, the board's canonical; a swipe covers the whole duplicate group. Known
   miss: an English board title against a Hungarian site title stays two cards.*
@@ -423,6 +424,23 @@ its own prompt plan (bump `PROMPT_VERSION`, re-read, `local/fact_checks.py`).
 - **8c.** Aggregator APIs (Jooble, Careerjet), after their terms are read. Read jobline.hu's
   current terms too, and ask NFSZ about data.
 - **8d.** Share-to-app (the PWA as a share target, sharing the ad text).
+
+### Ranking tuning (from run #14, 2026-10-21)
+
+The first run with the job boards ranked well at the top (Veeva via Lever), but showed two
+gaps. Neither is planned yet.
+
+1. **Profiles need a field/role rule.** "Junior Payroll Specialist" reached +9 in the
+   author's Technical profile: "entry level" and "junior" score in any field, and nothing
+   in the profile says which field it is for. A profile should name its field or roles,
+   so an ad from another field drops (or sinks) however junior it is. It must stay
+   field-neutral (§ "Not tech-specific"): the rule is profile config, written by the user
+   or drafted from the CV in 9d, never an IT list in code. Fits 9a (several profiles),
+   where each profile needs it anyway.
+2. **Ad-age penalty.** Ads posted in 2022 ranked high: some boards keep old ads open for
+   years. `postings.posted_on` is there (and `first_seen` when it is missing); a penalty
+   that grows with age, or a cut-off, would sink them. Open: how old is too old, and
+   whether an evergreen ad ("always hiring") deserves the penalty at all.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 
