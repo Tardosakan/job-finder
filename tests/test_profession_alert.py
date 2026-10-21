@@ -18,10 +18,6 @@ from job_finder.sources.profession_alert import (
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alerts"
 RECEIVED = date(2026, 10, 17)
-YOUR_PIECE = pytest.mark.xfail(
-    reason="_block_fields is the user's piece; remove this mark once it passes",
-    strict=True,
-)
 
 
 def _html(name: str) -> str:
@@ -141,7 +137,6 @@ def test_lines_given_to_block_fields_carry_their_icon() -> None:
     ]
 
 
-@YOUR_PIECE
 def test_block_fields_place_and_salary_from_the_fixtures() -> None:
     cards = _cards("search_alert.eml") | _cards("top5.eml")
 
@@ -166,7 +161,6 @@ def test_block_fields_place_and_salary_from_the_fixtures() -> None:
     )
 
 
-@YOUR_PIECE
 def test_block_fields_drop_applicants_and_their_expected_pay() -> None:
     lines = [
         BlockLine("marker-pin-01", "Budapest, XIII. kerület"),
@@ -177,7 +171,6 @@ def test_block_fields_drop_applicants_and_their_expected_pay() -> None:
     assert _block_fields(lines) == ("Budapest, XIII. kerület", "Nettó 350e Ft havi bér")
 
 
-@YOUR_PIECE
 def test_block_fields_expected_pay_alone_is_no_salary() -> None:
     lines = [
         BlockLine("marker-pin-01", "1123 Budapest, Győri út 20."),

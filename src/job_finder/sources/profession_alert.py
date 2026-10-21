@@ -156,9 +156,16 @@ def _block_fields(lines: list[BlockLine]) -> tuple[str | None, str | None]:
                                                                     for: NOT the salary
     A recommended job ("Neked ajánlott") has no rows at all.
     """
-    # TODO(user): your piece (docs/plan-phase-8a-2.md, "Your piece"). Until then no place
-    # or salary is read, and the xfail tests in tests/test_profession_alert.py show it.
-    return None, None
+    place: str | None = None
+    salary: str | None = None
+
+    for line in lines:
+        if line.icon == "marker-pin-01" and place is None:
+            place = line.text
+        elif line.icon == "bank-note-02" and salary is None:
+            salary = line.text
+
+    return place, salary
 
 
 def _clean(text: str) -> str:
