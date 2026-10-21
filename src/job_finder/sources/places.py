@@ -1,0 +1,114 @@
+"""Where a job is, and whether a profile wants jobs there (the filter before storing).
+
+Each adapter states what its site says about a job's place as a `CardPlace`; a profile's
+`PlaceRule` says where its person wants to work. A dropped job is never stored, so the
+filter is coarse on purpose: the finer rules (Budapest + Pest, say) stay in the ranking.
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from functools import cache
+from typing import Literal
+
+Verdict = Literal["keep", "drop", "unclear"]
+
+
+@dataclass(frozen=True, slots=True)
+class CardPlace:
+    countries: frozenset[str]  # ISO 3166-1 alpha-2 codes the source states or names
+    text: str  # the source's own place text ("Remote - EMEA", "Budapest, Hungary")
+    remote: bool | None  # None: the source doesn't say
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceRule:
+    countries: frozenset[str]  # where the person wants to work
+    remote_regions: tuple[str, ...]  # region words a remote job may name instead
+
+
+DEFAULT_RULE = PlaceRule(frozenset({"HU"}), ("EU", "EMEA", "Europe"))
+
+# Region words that include every country, so any rule's countries.
+EVERYWHERE = ("Worldwide", "Anywhere", "Global")
+
+# Names and codes looked for in place text: the EU members, the UK, the US and Canada.
+_COUNTRIES: dict[str, tuple[str, ...]] = {
+    "AT": ("Austria", "Österreich"),
+    "BE": ("Belgium",),
+    "BG": ("Bulgaria",),
+    "HR": ("Croatia",),
+    "CY": ("Cyprus",),
+    "CZ": ("Czechia", "Czech Republic"),
+    "DK": ("Denmark",),
+    "EE": ("Estonia",),
+    "FI": ("Finland",),
+    "FR": ("France",),
+    "DE": ("Germany", "Deutschland"),
+    "GR": ("Greece",),
+    "HU": ("Hungary", "Magyarország", "Budapest"),
+    "IE": ("Ireland",),
+    "IT": ("Italy",),
+    "LV": ("Latvia",),
+    "LT": ("Lithuania",),
+    "LU": ("Luxembourg",),
+    "MT": ("Malta",),
+    "NL": ("Netherlands", "The Netherlands"),
+    "PL": ("Poland", "Polska"),
+    "PT": ("Portugal",),
+    "RO": ("Romania",),
+    "SK": ("Slovakia",),
+    "SI": ("Slovenia",),
+    "ES": ("Spain",),
+    "SE": ("Sweden",),
+    "GB": ("United Kingdom", "UK", "England", "Scotland", "Wales"),
+    "US": ("United States", "USA", "U.S."),
+    "CA": ("Canada",),
+}
+
+
+@cache
+def _word(word: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<!\w){re.escape(word)}(?!\w)", re.IGNORECASE)
+
+
+def mentions(text: str, words: Iterable[str]) -> bool:
+    """Whether any of the words appears in the text as a whole word, any case."""
+    return any(_word(word).search(text) for word in words)
+
+
+def countries_in(text: str) -> frozenset[str]:
+    """Country codes named in free place text, by name or as an upper-case code."""
+    codes = set(re.findall(r"(?<![\w.])[A-Z]{2}(?!\w)", text)) & _COUNTRIES.keys()
+    codes |= {code for code, names in _COUNTRIES.items() if mentions(text, names)}
+    return frozenset(codes)
+
+
+def place_verdict(place: CardPlace | None, rule: PlaceRule) -> Verdict:
+    """Keep, drop or unclear: whether a job at `place` is one `rule` wants.
+
+    TODO(author): the rule that decides what never reaches you (docs/plan-phase-8b.md,
+    "Your piece"). The table in tests/test_places.py pins the cases; remove its two
+    xfail marks when this is written.
+
+    In plain words, from your answers of 2026-10-21:
+    - Nothing known (no place, or no countries, no text and no remote flag) → "unclear".
+    - A rule country among `place.countries` or named in `place.text`
+      (`countries_in`) → "keep". Code and text may disagree; either one is enough.
+    - A remote job whose text names one of `rule.remote_regions` or `EVERYWHERE`
+      (`mentions`) → "keep".
+    - Otherwise, if the place names a specific country (in the codes or the text) →
+      "drop": "Remote - Germany" and "Remote - US" are out, so is Vienna.
+    - Otherwise ("Remote" with no region) → "unclear": kept, and marked.
+    """
+    raise NotImplementedError("place_verdict: the author's piece (Task 1)")
+
+
+def keep(place: CardPlace | None, rules: Sequence[PlaceRule]) -> tuple[bool, bool]:
+    """(kept, unclear): kept if any rule keeps it; unclear only if none plainly keeps it."""
+    verdicts = {place_verdict(place, rule) for rule in rules}
+    if "keep" in verdicts:
+        return True, False
+    if "unclear" in verdicts:
+        return True, True
+    return False, False

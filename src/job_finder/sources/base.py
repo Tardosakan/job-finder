@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol, runtime_checkable
 
+from job_finder.sources.places import CardPlace
+
 
 @dataclass(frozen=True, slots=True)
 class JobCard:
@@ -29,6 +31,8 @@ class JobCard:
     alert_text: str | None = (
         None  # the email's lines for this job, read by the AI if no page
     )
+    place: CardPlace | None = None  # what the source says about where the job is
+    feed_text: str | None = None  # the full ad from a feed (ATS boards): no page fetch
 
 
 @dataclass(frozen=True, slots=True)
