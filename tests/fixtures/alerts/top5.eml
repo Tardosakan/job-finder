@@ -1,0 +1,1057 @@
+From: "Profession.hu" <allasertesito@profession.hu>
+To: alerts@example.com
+Subject: TOP 5 állás neked válogatva
+Date: Mon, 19 Oct 2026 10:54:03 +0200
+Message-ID: <top5-1@example.com>
+Authentication-Results: mx.google.com; dkim=pass header.i=@profession.hu header.s=default; spf=pass smtp.mailfrom=bounce@bounce.profession.hu
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+<html>
+<head>
+<link href="https://fonts.googleapis.com/css?family=Montserrat:thin,extra-light,light,100,200,300,400,500,600,700,800" rel="stylesheet"/>
+<title>
+        TOP 5 állás neked válogatva    </title>
+<style>
+    body {
+        font-family: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, 'sans-serif';
+        color: #454854;
+    }
+
+    .body-table {
+        background-color: #F6FBFE;
+        width: 100%;
+        border-radius: 4px;
+    }
+
+    table {
+        border-spacing: 0;
+        color: #454854;
+    }
+
+    h1 {
+        color: #454854;
+        font-size: 24px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 32px;
+        letter-spacing: 0;
+        margin: 0;
+
+        @media all and (max-width: 640px) {
+            line-height: 48px;
+        }
+    }
+
+
+    h2 {
+        color: #23242A;
+        text-align: center;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 700;
+        line-height:24px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+        margin: 0;
+    }
+
+    .body1 {
+        /* Body/Body-01 */
+        color: #454854;
+        font-size: 20px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 28px;
+        letter-spacing: 0;
+    }
+
+    .body3, p {
+        /* Body/Body-03 */
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 500;
+        line-height:22px; /* 157.143% */
+        letter-spacing: 0;
+        margin: 0;
+    }
+
+    .body3bold {
+        /* Body/Body-03-bold */
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 22px; /* 157.143% */
+        letter-spacing: 0;
+    }
+
+    .body4 {
+        color: #454854;
+        /* Body/Body-04 */
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 16px; /* 133.333% */
+        letter-spacing: 0;
+    }
+
+    .body2bold {
+        /* Body/Body-02-bold */
+        font-size: 18px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 24px;
+        letter-spacing: 0;
+    }
+
+    .btn {
+        white-space: nowrap;
+        border-radius: 8px;
+        background-color: #5262AD;
+        color: #FFFFFF;
+        padding: 12px 16px;
+        text-align: center;
+        text-decoration: none;
+        text-transform: uppercase;
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 24px;
+        letter-spacing: 0;
+    }
+
+    .btn.normalcase {
+        text-transform: none;
+    }
+
+    .btn.primary {
+        color: #FFFFFF !important;
+    }
+
+    .btn.outline {
+        background-color: #FFF;
+        border: 2px solid #5262AD;
+        color: #5262AD;
+    }
+    .btn.outline.premium {
+        background-color: transparent;
+        border: 2px solid #5C33CC;
+        color: #5C33CC;
+    }
+
+    a.btn-link {
+        overflow: hidden;
+        color: #5262AD;
+        text-overflow: ellipsis;
+
+        /* Action/Action-02 */
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 24px;
+        letter-spacing: 0;
+        text-decoration: none;
+        text-transform: uppercase;
+    }
+    
+    .btn-link.normalcase {
+        text-transform: none;
+    }
+
+    .center {
+        text-align: center;
+    }
+
+    .w100 {
+        width: 100%;
+    }
+    .w50 {
+        width: 50%;
+    }
+
+    .content-table {
+        width: 100%;
+    }
+
+    .inline-table {
+        display: inline-block;
+    }
+
+    .mail-content {
+        width: 100%;
+        max-width: 640px;
+    }
+
+    .header-box {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 10px 10px 0 0;
+        @media all and (max-width: 640px) {
+            max-width: 340px;
+        }
+    }
+
+    .header-table-container {
+        width: 100%;
+    }
+
+    .header-content {
+        width: 100%;
+    }
+
+    .gradient-line {
+        line-height: 0;
+        position: absolute;
+        width: 100%;
+        top: 0;
+        left: 0;
+    }
+
+    .header-logo {
+        width: 188px;
+
+        @media all and (max-width: 640px) {
+            width: 132px;
+            height: 25px;
+        }
+    }
+
+    .footer-description {
+        color: #73778C;
+        text-align: center;
+        font-size: 13px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 16px;
+        /*width: 560px;*/
+        width: 482px;
+
+        @media all and (max-width: 640px) {
+            width: 100%;
+        }
+    }
+
+    .footer-description > a {
+        color: #5262AD;
+        text-decoration: underline;
+    }
+
+    .bio-table td {
+        padding: 0 10px;
+    }
+
+    .app-description {
+        color: #454854;
+        font-feature-settings: 'liga' off, 'clig' off;
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 20px;
+
+        @media all and (max-width: 640px) {
+            text-align: center;
+        }
+    }
+
+
+    .app-stores {
+        @media all and (max-width: 640px) {
+            text-align: center;
+        }
+    }
+
+    .app-stores > a {
+        text-decoration: none;
+    }
+
+    .app-banner-table {
+        width: 100%;
+
+        @media all and (max-width: 640px) {
+            width: unset;
+        }
+    }
+
+    .banner-mobile {
+        width: 100%;
+    }
+
+    .tag {
+        font-feature-settings: 'liga' off, 'clig' off;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 2.2;
+        letter-spacing: 0.24px;
+        white-space: nowrap;
+    }
+
+
+    .blue-tag-box {
+        border-radius: 4px;
+        background-color: #F6FBFE;
+    }
+
+    .faq-row {
+        @media  only screen and (max-width: 640px) {
+            text-align: center;
+        }
+    }
+
+    .faq-description {
+        color: #23242A;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 1.6;
+        letter-spacing: 0;
+    }
+
+    .faq-link {
+        color: #5262AD;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 1.6;
+        letter-spacing: 0;
+    }
+
+    .strong-section {
+        display: inline-block;
+        max-width: 412px;
+
+        @media  only screen and (max-width: 640px) {
+            max-width: 250px;
+        }
+    }
+
+    .company-line {
+        background-color: #F9FAFB;
+        border-radius: 4px;
+    }
+
+    .company-line > td {
+        text-align: center;
+        padding: 20px;
+    }
+
+    .company-img-box {
+        border-radius: 2.375px;
+        border: 1.188px solid #C7C9D1;
+        background-color: #FFFFFF;
+        align-content: end;
+        text-align: right;
+    }
+
+    .company-img-box .headline-img {
+        width: 76px;
+        height: 57px;
+
+    }
+
+    .company-img-box .application-img {
+        width: 100px;
+        height: 71px;
+        padding: 4px;
+
+
+        @media only screen and (max-width: 640px) {
+            width: 56px;
+            height: 40px;
+        }
+    }
+    .company-img-box .headline-img img {
+        max-width: 66.5px;
+        max-height: 47.5px;
+
+    }
+    .company-img-box .application-img img {
+        max-width: 92px;
+        max-height: 67px;
+
+        @media only screen and (max-width: 640px) {
+            max-width: 50px;
+            max-height: 34px;
+        }
+
+    }
+
+    .company-img-box img {
+        width: auto;
+        height: auto;
+        vertical-align: middle;
+    }
+
+    .company-name {
+        color: #454854;
+        white-space: nowrap;
+
+        /* Body/Body-02-bold */
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 24px;
+        letter-spacing: 0;
+    }
+
+    .rating-box {
+        padding: 2px 8px;
+
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 20px;
+        white-space: nowrap;
+
+        width: 40px;
+    }
+
+    .rating-box img {
+        height: 12px;
+    }
+
+    .card-application-wrapper {
+        background-color: #FFF;
+        box-shadow: 0 1px 1px 0 rgba(50, 60, 80, 0.01), 0 2px 2px 0 rgba(50, 60, 80, 0.02), 0 3px 3px 0 rgba(50, 60, 80, 0.03);
+
+    }
+
+    .card-application-wrapper.premium {
+        background-color: #F4F1FC;
+        border: 1px solid #BEADEB;
+    }
+
+    .card-application {
+        width: 100%;
+
+    }
+
+    a.application-position {
+        color: #5262AD;
+        font-size: 20px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 26px;
+        text-decoration: none;
+    }
+
+    .application-salary {
+        color: #454854;
+    }
+
+    .application-icon {
+        width: 22px;
+        height: 22px;
+        vertical-align: middle;
+    }
+
+    .text-nowrap {
+        white-space: nowrap;
+    }
+
+    @media only screen and (max-width: 640px) {
+        .mobile-w100 {
+            width: 100%;
+        }
+
+        .mobile-width-16 {
+            width: 16px;
+        }
+
+        .mobile-center {
+            text-align: center;
+        }
+
+        .mobile-hidden {
+            display: none;
+        }
+    }
+
+    @media only screen and (min-width: 640px) {
+
+        .desktop-start {
+            text-align: start;
+        }
+
+        .mobile-show {
+            display: none;
+        }
+    }
+
+</style>
+</head>
+<body>
+<table class="body-table">
+<tr class="mobile-hidden">
+<td style="height: 69px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="mobile-hidden" width="20">
+<div class="mobile-hidden" style="width: 20px;"></div>
+</td>
+<td>
+<table align="center" cellpadding="0" cellspacing="0" class="mail-content">
+<tbody>
+<tr>
+<td class="header-box" style="overflow: hidden; border-radius: 10px 10px 0 0; background-color: white">
+<img align="center" class="header-cover" src="https://www.profession.hu/images/mail/newsletter/header/cover-topx.png" style="vertical-align: middle" width="100%"/>
+</td>
+</tr>
+<tr>
+<td align="center" bgcolor="white" style="background-color: white; border-radius: 0 0 10px 10px;">
+<table width="100%">
+<tr class="">
+<td style="height: 48px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="mobile-hidden" width="20">
+<div class="mobile-hidden" style="width: 20px;"></div>
+</td>
+<td class="mobile-hidden" width="16">
+<div class="mobile-hidden" style="width: 16px;"></div>
+</td>
+<td>
+<img alt="" height="1" src="https://www.profession.hu/allasertesito/topx?variantId=topx_implicit_apply_es&amp;s_login_id=0&amp;date=2026-10-19" width="1"/>
+<table class="content-table">
+<tr>
+<td align="center">
+<h1 class="center" style="font-size: 24px; line-height: 32px">
+                    Kedves Teszt!                </h1>
+</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td align="center" class="center body1" style="font-size: 16px; line-height: 24px;">
+                A <strong class="strong-section">felhasználói szokásaid</strong> alapján az alábbi <br/> állásajánlatok érdekelhetnek:            </td>
+</tr>
+<tr class="">
+<td style="height: 40px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<td class="card-application-wrapper" style="border: 1px solid #C7C9D1; border-radius: 4px">
+<a href="https://www.profession.hu/allas/helpdesk-munkatars-pelda-solutions-kft-3100011?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-monday&amp;variantId=topx_implicit_apply_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=redesign_2024" style="text-decoration: none;">
+<table class="card-application" role="presentation" style="width: 100%;" width="100%">
+<tbody>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+<td width="100%">
+<table>
+<tbody>
+<tr>
+<td>
+<b>
+<a class="application-position" href="https://www.profession.hu/allas/helpdesk-munkatars-pelda-solutions-kft-3100011?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-monday&amp;variantId=topx_implicit_apply_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=redesign_2024" style="text-decoration: none; color: #5262AD;">Helpdesk munkatárs</a>
+</b>
+</td>
+</tr>
+<tr class="">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/building-04.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td>Példa Solutions Kft</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/marker-pin-01.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td>2040 Budaörs, Minta utca</td>
+</tr>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td align="right" valign="top" width="100">
+<table align="right" class="company-img-box" style="width: 100px; border-radius: 2.375px; border: 1.188px solid #C7C9D1;">
+<tbody>
+<tr height="71" width="100">
+<td align="center" class="application-img" height="71" style="width: 100px; height: 71px" width="100">
+<div class="height: 71px; width: 100px;">
+<img alt="Company logo" height="67" src="https://www.profession.hu/images/logos/example.png" style="max-width: 92px; max-height: 67px;"/>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+</tbody>
+</table>
+</a>
+</td>
+</tr>
+<tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<td class="card-application-wrapper premium" style="background-color: #F4F1FC; border: 1px solid #BEADEB; border-radius: 4px">
+<a href="https://www.profession.hu/allas/3100012?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=pp-b2c-topx-monday&amp;variantId=topx_implicit_all_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=pp_topx_allas_terelo&amp;pm_event_id=0&amp;pphash=0" style="text-decoration: none;">
+<table class="card-application" role="presentation" width="100%">
+<tbody>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+<td width="100%">
+<table>
+<tbody>
+<tr>
+<td>
+<b>
+<a class="application-position" href="https://www.profession.hu/allas/3100012?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=pp-b2c-topx-monday&amp;variantId=topx_implicit_all_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=pp_topx_allas_terelo&amp;pm_event_id=0&amp;pphash=0" style="text-decoration: none; color: #5262AD;">IT support specialist</a>
+</b>
+</td>
+</tr>
+<tr class="">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/building-04.png" style="width: 22px; height: 22px;" width="22"/></td>
+<td width="6"></td>
+<td>Teszt Call Center Kft.</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/marker-pin-01.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td>Hibrid • 3525 Miskolc, Példa utca</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3bold advertisement-salary">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/bank-note-02.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td><strong>Br. 600e Ft havi bér</strong></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3bold advertisement-salary">
+<table>
+<tr>
+<td align="center" bgcolor="#e0d8f5" style="text-align: center; padding: 2px 8px; background-color: #e0d8f5; white-space: nowrap; border-radius: 2px; color: #6B47D1; font-weight: bold">12 jelentkező</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td class="body3bold advertisement-salary">
+<table>
+<tr>
+<td align="center" bgcolor="#e0d8f5" colspan="3" style="text-align: center; padding: 2px 8px; background-color: #e0d8f5; white-space: nowrap; border-radius: 2px; color: #6B47D1; font-weight: bold">450e Ft/hó nettó átlag bérigény</td>
+</tr>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td align="right" valign="top" width="100">
+<table class="company-img-box" style="width: 100px; border-radius: 2.375px; border: 1.188px solid #C7C9D1;">
+<tbody>
+<tr width="100">
+<td align="center" class="application-img" height="71" style="width: 100px; vertical-align: middle" valign="middle" width="100">
+<img alt="Company logo" height="67" src="https://www.profession.hu/images/logos/example.png" style="max-width: 92px; max-height: 67px;" width="auto"/>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+<td colspan="2" height="1" style="height: 1px; border-bottom: solid 1px #BEADEB" width="100%"></td>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+<td colspan="2" height="1" width="100%">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/premium-info.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td class="" width="12">
+<div class="" style="width: 12px;"></div>
+</td>
+<td style="font-size: 12px; line-height: 16px; color: #23242A;">Ennél az álláshirdetésnél kipróbálhatod a Profession Prémiummal járó előnyöket!</td>
+</tr>
+</table>
+</td>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+</tbody>
+</table>
+</a>
+</td>
+</tr>
+
+<tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<td class="card-application-wrapper" style="border: 1px solid #C7C9D1; border-radius: 4px">
+<a href="https://www.profession.hu/allas/l-2-szintu-it-support-munkatars-minta-internet-kft-3100013?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-monday&amp;variantId=topx_implicit_apply_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=redesign_2024" style="text-decoration: none;">
+<table class="card-application" role="presentation" style="width: 100%;" width="100%">
+<tbody>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+<td width="100%">
+<table>
+<tbody>
+<tr>
+<td>
+<b>
+<a class="application-position" href="https://www.profession.hu/allas/l-2-szintu-it-support-munkatars-minta-internet-kft-3100013?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-monday&amp;variantId=topx_implicit_apply_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=redesign_2024" style="text-decoration: none; color: #5262AD;">L2 szintű IT support munkatárs</a>
+</b>
+</td>
+</tr>
+<tr class="">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/building-04.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td>Minta Internet Kft.</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="body3">
+<table>
+<tr>
+<td>
+<img alt="" class="application-icon" height="22" src="https://www.profession.hu/images/mail/newsletter/icons/marker-pin-01.png" style="width: 22px; height: 22px;" width="22"/>
+</td>
+<td width="6"></td>
+<td>Hibrid • 1138 Budapest, Teszt út 66.</td>
+</tr>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td align="right" valign="top" width="100">
+<table align="right" class="company-img-box" style="width: 100px; border-radius: 2.375px; border: 1.188px solid #C7C9D1;">
+<tbody>
+<tr height="71" width="100">
+<td align="center" class="application-img" height="71" style="width: 100px; height: 71px" width="100">
+<div class="height: 71px; width: 100px;">
+<img alt="Company logo" height="67" src="https://www.profession.hu/images/logos/example.png" style="max-width: 92px; max-height: 67px;"/>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td class="" width="20">
+<div class="" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 20px; padding: 0; line-height: 0;"></td>
+</tr>
+</tbody>
+</table>
+</a>
+</td>
+</tr>
+
+</table>
+</td>
+<td class="mobile-hidden" width="16">
+<div class="mobile-hidden" style="width: 16px;"></div>
+</td>
+<td class="mobile-hidden" width="20">
+<div class="mobile-hidden" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 40px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td align="center" bgcolor="#c5f0eb" style="background-color: #2FD0B23F; background: linear-gradient(75deg, #12A0ED3F 0%, #2FD0B23F 100%), #FFF; border-radius: 4px;">
+<table class="app-banner-table">
+<tr>
+<td class="" width="24">
+<div class="" style="width: 24px;"></div>
+</td>
+<td class="mobile-center" width="100%">
+<table class="banner-mobile mobile-center">
+<tr class="mobile-show">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td class="app-description">
+                        Töltsd le az appot és találj állást <br/> gyorsan, egyszerűen!                    </td>
+</tr>
+<tr>
+<td style="height: 16px"></td>
+</tr>
+<tr>
+<td class="app-stores">
+<a href="https://click.google-analytics.com/redirect?tid=UA-8220948-13&amp;url=https%3A%2F%2Fitunes.apple.com%2Fhu%2Fapp%2Fprofession-hu%2Fid1044978313%3Fl%3Dhu&amp;aid=hu.profession.app&amp;idfa=%%7Bidfa%7D&amp;cs=email&amp;cm=allasertesito" target="_blank">
+<img height="34" src="https://www.profession.hu/images/mail/newsletter/app-banner/app-applestore.png" style="vertical-align: middle"/>
+</a>
+<a href="https://profession.onelink.me/vhlw/wk5shhhk" target="_blank">
+<img height="34" src="https://www.profession.hu/images/mail/newsletter/app-banner/app-googleplay.png" style="vertical-align: middle"/>
+</a>
+</td>
+</tr>
+<tr class="mobile-show">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</td>
+<td class="mobile-hidden" style="padding: 0; vertical-align: bottom" valign="bottom">
+<img align="right" height="133" src="https://www.profession.hu/images/mail/newsletter/app-banner/app-phone.png" style="vertical-align: middle" width="155"/>
+</td>
+<td class="" width="24">
+<div class="" style="width: 24px;"></div>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td>
+<table bgcolor="#F4F1FC" class="premium-banner-table" style="border-radius: 4px;" width="100%">
+<tr>
+<td colspan="4" style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr align="center" width="100%">
+<td class="" width="24">
+<div class="" style="width: 24px;"></div>
+</td>
+<td width="100%">
+<table class="mobile-center" width="100%">
+<tr>
+<td>
+<img height="22" src="https://www.profession.hu/images/mail/newsletter/app-banner/premium-logo.png" style="vertical-align: middle" width="91"/>
+</td>
+</tr>
+<td class="" width="8">
+<div class="" style="width: 8px;"></div>
+</td>
+<tr class="mobile-show">
+<td style="height: 8px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr style="width: 261px" width="261">
+<td class="body4" style="width: 261px" width="261">
+                        Válts Profession Prémiumra és kerülj lépéselőnybe extra funkciókkal!                    </td>
+</tr>
+<tr class="mobile-show">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr class="mobile-show">
+<td valign="middle">
+
+<!--[if !mso]><!-->
+<a class="btn outline premium mobile-w100" href="https://www.profession.hu/premiumelofizetes?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-tuesday&amp;variantId=topx_implicit_all_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=pp_topx_banner_terelo_redesign_2024&amp;pm_event_id=0" style="color: #5C33CC; background-color: #F4F1FC; border: 2px solid #5C33CC; padding: 12px 16px; border-radius: 8px; white-space: nowrap">
+    Érdekel
+</a>
+<!--<![endif]-->
+</td>
+</tr>
+</table>
+</td>
+<td class="" width="8">
+<div class="" style="width: 8px;"></div>
+</td>
+<td class="mobile-hidden" height="100%" valign="middle">
+
+<!--[if !mso]><!-->
+<a class="btn outline premium mobile-w100" href="https://www.profession.hu/premiumelofizetes?utm_source=relationship&amp;utm_medium=email&amp;utm_campaign=b2c-topx-tuesday&amp;variantId=topx_implicit_all_es&amp;s_login_id=0&amp;date=2026-10-19&amp;utm_term=pp_topx_banner_terelo_redesign_2024&amp;pm_event_id=0" style="color: #5C33CC; background-color: #F4F1FC; border: 2px solid #5C33CC; padding: 12px 16px; border-radius: 8px; white-space: nowrap">
+    Érdekel
+</a>
+<!--<![endif]-->
+</td>
+<td class="" width="24">
+<div class="" style="width: 24px;"></div>
+</td>
+</tr>
+<tr class="">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr class="mobile-show">
+<td style="height: 16px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+<tr>
+<td>
+<table align="center">
+<tr align="center">
+<td align="center">
+<table align="center" class="bio-table" width="154">
+<tr align="center">
+<td>
+<a href="https://www.instagram.com/profession.hu/" target="_blank">
+<img alt="Profession facebook" height="24" src="https://www.profession.hu/images/mail/newsletter/footer/logo-insta.png" style="vertical-align: middle" width="24"/>
+</a>
+</td>
+<td>
+<a href="https://www.facebook.com/Profession.hu/" target="_blank">
+<img alt="Profession instagram" height="24" src="https://www.profession.hu/images/mail/newsletter/footer/logo-fb.png" style="vertical-align: middle" width="24"/>
+</a>
+</td>
+<td>
+<a href="https://www.linkedin.com/company/profession-hu" target="_blank">
+<img alt="Profession.hu belépés" height="24" src="https://www.profession.hu/images/mail/newsletter/footer/logo-lin.png" style="vertical-align: middle" width="24"/>
+</a>
+</td>
+<td>
+<a href="https://www.youtube.com/@Professionhu_videok" target="_blank">
+<img alt="Profession YouTube" height="24" src="https://www.profession.hu/images/mail/newsletter/footer/logo-yt.png" style="vertical-align: middle" width="24"/>
+</a>
+</td>
+</tr>
+</table>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+</td>
+</tr>
+<tr>
+<td class="footer-description">
+                A kiemelt Prémium álláshirdetés személyre szabott információkat tartalmaz, igy ezt ne oszd meg másokkal.                <br/>
+<br/>
+                Ezt a levelet azért kaptad, mert a profession.hu felületen hozzájárultál a reklám- és marketingüzenetek fogadásához. Amennyiben nem szeretnél a jövőben reklám és marketingüzeneteket kapni, akkor kérjük kattints ide: <a href="https://www.profession.hu/leiratkozas/TOKEN?type=edm&amp;from=Profession\Mail\Employee\TopX&amp;utm_medium=email&amp;utm_source=relationship&amp;utm_campaign=b2c-topx-monday&amp;utm_term=redesign_2024">Leiratkozás</a>. A linkre kattintva a profession.hu oldalra érkezel, és a leiratkozás legfeljebb 72 órán belül megtörténik. A leiratkozási igényed megírhatod az <a href="mailto:ugyfelszolgalat@profession.hu">ugyfelszolgalat@profession.hu</a> e-mail címre vagy a 1539 Budapest, Pf.: 653. postai címre is.<br/><br/>Ha segítségre van szükséged, lépj velünk kapcsolatba +36 (1) 224-2070-es telefonszámon vagy az <a href="mailto:ugyfelszolgalat@profession.hu">ugyfelszolgalat@profession.hu</a> e-mail címen.            </td>
+</tr>
+<tr class="">
+<td style="height: 24px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td class="mobile-hidden" width="20">
+<div class="mobile-hidden" style="width: 20px;"></div>
+</td>
+</tr>
+<tr class="mobile-hidden">
+<td style="height: 69px; padding: 0; line-height: 0;"></td>
+</tr>
+</table>
+</body>
+</html>
+
