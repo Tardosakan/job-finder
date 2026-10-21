@@ -135,13 +135,13 @@ No new dependency.
   alerts@example.com`, tokens `TOKEN`, numeric ids `0`. Headers: only `From`, `To`,
   `Subject`, `Date`, `Message-ID` (`@example.com`), `MIME-Version`, `Content-Type`, and one
   invented `Authentication-Results: mx.google.com; dkim=pass header.i=@profession.hu`.
-- [ ] Test first: `test_fixtures_hold_no_personal_data` scans every file in
+- [x] Test first: `test_fixtures_hold_no_personal_data` scans every file in
   `tests/fixtures/alerts/`: every address is `@example.com` or `@profession.hu`
   (including `ugyfelszolgalat@`), no `click_from_newsletter/` followed by anything but
   `TOKEN/`, `s_login_id=`/`nid=`/`pm_event_id=` only followed by `0`, no `/leiratkozas/`
   or `/unsubscribe?r=` token, no `Received:`/`DKIM-Signature:`/`ARC-` headers, greeting is
   `Kedves Teszt!`. Red (no fixtures), then build them, green.
-- [ ] Commit `test: anonymised profession.hu alert fixtures`.
+- [x] Commit `test: anonymised profession.hu alert fixtures`.
 
 ### Task 1: The profession.hu alert parser
 
@@ -161,7 +161,7 @@ No new dependency.
 - Cards: `source="profession"`, `from_alert=True`, `categories/requirements/employment/tags = ()`,
   `experience/posted_text/posted_on = None`, `alert_text` per Decision 8.
 
-- [ ] Tests first (against the Task 0 fixtures), red:
+- [x] Tests first (against the Task 0 fixtures), red:
   - `test_search_alert_gives_matches_and_recommendations` (6 cards, ids and titles in order).
   - `test_top5_alert` (3 cards, `kind == "top"`).
   - `test_ad_id_and_url` (parametrised: slug + `click_from_newsletter` tail; promoted
@@ -173,9 +173,9 @@ No new dependency.
     a recommended job has `location is None and salary is None`.
   - `test_alert_text_has_no_alert_filters` (no "Angol", "Középiskola" from the header).
   - `test_broken_block_is_a_parse_error_not_a_crash` (a title link without an id).
-- [ ] Implement. **Your piece:** `_block_fields(lines: list[str]) -> tuple[str | None, str | None]`
+- [x] Implement. **Your piece:** `_block_fields(lines: list[str]) -> tuple[str | None, str | None]`
   (place, salary) from a block's lines after title and company (see below).
-- [ ] Green; five checks clean. Commit `feat(sources): parse profession.hu alert emails`.
+- [x] Green; five checks clean. Commit `feat(sources): parse profession.hu alert emails`.
 
 ### Task 2: Migration 0005 and gap-filling upsert
 
@@ -192,12 +192,12 @@ No new dependency.
   `d.origin = 'alert'`; `save_detail` with origin `page` over an `alert` row deletes that
   posting's extractions in the same transaction. `runs.record_sources(conn, run_id,
   rows: Iterable[tuple[str, str, Terms]])` (source, display name, terms).
-- [ ] Tests first, red: `test_alert_card_fills_gaps_only` (scraped first, then alert:
+- [x] Tests first, red: `test_alert_card_fills_gaps_only` (scraped first, then alert:
   categories, url, location kept, `last_seen` moved, `alert_text` set),
   `test_scraped_card_overwrites_alert_card` (alert first, then scraped: scraper values),
   `test_new_alert_card_is_inserted`, `test_alert_detail_is_pending_for_a_page`,
   `test_page_replaces_alert_detail_and_drops_its_extraction`, `test_record_sources`.
-- [ ] Implement; green; checks clean. Commit `feat(db): alert text, detail origin, run_sources (schema 5)`.
+- [x] Implement; green; checks clean. Commit `feat(db): alert text, detail origin, run_sources (schema 5)`.
 
 ### Task 3: The IMAP adapter
 
@@ -220,7 +220,7 @@ No new dependency.
   settings `{"host", "user", "folder", "done_folder", "max_age_days", "quiet_days"}`
   (`host` default `imap.gmail.com`; `user` required). `build` reads
   `JOB_FINDER_IMAP_PASSWORD` from the environment; missing → `SourceConfigError`.
-- [ ] Tests first, red:
+- [x] Tests first, red:
   - `test_each_email_becomes_one_outcome_and_is_moved_after_the_next_pull`
     (after the first `next()`, nothing moved; after the second, email 1 moved).
   - `test_email_without_jobs_is_not_moved` (layout change; Review focus 2).
@@ -231,7 +231,7 @@ No new dependency.
   - `test_only_recent_emails_are_read` (`since` passed to `uids`).
   - `test_missing_password_is_a_config_error`, `test_email_adapter_is_registered`,
     and step 1's AST test still passes (`email_alerts.py` doesn't import `profession*`).
-- [ ] Implement; green; checks clean. Commit `feat(sources): IMAP email-alert adapter`.
+- [x] Implement; green; checks clean. Commit `feat(sources): IMAP email-alert adapter`.
 
 ### Task 4: Pipeline: collectors without searches, run-log record
 
@@ -244,12 +244,12 @@ ran, for `run_sources`); test `tests/test_alert_pipeline.py` (new).
   collectors run (the user's `off_sources_problem` is unchanged).
 - `run_collect(..., terms: Mapping[str, tuple[str, Terms]] = {})`: records `run_sources`
   for every source that ran.
-- [ ] Tests first, red: `test_alert_collector_runs_without_saved_searches`,
+- [x] Tests first, red: `test_alert_collector_runs_without_saved_searches`,
   `test_scraped_card_wins_in_one_run`, `test_only_alert_collector_is_not_a_failed_run`,
   `test_alert_email_with_no_jobs_warns`, `test_run_sources_recorded`,
   `test_crash_after_store_rereads_without_duplicates` (generator raises after the first
   yield; next run: same postings, one row each).
-- [ ] Implement; green; checks clean. Commit `feat(pipeline): alert collectors and the per-run source record`.
+- [x] Implement; green; checks clean. Commit `feat(pipeline): alert collectors and the per-run source record`.
 
 ### Task 5: Enrich from the email text
 
@@ -262,21 +262,21 @@ test `tests/test_enrich_alerts.py` (new).
   valid_through=None, structured={})`. Counted in `DetailStats.from_alert` (shown in the
   summary line as `from email: N`), not in `fetched`, so the "AI off" and
   ad-failure rules don't change meaning.
-- [ ] Tests first, red: `test_profession_off_alert_text_goes_to_the_ai` (fake extractor gets
+- [x] Tests first, red: `test_profession_off_alert_text_goes_to_the_ai` (fake extractor gets
   the alert text; no HTTP request made), `test_profession_on_fetches_the_page_instead`,
   `test_card_hidden_alert_posting_is_not_sent_to_the_ai` (same card rules as pages).
-- [ ] Implement; green; checks clean. Commit `feat(enrich): AI facts from the alert text when ad pages are off`.
+- [x] Implement; green; checks clean. Commit `feat(enrich): AI facts from the alert text when ad pages are off`.
 
 ### Task 6: Config, docs, summary
 
-- [ ] `sources.example.toml`: `[sources.email]` with `user = "alerts@example.com"`,
+- [x] `sources.example.toml`: `[sources.email]` with `user = "alerts@example.com"`,
   every setting commented, a note that the password goes in `.env`
   (`JOB_FINDER_IMAP_PASSWORD=`) and that `sources.toml` is the only place the account
   name is written. Test `test_example_file_parses` still passes (email is not forbidden,
   so its table makes it on: the example sets `enabled = false` explicitly).
-- [ ] `CLAUDE.md` (architecture: `email_alerts.py`, `profession_alert.py`, `ALERT_PARSER`,
+- [x] `CLAUDE.md` (architecture: `email_alerts.py`, `profession_alert.py`, `ALERT_PARSER`,
   schema 5, "Where we are"), `docs/roadmap.md` §8 8a.2 status, this plan's checkboxes.
-- [ ] Deploy note in `docs/plan-deploy-asus.md` "Updating later" (not run now): on the
+- [x] Deploy note in `docs/plan-deploy-asus.md` "Updating later" (not run now): on the
   alerts account turn on 2-Step Verification and create an app password; on the Asus add
   `JOB_FINDER_IMAP_PASSWORD=` to `/srv/job-finder/.env` by hand (`chmod 600`), add
   `[sources.email] user = …` to `sources.toml`, then `git pull`, `uv sync --frozen`,
@@ -284,7 +284,7 @@ test `tests/test_enrich_alerts.py` (new).
   (it refuses a schema its code doesn't expect), and run one `collect --no-enrich` by
   hand outside 06:25–07:40. Check: the email appears under `job-finder/done` in Gmail, the decision 5
   DKIM check passed on a forwarded email, `runs` shows the email outcomes.
-- [ ] Summary to you, then commit `docs: phase 8a step 2 (email alerts)`.
+- [x] Summary to you, then commit `docs: phase 8a step 2 (email alerts)`.
 
 ## Your piece (Task 1): `_block_fields`
 
@@ -299,9 +299,74 @@ like `jelentkező`/`bérigény`/`Prémium` and take what's left) is yours. An al
 new salary wordings (no salary shown); a deny-list lets new noise through (a wrong
 salary shown).
 
+## Built (2026-10-21)
+
+Tasks 0–6 done test-first on branch `phase-8a-2`; 577 tests pass after the review fixes. `_block_fields` was
+written by the user: an allow-list by icon (`marker-pin-01` → place, `bank-note-02` →
+salary, first match only, rows without an icon ignored); on the 5 real emails it finds a
+place for all 35 non-recommended jobs and 10 salaries, none of them applicant data. Deviations (each in the plan ledger):
+
+- `_block_fields` takes `list[BlockLine(icon, text)]`, not `list[str]`: in the real emails
+  `92 jelentkező` and `… nettó átlag bérigény` sit in the same salary cell class as the
+  salary, and only the salary row has the `bank-note-02` icon.
+- The fixtures also replace the alert's own filters and name (one of them is a place filter that reveals the account holder's home area), the tracking pixel and the Outlook-only
+  button copies. `local/anonymise_alert.py` (git-ignored) rebuilds them.
+- Mailbox-level notes (login failure, unverified emails, silence) share one `inbox`
+  outcome: `run_searches` keeps one row per keyword.
+- In one run, an alert card for a job the scraper already returned is skipped by the
+  existing in-run dedup, so one job counts once; on later runs it fills gaps.
+- The deploy steps are below; `plan-deploy-asus.md` "Updating later" points here.
+
+Final review (fresh reviewer): ready with fixes, all four Important findings fixed
+test-first. Gmail has no `job-finder/done` label before the first move, so a missing
+folder now has no emails. One unreadable or unmovable email no longer blocks the rest.
+A page that fails over an alert row keeps the email text and stops after
+`MAX_DETAIL_ATTEMPTS`. The home-area mention left this text. Deferred minors: the
+"All 1 searches failed" top line when the inbox is the only outcome (profession off);
+exact icon names in `_block_fields`; an email with 0 jobs ages out after `max_age_days`;
+ASCII-only folder names; the socket after a failed login; real alert topics in the
+fixtures.
+
+## Deploy on the Asus (not done)
+
+Outside 06:25–07:40, after the branch is merged.
+
+1. **Alerts account** (browser): turn on 2-Step Verification, then create an app password
+   ("job-finder Asus"). Gmail serves IMAP by default; nothing else to switch on.
+2. **On the Asus**, before pulling (so no timer run sees the new code without them):
+   ```
+   $ cd /srv/job-finder
+   $ nano .env          # add on its own line: JOB_FINDER_IMAP_PASSWORD=<app password>
+   $ nano sources.toml  # add:
+   [sources.email]
+   user = "<alerts account>"
+   ```
+   The app password is typed by hand; `chmod 600 .env sources.toml` stays as it is.
+3. **Migration 5** goes through the usual window ("Updating later"): stop the timers and
+   `job-finder-web`, `uv run job-finder backup` with the old code, then `git pull`,
+   `uv sync --frozen`, `uv run pytest -q | tail -1`, `uv run job-finder init` (schema 4 → 5),
+   start the timers and the web app again.
+4. **First run by hand**: `uv run job-finder collect`. Expect one `email` outcome per alert
+   in the inbox, and the alerts under the `job-finder/done` label in Gmail.
+   - **Decision 5 check (sender + DKIM):** a warning "left N email(s) … could not verify (sender or DKIM)"
+     means Gmail forwarding broke the DKIM result; stop and tell Claude (the emails stay in
+     the inbox, nothing is lost).
+   - `uv run job-finder runs --limit 2`: new/seen in the usual range.
+5. No unit file changes: `job-finder.service` has no network limit, so IMAP (993) works.
+
+Rollback: stop everything, restore the backup from step 3, `git checkout <previous commit>`,
+`uv sync --frozen`. The backup is needed: `job-finder web` refuses any schema other than
+its own, so the old code won't serve the migrated database.
+
 ## Not in this step
 
 - Other sites' alerts (cvonline.hu, jobline.hu…): each is one new `*_alert.py` with an
   `ALERT_PARSER`, once they are checked to offer alerts.
 - "Found by" links from an alert to a profile (phase 9a). `run_sources` shown in `runs`.
 - Step 3: the author reconsiders whether the profession.hu adapter stays on.
+- **Later (author's list, 2026-10-21):**
+  - `ImapMailbox.__init__`: close the SSL socket when `login()` fails (it stays open until
+    the process ends; harmless for one daily run).
+  - Before the repo ever goes public: replace the real alert names and topics left in the
+    fixtures and this plan ("Sales, IT support, Helpdesk", `keyword=Sales`) with invented
+    ones (`local/anonymise_alert.py` + its specs rebuild the fixtures).

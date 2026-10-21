@@ -20,8 +20,10 @@ Next: `docs/roadmap.md` (stages A/B/C, phases 8–12; phase 8a starts with the s
 refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on by the author's
 choice until the email-alert adapter works. Phase 8a step 1 (`docs/plan-phase-8a-1.md`,
 source adapters + `sources.toml`): **done**, deployed on the Asus (runs #10 and #11 ok,
-terms line logged). Next: phase 8a step 2, the IMAP email-alert adapter; waiting for the
-author's alert account and sample `.eml` files in `local/alerts/` before planning.
+terms line logged). Phase 8a step 2 (`docs/plan-phase-8a-2.md`, IMAP email alerts, schema 5):
+built on branch `phase-8a-2`, **not deployed** (`_block_fields()`, place and salary by
+icon, was written by the user). Open: the alerts account's app password and the plan's
+"Deploy on the Asus"; check on the first forwarded email that the DKIM check passes. Then step 3: reconsider the profession adapter.
 
 ## Architecture
 
@@ -33,19 +35,32 @@ author's alert account and sample `.eml` files in `local/alerts/` before plannin
   (`JOB_FINDER_SOURCES`; example: `sources.example.toml`): no file → nothing runs; a
   forbidden adapter runs only with `enabled = true`, and the CLI prints its terms status.
   `keyword.search_each()` drives keyword-searched sources (stops after a refusal).
+  `email_alerts.py` (terms: "own inbox") reads an alerts-only mailbox over IMAP
+  (`JOB_FINDER_IMAP_PASSWORD` from `.env`): a collector without saved searches
+  (`searched = False`, run after the searched ones), one outcome per email, sender + the
+  receiving Gmail's DKIM result checked, each email moved to `job-finder/done` after its
+  jobs are stored, a warning after `quiet_days` without alerts. Each site's alert
+  parser is a module-level `ALERT_PARSER` (`registry.alert_parsers()`);
+  `profession_alert.py` makes `JobCard(from_alert=True, alert_text=...)` under source
+  `profession` with the ad id, so alerts merge with scraped postings.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
   results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's
   JSON-LD. Saved searches stay in the DB, per profile.
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
   `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
-  (upsert by `(source, source_id)`, sets `first_run_id`), `runs.py`; `decisions.py`: swipes
-  (`like`/`pass`) with their ranking snapshot, undo, Saved, `applied_at`.
+  (upsert by `(source, source_id)`, sets `first_run_id`; an alert card only fills empty
+  columns), `runs.py` (`run_sources`: which adapters ran under which terms);
+  `decisions.py`: swipes (`like`/`pass`) with their ranking snapshot, undo, Saved,
+  `applied_at`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
   `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
 - `enrich.run_enrich()` runs after collection: marks reposts, fetches ad pages
-  (`db/details.py`), extracts facts (`db/extractions.py`, token use in `ai_calls`) and adds
-  its problems to the run (`health.evaluate_enrich()`).
+  (`db/details.py`; only through a source's own adapter, so only while it is on), uses
+  an alert email's text as the ad text (`origin = 'alert'`) for postings whose source
+  fetches no pages (a page fetched later replaces it and its facts), extracts facts
+  (`db/extractions.py`, token use in `ai_calls`) and adds its problems to the run
+  (`health.evaluate_enrich()`).
 - `rank/` — `match.py`: Hungarian-aware keyword matching (`term_pattern`, `find_terms`);
   `prefs.py`: `Preference` model, TOML parsing/validation; `ranker.py`: `job_view()`,
   `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch);

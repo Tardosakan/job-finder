@@ -362,6 +362,8 @@ and a summary before each commit.
   2. The IMAP email-alert adapter (profession.hu alerts first, then others that offer them).
      Includes the open point on ad pages (§4.2), and the run-log record of which adapters
      ran under which terms status (migration 0005).
+     *Built 2026-10-21 (`docs/plan-phase-8a-2.md`), not deployed; the place/salary rule
+     (`_block_fields`) was written by the author.*
   3. Then the author reconsiders whether the profession.hu adapter stays on.
 - **8b.** ATS API adapters (Greenhouse, Lever, Workable) + **cross-source dedup** (the first
   time two different sites can hold the same job).
@@ -415,6 +417,8 @@ and a summary before each commit.
 - **11.** Application tracker: stages, history, follow-up reminders.
 - **12.** README / portfolio polish: architecture, the sources and their terms status, the
   limitations, a stage C summary pointing to this document, and no real ad data.
+  Before going public, also replace the author's real alert names and topics in
+  `tests/fixtures/alerts/` and `docs/plan-phase-8a-2.md` (see that plan's "Later" list).
 - **Stage B**, only if wanted: the §7.2 items first, then testers as users. *(My call: each
   tester joins via Tailscale node sharing and their login maps to their own user. The cost
   cap becomes per user.)*

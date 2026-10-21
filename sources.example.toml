@@ -11,3 +11,16 @@
 # without a licence: https://www.profession.hu/hu/ff/contract/10113).
 # Its saved searches live in the database: `job-finder search add/list/remove`.
 enabled = false
+
+[sources.email]
+# Job-alert emails, read over IMAP from a mailbox that holds nothing else: terms status
+# "own inbox". Forward only the sites' alert emails to it (e.g. a Gmail filter).
+# The app password goes in .env as JOB_FINDER_IMAP_PASSWORD=..., never in this file.
+# Read emails are moved to done_folder; move one back to the inbox to read it again.
+enabled = false
+user = "alerts@example.com"
+# host = "imap.gmail.com"
+# folder = "INBOX"
+# done_folder = "job-finder/done"
+# max_age_days = 7    # older emails are left alone
+# quiet_days = 3      # warn when no alert email arrived for this long

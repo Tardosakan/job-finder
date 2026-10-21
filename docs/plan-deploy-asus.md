@@ -324,6 +324,11 @@ $ sudo systemctl restart job-finder-web                                     # th
 
 **Since phase 8a step 1, sources come from `/srv/job-finder/sources.toml`** (git-ignored, typed on the Asus). Without it nothing is collected and the run fails with an alert. profession.hu's adapter is marked "forbidden by ÁSZF VI.1" and runs only with `enabled = true`; that is the author's choice (`docs/roadmap.md` §4.1). The steps for the first deploy with it: `docs/plan-phase-8a-1.md`, "Deploy on the Asus".
 
+**Phase 8a step 2 (email alerts) brings migration 5** and a new `.env` line,
+`JOB_FINDER_IMAP_PASSWORD=` (the alerts account's app password, on its own line), plus a
+`[sources.email]` table in `sources.toml`. The steps: `docs/plan-phase-8a-2.md`, "Deploy on
+the Asus".
+
 A change to `offline.html` needs a bump of `CACHE` in `sw.js`, or the phone keeps the old offline page.
 Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).
 
