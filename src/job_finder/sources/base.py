@@ -1,6 +1,6 @@
 """Records shared by every job source."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol, runtime_checkable
@@ -24,12 +24,33 @@ class JobCard:
     tags: tuple[str, ...]
     posted_text: str | None
     posted_on: date | None
+    # From an alert email: fills gaps in a stored posting, never overwrites it.
+    from_alert: bool = False
+    alert_text: str | None = (
+        None  # the email's lines for this job, read by the AI if no page
+    )
 
 
 @dataclass(frozen=True, slots=True)
 class ParsedPage:
     cards: list[JobCard]
     parse_errors: list[str]  # ids (or "?") of cards that could not be parsed
+
+
+@dataclass(frozen=True, slots=True)
+class AlertParse:
+    kind: str  # "search" (a saved-search alert) or "top" (the site's recommendations)
+    cards: list[JobCard]
+    parse_errors: list[str]  # titles (or "?") of jobs that could not be read
+
+
+@dataclass(frozen=True)
+class AlertParser:
+    """Reads one site's job-alert emails; found by the email adapter like adapters are."""
+
+    senders: frozenset[str]  # From addresses it reads
+    dkim_domain: str  # the domain whose DKIM signature must have passed
+    parse: Callable[[str, date], AlertParse]  # (html, received_on)
 
 
 @dataclass(frozen=True, slots=True)
