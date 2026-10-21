@@ -33,6 +33,7 @@ class JobView:
     description: str | None  # the ad text, once fetched
     facts: Facts
     facts_source: Literal["ai", "card"]
+    place_unclear: bool = False  # kept by the place filter without a clear region
 
 
 def job_view(
@@ -60,6 +61,9 @@ def job_view(
         description=detail_text,
         facts=_with_gaps_filled(facts, card_facts(posting), address or {}),
         facts_source="ai" if facts is not None else "card",
+        # keys(): `in` on a sqlite3.Row looks at the values, not the column names.
+        place_unclear="place_unclear" in posting.keys()  # noqa: SIM118
+        and bool(posting["place_unclear"]),
     )
 
 
@@ -200,6 +204,8 @@ def _check(check: FieldCheck, job: JobView) -> bool | None:
         actual: Any = (
             job.facts.salary_min_huf is not None or job.salary_text is not None
         )
+    elif check.field == "place_unclear":
+        actual = job.place_unclear
     else:
         actual = getattr(job.facts, check.field)
     if actual is None or actual == "unknown":

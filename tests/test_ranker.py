@@ -11,6 +11,7 @@ from job_finder.rank.prefs import (
     Languages,
     Match,
     Preference,
+    parse_preferences,
 )
 from job_finder.rank.ranker import JobView, card_hidden, job_view, rank
 
@@ -381,3 +382,40 @@ def test_example_skills_rule_reads_ai_key_tasks():
         ai=facts(key_tasks=["Hardver- és szoftverhibák elhárítása"]),
     )
     assert "hardver" in reasons(rank(j, [skills]))[0]
+
+
+def test_place_unclear_preference():
+    unclear = pref(
+        "region not stated", FieldCheck("place_unclear", "==", True), "push_down"
+    )
+    assert reasons(rank(job(place_unclear=1, ai=facts()), [unclear])) == [
+        "-1 region not stated"
+    ]
+    assert rank(job(place_unclear=0, ai=facts()), [unclear]).reasons == ()
+    assert rank(job(ai=facts()), [unclear]).reasons == ()  # a row without the column
+    (parsed,) = parse_preferences(
+        {
+            "preference": [
+                {
+                    "label": "region not stated",
+                    "group": "other",
+                    "action": "push_down",
+                    "weight": 1,
+                    "field": "place_unclear",
+                    "op": "==",
+                    "value": True,
+                }
+            ]
+        }
+    )
+    assert parsed.match == FieldCheck("place_unclear", "==", True)
+
+
+def test_example_profile_pushes_unclear_region_down():
+    (rule,) = [
+        p
+        for p in example_preferences()
+        if isinstance(p.match, FieldCheck) and p.match.field == "place_unclear"
+    ]
+    assert (rule.action, rule.weight) == ("push_down", 1)
+    assert rule.match == FieldCheck("place_unclear", "==", True)

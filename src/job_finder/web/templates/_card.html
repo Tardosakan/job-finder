@@ -6,7 +6,11 @@
     <span class="score" aria-label="Score">{{ c.score }}</span>
     <h2>{{ c.title }}</h2>
     {% if c.company %}<p class="company">{{ c.company }}</p>{% endif %}
+    {% if c.region_unclear %}
+    <p class="where">Remote · region not stated</p>
+    {% else %}
     <p class="where">{{ c.place }} · {{ c.work_mode }}</p>
+    {% endif %}
     <p class="hours">{{ c.employment }}</p>
     <p class="salary">{{ c.salary }}</p>
     {# The Hidden tab is for spotting wrong hide rules: the why must not need a tap. #}
@@ -30,6 +34,6 @@
     <ul class="reasons">
       {% for reason in d.reasons %}<li>{{ reason }}</li>{% else %}<li>No matching preferences</li>{% endfor %}
     </ul>
-    <p><a class="ad-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">Open on profession.hu ↗</a></p>
+    <p><a class="ad-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">Open on {{ d.site }} ↗</a></p>
   </section>
 </article>

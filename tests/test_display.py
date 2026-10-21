@@ -227,3 +227,34 @@ def test_detail_card_facts_have_no_tasks(db):
     assert detail.key_tasks == ()
     assert detail.facts_source == "card"
     assert detail.posted == "3 napja"
+
+
+def test_card_shows_region_not_stated(db):
+    unclear = feed_job(db, ai_facts(work_mode="remote"))
+    db.execute("UPDATE postings SET place_unclear = 1")
+    (row,) = active_postings(db, seen_since=TODAY, today=TODAY)
+    view = job_view(row, None, ai_facts(work_mode="remote"))
+    marked = FeedJob(row, view, rank(view, []))
+    assert card_info(marked).region_unclear is True
+    assert card_info(unclear).region_unclear is False
+    html = _render_card(marked)
+    assert "Remote · region not stated" in html
+
+
+def test_detail_link_names_the_ads_site(db):
+    job = feed_job(db, url="https://job-boards.greenhouse.io/example/jobs/1")
+    assert detail_info(job).site == "job-boards.greenhouse.io"
+    db.execute("DELETE FROM postings")
+    assert detail_info(feed_job(db)).site == "profession.hu"
+
+
+def _render_card(job: FeedJob) -> str:
+    from pathlib import Path
+
+    from jinja2 import Environment, FileSystemLoader
+
+    from job_finder import web
+
+    env = Environment(loader=FileSystemLoader(Path(web.__file__).parent / "templates"))
+    env.globals.update(card_info=card_info, detail_info=detail_info)
+    return env.get_template("_card.html").render(job=job, tab="feed.html")

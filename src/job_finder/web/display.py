@@ -7,6 +7,7 @@ without HTTP. Nothing here ranks or reads the DB: the feed already did both.
 import json
 from dataclasses import dataclass
 from typing import Literal
+from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
 from job_finder.rank.feed import FeedJob
@@ -41,6 +42,7 @@ class CardInfo:
     salary: str
     score: str  # signed, e.g. "+3"
     hide_reasons: tuple[str, ...]  # shown on the Hidden tab's front
+    region_unclear: bool  # remote, and the source doesn't say from where
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,7 @@ class DetailInfo:
     reasons: tuple[str, ...]  # every one, hides first
     facts_source: Literal["ai", "card"]
     url: str
+    site: str  # the ad link's host, e.g. "profession.hu"
 
 
 def card_info(job: FeedJob) -> CardInfo:
@@ -67,6 +70,7 @@ def card_info(job: FeedJob) -> CardInfo:
         salary=salary_line(view),
         score=f"{ranking.score:+d}",
         hide_reasons=tuple(str(r) for r in ranking.reasons if r.action == "hide"),
+        region_unclear=view.place_unclear,
     )
 
 
@@ -79,6 +83,7 @@ def detail_info(job: FeedJob) -> DetailInfo:
         reasons=tuple(str(r) for r in ranking.reasons),
         facts_source=view.facts_source,
         url=row["url"],
+        site=(urlsplit(row["url"]).hostname or "the site").removeprefix("www."),
     )
 
 

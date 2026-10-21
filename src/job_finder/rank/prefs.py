@@ -27,7 +27,7 @@ TextField = Literal[
 ]  # fmt: skip
 FactField = Literal[
     "min_years_experience", "entry_level_ok", "student_job", "education_required",
-    "education_preferred", "work_mode", "salary_shown",
+    "education_preferred", "work_mode", "salary_shown", "place_unclear",
 ]  # fmt: skip
 Op = Literal["==", "!=", ">=", "<=", "in"]
 
@@ -40,6 +40,7 @@ _FIELD_VALUES: dict[str, type | tuple[str, ...]] = {
     "entry_level_ok": bool,
     "student_job": bool,
     "salary_shown": bool,
+    "place_unclear": bool,  # remote, region not stated (the posting's mark, not a fact)
     "education_required": get_args(Education),
     "education_preferred": get_args(Education),
     "work_mode": get_args(WorkMode),

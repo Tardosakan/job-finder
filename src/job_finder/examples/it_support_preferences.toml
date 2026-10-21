@@ -138,3 +138,12 @@ action = "push_down"
 weight = 1
 languages_allowed = ["hungarian", "english"]
 required_only = false
+
+[[preference]]
+label = "remote, region not stated"
+group = "location"
+action = "push_down"
+weight = 1
+field = "place_unclear"
+op = "=="
+value = true
