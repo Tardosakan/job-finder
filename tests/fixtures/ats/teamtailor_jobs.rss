@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Example Kft.</title>
+    <description>Join us!</description>
+    <link>https://example.teamtailor.com/jobs</link>
+    <item>
+      <title>Data Engineer - Warehouse &amp; Analytics</title>
+      <description>&lt;p&gt;&lt;strong&gt;About the role&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Build data pipelines &amp;amp; reports.&amp;nbsp;Hybrid in Budapest.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;li&gt;Python&lt;/li&gt;&lt;/ul&gt;</description>
+      <pubDate>Wed, 05 Aug 2026 12:02:18 +0200</pubDate>
+      <link>https://career.example.com/jobs/1000001-data-engineer-warehouse-analytics</link>
+      <remoteStatus>hybrid</remoteStatus>
+      <guid>00000000-0000-4000-9000-000000000001</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Budapest</tt:name>
+          <tt:address>Példa utca 1</tt:address>
+          <tt:zip>1011</tt:zip>
+          <tt:city>Budapest</tt:city>
+          <tt:country>Hungary</tt:country>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Product Development</tt:department>
+      <tt:role>Data Engineer</tt:role>
+    </item>
+    <item>
+      <title>Office Manager</title>
+      <description>&lt;p&gt;Run our Stockholm office.&lt;/p&gt;</description>
+      <pubDate>Mon, 14 Sep 2026 09:00:00 +0200</pubDate>
+      <link>https://career.example.com/jobs/1000002-office-manager</link>
+      <remoteStatus>none</remoteStatus>
+      <guid>00000000-0000-4000-9000-000000000002</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Stockholm</tt:name>
+          <tt:city>Stockholm</tt:city>
+          <tt:country>Sweden</tt:country>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Operations</tt:department>
+    </item>
+    <item>
+      <title>Customer Success Manager</title>
+      <description>&lt;p&gt;Work with our US customers.&lt;/p&gt;</description>
+      <pubDate>Thu, 01 Oct 2026 10:00:00 +0200</pubDate>
+      <link>https://career.example.com/jobs/1000003-customer-success-manager</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>00000000-0000-4000-9000-000000000003</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Remote - US</tt:name>
+          <tt:country>United States</tt:country>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Customer Success</tt:department>
+    </item>
+    <item>
+      <title>Bookkeeper</title>
+      <description>&lt;p&gt;Keep our books in order.&lt;/p&gt;</description>
+      <pubDate>Mon, 05 Oct 2026 10:00:00 +0200</pubDate>
+      <link>https://career.example.com/jobs/1000004-bookkeeper</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>00000000-0000-4000-9000-000000000004</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Remote - EMEA</tt:name>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Finance</tt:department>
+    </item>
+    <item>
+      <title>Illustrator</title>
+      <description>&lt;p&gt;Draw for our products.&lt;/p&gt;</description>
+      <pubDate>Sat, 10 Oct 2026 10:00:00 +0200</pubDate>
+      <link>https://career.example.com/jobs/1000005-illustrator</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>00000000-0000-4000-9000-000000000005</guid>
+      <tt:department>Design</tt:department>
+    </item>
+  </channel>
+</rss>

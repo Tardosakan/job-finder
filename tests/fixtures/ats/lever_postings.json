@@ -1,0 +1,137 @@
+[
+  {
+    "additionalPlain": "What we offer\nA friendly team\n",
+    "additional": "<div><p>What we offer</p><p>A friendly team</p></div>",
+    "categories": {
+      "commitment": "Full-time",
+      "location": "Budapest",
+      "team": "Consulting",
+      "allLocations": [
+        "Budapest"
+      ]
+    },
+    "createdAt": 1788000000000,
+    "descriptionPlain": "ABOUT THE ROLE\nJoin Example as Associate Consultant.\n",
+    "description": "<div><p><strong>ABOUT THE ROLE</strong></p><p>Join Example as Associate Consultant.</p></div>",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "lists": [
+      {
+        "text": "What you will do:",
+        "content": "\n<li>Talk to customers</li>\n<li>Write &amp; test configurations</li>\n"
+      }
+    ],
+    "text": "Associate Consultant",
+    "country": "HU",
+    "workplaceType": "hybrid",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000001",
+    "applyUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000001/apply"
+  },
+  {
+    "additionalPlain": "What we offer\nA friendly team\n",
+    "additional": "<div><p>What we offer</p><p>A friendly team</p></div>",
+    "categories": {
+      "commitment": "Full-time",
+      "location": "Berlin",
+      "team": "Operations",
+      "allLocations": [
+        "Berlin"
+      ]
+    },
+    "createdAt": 1788100000000,
+    "descriptionPlain": "ABOUT THE ROLE\nJoin Example as Warehouse Planner.\n",
+    "description": "<div><p><strong>ABOUT THE ROLE</strong></p><p>Join Example as Warehouse Planner.</p></div>",
+    "id": "00000000-0000-4000-8000-000000000002",
+    "lists": [],
+    "text": "Warehouse Planner",
+    "country": "DE",
+    "workplaceType": "onsite",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000002",
+    "applyUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000002/apply"
+  },
+  {
+    "additionalPlain": "What we offer\nA friendly team\n",
+    "additional": "<div><p>What we offer</p><p>A friendly team</p></div>",
+    "categories": {
+      "commitment": "Full-time",
+      "location": "Remote US",
+      "team": "Sales",
+      "allLocations": [
+        "Remote US"
+      ]
+    },
+    "createdAt": 1788200000000,
+    "descriptionPlain": "ABOUT THE ROLE\nJoin Example as Sales Development Representative.\n",
+    "description": "<div><p><strong>ABOUT THE ROLE</strong></p><p>Join Example as Sales Development Representative.</p></div>",
+    "id": "00000000-0000-4000-8000-000000000003",
+    "lists": [],
+    "text": "Sales Development Representative",
+    "country": "US",
+    "workplaceType": "remote",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000003",
+    "applyUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000003/apply"
+  },
+  {
+    "additionalPlain": "What we offer\nA friendly team\n",
+    "additional": "<div><p>What we offer</p><p>A friendly team</p></div>",
+    "categories": {
+      "commitment": "Full-time",
+      "location": "Remote - EMEA",
+      "team": "Legal",
+      "allLocations": [
+        "Remote - EMEA"
+      ]
+    },
+    "createdAt": 1788300000000,
+    "descriptionPlain": "ABOUT THE ROLE\nJoin Example as Compliance Analyst.\n",
+    "description": "<div><p><strong>ABOUT THE ROLE</strong></p><p>Join Example as Compliance Analyst.</p></div>",
+    "id": "00000000-0000-4000-8000-000000000004",
+    "lists": [],
+    "text": "Compliance Analyst",
+    "country": null,
+    "workplaceType": "remote",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000004",
+    "applyUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000004/apply"
+  },
+  {
+    "additionalPlain": "What we offer\nA friendly team\n",
+    "additional": "<div><p>What we offer</p><p>A friendly team</p></div>",
+    "categories": {
+      "commitment": "Part-time",
+      "location": "Remote",
+      "team": "Marketing",
+      "allLocations": [
+        "Remote"
+      ]
+    },
+    "createdAt": 1788400000000,
+    "descriptionPlain": "ABOUT THE ROLE\nJoin Example as Content Writer.\n",
+    "description": "<div><p><strong>ABOUT THE ROLE</strong></p><p>Join Example as Content Writer.</p></div>",
+    "id": "00000000-0000-4000-8000-000000000005",
+    "lists": [],
+    "text": "Content Writer",
+    "country": null,
+    "workplaceType": "remote",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000005",
+    "applyUrl": "https://jobs.lever.co/example/00000000-0000-4000-8000-000000000005/apply"
+  }
+]

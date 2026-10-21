@@ -1,0 +1,155 @@
+{
+  "name": "Example Kft.",
+  "description": "<p>An invented agency.</p>",
+  "jobs": [
+    {
+      "title": "Project Manager",
+      "shortcode": "AA00000001",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Delivery",
+      "url": "https://apply.workable.com/j/AA00000001",
+      "shortlink": "https://apply.workable.com/j/AA00000001",
+      "application_url": "https://apply.workable.com/j/AA00000001/apply",
+      "published_on": "2026-10-01",
+      "created_at": "2026-10-01",
+      "country": "Hungary",
+      "city": "Budapest",
+      "state": "Budapest",
+      "education": "",
+      "experience": "",
+      "function": "",
+      "industry": "",
+      "locations": [
+        {
+          "country": "Hungary",
+          "countryCode": "HU",
+          "city": "Budapest",
+          "region": "Budapest",
+          "hidden": false
+        }
+      ],
+      "description": "<p>Run projects for our clients.&nbsp;Office in Budapest.</p><ul><li>3 years of experience</li></ul>"
+    },
+    {
+      "title": "Copywriter",
+      "shortcode": "AA00000002",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Creative",
+      "url": "https://apply.workable.com/j/AA00000002",
+      "shortlink": "https://apply.workable.com/j/AA00000002",
+      "application_url": "https://apply.workable.com/j/AA00000002/apply",
+      "published_on": "2026-10-02",
+      "created_at": "2026-10-02",
+      "country": "Austria",
+      "city": "Vienna",
+      "state": "Vienna",
+      "education": "",
+      "experience": "",
+      "function": "",
+      "industry": "",
+      "locations": [
+        {
+          "country": "Austria",
+          "countryCode": "AT",
+          "city": "Vienna",
+          "region": "Vienna",
+          "hidden": false
+        }
+      ],
+      "description": "<p>Write for brands.</p>"
+    },
+    {
+      "title": "Media Buyer",
+      "shortcode": "AA00000003",
+      "code": "",
+      "employment_type": "Contract",
+      "telecommuting": true,
+      "department": "Media",
+      "url": "https://apply.workable.com/j/AA00000003",
+      "shortlink": "https://apply.workable.com/j/AA00000003",
+      "application_url": "https://apply.workable.com/j/AA00000003/apply",
+      "published_on": "2026-10-03",
+      "created_at": "2026-10-03",
+      "country": "United States",
+      "city": "New York",
+      "state": "New York",
+      "education": "",
+      "experience": "",
+      "function": "",
+      "industry": "",
+      "locations": [
+        {
+          "country": "United States",
+          "countryCode": "US",
+          "city": "New York",
+          "region": "New York",
+          "hidden": false
+        }
+      ],
+      "description": "<p>Buy media in the US.</p>"
+    },
+    {
+      "title": "Account Director",
+      "shortcode": "AA00000004",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": true,
+      "department": "Client Service",
+      "url": "https://apply.workable.com/j/AA00000004",
+      "shortlink": "https://apply.workable.com/j/AA00000004",
+      "application_url": "https://apply.workable.com/j/AA00000004/apply",
+      "published_on": "2026-10-04",
+      "created_at": "2026-10-04",
+      "country": "Poland",
+      "city": "Warsaw",
+      "state": "Warsaw",
+      "education": "",
+      "experience": "",
+      "function": "",
+      "industry": "",
+      "locations": [
+        {
+          "country": "Poland",
+          "countryCode": "PL",
+          "city": "Warsaw",
+          "region": "Warsaw",
+          "hidden": false
+        },
+        {
+          "country": "Hungary",
+          "countryCode": "HU",
+          "city": "Budapest",
+          "region": "Budapest",
+          "hidden": false
+        }
+      ],
+      "description": "<p>Remote across Central Europe.</p>"
+    },
+    {
+      "title": "Office Coordinator",
+      "shortcode": "AA00000005",
+      "code": "",
+      "employment_type": "Part-time",
+      "telecommuting": true,
+      "department": "Operations",
+      "url": "https://apply.workable.com/j/AA00000005",
+      "shortlink": "https://apply.workable.com/j/AA00000005",
+      "application_url": "https://apply.workable.com/j/AA00000005/apply",
+      "published_on": "2026-10-05",
+      "created_at": "2026-10-05",
+      "country": "",
+      "city": "",
+      "state": "",
+      "education": "",
+      "experience": "",
+      "function": "",
+      "industry": "",
+      "locations": [],
+      "description": "<p>Keep things running.</p>"
+    }
+  ]
+}

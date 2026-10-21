@@ -1,0 +1,269 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/4000001",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3000001,
+      "location": {
+        "name": "Budapest, Hungary"
+      },
+      "metadata": [
+        {
+          "id": 1,
+          "name": "Employee Class",
+          "value": "Permanent",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 4000001,
+      "updated_at": "2026-10-19T13:57:57-04:00",
+      "requisition_id": "REQ_1",
+      "title": "Customer Support Specialist (German)",
+      "company_name": "Example Kft.",
+      "first_published": "2026-09-01T10:00:00-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;&lt;strong&gt;About the role&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Help customers by phone &amp;amp; email.&amp;nbsp;Hybrid, two days in the office.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Fluent German&lt;/li&gt;&lt;li&gt;Good English&lt;/li&gt;&lt;/ul&gt;",
+      "departments": [
+        {
+          "id": 70001,
+          "name": "Customer Success",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 80000,
+          "name": "Budapest, Hungary",
+          "location": "Budapest, Hungary",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/4000002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3000002,
+      "location": {
+        "name": "Vienna, Austria"
+      },
+      "metadata": [
+        {
+          "id": 1,
+          "name": "Employee Class",
+          "value": "Permanent",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 4000002,
+      "updated_at": "2026-10-19T13:57:57-04:00",
+      "requisition_id": "REQ_2",
+      "title": "Account Manager",
+      "company_name": "Example Kft.",
+      "first_published": "2026-09-15T09:30:00-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Look after our Austrian accounts.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 70001,
+          "name": "Sales",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 80000,
+          "name": "Vienna, Austria",
+          "location": "Vienna, Austria",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/4000003",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3000003,
+      "location": {
+        "name": "Remote - US"
+      },
+      "metadata": [
+        {
+          "id": 1,
+          "name": "Employee Class",
+          "value": "Permanent",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 4000003,
+      "updated_at": "2026-10-19T13:57:57-04:00",
+      "requisition_id": "REQ_3",
+      "title": "Payroll Coordinator",
+      "company_name": "Example Kft.",
+      "first_published": "2026-10-01T08:00:00-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Run payroll for our US team.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 70001,
+          "name": "Finance",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 80000,
+          "name": "Remote - US",
+          "location": "Remote - US",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/4000004",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3000004,
+      "location": {
+        "name": "Remote - EMEA"
+      },
+      "metadata": [
+        {
+          "id": 1,
+          "name": "Employee Class",
+          "value": "Permanent",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 4000004,
+      "updated_at": "2026-10-19T13:57:57-04:00",
+      "requisition_id": "REQ_4",
+      "title": "Shop Assistant Team Lead",
+      "company_name": "Example Kft.",
+      "first_published": "2026-10-05T08:00:00-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Lead a team across EMEA.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 70001,
+          "name": "Operations",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 80000,
+          "name": "Remote - EMEA",
+          "location": "Remote - EMEA",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/example/jobs/4000005",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": true
+        }
+      ],
+      "internal_job_id": 3000005,
+      "location": {
+        "name": "Remote"
+      },
+      "metadata": [
+        {
+          "id": 1,
+          "name": "Employee Class",
+          "value": "Permanent",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 4000005,
+      "updated_at": "2026-10-19T13:57:57-04:00",
+      "requisition_id": "REQ_5",
+      "title": "Recruiter",
+      "company_name": "Example Kft.",
+      "first_published": "2026-10-10T08:00:00-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Hire great people.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 70001,
+          "name": "People",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    }
+  ],
+  "meta": {
+    "total": 5
+  }
+}
