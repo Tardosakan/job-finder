@@ -24,6 +24,19 @@ def pending_details(
     ).fetchall()
 
 
+def alert_detail_candidates(
+    conn: sqlite3.Connection, *, since: date
+) -> list[sqlite3.Row]:
+    """Open postings with an alert email's text and no detail yet."""
+    return conn.execute(
+        "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
+        " WHERE p.alert_text IS NOT NULL AND d.posting_id IS NULL"
+        " AND p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
+        " ORDER BY p.first_seen DESC, p.id",
+        (since.isoformat(),),
+    ).fetchall()
+
+
 def save_detail(
     conn: sqlite3.Connection,
     posting_id: int,

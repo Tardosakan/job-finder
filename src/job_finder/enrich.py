@@ -10,6 +10,7 @@ from functools import partial
 from typing import Any
 
 from job_finder.db.details import (
+    alert_detail_candidates,
     mark_closed,
     pending_details,
     save_detail,
@@ -29,7 +30,7 @@ from job_finder.extract.facts import Facts
 from job_finder.health import Problem, evaluate_enrich
 from job_finder.rank.prefs import Preference
 from job_finder.rank.ranker import card_hidden, job_view
-from job_finder.sources.base import AdGone, DetailSource, SourceBlocked
+from job_finder.sources.base import AdDetail, AdGone, DetailSource, SourceBlocked
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +45,9 @@ class DetailStats:
     closed: int = 0
     skipped_card: int = 0
     blocked: dict[str, int] = field(default_factory=dict)
+    from_alert: int = (
+        0  # alert emails' texts used because their source fetches no pages
+    )
 
 
 def fetch_details(
@@ -97,6 +101,32 @@ def fetch_details(
             stats.fetched += 1
         conn.commit()  # keep finished ads even if a later one crashes the run
     return stats
+
+
+def details_from_alerts(
+    conn: sqlite3.Connection,
+    sources: Mapping[str, DetailSource],
+    *,
+    now: Callable[[], datetime],
+    since: date,
+    prefs: Sequence[Preference] = (),
+) -> int:
+    """The email's text as the ad text, for postings whose source fetches no ad pages.
+
+    Ad pages are fetched only while the source's own adapter is on (docs/roadmap.md
+    §4.2). If it is turned on later, the page replaces this text.
+    """
+    used = 0
+    for posting in alert_detail_candidates(conn, since=since):
+        if posting["source"] in sources:
+            continue  # its page will be fetched
+        if card_hidden(job_view(posting, None, None), prefs):
+            continue  # same rule as pages: a hidden job is not read
+        detail = AdDetail(posting["alert_text"], None, None, {})
+        save_detail(conn, posting["id"], detail, fetched_at=now(), origin="alert")
+        used += 1
+    conn.commit()
+    return used
 
 
 @dataclass
@@ -256,6 +286,9 @@ def run_enrich(
         limit=max_details,
         skip_sources=skip_sources,
         prefs=prefs,
+    )
+    details.from_alert = details_from_alerts(
+        conn, sources, now=now, since=since, prefs=prefs
     )
     extraction = None
     if extractor is not None:
