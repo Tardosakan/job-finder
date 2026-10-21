@@ -17,10 +17,12 @@ def pending_details(
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
-        " AND (d.posting_id IS NULL OR d.origin = 'alert'"
+        " AND (d.posting_id IS NULL"
+        # An alert row's first attempt was the email: it gets as many page tries.
+        "  OR (d.origin = 'alert' AND d.attempts <= ?)"
         "  OR (d.status = 'failed' AND d.attempts < ?))"
         " ORDER BY p.first_seen DESC, p.id LIMIT ?",
-        (since.isoformat(), MAX_DETAIL_ATTEMPTS, limit),
+        (since.isoformat(), MAX_DETAIL_ATTEMPTS, MAX_DETAIL_ATTEMPTS, limit),
     ).fetchall()
 
 
@@ -79,7 +81,10 @@ def save_detail_failure(
     conn.execute(
         "INSERT INTO posting_details (posting_id, status, error, attempts, fetched_at)"
         " VALUES (?, 'failed', ?, 1, ?)"
-        " ON CONFLICT (posting_id) DO UPDATE SET status = 'failed', error = excluded.error,"
+        # Over an alert row the email's text stays usable: only the page failed.
+        " ON CONFLICT (posting_id) DO UPDATE SET"
+        " status = CASE WHEN origin = 'alert' THEN 'ok' ELSE 'failed' END,"
+        " error = excluded.error,"
         " attempts = attempts + 1, fetched_at = excluded.fetched_at",
         (posting_id, error, fetched_at.isoformat(timespec="seconds")),
     )

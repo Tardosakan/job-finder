@@ -105,35 +105,62 @@ class EmailAlerts:
         quiet_since = today - timedelta(days=self._quiet_days)
         heard_lately = False
         rejected: list[str] = []
+        unmoved: list[str] = []
         for uid in mailbox.uids(self._folder, today - self._max_age):
-            message = email.message_from_bytes(
-                mailbox.fetch(uid), policy=policy.default
-            )
-            assert isinstance(message, EmailMessage)
-            sender = parseaddr(str(message.get("From", "")))[1].lower()
-            parser = self._parsers.get(sender)
-            if parser is None or not _dkim_passed(message, parser.dkim_domain):
-                rejected.append(sender or "?")
+            # One odd email (a broken charset, a dropped connection) must not block the
+            # rest: it is never moved, so it would come first again on every run.
+            try:
+                message = email.message_from_bytes(
+                    mailbox.fetch(uid), policy=policy.default
+                )
+                assert isinstance(message, EmailMessage)
+                sender = parseaddr(str(message.get("From", "")))[1].lower()
+                parser = self._parsers.get(sender)
+                if parser is None or not _dkim_passed(message, parser.dkim_domain):
+                    rejected.append(sender or "?")
+                    continue
+                sent = _sent_at(message)
+                outcome = _outcome(message, parser, sent)
+            except Exception as exc:
+                log.warning("could not read alert email %s", uid, exc_info=True)
+                error = f"could not read: {type(exc).__name__}: {exc}"
+                yield SearchOutcome(self.name, f"email {uid}", 1, [], 0, error=error)
                 continue
-            sent = _sent_at(message)
             heard_lately = heard_lately or sent.date() >= quiet_since
-            outcome = _outcome(message, parser, sent)
             yield outcome
             # Resumed only after the pipeline stored this outcome's cards.
             if outcome.cards:
-                mailbox.move(uid, self._done)
+                try:
+                    mailbox.move(uid, self._done)
+                except Exception:
+                    log.warning("could not move alert email %s", uid, exc_info=True)
+                    unmoved.append(uid)
         notes = []
         if rejected:
             notes.append(
-                f"left {len(rejected)} email(s) in the inbox that no alert parser"
-                f" could verify (sender or DKIM): {', '.join(sorted(set(rejected)))}"
+                f"left {len(rejected)} email(s) in the inbox: could not verify"
+                f" sender or DKIM ({', '.join(sorted(set(rejected)))})"
             )
-        if not heard_lately and not mailbox.uids(self._done, quiet_since):
+        if unmoved:
+            notes.append(
+                f"could not move {len(unmoved)} email(s) to {self._done};"
+                " they will be read again"
+            )
+        if not heard_lately and not self._done_since(mailbox, quiet_since, notes):
             notes.append(
                 f"no alert email for {self._quiet_days} days - check the Gmail forward"
             )
         if notes:
             yield self._inbox_outcome(notes)
+
+    def _done_since(self, mailbox: Mailbox, since: date, notes: list[str]) -> bool:
+        """Whether the done folder got an email since `since` (missing folder: no)."""
+        try:
+            return bool(mailbox.uids(self._done, since))
+        except Exception as exc:
+            # Before the first move the label may not exist; keep the other notes.
+            log.warning("cannot look into %s: %s", self._done, exc, exc_info=True)
+            return False
 
     def _inbox_outcome(self, notes: list[str]) -> SearchOutcome:
         return SearchOutcome(self.name, INBOX_KEYWORD, 0, [], 0, error="; ".join(notes))
@@ -184,7 +211,12 @@ class ImapMailbox:
         self._created: set[str] = set()
 
     def uids(self, folder: str, since: date) -> list[str]:
-        _ok(self._imap.select(_quote(folder), readonly=False))
+        status, data = self._imap.select(_quote(folder), readonly=False)
+        if status != "OK" and b"NONEXISTENT" in b" ".join(
+            d for d in data if isinstance(d, bytes)
+        ):
+            return []  # e.g. the done label before the first move: no emails in it
+        _ok((status, data))
         day = f"{since.day:02d}-{_MONTHS[since.month - 1]}-{since.year}"
         data = _ok(self._imap.uid("SEARCH", "SINCE", day))
         return data[0].decode().split() if data and data[0] else []

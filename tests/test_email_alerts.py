@@ -47,17 +47,29 @@ def _sent_on(raw: bytes) -> date:
 
 
 class FakeMailbox:
-    def __init__(self, folders: dict[str, list[bytes]]) -> None:
+    def __init__(
+        self,
+        folders: dict[str, list[bytes]],
+        *,
+        fail_fetch: frozenset[str] = frozenset(),
+        fail_move: bool = False,
+        strict: bool = False,  # like Gmail: an unknown folder can't be selected
+    ) -> None:
         self.folders = {
             name: dict(enumerate(mails, 1)) for name, mails in folders.items()
         }
-        self.folders.setdefault(DONE, {})
+        if not strict:
+            self.folders.setdefault(DONE, {})
+        self.fail_fetch = fail_fetch
+        self.fail_move = fail_move
         self.selected = ""
         self.searched: list[tuple[str, date]] = []
         self.moved: list[str] = []
         self.closed = False
 
     def uids(self, folder: str, since: date) -> list[str]:
+        if folder not in self.folders:
+            raise imaplib.IMAP4.error("IMAP NO: [NONEXISTENT] Unknown Mailbox")
         self.selected = folder
         self.searched.append((folder, since))
         return [  # IMAP SINCE: by date received (here: the Date header)
@@ -67,9 +79,14 @@ class FakeMailbox:
         ]
 
     def fetch(self, uid: str) -> bytes:
+        if uid in self.fail_fetch:
+            raise imaplib.IMAP4.abort("socket error: EOF")
         return self.folders[self.selected][int(uid)]
 
     def move(self, uid: str, folder: str) -> None:
+        if self.fail_move:
+            raise imaplib.IMAP4.error("IMAP NO: [OVERQUOTA] quota exceeded")
+        self.folders.setdefault(folder, {})
         self.moved.append(uid)
         self.folders[folder][int(uid)] = self.folders[self.selected].pop(int(uid))
 
@@ -154,6 +171,35 @@ def test_unverified_email_stays_in_inbox_with_one_warning(mail: bytes) -> None:
     assert outcomes[0].error is not None and "2 email(s)" in outcomes[0].error
 
 
+def test_unverified_note_survives_a_missing_done_label() -> None:
+    # First deploy: nothing was moved yet, so Gmail has no job-finder/done label.
+    mailbox = FakeMailbox({"INBOX": [_mail(auth=[])]}, strict=True)
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert [o.keyword for o in outcomes] == ["inbox"]
+    assert outcomes[0].error is not None
+    assert "could not verify" in outcomes[0].error
+    assert "no alert email for 3 days" in outcomes[0].error
+
+
+def test_one_unreadable_email_does_not_block_the_others() -> None:
+    mailbox = FakeMailbox(
+        {"INBOX": [_mail(), _mail("top5.eml")]}, fail_fetch=frozenset({"1"})
+    )
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert outcomes[0].keyword == "email 1"
+    assert outcomes[0].error is not None and "EOF" in outcomes[0].error
+    assert outcomes[1].keyword.startswith("TOP 5")
+    assert mailbox.moved == ["2"]
+
+
+def test_a_failed_move_is_reported_and_reading_goes_on() -> None:
+    mailbox = FakeMailbox({"INBOX": [_mail(), _mail("top5.eml")]}, fail_move=True)
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert [o.keyword[:5] for o in outcomes] == ["4 új ", "TOP 5", "inbox"]
+    assert outcomes[-1].error is not None
+    assert "could not move 2 email(s)" in outcomes[-1].error
+
+
 def test_dkim_of_a_subdomain_counts() -> None:
     mail = _mail(auth=["mx.google.com; dkim=pass header.i=@mail.profession.hu"])
     mailbox = FakeMailbox({"INBOX": [mail]})
@@ -197,7 +243,7 @@ def test_recent_inbox_email_keeps_it_quiet() -> None:
 
 
 def test_only_recent_emails_are_read() -> None:
-    mailbox = FakeMailbox({"INBOX": []})
+    mailbox = FakeMailbox({"Alerts": []})
     list(_adapter(mailbox, max_age_days=7, folder="Alerts").collect([]))
     assert mailbox.searched[0] == ("Alerts", date(2026, 10, 13))
 
@@ -257,7 +303,7 @@ class FakeImap:
         self.calls.append(("login", user, password))
         return "OK", [b"ok"]
 
-    def select(self, mailbox: str, readonly: bool = False):
+    def select(self, mailbox: str, readonly: bool = False) -> tuple[str, list]:
         self.calls.append(("select", mailbox, readonly))
         return "OK", [b"2"]
 
@@ -306,6 +352,18 @@ def test_imap_mailbox_speaks_gmail(monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls[-1] == ("logout",)
 
 
+def test_imap_mailbox_missing_folder_has_no_emails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class NoLabel(FakeImap):
+        def select(self, mailbox: str, readonly: bool = False) -> tuple[str, list]:
+            return "NO", [b"[NONEXISTENT] Unknown Mailbox: job-finder/done"]
+
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", NoLabel)
+    box = ImapMailbox("imap.gmail.com", "a@example.com", "pw")
+    assert box.uids(DONE, date(2026, 10, 17)) == []
+
+
 def test_imap_mailbox_raises_on_a_failed_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -317,3 +375,13 @@ def test_imap_mailbox_raises_on_a_failed_command(
     box = ImapMailbox("imap.gmail.com", "a@example.com", "pw")
     with pytest.raises(imaplib.IMAP4.error, match="nope"):
         box.move("7", DONE)
+
+
+def test_example_file_shows_the_email_table_switched_off() -> None:
+    import tomllib
+
+    example = Path(__file__).parents[1] / "sources.example.toml"
+    table = tomllib.loads(example.read_text(encoding="utf-8"))["sources"]["email"]
+    assert table["enabled"] is False
+    assert set(table) - {"enabled"} <= email_alerts.ADAPTER.settings
+    assert table["user"].endswith("@example.com")  # the real address only on the Asus

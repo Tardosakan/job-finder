@@ -98,3 +98,20 @@ def test_scraped_posting_without_alert_text_gets_no_detail(db) -> None:
     report = _enrich(db, {}, None)
     assert report.details.from_alert == 0
     assert db.execute("SELECT count(*) FROM posting_details").fetchone()[0] == 0
+
+
+def test_failed_page_over_alert_text_keeps_the_text_and_stops_retrying(db) -> None:
+    from job_finder.db.details import MAX_DETAIL_ATTEMPTS
+    from job_finder.http import FetchError
+
+    posting_id = _add_alert(db, 1)
+    _enrich(db, {}, ScriptedExtractor(FACTS))  # profession off: the email's text
+    source = FakeDetailSource({1: FetchError("timeout")})
+    for _ in range(MAX_DETAIL_ATTEMPTS + 2):
+        _enrich(db, {"profession": source}, None)
+    assert len(source.calls) == MAX_DETAIL_ATTEMPTS  # then it stops, like any page
+    detail = get_detail(db, posting_id)
+    assert detail is not None
+    assert (detail["status"], detail["origin"]) == ("ok", "alert")
+    assert detail["text"].startswith("profession.hu állásértesítő")
+    assert detail["error"] == "FetchError: timeout"
