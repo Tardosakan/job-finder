@@ -11,9 +11,6 @@ def place(countries: set[str], text: str, remote: bool | None) -> CardPlace:
     return CardPlace(frozenset(countries), text, remote)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=NotImplementedError, reason="place_verdict: the author's piece"
-)
 @pytest.mark.parametrize(
     ("given", "verdict"),
     [
@@ -40,9 +37,6 @@ def test_place_verdict(given: CardPlace | None, verdict: str) -> None:
     assert places.place_verdict(given, DEFAULT_RULE) == verdict
 
 
-@pytest.mark.xfail(
-    strict=True, raises=NotImplementedError, reason="place_verdict: the author's piece"
-)
 def test_place_verdict_follows_the_rule() -> None:
     vienna = PlaceRule(frozenset({"AT"}), ())
     assert places.place_verdict(place({"AT"}, "Vienna, Austria", False), vienna) == (

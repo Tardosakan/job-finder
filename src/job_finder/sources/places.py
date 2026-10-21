@@ -87,10 +87,6 @@ def countries_in(text: str) -> frozenset[str]:
 def place_verdict(place: CardPlace | None, rule: PlaceRule) -> Verdict:
     """Keep, drop or unclear: whether a job at `place` is one `rule` wants.
 
-    TODO(author): the rule that decides what never reaches you (docs/plan-phase-8b.md,
-    "Your piece"). The table in tests/test_places.py pins the cases; remove its two
-    xfail marks when this is written.
-
     In plain words, from your answers of 2026-10-21:
     - Nothing known (no place, or no countries, no text and no remote flag) → "unclear".
     - A rule country among `place.countries` or named in `place.text`
@@ -101,7 +97,23 @@ def place_verdict(place: CardPlace | None, rule: PlaceRule) -> Verdict:
       "drop": "Remote - Germany" and "Remote - US" are out, so is Vienna.
     - Otherwise ("Remote" with no region) → "unclear": kept, and marked.
     """
-    raise NotImplementedError("place_verdict: the author's piece (Task 1)")
+    if place is None:
+        return "unclear"
+
+    named = place.countries | countries_in(place.text)
+    if not named and not place.text and place.remote is None:
+        return "unclear"
+
+    if named & rule.countries:
+        return "keep"
+
+    if place.remote and mentions(place.text, (*rule.remote_regions, *EVERYWHERE)):
+        return "keep"
+
+    if named:
+        return "drop"
+
+    return "unclear"
 
 
 def keep(place: CardPlace | None, rules: Sequence[PlaceRule]) -> tuple[bool, bool]:
