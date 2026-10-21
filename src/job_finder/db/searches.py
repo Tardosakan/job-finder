@@ -52,6 +52,10 @@ def default_profile_id(conn: sqlite3.Connection) -> int | None:
     return row[0] if row else None
 
 
+def profile_names(conn: sqlite3.Connection) -> set[str]:
+    return {row[0] for row in conn.execute("SELECT name FROM profiles")}
+
+
 def add_search(
     conn: sqlite3.Connection,
     profile_id: int,

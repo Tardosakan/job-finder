@@ -38,6 +38,7 @@ from job_finder.db.searches import (
     add_search,
     ensure_default_profile,
     list_searches,
+    profile_names,
     remove_search,
 )
 from job_finder.enrich import EnrichReport, run_enrich
@@ -60,7 +61,7 @@ from job_finder.sources.base import Collector, DetailSource, Source, Terms
 from job_finder.sources.registry import (
     SourceConfigError,
     available,
-    load_source_config,
+    load_config,
 )
 
 log = logging.getLogger(__name__)
@@ -277,7 +278,7 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
         off: set[str] = set()
         terms: dict[str, tuple[str, Terms]] = {}
         if sources is None:
-            sources, off, terms = _default_sources(client, settings)
+            sources, off, terms = _default_sources(client, settings, conn)
         try:
             report = run_collect(conn, sources, now=_now, off=off, terms=terms)
             enriched = None
@@ -316,7 +317,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = make_client()
     try:
         if sources is None:
-            sources, _, _ = _default_sources(client, settings)
+            sources, _, _ = _default_sources(client, settings, conn)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs hidden by card rules are not fetched again: keep their text.
@@ -347,15 +348,24 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 
 def _default_sources(
-    client: httpx.Client, settings: Settings
+    client: httpx.Client, settings: Settings, conn: sqlite3.Connection
 ) -> tuple[dict[str, Collector], set[str], dict[str, tuple[str, Terms]]]:
     """The adapters sources.toml turns on, the names of those it leaves off, and the
     display name and terms of each one on (for the run log)."""
     specs = available()
     try:
-        enabled = load_source_config(settings.sources_path, specs)
+        config = load_config(settings.sources_path, specs)
     except SourceConfigError as exc:
         raise UsageError(str(exc)) from exc
+    ensure_default_profile(conn)
+    known = profile_names(conn)
+    for name in config.profiles:
+        if name not in known:
+            raise UsageError(
+                f"{settings.sources_path.name}: no profile named {name!r}"
+                f" (known: {sorted(known)}); more profiles come in phase 9a"
+            )
+    enabled = config.sources
     # One fetcher for searches and ad pages: the spacing between requests holds across both.
     fetcher = PoliteFetcher(
         client, min_interval=settings.request_interval, retry_wait=settings.retry_wait
