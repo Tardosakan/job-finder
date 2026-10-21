@@ -9,7 +9,7 @@ a daily collector for profession.hu saved searches that reads each new ad (ad pa
 Claude Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe
 feed, CV tailoring) come with their own plans and new numbered migrations.
 
-**Where we are (2026-10-21):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
+**Where we are (2026-10-22):** deployed on the Asus. Phase 7 (`docs/plan-phase-7.md`,
 phone swipe app over Tailscale): complete (D1–D8: DB moved to `/srv/job-finder/data/`,
 schema 4; `job-finder-web.service` behind `tailscale serve`; installed as a PWA; offline
 screen, alert and reboot test passed; first real morning done, swipes counted on the Asus).
@@ -40,6 +40,13 @@ Asus", step 4), then 8a step 3 (reconsider the profession adapter). The app must
 field-neutral: boards to follow are profile config, and the IT bias still in the prompt
 and the example profile is listed in `docs/roadmap.md` §8 ("Not tech-specific"), to be
 fixed later.
+
+**Priority order (2026-10-22, `docs/roadmap.md` §8, top):** it overrides the phase
+numbers. 1 README/portfolio write-up: **mostly done** (README rewritten for a recruiter,
+the old one is `docs/usage.md`; still open: the phone screenshot for the placeholder,
+taken by the author with invented or blurred ads and no tailnet name). Next: 2 ranking
+tuning (field/role rule per profile, ad-age penalty), then share-to-app, a design pass,
+profiles, master CV, tailored CV + cover letter, application tracking.
 
 ## Architecture
 
