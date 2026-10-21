@@ -24,6 +24,12 @@ terms line logged). Phase 8a step 2 (`docs/plan-phase-8a-2.md`, IMAP email alert
 **done**, deployed on the Asus (run #13: login ok; `_block_fields()`, place and salary by
 icon, was written by the user). Open: the DKIM check on the first forwarded profession.hu
 alert (the author reports back; plan's "Deploy on the Asus", step 4). Then step 3: reconsider the profession adapter.
+Phase 8b (`docs/plan-phase-8b.md`, ATS boards: Greenhouse, Lever, Workable, Teamtailor +
+a per-profile place filter for every source + cross-source dedup, schema 6): **planned**,
+not built; next is Task 0. The author writes `place_verdict()` (Task 1; answers in the
+plan). The app must stay field-neutral: boards to follow are profile config, and the IT
+bias still in the prompt and the example profile is listed in `docs/roadmap.md` §8 ("Not
+tech-specific"), to be fixed later.
 
 ## Architecture
 

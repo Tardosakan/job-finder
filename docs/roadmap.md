@@ -368,6 +368,43 @@ and a summary before each commit.
   3. Then the author reconsiders whether the profession.hu adapter stays on.
 - **8b.** ATS API adapters (Greenhouse, Lever, Workable) + **cross-source dedup** (the first
   time two different sites can hold the same job).
+  *Planned 2026-10-21 (`docs/plan-phase-8b.md`): Greenhouse, Lever, Workable and
+  Teamtailor. Not built: SmartRecruiters (its robots.txt allows only LinkedInBot) and
+  Recruitee (a company-only token from 2027-02). Personio comes later. Boards to follow
+  and a place filter are set per profile in `sources.toml`; the filter runs for every
+  source before storing. Workday/SuccessFactors shared-service centres aren't covered:
+  they have no public jobs API for third parties.*
+
+### Not tech-specific (the author's rule, 2026-10-21)
+
+The app is for anyone in any field. The author looks for tech jobs, but nothing in the
+code may assume that. The ranker, matching, preference groups, card fallback and web app
+are already field-neutral. These parts lean towards IT and need to change before another
+field (accounting or marketing, say) works as well. **Not changed yet:** each item needs
+its own prompt plan (bump `PROMPT_VERSION`, re-read, `local/fact_checks.py`).
+
+1. **Extraction prompt (`extract/ai.py`):**
+   - The examples are IT-only: skills "Linux, Active Directory, ITIL"; job types
+     "rendszergazda, helpdesk munkatárs". The model copies its examples. Use examples from
+     several fields, or none.
+   - "An ad from a Hungarian job site" is no longer true for ATS ads, which are often in
+     English from international employers.
+2. **Facts schema (`extract/facts.py`):**
+   - Skills are described as "tools, technologies and skills", which reads as tech. Make
+     it "skills, tools, methods".
+   - There is no field for **qualifications and licences**, though many fields hinge on
+     them: accounting (mérlegképes könyvelő, ACCA), driving licence ("B kategória") for
+     field and sales jobs, healthcare and trade licences.
+   - `education` (none / secondary / vocational / degree) can't say "a specific
+     certificate".
+   - Marketing ads ask for a **portfolio** and tools (Google Ads, Meta Ads): those fit
+     "skills" once the examples are neutral.
+3. **Example profile:** `init --example` loads only the IT support profile and IT
+   `EXAMPLE_KEYWORDS`. Other fields need either one example profile per field or, better,
+   9d's draft profile from the CV.
+4. **Board lists** are profile config, never code (8b). The author's Technical profile
+   follows IT employers. A GRC profile might follow Big4 firms and banks, an accountant
+   other firms. The adapters don't change.
 - **8c.** Aggregator APIs (Jooble, Careerjet), after their terms are read. Read jobline.hu's
   current terms too, and ask NFSZ about data.
 - **8d.** Share-to-app (the PWA as a share target, sharing the ad text).
@@ -390,6 +427,11 @@ and a summary before each commit.
   - Plain-words updates.
 - **9d. Draft profile from the CV:** suggested saved searches and preferences, **active
   immediately** with sensible defaults, then tuned by swiping.
+  - *Idea (2026-10-21):* it also suggests **companies to follow** in the user's field, the
+    way 9e suggests alerts. These are employers with a public ATS board (8b) that hire for
+    that field around the user's places. Each suggestion shows the ATS, the board name and
+    how many jobs it has in the profile's places, and the user picks which to follow. It
+    only checks boards it suggests: one list request each, never a crawl of an ATS.
 - **9e. Suggested job alerts per profile** *(idea, 2026-10-21)*. With the email source,
   **the alerts are the net and the profiles are the sorting**: the alerts on each site
   catch broadly, and each profile's preferences rank what they catch. So when a profile is
