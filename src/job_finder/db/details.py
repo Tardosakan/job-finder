@@ -17,6 +17,7 @@ def pending_details(
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
+        " AND p.feed_text IS NULL"  # a feed's text is the ad: no page to fetch
         " AND (d.posting_id IS NULL"
         # An alert row's first attempt was the email: it gets as many page tries.
         "  OR (d.origin = 'alert' AND d.attempts <= ?)"
@@ -33,6 +34,19 @@ def alert_detail_candidates(
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.alert_text IS NOT NULL AND d.posting_id IS NULL"
+        " AND p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
+        " ORDER BY p.first_seen DESC, p.id",
+        (since.isoformat(),),
+    ).fetchall()
+
+
+def feed_detail_candidates(
+    conn: sqlite3.Connection, *, since: date
+) -> list[sqlite3.Row]:
+    """Open postings with a feed's ad text (job boards) and no detail yet."""
+    return conn.execute(
+        "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
+        " WHERE p.feed_text IS NOT NULL AND d.posting_id IS NULL"
         " AND p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
         " ORDER BY p.first_seen DESC, p.id",
         (since.isoformat(),),

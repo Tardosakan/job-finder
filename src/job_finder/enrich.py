@@ -11,13 +11,14 @@ from typing import Any
 
 from job_finder.db.details import (
     alert_detail_candidates,
+    feed_detail_candidates,
     mark_closed,
     pending_details,
     save_detail,
     save_detail_failure,
 )
 from job_finder.db.extractions import log_ai_call, pending_extractions, save_extraction
-from job_finder.db.postings import mark_reposts
+from job_finder.db.postings import mark_duplicates
 from job_finder.db.runs import record_enrich
 from job_finder.extract.ai import (
     AdInput,
@@ -48,6 +49,7 @@ class DetailStats:
     from_alert: int = (
         0  # alert emails' texts used because their source fetches no pages
     )
+    from_feed: int = 0  # job boards' feed texts: the feed is the ad, no page fetched
 
 
 def fetch_details(
@@ -124,6 +126,33 @@ def details_from_alerts(
             continue  # same rule as pages: a hidden job is not read
         detail = AdDetail(posting["alert_text"], None, None, {})
         save_detail(conn, posting["id"], detail, fetched_at=now(), origin="alert")
+        used += 1
+    conn.commit()
+    return used
+
+
+def details_from_feeds(
+    conn: sqlite3.Connection,
+    *,
+    now: Callable[[], datetime],
+    since: date,
+    prefs: Sequence[Preference] = (),
+) -> int:
+    """A job board's feed text as the ad text: stored like a page, never requested."""
+    used = 0
+    for posting in feed_detail_candidates(conn, since=since):
+        if card_hidden(job_view(posting, None, None), prefs):
+            continue  # same rule as pages: a hidden job is not read
+        # The card's fields under the page's JSON-LD names, for the AI's "Page data".
+        structured = {
+            "addressLocality": posting["location"],
+            "employmentType": ", ".join(json.loads(posting["employment"])),
+            "occupationalCategory": ", ".join(json.loads(posting["categories"])),
+        }
+        detail = AdDetail(
+            posting["feed_text"], None, None, {k: v for k, v in structured.items() if v}
+        )
+        save_detail(conn, posting["id"], detail, fetched_at=now())
         used += 1
     conn.commit()
     return used
@@ -274,10 +303,11 @@ def run_enrich(
     skip_sources: Collection[str] = (),
     prefs: Sequence[Preference] = (),
 ) -> EnrichReport:
-    marked = mark_reposts(conn)
+    # First, so a duplicate is never fetched or read by the AI.
+    marked = mark_duplicates(conn, today=now().date())
     conn.commit()
     if marked:
-        log.info("marked %d reposts as duplicates", marked)
+        log.info("marked %d reposts and cross-source pairs as duplicates", marked)
     details = fetch_details(
         conn,
         sources,
@@ -287,6 +317,7 @@ def run_enrich(
         skip_sources=skip_sources,
         prefs=prefs,
     )
+    details.from_feed = details_from_feeds(conn, now=now, since=since, prefs=prefs)
     details.from_alert = details_from_alerts(
         conn, sources, now=now, since=since, prefs=prefs
     )

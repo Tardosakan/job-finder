@@ -125,10 +125,19 @@ def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
 
 
 def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:
+    """Postings decided on, with their whole duplicate group (reposts, other sites).
+
+    A group is a canonical posting and the ones whose duplicate_of points at it, so a
+    swipe stays put when its posting later turns out to be a duplicate, or the reverse.
+    """
     return {
         row[0]
         for row in conn.execute(
-            "SELECT posting_id FROM decisions WHERE profile_id = ?", (profile_id,)
+            "SELECT p.id FROM decisions d JOIN postings q ON q.id = d.posting_id"
+            " JOIN postings p"
+            " ON coalesce(p.duplicate_of, p.id) = coalesce(q.duplicate_of, q.id)"
+            " WHERE d.profile_id = ?",
+            (profile_id,),
         )
     }
 

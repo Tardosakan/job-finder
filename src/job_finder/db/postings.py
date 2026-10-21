@@ -1,11 +1,12 @@
 """Storing job cards without duplicates."""
 
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from job_finder.sources.base import JobCard
 
@@ -106,6 +107,96 @@ def _fill_gaps(conn: sqlite3.Connection, card: JobCard, seen_on: date) -> int:
             card.source_id,
         ),
     ).rowcount
+
+
+# Both postings of a cross-source pair must have been seen this recently.
+LIVE_DAYS = 7
+# Left out when comparing company names; one name's words must start the other's.
+_LEGAL_FORMS = {"kft", "zrt", "nyrt", "bt", "ltd", "gmbh", "inc", "llc", "plc", "sa"}
+_COUNTRY_WORDS = {"hungary", "magyarország"}
+_REMOTE_WORDS = ("remote", "távmunka", "home office")
+
+
+def mark_duplicates(
+    conn: sqlite3.Connection, *, today: date, live_days: int = LIVE_DAYS
+) -> int:
+    """Same-site reposts (mark_reposts), then the same job on two sources.
+
+    A cross-source pair is the same company (legal forms aside), the same title and
+    an overlapping place, both seen in the last `live_days` days. The posting with a
+    feed's full text (a company's own job board) is canonical, else the first seen.
+    An English title against a Hungarian one is not matched: seen twice, not merged.
+    Returns how many postings changed.
+    """
+    since = today - timedelta(days=live_days)
+    return mark_reposts(conn) + _mark_cross_source(conn, since=since)
+
+
+def _mark_cross_source(conn: sqlite3.Connection, *, since: date) -> int:
+    by_title: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for row in conn.execute(
+        "SELECT id, source, title, company, location, first_seen,"
+        " feed_text IS NOT NULL AS has_feed FROM postings"
+        " WHERE duplicate_of IS NULL AND closed_at IS NULL AND company IS NOT NULL"
+        " AND last_seen >= ?",
+        (since.isoformat(),),
+    ):
+        by_title[_fold(row["title"])].append(row)
+    marked = 0
+    for group in by_title.values():
+        if len({row["source"] for row in group}) < 2:
+            continue
+        group.sort(key=lambda r: (not r["has_feed"], r["first_seen"], r["id"]))
+        canonicals: list[sqlite3.Row] = []
+        for row in group:
+            match = next(
+                (
+                    c
+                    for c in canonicals
+                    if c["source"] != row["source"]
+                    and _same_company(c["company"], row["company"])
+                    and _places_overlap(c["location"], row["location"])
+                ),
+                None,
+            )
+            if match is None:
+                canonicals.append(row)
+                continue
+            # Its own same-site reposts move along with it.
+            conn.execute(
+                "UPDATE postings SET duplicate_of = ? WHERE id = ? OR duplicate_of = ?",
+                (match["id"], row["id"], row["id"]),
+            )
+            marked += 1
+    return marked
+
+
+def _company_words(name: str) -> list[str]:
+    return [
+        w
+        for w in re.findall(r"\w+", name.casefold())
+        if w not in _LEGAL_FORMS and w not in _COUNTRY_WORDS
+    ]
+
+
+def _same_company(one: str, other: str) -> bool:
+    a, b = _company_words(one), _company_words(other)
+    short, long = sorted((a, b), key=len)
+    return bool(short) and long[: len(short)] == short
+
+
+def _settlement(location: str | None) -> str | None:
+    """The place's first word ("budapest"), "remote", or None when unknown."""
+    folded = _fold(location)
+    if any(word in folded for word in _REMOTE_WORDS):
+        return "remote"
+    first = re.search(r"[^\W\d_]+", folded)
+    return first.group() if first else None
+
+
+def _places_overlap(one: str | None, other: str | None) -> bool:
+    a, b = _settlement(one), _settlement(other)
+    return a is None or b is None or "remote" in (a, b) or a == b
 
 
 def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:

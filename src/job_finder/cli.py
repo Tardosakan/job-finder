@@ -434,6 +434,8 @@ def _enrich_summary(report: EnrichReport) -> str:
     skipped = f"; skipped by card rules: {d.skipped_card}" if d.skipped_card else ""
     if d.from_alert:
         skipped += f"; from alert emails: {d.from_alert}"
+    if d.from_feed:
+        skipped += f"; from feed: {d.from_feed}"
     return (
         f"Ads read: {d.fetched}, closed: {d.closed}, failed: {d.failed}; AI facts: {ai}"
         + skipped
