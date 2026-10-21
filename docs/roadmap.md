@@ -362,8 +362,9 @@ and a summary before each commit.
   2. The IMAP email-alert adapter (profession.hu alerts first, then others that offer them).
      Includes the open point on ad pages (§4.2), and the run-log record of which adapters
      ran under which terms status (migration 0005).
-     *Built 2026-10-21 (`docs/plan-phase-8a-2.md`), not deployed; the place/salary rule
-     (`_block_fields`) was written by the author.*
+     *Done 2026-10-21 (`docs/plan-phase-8a-2.md`), deployed (run #13); the place/salary
+     rule (`_block_fields`) was written by the author. Open: DKIM after forwarding, checked
+     on the first forwarded alert.*
   3. Then the author reconsiders whether the profession.hu adapter stays on.
 - **8b.** ATS API adapters (Greenhouse, Lever, Workable) + **cross-source dedup** (the first
   time two different sites can hold the same job).

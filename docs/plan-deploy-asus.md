@@ -326,8 +326,9 @@ $ sudo systemctl restart job-finder-web                                     # th
 
 **Phase 8a step 2 (email alerts) brings migration 5** and a new `.env` line,
 `JOB_FINDER_IMAP_PASSWORD=` (the alerts account's app password, on its own line), plus a
-`[sources.email]` table in `sources.toml`. The steps: `docs/plan-phase-8a-2.md`, "Deploy on
-the Asus".
+`[sources.email]` table in `sources.toml`, added only **after** the pull (the older code
+refuses an unknown adapter). The steps: `docs/plan-phase-8a-2.md`, "Deploy on the Asus"
+(done 2026-10-21).
 
 A change to `offline.html` needs a bump of `CACHE` in `sw.js`, or the phone keeps the old offline page.
 Updating uv itself: rerun the B3 install line with the new version number (`uv self update` would need write access to `/usr/local/bin`).

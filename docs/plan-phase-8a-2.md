@@ -327,36 +327,56 @@ exact icon names in `_block_fields`; an email with 0 jobs ages out after `max_ag
 ASCII-only folder names; the socket after a failed login; real alert topics in the
 fixtures.
 
-## Deploy on the Asus (not done)
+## Deploy on the Asus (done 2026-10-21, DKIM check open)
 
-Outside 06:25–07:40, after the branch is merged.
+Outside 06:25–07:40, after the merge. **Order matters:** the `.env` line is harmless to the
+old code, but a `[sources.email]` table is not (the old code stops with "no adapter named
+'email'"), so that table goes in only after the pull. *(The first version of this note
+said to add both before the pull; corrected before it was run.)*
 
-1. **Alerts account** (browser): turn on 2-Step Verification, then create an app password
-   ("job-finder Asus"). Gmail serves IMAP by default; nothing else to switch on.
-2. **On the Asus**, before pulling (so no timer run sees the new code without them):
+1. **Alerts account** (browser): turn on 2-Step Verification, create an app password
+   ("job-finder Asus"), note it without spaces. Gmail serves IMAP by default.
+2. **`.env` on the Asus** (any time before step 3): add on its own line, typed by hand,
+   `JOB_FINDER_IMAP_PASSWORD=<16 letters>`. Check without printing it: `load_settings()`,
+   then the variable's length (16) and no space. `.env` stays `-rw-------`.
+3. **One maintenance window:**
    ```
    $ cd /srv/job-finder
-   $ nano .env          # add on its own line: JOB_FINDER_IMAP_PASSWORD=<app password>
-   $ nano sources.toml  # add:
+   $ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+   $ uv run job-finder backup --dir /srv/job-finder-backups     # old code: schema 4
+   $ git pull && uv sync --frozen && uv run pytest -q | tail -1
+   $ uv run job-finder init                                      # schema 4 -> 5
+   $ nano sources.toml                                           # add below [sources.profession]:
    [sources.email]
    user = "<alerts account>"
+   $ sudo systemctl start job-finder.timer job-finder-backup.timer job-finder-web
    ```
-   The app password is typed by hand; `chmod 600 .env sources.toml` stays as it is.
-3. **Migration 5** goes through the usual window ("Updating later"): stop the timers and
-   `job-finder-web`, `uv run job-finder backup` with the old code, then `git pull`,
-   `uv sync --frozen`, `uv run pytest -q | tail -1`, `uv run job-finder init` (schema 4 → 5),
-   start the timers and the web app again.
-4. **First run by hand**: `uv run job-finder collect`. Expect one `email` outcome per alert
-   in the inbox, and the alerts under the `job-finder/done` label in Gmail.
-   - **Decision 5 check (sender + DKIM):** a warning "left N email(s) … could not verify (sender or DKIM)"
-     means Gmail forwarding broke the DKIM result; stop and tell Claude (the emails stay in
-     the inbox, nothing is lost).
-   - `uv run job-finder runs --limit 2`: new/seen in the usual range.
+   Check `PRAGMA user_version` = 5 and that `load_source_config()` gives
+   `['email', 'profession']`.
+4. **First run by hand**: `uv run job-finder collect`, then `uv run job-finder runs --limit 2`.
+   Expect one `email` outcome per forwarded alert, and the alerts moved under the
+   `job-finder/done` label in Gmail.
+   - **Decision 5 check (sender + DKIM):** a warning "left N email(s) in the inbox: could
+     not verify sender or DKIM (allasertesito@profession.hu)" means Gmail forwarding broke
+     the DKIM result; stop and tell Claude (the emails stay in the inbox, nothing is lost).
+     Other senders listed there are just non-alert mail.
 5. No unit file changes: `job-finder.service` has no network limit, so IMAP (993) works.
 
 Rollback: stop everything, restore the backup from step 3, `git checkout <previous commit>`,
 `uv sync --frozen`. The backup is needed: `job-finder web` refuses any schema other than
 its own, so the old code won't serve the migrated database.
+
+**Done 2026-10-21.** Run #13 ended as a `warning`, as expected for a first run:
+- the login works;
+- 6 Google account notices (`no-reply@accounts.google.com`) in the alerts inbox were
+  refused as unverified, and the author archived them;
+- "no alert email for 3 days": the forwarding filter only forwards new alerts, and none
+  had arrived yet.
+
+**Still open:** the Decision 5 check on the first forwarded profession.hu alert (the
+author reports back). Google will keep sending account notices to that inbox, and each one
+makes that run warn until it is archived. If that gets noisy, a filter in the alerts
+account can skip the inbox for anything not from `allasertesito@profession.hu`.
 
 ## Not in this step
 

@@ -21,9 +21,9 @@ refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on by 
 choice until the email-alert adapter works. Phase 8a step 1 (`docs/plan-phase-8a-1.md`,
 source adapters + `sources.toml`): **done**, deployed on the Asus (runs #10 and #11 ok,
 terms line logged). Phase 8a step 2 (`docs/plan-phase-8a-2.md`, IMAP email alerts, schema 5):
-built on branch `phase-8a-2`, **not deployed** (`_block_fields()`, place and salary by
-icon, was written by the user). Open: the alerts account's app password and the plan's
-"Deploy on the Asus"; check on the first forwarded email that the DKIM check passes. Then step 3: reconsider the profession adapter.
+**done**, deployed on the Asus (run #13: login ok; `_block_fields()`, place and salary by
+icon, was written by the user). Open: the DKIM check on the first forwarded profession.hu
+alert (the author reports back; plan's "Deploy on the Asus", step 4). Then step 3: reconsider the profession adapter.
 
 ## Architecture
 
