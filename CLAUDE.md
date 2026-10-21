@@ -26,8 +26,14 @@ icon, was written by the user). Open: the DKIM check on the first forwarded prof
 alert (the author reports back; plan's "Deploy on the Asus", step 4). Then step 3: reconsider the profession adapter.
 Phase 8b (`docs/plan-phase-8b.md`, ATS boards: Greenhouse, Lever, Workable, Teamtailor +
 a per-profile place filter for every source + cross-source dedup, schema 6): **built
-2026-10-21 on branch `phase-8b`, not merged or deployed** (deploy steps: the plan's "Deploy
-on the Asus"). `place_verdict()` was written by the author. The app must stay
+2026-10-21, reviewed (`/code-review`, 8 fixes), merged into `main` and pushed; not
+deployed yet.** Next: deploy on the Asus (the plan's "Deploy on the Asus": schema 5 → 6,
+`defusedxml` via `uv sync --frozen`, `[profiles.default]` with the follow list added to
+`sources.toml` only after the pull), then check the first run's `outside N`, the per-board
+log lines and `from feed: N`. `place_verdict()` was written by the author. Deferred: an
+edited board ad isn't re-read by the AI; a blocked board counts as a 0-job run for the
+quiet warning; `countries_in` reads US state codes ("CA") as countries; Workable's
+`Terms.url` is the help-center front page (swap in the exact article). The app must stay
 field-neutral: boards to follow are profile config, and the IT bias still in the prompt
 and the example profile is listed in `docs/roadmap.md` §8 ("Not tech-specific"), to be
 fixed later.
@@ -74,8 +80,10 @@ fixed later.
   `applied_at`; `decided_posting_ids()` covers a whole duplicate group.
   `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
   without legal forms, same folded title, overlapping place, both seen in 7 days; the
-  posting with `feed_text` is canonical). Schema 6: `postings.feed_text`,
-  `postings.place_unclear`, `run_searches.cards_outside`.
+  posting with `feed_text` is canonical; another site's copy takes over only after the
+  canonical is closed or unseen for 7 days). Schema 6: `postings.feed_text`,
+  `postings.place_unclear` (only remote jobs without a stated region),
+  `run_searches.cards_outside`, an index on `postings.duplicate_of`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
   `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
