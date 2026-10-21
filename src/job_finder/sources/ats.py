@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from typing import Any, NamedTuple, Protocol
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -74,7 +75,13 @@ def job_card(
     posted_on: date | None,
     feed_text: str | None,
 ) -> JobCard:
-    """A board's job as a card: the fields every ATS fills the same way."""
+    """A board's job as a card: the fields every ATS fills the same way.
+
+    ValueError for a link that isn't http(s): it is shown on the phone as a link.
+    """
+    link = urlsplit(url)
+    if link.scheme not in ("http", "https") or not link.netloc:
+        raise ValueError(f"not a web link: {url!r}")
     return JobCard(
         source=board.ats,
         # Workable shortcodes and Teamtailor guids are unique only per account.

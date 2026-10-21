@@ -117,3 +117,22 @@ def test_ats_modules_import_no_other_adapter():
                 ):
                     offenders.append(f"{path.relative_to(ROOT)} imports {name}")
     assert offenders == []
+
+
+@pytest.mark.parametrize(
+    "link", ["javascript:alert(1)", "data:text/html,x", "//example.com/x", ""]
+)
+def test_only_web_links_make_cards(link):
+    from job_finder.sources.ats import job_card
+
+    with pytest.raises(ValueError):
+        job_card(
+            Board("lever", "x", None),
+            job_id="1",
+            url=link,
+            title="Job",
+            feed_company=None,
+            place=None,
+            posted_on=None,
+            feed_text=None,
+        )

@@ -27,7 +27,7 @@ _REMOTE = {"fully": True, "none": False, "hybrid": False, "temporary": False}
 
 
 def read_board(fetcher: ats.Fetcher, board: Board) -> ats.BoardRead:
-    cards: list[JobCard] = []
+    cards: dict[str, JobCard] = {}
     errors = 0
     for page in range(_MAX_PAGES):
         url = _FEED.format(
@@ -35,14 +35,18 @@ def read_board(fetcher: ats.Fetcher, board: Board) -> ats.BoardRead:
         )
         channel = _channel(ats.get(fetcher, url, NAME).text, url)
         items = channel.findall("item")
+        before = len(cards)
         for item in items:
             try:
-                cards.append(_card(board, item, channel.findtext("title")))
+                card = _card(board, item, channel.findtext("title"))
             except (KeyError, TypeError, ValueError):
                 errors += 1
-        if len(items) < _PER_PAGE:
+                continue
+            cards.setdefault(card.source_id, card)
+        # A short page is the last; one with nothing new means `offset` was ignored.
+        if len(items) < _PER_PAGE or len(cards) == before:
             break
-    return ats.BoardRead(cards, board.board, errors)
+    return ats.BoardRead(list(cards.values()), board.board, errors)
 
 
 def _channel(xml: str, url: str) -> Element:

@@ -104,10 +104,13 @@ def load_config(path: Path, specs: Mapping[str, AdapterSpec]) -> SourceConfig:
             " use [sources.<name>] or [profiles.<name>]"
         )
     profiles = _profiles(path.name, data.get("profiles", {}), specs)
-    followed: dict[str, set[Board]] = {}
+    # One entry per board, read once; a company name given by any profile is kept.
+    followed: dict[str, dict[str, Board]] = {}
     for profile in profiles.values():
         for board in profile.follow:
-            followed.setdefault(board.ats, set()).add(board)
+            known = followed.setdefault(board.ats, {}).get(board.board)
+            if known is None or known.company is None:
+                followed[board.ats][board.board] = board
     tables = data.get("sources", {})
     if not isinstance(tables, dict):
         raise SourceConfigError(f"{path.name}: sources must be a table")
@@ -142,7 +145,7 @@ def load_config(path: Path, specs: Mapping[str, AdapterSpec]) -> SourceConfig:
             followed.pop(name, None)
     # Following a board turns its adapter on; only `enabled = false` turns it off.
     for name, boards in followed.items():
-        enabled.setdefault(name, {})[BOARDS] = tuple(sorted(boards))
+        enabled.setdefault(name, {})[BOARDS] = tuple(sorted(boards.values()))
     return SourceConfig(enabled, profiles)
 
 

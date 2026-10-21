@@ -144,3 +144,16 @@ def test_unknown_profile_is_an_error(tmp_path, capsys, requested):  # noqa: F811
     err = capsys.readouterr().err
     assert "no profile named 'grc'" in err and "phase 9a" in err
     assert requested == []
+
+
+def test_a_board_followed_twice_is_read_once(tmp_path):
+    path = write(
+        tmp_path,
+        "[profiles.default.follow]\n"
+        'lever = ["veeva"]\n'
+        "[profiles.grc.follow]\n"
+        'lever = [{ board = "veeva", company = "Veeva" }]\n',
+    )
+    assert load_config(path, SPECS).sources["lever"]["boards"] == (
+        Board("lever", "veeva", "Veeva"),
+    )

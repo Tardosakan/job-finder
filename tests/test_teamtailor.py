@@ -80,3 +80,10 @@ def test_entities_are_not_resolved():
 def test_unknown_board_is_an_error():
     with pytest.raises(BoardNotFound):
         teamtailor.read_board(FakeFetcher({}), BOARD)
+
+
+def test_a_board_that_ignores_offset_is_read_once():
+    fetcher = FakeFetcher({url(0): (200, rss(100)), url(100): (200, rss(100))})
+    cards = teamtailor.read_board(fetcher, BOARD).cards
+    assert fetcher.requested == [url(0), url(100)]  # page 2 brought nothing new
+    assert len(cards) == 100
