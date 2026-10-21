@@ -21,11 +21,16 @@ def start_run(conn: sqlite3.Connection, *, started_at: datetime) -> int:
 
 
 def record_search(
-    conn: sqlite3.Connection, run_id: int, outcome: SearchOutcome
+    conn: sqlite3.Connection,
+    run_id: int,
+    outcome: SearchOutcome,
+    *,
+    cards_outside: int = 0,  # dropped by the place filter, so never stored
 ) -> None:
     conn.execute(
         "INSERT OR REPLACE INTO run_searches (run_id, source, keyword, pages_fetched,"
-        " cards_parsed, parse_errors, no_results, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        " cards_parsed, parse_errors, no_results, error, cards_outside)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             run_id,
             outcome.source,
@@ -35,6 +40,7 @@ def record_search(
             outcome.parse_errors,
             int(outcome.no_results),
             outcome.error,
+            cards_outside,
         ),
     )
 

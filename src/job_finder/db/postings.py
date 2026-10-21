@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -28,12 +28,15 @@ def upsert_cards(
     *,
     seen_on: date,
     run_id: int | None,
+    unclear: Collection[tuple[str, str]] = (),
 ) -> UpsertResult:
-    """run_id: the run storing them, kept on new postings only (postings.first_run_id)."""
+    """run_id: the run storing them, kept on new postings only (postings.first_run_id).
+    unclear: (source, source_id) of cards the place filter kept without a clear region."""
     unique = {(c.source, c.source_id): c for c in cards}
     new = seen = 0
     for (source, source_id), card in unique.items():
         values = _card_values(card)
+        marked = int((source, source_id) in unclear)
         if card.from_alert:
             updated = _fill_gaps(conn, card, seen_on)
         else:
@@ -41,16 +44,25 @@ def upsert_cards(
                 "UPDATE postings SET url = ?, title = ?, company = ?, location = ?,"
                 " categories = ?, requirements = ?, experience = ?, salary = ?,"
                 " employment = ?, tags = ?, posted_text = ?, posted_on = ?, last_seen = ?,"
-                " alert_text = COALESCE(?, alert_text) WHERE source = ? AND source_id = ?",
-                (*values, seen_on.isoformat(), card.alert_text, source, source_id),
+                " alert_text = COALESCE(?, alert_text), feed_text = COALESCE(?, feed_text),"
+                " place_unclear = ? WHERE source = ? AND source_id = ?",
+                (
+                    *values,
+                    seen_on.isoformat(),
+                    card.alert_text,
+                    card.feed_text,
+                    marked,
+                    source,
+                    source_id,
+                ),
             ).rowcount
         if updated:
             seen += 1
             continue
         conn.execute(
             f"INSERT INTO postings (source, source_id, {_CARD_COLUMNS}, first_seen,"
-            " last_seen, first_run_id, alert_text)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " last_seen, first_run_id, alert_text, feed_text, place_unclear)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 source,
                 source_id,
@@ -59,6 +71,8 @@ def upsert_cards(
                 seen_on.isoformat(),
                 run_id,
                 card.alert_text,
+                card.feed_text,
+                marked,
             ),
         )
         new += 1
