@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup, Tag
 
 from job_finder.sources.base import AlertParse, AlertParser, JobCard
+from job_finder.sources.places import CardPlace
 
 log = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ _AD_PATH = re.compile(r"^/allas/([^/]+)")
 _TRAILING_ID = re.compile(r"(?:^|-)(\d+)$")
 _TITLE_LINKS = 'a.application-position[href*="/allas/"]'  # company links are /allasok/
 _ROWS = "td.body3, td.body3bold"
+_HU = frozenset({"HU"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +144,7 @@ def _card(block: Tag, title: str, received_on: date) -> JobCard:
         posted_on=None,
         from_alert=True,
         alert_text="\n".join(text),
+        place=CardPlace(_HU, location or "", None),  # a Hungarian site
     )
 
 

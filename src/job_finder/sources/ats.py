@@ -112,6 +112,7 @@ class BoardCollector:
     """One outcome per followed board; runs once per collect, without saved searches."""
 
     searched = False
+    empty_ok = True  # a board between hirings has no jobs; health.quiet_boards judges
 
     def __init__(
         self,

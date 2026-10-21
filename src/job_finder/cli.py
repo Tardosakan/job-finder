@@ -58,6 +58,7 @@ from job_finder.rank.report import (
     snapshot_from_row,
 )
 from job_finder.sources.base import Collector, DetailSource, Source, Terms
+from job_finder.sources.places import DEFAULT_RULE, PlaceRule
 from job_finder.sources.registry import (
     SourceConfigError,
     available,
@@ -277,10 +278,13 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
     try:
         off: set[str] = set()
         terms: dict[str, tuple[str, Terms]] = {}
+        rules: list[PlaceRule] = [DEFAULT_RULE]
         if sources is None:
-            sources, off, terms = _default_sources(client, settings, conn)
+            sources, off, terms, rules = _default_sources(client, settings, conn)
         try:
-            report = run_collect(conn, sources, now=_now, off=off, terms=terms)
+            report = run_collect(
+                conn, sources, now=_now, off=off, terms=terms, rules=rules
+            )
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.
@@ -317,7 +321,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = make_client()
     try:
         if sources is None:
-            sources, _, _ = _default_sources(client, settings, conn)
+            sources, _, _, _ = _default_sources(client, settings, conn)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs hidden by card rules are not fetched again: keep their text.
@@ -349,9 +353,12 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _default_sources(
     client: httpx.Client, settings: Settings, conn: sqlite3.Connection
-) -> tuple[dict[str, Collector], set[str], dict[str, tuple[str, Terms]]]:
-    """The adapters sources.toml turns on, the names of those it leaves off, and the
-    display name and terms of each one on (for the run log)."""
+) -> tuple[
+    dict[str, Collector], set[str], dict[str, tuple[str, Terms]], list[PlaceRule]
+]:
+    """The adapters sources.toml turns on, the names of those it leaves off, the
+    display name and terms of each one on (for the run log), and every profile's place
+    rule (the default one without [profiles.*])."""
     specs = available()
     try:
         config = load_config(settings.sources_path, specs)
@@ -387,7 +394,8 @@ def _default_sources(
     except SourceConfigError as exc:  # e.g. a setting of the wrong type, no password
         raise UsageError(f"{settings.sources_path.name}: {exc}") from exc
     terms = {name: (specs[name].display_name, specs[name].terms) for name in enabled}
-    return sources, set(specs) - set(enabled), terms
+    rules = [p.rule for p in config.profiles.values()] or [DEFAULT_RULE]
+    return sources, set(specs) - set(enabled), terms, rules
 
 
 def _run_enrich(
@@ -442,7 +450,8 @@ def _runs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         print(
             f"#{run['id']}  {run['started_at']}  {run['status']:<7}  "
             f"new {run['new_postings']}, seen {run['seen_postings']}, "
-            f"ads {run['ads_fetched']}, AI {run['facts_extracted']}"
+            + (f"outside {run['cards_outside']}, " if run["cards_outside"] else "")
+            + f"ads {run['ads_fetched']}, AI {run['facts_extracted']}"
             + (f"  - {problems}" if problems else "")
         )
     return 0

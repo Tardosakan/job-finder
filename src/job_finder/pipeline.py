@@ -12,9 +12,16 @@ from operator import itemgetter
 from job_finder.db.postings import upsert_cards
 from job_finder.db.runs import finish_run, record_search, record_sources, start_run
 from job_finder.db.searches import planned_searches
-from job_finder.health import Problem, evaluate, off_sources_problem, overall_status
-from job_finder.sources.base import Collector, SearchOutcome, Source, Terms
+from job_finder.health import (
+    Problem,
+    evaluate,
+    off_sources_problem,
+    overall_status,
+    quiet_boards,
+)
+from job_finder.sources.base import Collector, JobCard, SearchOutcome, Source, Terms
 from job_finder.sources.keyword import search_each
+from job_finder.sources.places import DEFAULT_RULE, PlaceRule, keep
 
 log = logging.getLogger(__name__)
 
@@ -37,11 +44,13 @@ def run_collect(
     now: Callable[[], datetime],
     off: Collection[str] = (),
     terms: Mapping[str, tuple[str, Terms]] = {},
+    rules: Sequence[PlaceRule] = (DEFAULT_RULE,),
 ) -> RunReport:
     """Run every enabled saved search, then every collector without searches (inboxes).
 
     Searches of a source in `off` are left out. `terms`: name -> (display name, terms),
-    recorded in run_sources for each source that ran.
+    recorded in run_sources for each source that ran. `rules`: every profile's place
+    rule; a card no rule keeps is never stored (counted in run_searches.cards_outside).
     """
     run_id = start_run(conn, started_at=now())
     outcomes: list[SearchOutcome] = []
@@ -53,6 +62,7 @@ def run_collect(
         plan = [p for p in everything if p[0] not in off]
         left_out = Counter(p[0] for p in everything if p[0] in off)
         unsearched = [n for n, s in sources.items() if not _searched(s)]
+        empty_ok = {n for n, s in sources.items() if getattr(s, "empty_ok", False)}
         ran = {p[0] for p in plan if p[0] in sources} | set(unsearched)
         record_sources(
             conn, run_id, [(n, *terms[n]) for n in sorted(ran) if n in terms]
@@ -64,25 +74,31 @@ def run_collect(
                 blocked[outcome.source] = outcome.blocked
             fresh = [c for c in outcome.cards if (c.source, c.source_id) not in handled]
             handled.update((c.source, c.source_id) for c in fresh)
-            result = upsert_cards(conn, fresh, seen_on=now().date(), run_id=run_id)
+            kept, unclear = _inside(fresh, rules)
+            result = upsert_cards(
+                conn, kept, seen_on=now().date(), run_id=run_id, unclear=unclear
+            )
             new, seen = new + result.new, seen + result.seen
-            record_search(conn, run_id, outcome)
+            outside = len(fresh) - len(kept)
+            record_search(conn, run_id, outcome, cards_outside=outside)
             conn.commit()  # keep finished searches even if a later one crashes
             outcomes.append(outcome)
             log.info(
-                "%s %r: %d pages, %d cards, %d new",
+                "%s %r: %d pages, %d cards, %d outside, %d new",
                 outcome.source,
                 outcome.keyword,
                 outcome.pages_fetched,
                 len(outcome.cards),
+                outside,
                 result.new,
             )
         # "No saved searches" would mislead when the searches exist but their source is off.
         problems = (
-            evaluate(outcomes, blocked, planned=planned)
+            evaluate(outcomes, blocked, planned=planned, empty_ok=empty_ok)
             if planned or not left_out
             else []
         )
+        problems += quiet_boards(conn, now().date(), empty_ok & ran)
         off_problem = off_sources_problem(left_out, planned=planned)
         if off_problem is not None:
             problems.append(off_problem)
@@ -109,6 +125,21 @@ def run_collect(
         problems=problems,
     )
     return RunReport(run_id, status, outcomes, new, seen, blocked, problems)
+
+
+def _inside(
+    cards: Sequence[JobCard], rules: Sequence[PlaceRule]
+) -> tuple[list[JobCard], set[tuple[str, str]]]:
+    """The cards some profile wants, and which of them have no clear region."""
+    kept: list[JobCard] = []
+    unclear: set[tuple[str, str]] = set()
+    for card in cards:
+        inside, marked = keep(card.place, rules)
+        if inside:
+            kept.append(card)
+        if marked:
+            unclear.add((card.source, card.source_id))
+    return kept, unclear
 
 
 def _searched(source: Collector | Source) -> bool:

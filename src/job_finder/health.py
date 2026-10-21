@@ -1,7 +1,10 @@
 """Turn a run's numbers into problems, so a broken scraper never looks like a quiet morning."""
 
-from collections.abc import Mapping, Sequence
+import sqlite3
+from collections import defaultdict
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Literal
 
 from job_finder.sources.base import SearchOutcome
@@ -26,8 +29,14 @@ class Problem:
 
 
 def evaluate(
-    outcomes: Sequence[SearchOutcome], blocked: Mapping[str, int], *, planned: int
+    outcomes: Sequence[SearchOutcome],
+    blocked: Mapping[str, int],
+    *,
+    planned: int,
+    empty_ok: Collection[str] = (),
 ) -> list[Problem]:
+    """empty_ok: sources whose outcome may hold no jobs (a job board between hirings);
+    their silence is judged over days by quiet_boards(), not by one run."""
     if planned == 0:
         return [
             Problem(
@@ -45,6 +54,7 @@ def evaluate(
     # Outcomes of a blocked source are already explained by the problem above.
     usable = [o for o in outcomes if o.source not in blocked]
     fetched = [o for o in usable if not o.no_results and o.error is None]
+    pages = [o for o in fetched if o.source not in empty_ok]
 
     if usable and all(o.error for o in usable):
         problems.append(
@@ -53,11 +63,11 @@ def evaluate(
                 f"All {len(usable)} searches failed to fetch - check the network or the site.",
             )
         )
-    if fetched and all(not o.cards for o in fetched):
+    if pages and all(not o.cards for o in pages):
         problems.append(
             Problem(
                 "failed",
-                f"0 jobs parsed from {len(fetched)} searches - the site layout may have changed.",
+                f"0 jobs parsed from {len(pages)} searches - the site layout may have changed.",
             )
         )
     if outcomes and all(o.no_results for o in outcomes):
@@ -79,13 +89,53 @@ def evaluate(
     problems.extend(
         Problem("warning", f"'{o.keyword}': {o.error}") for o in usable if o.error
     )
-    if any(o.cards for o in fetched):
+    if any(o.cards for o in pages):
         problems.extend(
             Problem("warning", f"'{o.keyword}': page loaded but no job cards found.")
-            for o in fetched
+            for o in pages
             if not o.cards
         )
     return problems
+
+
+def quiet_boards(
+    conn: sqlite3.Connection,
+    today: date,
+    sources: Collection[str],
+    *,
+    days: int = 14,
+    min_runs: int = 3,
+) -> list[Problem]:
+    """Boards of `sources` with no jobs at all in every run of the last `days` days.
+
+    A company that moved to another ATS often leaves an empty board behind. A board
+    followed for less than `days` days, or read fewer than `min_runs` times, is not
+    judged yet. Failed requests count neither way.
+    """
+    if not sources:
+        return []
+    since = today - timedelta(days=days)
+    first: dict[tuple[str, str], date] = {}
+    recent: dict[tuple[str, str], list[int]] = defaultdict(list)
+    marks = ", ".join("?" * len(sources))
+    for row in conn.execute(
+        "SELECT s.source, s.keyword, substr(r.started_at, 1, 10) AS day, s.cards_parsed"
+        " FROM run_searches s JOIN runs r ON r.id = s.run_id"
+        f" WHERE s.error IS NULL AND s.source IN ({marks}) ORDER BY r.started_at",
+        tuple(sources),
+    ):
+        key, day = (row["source"], row["keyword"]), date.fromisoformat(row["day"])
+        first.setdefault(key, day)
+        if day >= since:
+            recent[key].append(row["cards_parsed"])
+    return [
+        Problem(
+            "warning",
+            f"no jobs on {source}/{board} for {days} days: check the name or unfollow",
+        )
+        for (source, board), cards in recent.items()
+        if first[(source, board)] <= since and len(cards) >= min_runs and not any(cards)
+    ]
 
 
 def off_sources_problem(left_out: Mapping[str, int], *, planned: int) -> Problem | None:

@@ -82,8 +82,11 @@ def finish_run(
 
 
 def recent_runs(conn: sqlite3.Connection, *, limit: int = 10) -> list[sqlite3.Row]:
+    """The newest runs, each with `cards_outside`: jobs the place filter dropped."""
     return conn.execute(
-        "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,)
+        "SELECT r.*, (SELECT COALESCE(SUM(s.cards_outside), 0) FROM run_searches s"
+        " WHERE s.run_id = r.id) AS cards_outside FROM runs r ORDER BY r.id DESC LIMIT ?",
+        (limit,),
     ).fetchall()
 
 

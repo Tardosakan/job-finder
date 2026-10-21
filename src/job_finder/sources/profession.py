@@ -20,6 +20,7 @@ from job_finder.sources.base import (
     Terms,
 )
 from job_finder.sources.keyword import search_each
+from job_finder.sources.places import CardPlace
 from job_finder.sources.profession_ad import parse_ad_page
 from job_finder.sources.registry import AdapterSpec
 
@@ -35,6 +36,7 @@ TERMS = Terms(
     url="https://www.profession.hu/hu/ff/contract/10113",
 )
 CARDS_PER_PAGE = 20
+_HU = frozenset({"HU"})
 
 _CARD_ID_PREFIX = "detailed-job-card-"
 _MONTHS = {
@@ -205,6 +207,7 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
     if posted_text is not None:
         posted_text = posted_text.removeprefix("feladva:").strip() or None
     requirements = _bullets(_field_text(node, card_id, "requirements"))
+    location = _location(node, card_id) or _location_from_id(link)
 
     return JobCard(
         source=SOURCE_NAME,
@@ -212,7 +215,7 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
         url=_canonical_url(str(link["href"])),
         title=title,
         company=_company(node),
-        location=_location(node, card_id) or _location_from_id(link),
+        location=location,
         categories=tuple(
             value
             for key in ("data-category1", "data-category2")
@@ -232,6 +235,7 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
         tags=_bullets(_field_text(node, card_id, "techStacks")),
         posted_text=posted_text,
         posted_on=parse_posted_date(posted_text, today=today) if posted_text else None,
+        place=CardPlace(_HU, location or "", None),  # a Hungarian site
     )
 
 
