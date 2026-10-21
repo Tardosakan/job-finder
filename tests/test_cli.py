@@ -15,6 +15,8 @@ def settings(tmp_path: Path, webhook: str | None = None) -> Settings:
         request_interval=5.0,
         retry_wait=30.0,
         discord_webhook_url=webhook,
+        # Never the working directory's sources.toml (the Asus has a real one there).
+        sources_path=tmp_path / "sources.toml",
     )
 
 
