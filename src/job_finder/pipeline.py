@@ -10,10 +10,10 @@ from itertools import groupby
 from operator import itemgetter
 
 from job_finder.db.postings import upsert_cards
-from job_finder.db.runs import finish_run, record_search, start_run
+from job_finder.db.runs import finish_run, record_search, record_sources, start_run
 from job_finder.db.searches import planned_searches
 from job_finder.health import Problem, evaluate, off_sources_problem, overall_status
-from job_finder.sources.base import Collector, SearchOutcome, Source
+from job_finder.sources.base import Collector, SearchOutcome, Source, Terms
 from job_finder.sources.keyword import search_each
 
 log = logging.getLogger(__name__)
@@ -36,8 +36,13 @@ def run_collect(
     *,
     now: Callable[[], datetime],
     off: Collection[str] = (),
+    terms: Mapping[str, tuple[str, Terms]] = {},
 ) -> RunReport:
-    """Run every enabled saved search; searches of a source in `off` are left out."""
+    """Run every enabled saved search, then every collector without searches (inboxes).
+
+    Searches of a source in `off` are left out. `terms`: name -> (display name, terms),
+    recorded in run_sources for each source that ran.
+    """
     run_id = start_run(conn, started_at=now())
     outcomes: list[SearchOutcome] = []
     blocked: dict[str, int] = {}
@@ -47,7 +52,14 @@ def run_collect(
         everything = planned_searches(conn)
         plan = [p for p in everything if p[0] not in off]
         left_out = Counter(p[0] for p in everything if p[0] in off)
-        for outcome in _collect_all(sources, plan):
+        unsearched = [n for n, s in sources.items() if not _searched(s)]
+        ran = {p[0] for p in plan if p[0] in sources} | set(unsearched)
+        record_sources(
+            conn, run_id, [(n, *terms[n]) for n in sorted(ran) if n in terms]
+        )
+        conn.commit()
+        planned = len(plan) + len(unsearched)
+        for outcome in _collect_all(sources, plan, unsearched):
             if outcome.blocked is not None:
                 blocked[outcome.source] = outcome.blocked
             fresh = [c for c in outcome.cards if (c.source, c.source_id) not in handled]
@@ -67,11 +79,11 @@ def run_collect(
             )
         # "No saved searches" would mislead when the searches exist but their source is off.
         problems = (
-            evaluate(outcomes, blocked, planned=len(plan))
-            if plan or not left_out
+            evaluate(outcomes, blocked, planned=planned)
+            if planned or not left_out
             else []
         )
-        off_problem = off_sources_problem(left_out, planned=len(plan))
+        off_problem = off_sources_problem(left_out, planned=planned)
         if off_problem is not None:
             problems.append(off_problem)
     except Exception as exc:
@@ -99,12 +111,25 @@ def run_collect(
     return RunReport(run_id, status, outcomes, new, seen, blocked, problems)
 
 
+def _searched(source: Collector | Source) -> bool:
+    return getattr(source, "searched", True)
+
+
 def _collect_all(
-    sources: Mapping[str, Collector | Source], plan: Sequence[tuple[str, str, int]]
+    sources: Mapping[str, Collector | Source],
+    plan: Sequence[tuple[str, str, int]],
+    unsearched: Sequence[str],
 ) -> Iterator[SearchOutcome]:
-    """Each source's searches, in plan order, from its collector."""
-    for source_name, rows in groupby(plan, key=itemgetter(0)):
-        searches = [(keyword, max_pages) for _, keyword, max_pages in rows]
+    """Each source's searches, in plan order, then each collector without searches.
+
+    Searched sources go first: their cards are richer, and a job found twice in one run
+    is stored from the first card only.
+    """
+    groups = [
+        (name, [(keyword, max_pages) for _, keyword, max_pages in rows])
+        for name, rows in groupby(plan, key=itemgetter(0))
+    ]
+    for source_name, searches in groups + [(name, []) for name in unsearched]:
         source = sources.get(source_name)
         if source is None:
             for keyword, _ in searches:

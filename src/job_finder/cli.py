@@ -56,7 +56,7 @@ from job_finder.rank.report import (
     mismatches,
     snapshot_from_row,
 )
-from job_finder.sources.base import Collector, DetailSource, Source
+from job_finder.sources.base import Collector, DetailSource, Source, Terms
 from job_finder.sources.registry import (
     SourceConfigError,
     available,
@@ -275,10 +275,11 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
     client = make_client()
     try:
         off: set[str] = set()
+        terms: dict[str, tuple[str, Terms]] = {}
         if sources is None:
-            sources, off = _default_sources(client, settings)
+            sources, off, terms = _default_sources(client, settings)
         try:
-            report = run_collect(conn, sources, now=_now, off=off)
+            report = run_collect(conn, sources, now=_now, off=off, terms=terms)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.
@@ -315,7 +316,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = make_client()
     try:
         if sources is None:
-            sources, _ = _default_sources(client, settings)
+            sources, _, _ = _default_sources(client, settings)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs hidden by card rules are not fetched again: keep their text.
@@ -347,8 +348,9 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _default_sources(
     client: httpx.Client, settings: Settings
-) -> tuple[dict[str, Collector], set[str]]:
-    """The adapters sources.toml turns on, and the names of those it leaves off."""
+) -> tuple[dict[str, Collector], set[str], dict[str, tuple[str, Terms]]]:
+    """The adapters sources.toml turns on, the names of those it leaves off, and the
+    display name and terms of each one on (for the run log)."""
     specs = available()
     try:
         enabled = load_source_config(settings.sources_path, specs)
@@ -368,8 +370,14 @@ def _default_sources(
             )
             print(notice)
             log.warning(notice)
-    sources = {name: specs[name].build(fetcher, cfg) for name, cfg in enabled.items()}
-    return sources, set(specs) - set(enabled)
+    try:
+        sources = {
+            name: specs[name].build(fetcher, cfg) for name, cfg in enabled.items()
+        }
+    except SourceConfigError as exc:  # e.g. a setting of the wrong type, no password
+        raise UsageError(f"{settings.sources_path.name}: {exc}") from exc
+    terms = {name: (specs[name].display_name, specs[name].terms) for name in enabled}
+    return sources, set(specs) - set(enabled), terms
 
 
 def _run_enrich(
