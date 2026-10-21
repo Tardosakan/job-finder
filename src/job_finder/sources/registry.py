@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from job_finder.http import PoliteFetcher
-from job_finder.sources.base import Collector, Terms
+from job_finder.sources.base import AlertParser, Collector, Terms
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,18 @@ def available(package: str = "job_finder.sources") -> dict[str, AdapterSpec]:
         if spec.name in found:
             raise ValueError(f"two adapters are named {spec.name!r}")
         found[spec.name] = spec
+    return found
+
+
+def alert_parsers(package: str = "job_finder.sources") -> list[AlertParser]:
+    """Every module's ALERT_PARSER: how the email adapter reads each site's alerts."""
+    found: list[AlertParser] = []
+    for module in pkgutil.iter_modules(importlib.import_module(package).__path__):
+        parser = getattr(
+            importlib.import_module(f"{package}.{module.name}"), "ALERT_PARSER", None
+        )
+        if isinstance(parser, AlertParser):
+            found.append(parser)
     return found
 
 
