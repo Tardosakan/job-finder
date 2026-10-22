@@ -74,6 +74,7 @@ CARD_SALARIES = [
     ("Br. 700e - 600e Ft havi bér", None),  # low > high: a typo, not trusted
     ("Br. 500e Ft napi bér", CardSalary(500_000, 500_000, "gross", None)),
     ("Megegyezés szerint", None),
+    ("inf Ft", None),  # float() reads "inf": must be None, not OverflowError
     ("Br. 2 000 EUR havi bér", None),
 ]
 

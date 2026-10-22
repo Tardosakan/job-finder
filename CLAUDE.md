@@ -59,7 +59,13 @@ profession 131 guessed / 7 exact; #292 now −4). Design pass (`docs/design/READ
 design system and clickable phone mockups **approved 2026-10-22** (private Claude artifacts;
 source in `docs/design/`). One change at approval: **no hidden-jobs view** in the app (no
 Hidden tab or filter); the Filters screen shows how many jobs each hide rule hides, and
-`ranked --hidden` stays. **Next: a plan for the restyle.** Still to come: share-to-app,
+`ranked --hidden` stays. Restyle (`docs/plan-restyle.md`, phases R0–R6, each web-only:
+no migration, deploy = pull + restart `job-finder-web`): **R0** (8 components into the
+design system) and **R1** (strings catalogue `web/strings/en.toml` + `tests/test_strings.py`;
+parsed card salary, `parse_card_salary()` written by the author; real minus sign) **done and
+pushed, R1 NOT deployed yet** (steps: `docs/plan-restyle.md`, "Deploy and rollback").
+**Next: deploy R1, then R2** (new skin, self-hosted fonts/icons, nav, Me with the theme
+switch). Still to come: share-to-app,
 profiles, master CV, tailored CV + cover letter, application tracking.
 
 ## Architecture

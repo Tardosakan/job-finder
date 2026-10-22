@@ -202,7 +202,7 @@ def parse_card_salary(text: str) -> CardSalary | None:
             unit, digits = 1_000_000, digits[:-1]
         try:
             numbers.append(round(float(digits.replace(",", ".")) * unit))
-        except ValueError:
+        except (ValueError, OverflowError):
             return None
 
     low, high = numbers[0], numbers[-1]
