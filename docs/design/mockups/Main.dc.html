@@ -108,17 +108,6 @@
 
   <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
   <div class="app-screen">
-    <div class="jf-chips app-chips" role="group" aria-label="Show">
-      <button class="jf-chip" type="button" aria-pressed="{{fDecide}}" onClick="{{showDecide}}">
-        <sc-if value="{{fDecide}}" hint-placeholder-val="{{ true }}"><span class="jf-icon is-xs" aria-hidden="true">check</span></sc-if>
-        To decide <span class="jf-chip__count">{{decideCount}}</span>
-      </button>
-      <button class="jf-chip" type="button" aria-pressed="{{fHidden}}" onClick="{{showHidden}}">
-        <sc-if value="{{fHidden}}" hint-placeholder-val="{{ false }}"><span class="jf-icon is-xs" aria-hidden="true">check</span></sc-if>
-        <sc-if value="{{fDecide}}" hint-placeholder-val="{{ true }}"><span class="jf-icon is-xs" aria-hidden="true">visibility_off</span></sc-if>
-        Hidden <span class="jf-chip__count">{{hiddenCount}}</span>
-      </button>
-    </div>
     <div class="app-list">
       <sc-if value="{{listHas}}" hint-placeholder-val="{{ true }}">
       <ul class="jf-list">
@@ -130,9 +119,6 @@
               <span class="jf-row__title" style="display: block">{{j.title}}</span>
               <span class="jf-row__meta" style="display: block">{{j.meta}}</span>
               <span class="jf-row__salary" style="display: block">{{j.short}}</span>
-              <sc-if value="{{j.hidden}}" hint-placeholder-val="{{ false }}">
-              <span class="jf-row__why"><span class="jf-icon" aria-hidden="true">visibility_off</span>{{j.hideWhy}}</span>
-              </sc-if>
             </span>
           </button>
         </li>
@@ -218,12 +204,6 @@
     <button class="jf-btn jf-btn--filled" type="button" onClick="{{d.like}}"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
   </div>
   </sc-if>
-  <sc-if value="{{d.canRescue}}" hint-placeholder-val="{{ false }}">
-  <div class="jf-decide jf-decide--single">
-    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision" onClick="{{undo}}" disabled="{{noUndo}}"><span class="jf-icon" aria-hidden="true">undo</span></button>
-    <button class="jf-btn jf-btn--filled" type="button" onClick="{{d.like}}"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
-  </div>
-  </sc-if>
   <sc-if value="{{d.decided}}" hint-placeholder-val="{{ false }}">
   <p class="app-done">{{d.decidedText}}</p>
   </sc-if>
@@ -238,7 +218,8 @@
     <h1 class="jf-topbar__title">Filters</h1>
   </header>
   <div class="app-scroll">
-    <section class="app-block">
+    <div class="jf-banner" style="margin-top: 4px"><span class="jf-icon" aria-hidden="true">visibility_off</span><p><strong>{{hidesTotal}}</strong>Each hide rule below says how many. A job can be hidden by more than one rule.</p></div>
+    <section class="app-block" style="border-top: 0">
       <h2 class="app-h2">Job types</h2>
       <div class="jf-switch" role="group" aria-label="Job types" style="margin-bottom: 16px">
         <button type="button" aria-pressed="{{jtRecommended}}" onClick="{{setRecommended}}">Recommended for me</button>
@@ -259,7 +240,8 @@
         </sc-for>
       </div>
       </sc-if>
-      <p class="app-small">Jobs of any other type drop 8 points, so they usually end up in Hidden.</p>
+      <p class="app-small">Jobs of any other type drop 8 points and are hidden.</p>
+      <p class="app-hides"><span class="jf-icon" aria-hidden="true">visibility_off</span>{{jtHides}}</p>
     </section>
 
     <section class="app-block">
@@ -293,7 +275,8 @@
         <div class="jf-field__box"><input id="min-salary" inputMode="numeric" defaultValue="500 000"><label for="min-salary">Lowest gross monthly salary (Ft)</label></div>
         <p class="jf-field__help">Jobs that pay less are hidden. Net amounts count as gross ÷ 0.665.</p>
       </div>
-      <div class="app-rule"><span>Hide jobs that don't post a salary</span><input class="app-switch" type="checkbox" role="switch" aria-label="Hide jobs that don't post a salary"></div>
+      <p class="app-hides"><span class="jf-icon" aria-hidden="true">visibility_off</span>Hides 9 jobs</p>
+      <div class="app-rule"><span>Hide jobs that don't post a salary<span class="app-hides app-hides--quiet"><span class="jf-icon" aria-hidden="true">visibility_off</span>{{noSalaryHides}}</span></span><input class="app-switch" type="checkbox" role="switch" aria-label="Hide jobs that don't post a salary" checked="{{noSalaryOn}}" onChange="{{toggleNoSalary}}"></div>
     </section>
 
     <section class="app-block">
@@ -310,7 +293,7 @@
     <section class="app-block">
       <h2 class="app-h2">Other rules</h2>
       <sc-for list="{{rules}}" as="rule" hint-placeholder-count="5">
-      <div class="app-rule"><span>{{rule.text}}</span><input class="app-switch" type="checkbox" role="switch" aria-label="{{rule.text}}" checked="{{rule.on}}" onChange="{{rule.toggle}}"></div>
+      <div class="app-rule"><span>{{rule.text}}<sc-if value="{{rule.hasHides}}" hint-placeholder-val="{{ false }}"><span class="{{rule.hidesCls}}"><span class="jf-icon" aria-hidden="true">visibility_off</span>{{rule.hides}}</span></sc-if></span><input class="app-switch" type="checkbox" role="switch" aria-label="{{rule.text}}" checked="{{rule.on}}" onChange="{{rule.toggle}}"></div>
       </sc-for>
       <button class="jf-btn jf-btn--text" type="button" style="margin-top: 8px; padding-left: 0" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">add</span>Add a rule</button>
     </section>
@@ -847,7 +830,7 @@ Wrote the printer how-to the office still uses"></textarea><label for="j1-did">W
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"screen":{"editor":"enum","options":["cards","list","detail","filters","saved","savedJob","review","me","cv","welcome","reading","check","form","preview","offline"],"default":"cards"},"filter":{"editor":"enum","options":["decide","hidden"],"default":"decide"},"feedState":{"editor":"enum","options":["normal","running","empty"],"default":"normal"},"jobTypes":{"editor":"enum","options":["recommended","custom"],"default":"recommended"},"stage":{"editor":"enum","options":["new","generating","ready","approved","applied","interview"],"default":"new"},"obStep":{"editor":"int","min":1,"max":5,"default":1},"detailId":{"editor":null,"default":2},"savedId":{"editor":null,"default":8},"$preview":{"width":384,"height":832}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"screen":{"editor":"enum","options":["cards","list","detail","filters","saved","savedJob","review","me","cv","welcome","reading","check","form","preview","offline"],"default":"cards"},"feedState":{"editor":"enum","options":["normal","running","empty"],"default":"normal"},"jobTypes":{"editor":"enum","options":["recommended","custom"],"default":"recommended"},"stage":{"editor":"enum","options":["new","generating","ready","approved","applied","interview"],"default":"new"},"obStep":{"editor":"int","min":1,"max":5,"default":1},"detailId":{"editor":null,"default":2},"savedId":{"editor":null,"default":8},"$preview":{"width":384,"height":832}}'>
 class Component extends DCLogic {
   jobs() {
     const nb = ' ';
@@ -997,7 +980,6 @@ class Component extends DCLogic {
     const start = this.props.screen ?? 'cards';
     const feedView = this.st('feedView', start === 'list' ? 'list' : 'cards');
     const feedState = this.st('feedState', this.props.feedState ?? 'normal');
-    const filter = this.st('filter', this.props.filter ?? 'decide');
     const detailId = Number(this.st('detailId', this.props.detailId ?? 2));
     const savedId = Number(this.st('savedId', this.props.savedId ?? 8));
     const dec = this.st('dec', {});
@@ -1068,15 +1050,14 @@ class Component extends DCLogic {
 
     // Empty feed: either everything decided, or nothing new today.
     const nothingNew = feedState === 'empty';
-    const hiddenSentence = hiddenJobs.length === 0 ? 'Nothing was hidden.' : hiddenJobs.length === 1 ? 'Your filters hid 1 job.' : 'Your filters hid ' + hiddenJobs.length + ' jobs.';
+    const hiddenSentence = hiddenJobs.length === 0 ? 'Your filters hide none of today’s jobs.' : hiddenJobs.length === 1 ? 'Your filters hide 1 of today’s jobs.' : 'Your filters hide ' + hiddenJobs.length + ' of today’s jobs.';
 
     // Detail
     const dRaw = all.find((j) => j.id === detailId) || all[1];
     const dKind = dec[dRaw.id];
     const leaveDetail = (kind) => () => { this.decide(dRaw.id, kind); this.back(); };
     const d = Object.assign({}, dRaw, {
-      canDecide: !dKind && !dRaw.hidden && !dRaw.saved,
-      canRescue: !dKind && !!dRaw.hidden,
+      canDecide: !dKind && !dRaw.saved,
       decided: !!dKind || !!dRaw.saved,
       decidedText: dKind === 'pass' ? 'You marked this job Not for me.' : 'You marked this job Interested. It is in Saved.',
       like: leaveDetail('like'),
@@ -1123,16 +1104,29 @@ class Component extends DCLogic {
     const famNames = ['IT support', 'IT operations', 'System administration', 'Customer support', 'Software testing', 'Data entry', 'Office administration', 'Payroll and accounting'];
     const famOn = this.st('fams', { 0: true, 1: true, 2: true });
     const families = famNames.map((name, i) => ({ name, on: !!famOn[i], toggle: () => { const f = Object.assign({}, famOn); f[i] = !f[i]; this.setState({ fams: f }); } }));
-    const ruleTexts = [
-      'Push up jobs that welcome beginners (+3)',
-      'Push down jobs that ask for 2 or more years of experience (−2)',
-      'Hide jobs that need German',
-      'Push down night shifts (−2)',
-      'Push down part-time jobs (−2)'
+    // [text, jobs it hides right now (hide rules only)]
+    const ruleDefs = [
+      ['Push up jobs that welcome beginners (+3)', 0],
+      ['Push down jobs that ask for 2 or more years of experience (−2)', 0],
+      ['Hide jobs that need German', 4],
+      ['Push down night shifts (−2)', 0],
+      ['Push down part-time jobs (−2)', 0]
     ];
     const ruleOn = this.st('rules', { 0: true, 1: true, 2: true, 3: true, 4: true });
-    const rules = ruleTexts.map((text, i) => ({ text, on: !!ruleOn[i], toggle: () => { const r = Object.assign({}, ruleOn); r[i] = !r[i]; this.setState({ rules: r }); } }));
+    const hidesText = (n, on) => (on ? 'Hides ' : 'Would hide ') + n + (n === 1 ? ' job' : ' jobs');
+    const rules = ruleDefs.map((def, i) => ({
+      text: def[0],
+      on: !!ruleOn[i],
+      hasHides: def[1] > 0,
+      hides: hidesText(def[1], !!ruleOn[i]),
+      hidesCls: ruleOn[i] ? 'app-hides' : 'app-hides app-hides--quiet',
+      toggle: () => { const r = Object.assign({}, ruleOn); r[i] = !r[i]; this.setState({ rules: r }); }
+    }));
     const jobTypes = this.st('jobTypes', this.props.jobTypes ?? 'recommended');
+    const typesOn = families.filter((f) => f.on).length;
+    const jtCount = jobTypes === 'custom' ? Math.max(0, 23 + (3 - typesOn) * 6) : 23;
+    const noSalaryOn = !!this.st('noSalary', false);
+    const hidesTotal = jtCount + 9 + (ruleOn[2] ? 4 : 0) + (noSalaryOn ? 31 : 0);
 
     // Onboarding
     const readStage = Number(this.st('readStage', 2));
@@ -1232,20 +1226,16 @@ class Component extends DCLogic {
       emptyIcon: nothingNew ? 'work' : 'check_circle',
       emptyTitle: nothingNew ? 'No new jobs today' : "That's all for today",
       emptyText: nothingNew ? 'This morning’s run found nothing new that fits your filters. The next run is tomorrow at 07:00.' : hiddenSentence + ' The next run is tomorrow at 07:00.',
-      emptyHasAction: nothingNew || hiddenJobs.length > 0,
-      emptyActionText: nothingNew ? 'Check filters' : 'Show hidden',
-      emptyActionIcon: nothingNew ? 'tune' : 'visibility_off',
-      emptyAction: nothingNew ? () => this.go('filters') : () => this.setState({ feedView: 'list', filter: 'hidden' }),
+      emptyHasAction: true,
+      emptyActionText: 'Check filters',
+      emptyActionIcon: 'tune',
+      emptyAction: () => this.go('filters'),
 
-      fDecide: filter !== 'hidden',
-      fHidden: filter === 'hidden',
-      showDecide: () => this.setState({ filter: 'decide' }),
-      showHidden: () => this.setState({ filter: 'hidden' }),
-      listJobs: filter === 'hidden' ? hiddenJobs : queue,
-      listHas: (filter === 'hidden' ? hiddenJobs : queue).length > 0,
-      listEmpty: (filter === 'hidden' ? hiddenJobs : queue).length === 0,
-      listEmptyTitle: filter === 'hidden' ? 'Nothing hidden' : (nothingNew ? 'No new jobs today' : "That's all for today"),
-      listEmptyText: filter === 'hidden' ? 'Your filters hid no jobs in this run.' : 'The next run is tomorrow at 07:00.',
+      listJobs: queue,
+      listHas: queue.length > 0,
+      listEmpty: queue.length === 0,
+      listEmptyTitle: nothingNew ? 'No new jobs today' : "That's all for today",
+      listEmptyText: 'The next run is tomorrow at 07:00.',
 
       d,
       openAd: () => this.flash('In the app, this opens the ad on ' + (screen === 'detail' ? dRaw.site : sRaw.site) + '.', false),
@@ -1256,6 +1246,11 @@ class Component extends DCLogic {
       setCustom: () => this.setState({ jobTypes: 'custom' }),
       families,
       rules,
+      jtHides: hidesText(jtCount, true),
+      noSalaryOn,
+      toggleNoSalary: () => this.setState({ noSalary: !noSalaryOn }),
+      noSalaryHides: hidesText(31, noSalaryOn),
+      hidesTotal: 'Your filters hide ' + hidesTotal + ' jobs right now',
       saveFilters: () => { this.back(); this.flash('Filters saved. The feed is ranked again.', false); },
       filtersSub: (jobTypes === 'custom' ? families.filter((f) => f.on).length + ' job types you picked' : 'Job types recommended from your CV') + ', 2 places',
 

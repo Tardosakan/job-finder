@@ -55,9 +55,12 @@ penalty, is **deployed on the Asus 2026-10-22** (`docs/plan-ad-age.md`: per-prof
 isn't trusted (`postings.posted_on_guessed`, schema 7, backfilled by `posted_year_guessed()`
 from `sources/posted_dates.py`); swipes are re-ranked as of their swipe day; `ad_age()` was
 written by the author; rollback `a882e18` + backup `job-finder-2026-10-22.db`; backfill:
-profession 131 guessed / 7 exact; #292 now −4). **Next: share-to-app**, then a design pass
-(with the filter settings screen), profiles, master CV,
-tailored CV + cover letter, application tracking.
+profession 131 guessed / 7 exact; #292 now −4). Design pass (`docs/design/README.md`):
+design system and clickable phone mockups **approved 2026-10-22** (private Claude artifacts;
+source in `docs/design/`). One change at approval: **no hidden-jobs view** in the app (no
+Hidden tab or filter); the Filters screen shows how many jobs each hide rule hides, and
+`ranked --hidden` stays. **Next: a plan for the restyle.** Still to come: share-to-app,
+profiles, master CV, tailored CV + cover letter, application tracking.
 
 ## Architecture
 

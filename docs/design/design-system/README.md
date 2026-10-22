@@ -5,14 +5,15 @@ Job Finder is a private phone app (a PWA on a Samsung Galaxy S22+) that shows on
 - **Nothing covers the text.** Scores, buttons and banners all sit in the page's flow or in bars that are part of the layout. Nothing is absolutely positioned over content.
 - **Cards and List are separate screens.** Cards shows one job and you swipe it; List shows all jobs and you scroll and tap. Never mix the two.
 - **Numbers are the loudest thing.** The score and the salary use the number styles (`score-*`, `salary`); everything around them stays quiet.
+- **No hidden-jobs view.** Jobs a rule hides never show in the app. The Filters screen says, next to each hide rule, how many jobs it hides right now ("hides 23 jobs"), so a rule that hides too much stands out. To see the hidden jobs themselves, use `job-finder ranked --hidden` on the Asus.
 - **One accent.** `primary` means "yes, this one": Interested, a positive score, the selected tab, links, focus. Don't use it for decoration.
 
 ## Content
 
 - English first, Hungarian later. **Every user-facing string lives in one catalogue** (for example `web/strings/en.toml`, keyed like `feed.empty.title`), never in templates or JS. Plan for Hungarian strings being up to 30% longer: buttons in the decision bar wrap their label rather than truncate.
-- Sentence case everywhere: "Not for me", "Show hidden", "Open on profession.hu". No all-caps labels.
+- Sentence case everywhere: "Not for me", "Check filters", "Open on profession.hu". No all-caps labels.
 - Talk to the person as "you"; the app doesn't say "I" or "we".
-- Decision words are fixed: **Interested** and **Not for me** (buttons, drag intent, toasts: "Saved as Interested"). The tabs are **Feed**, **Saved** and **Me**. In Feed, the views are **Cards** and **List**; List's filters are **To decide** and **Hidden**.
+- Decision words are fixed: **Interested** and **Not for me** (buttons, drag intent, toasts: "Saved as Interested"). The tabs are **Feed**, **Saved** and **Me**. In Feed, the views are **Cards** and **List**.
 - Numbers: scores always signed with a real minus (`+7`, `0`, `−4`). Money in full with a no-break space every three digits and `Ft` after: `650 000 Ft`. One figure when the minimum equals the maximum. Say "gross" or "net" in words, never *Br.* or *Nettó*.
 - Times: relative for ads ("2 days ago", "Today"), absolute for runs ("Today 07:00", "Tue 21 Oct 07:00"), 24-hour clock.
 - Errors and empty screens say what happened and what to do next, naming the file or button. No apologies, no jokes.
@@ -52,6 +53,6 @@ Job Finder is a private phone app (a PWA on a Samsung Galaxy S22+) that shows on
 ## Iconography
 
 - **Material Symbols Rounded**, weight 400, 24px (20 in buttons, 18 in tags and chips). Outline by default; filled for the selected tab and for Interested's heart.
-- Icons in use: `work` Feed, `bookmark` Saved, `person` Me, `style` Cards, `view_list` List, `favorite` Interested, `close` Not for me, `undo`, `arrow_back`, `open_in_new` (links that leave the app), `location_on` place, `home_work` work mode, `schedule` hours and run in progress, `public` remote region, `visibility_off` hidden, `check_circle`, `warning`, `error`, `expand_more`, `add`, `delete`, `chevron_right`.
+- Icons in use: `work` Feed, `bookmark` Saved, `person` Me, `style` Cards, `view_list` List, `favorite` Interested, `close` Not for me, `undo`, `arrow_back`, `open_in_new` (links that leave the app), `location_on` place, `home_work` work mode, `schedule` hours and run in progress, `public` remote region, `visibility_off` a hide rule's count on Filters, `tune` Filters, `check_circle`, `warning`, `error`, `expand_more`, `add`, `delete`, `chevron_right`.
 - In the app, ship these as a subset font or inline SVG under `web/static/`, not from Google's servers. No emoji and no text glyphs (✕, ♥, ↶) as icons.
 - There is no logo. The app name is set in plain type.

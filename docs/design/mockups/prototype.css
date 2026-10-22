@@ -248,3 +248,8 @@
   .app-progress::after, .app-spin { animation: none; }
   .app-switch, .app-switch::after { transition: none; }
 }
+
+/* How many jobs a hide rule hides right now (Filters). Replaces the Hidden view. */
+.app-hides { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; font: 600 13px/18px var(--font-sans); color: var(--pass); }
+.app-hides .jf-icon { font-size: 16px; }
+.app-hides--quiet { color: var(--ink-muted); font-weight: 500; }

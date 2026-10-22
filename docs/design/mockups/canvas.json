@@ -30,7 +30,7 @@
    "y": 1232,
    "w": 384,
    "h": 832,
-   "title": "Before: Hidden tab"
+   "title": "Before: Hidden tab (removed)"
   },
   "AfterList.dc.html": {
    "x": 464,
@@ -38,14 +38,6 @@
    "w": 384,
    "h": 832,
    "title": "After: Feed, List",
-   "is_interactive": true
-  },
-  "AfterHidden.dc.html": {
-   "x": 928,
-   "y": 1232,
-   "w": 384,
-   "h": 832,
-   "title": "After: List, Hidden filter",
    "is_interactive": true
   },
   "BeforeDetail.dc.html": {
@@ -237,7 +229,6 @@
   "BeforeFeed.dc.html",
   "BeforeHidden.dc.html",
   "AfterList.dc.html",
-  "AfterHidden.dc.html",
   "BeforeDetail.dc.html",
   "AfterDetail.dc.html",
   "Filters.dc.html",
@@ -279,15 +270,15 @@
   "t2": {
    "x": 0,
    "y": 972,
-   "text": "List and hidden jobs",
+   "text": "List, and no more Hidden view",
    "kind": "title1",
    "maxW": 1312
   },
   "s2": {
-   "x": 1392,
+   "x": 928,
    "y": 1232,
    "w": 320,
-   "text": "What changed\n\n- List is its own view (Cards | List switch in the Feed's top bar). Rows scroll and are tapped, never swiped.\n- The Hidden tab became a filter in List. Each hidden row says why, without a tap.\n- Scores line up in one column, so the ranking reads at a glance.\n- Tabs are now Feed, Saved, Me."
+   "text": "What changed\n\n- List is its own view (Cards | List switch in the Feed's top bar). Rows scroll and are tapped, never swiped.\n- Scores line up in one column, so the ranking reads at a glance.\n- The Hidden tab is gone, with no Hidden filter in its place. The Filters screen says how many jobs each hide rule hides (\"Hides 23 jobs\").\n- To see the hidden jobs themselves: job-finder ranked --hidden on the Asus.\n- Tabs are now Feed, Saved, Me."
   },
   "t3": {
    "x": 0,
@@ -313,7 +304,7 @@
    "x": 928,
    "y": 3696,
    "w": 340,
-   "text": "Filters\n\n- Open from the tune icon in the Feed's top bar, or Me > Filters.\n- Job types: Recommended for me (picked from the CV) or Custom (checkboxes).\n- Place, work mode, salary and ad age, then every other rule as a plain sentence with a switch.\n- Weights shown in brackets (+3, -2) so a rule's effect is never hidden.\n- Net salaries are compared as gross: net / 0.665."
+   "text": "Filters\n\n- Open from the tune icon in the Feed's top bar, or Me > Filters.\n- At the top: how many jobs the filters hide right now.\n- Job types: Recommended for me (picked from the CV) or Custom (checkboxes).\n- Place, work mode, salary and ad age, then every other rule as a plain sentence with a switch.\n- Every hide rule says how many jobs it hides (\"Hides 4 jobs\"); a rule that is off says how many it would hide.\n- Weights shown in brackets (+3, -2) so a rule's effect is never hidden.\n- Net salaries are compared as gross: net / 0.665."
   },
   "t5": {
    "x": 0,
@@ -378,7 +369,7 @@
    "x": 1392,
    "y": 9856,
    "w": 340,
-   "text": "States\n\n- No new jobs: says why and offers Check filters.\n- Run still going: yesterday's jobs stay usable, the banner says when new ones arrive.\n- Offline: Can't reach the Asus, with the fix (Tailscale) and Try again."
+   "text": "States\n\n- No new jobs: says why and offers Check filters.\n- All decided: says how many of today's jobs the filters hide, with Check filters.\n- Run still going: yesterday's jobs stay usable, the banner says when new ones arrive.\n- Offline: Can't reach the Asus, with the fix (Tailscale) and Try again."
   }
  },
  "designSystems": [
@@ -386,8 +377,8 @@
    "title": "Job Finder",
    "namespace": "jobfinder",
    "artifact": "https://claude.ai/artifact/VNzBGWJ41hD2SUKa8k2szu",
-   "version": "1792675419-eb5a",
-   "copiedAt": "2026-10-22T13:00:00Z"
+   "version": "1792678502-ab88",
+   "copiedAt": "2026-10-22T15:31:00Z"
   }
  ]
 }

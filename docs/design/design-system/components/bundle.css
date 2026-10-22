@@ -304,8 +304,6 @@
 .jf-row__title { margin: 0; font: 600 16px/22px var(--font-sans); overflow-wrap: anywhere; }
 .jf-row__meta { margin: 2px 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 .jf-row__salary { margin: 2px 0 0; font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }
-.jf-row__why { display: flex; align-items: flex-start; gap: 4px; margin: 4px 0 0; font: 500 13px/18px var(--font-sans); color: var(--pass); }
-.jf-row__why .jf-icon { font-size: 16px; margin-top: 1px; }
 
 /* ---- Decision bar: part of the layout, under the content ---------------- */
 .jf-decide {
@@ -318,7 +316,6 @@
   background: var(--surface-bar);
 }
 .jf-decide .jf-btn:not(.jf-btn--icon) { width: 100%; padding: 0 var(--space-3); }
-.jf-decide--single { grid-template-columns: auto minmax(0, 1fr); }
 
 /* ---- Navigation bar ----------------------------------------------------- */
 .jf-nav {

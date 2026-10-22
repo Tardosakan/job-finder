@@ -1,6 +1,7 @@
 # Design pass: design system and phone mockups
 
-Step 4 of the priority order in `docs/roadmap.md` §8. Approved on the phone on 2026-10-22.
+Step 4 of the priority order in `docs/roadmap.md` §8. Approved on the phone on 2026-10-22,
+with one change: no hidden-jobs view (below). Next: a plan for the restyle.
 These files are the source of two private Claude artifacts:
 
 - **Design system**: <https://claude.ai/artifact/VNzBGWJ41hD2SUKa8k2szu>
@@ -21,8 +22,8 @@ These files are the source of two private Claude artifacts:
 The canvas: Material 3, dark by default, at Samsung Galaxy S22+ size (384 × 832 CSS px).
 
 - `Main.dc.html`: the whole prototype in one file: Feed (Cards and List), job detail,
-  Filters, Saved and the application steps, Me, the master CV, both onboarding paths, and the
-  empty, offline and "run still going" states. Every other `After…`, `Filters…`, `Saved…`
+  Filters with each hide rule's count, Saved and the application steps, Me, the master CV,
+  both onboarding paths, and the empty, offline and "run still going" states. Every other `After…`, `Filters…`, `Saved…`
   and similar board loads `Main` with a different starting screen.
 - `Before*.dc.html` + `before.css`: the app as it was on 2026-10-22, rebuilt from `app.css`
   and the templates.
@@ -37,9 +38,20 @@ The `.dc.html` files use the artifact's own format (`<x-dc>`, `sc-if`/`sc-for`,
 
 All job ads, companies and the CV ("Minta Anna") are invented.
 
+## No hidden-jobs view (decided 2026-10-22)
+
+The app has no Hidden tab and no Hidden filter. Jobs a rule hides never show on the phone.
+Instead, the Filters screen shows how many jobs are hidden right now. A line at the top
+gives the total. Each hide rule says how many jobs it hides ("Hides 23 jobs"); a rule that
+is switched off says how many it would hide. A rule that hides too much stands out without
+a list to scroll. To see the hidden jobs themselves, use `job-finder ranked --hidden` on the
+Asus. It stays as it is.
+
+The old Hidden tab is kept on the canvas only as a "before" board.
+
 ## Before the restyle
 
-- Add the components that exist only in `prototype.css` (checkbox, switch, removable chip,
+- Add the components that exist only in `prototype.css` (hide-rule count, checkbox, switch, removable chip,
   list item, progress, steps, CV paper) to the design system.
 - Self-host Instrument Sans and a Material Symbols subset under `web/static/`, so the phone
   makes no outside requests.
