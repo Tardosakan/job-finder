@@ -3,11 +3,13 @@ from datetime import date, datetime, timedelta, timezone
 
 from factories import card
 
+from job_finder.db.details import save_detail
 from job_finder.db.postings import upsert_cards
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
 from job_finder.rank.feed import current_rankings, ranked_jobs
-from job_finder.rank.prefs import Keywords, Preference
+from job_finder.rank.prefs import AdAge, Keywords, Preference
+from job_finder.sources.base import AdDetail
 
 CEST = timezone(timedelta(hours=2))
 CET = timezone(timedelta(hours=1))
@@ -149,6 +151,44 @@ def test_feed_order_score_then_newest(db):
 def test_current_rankings_include_closed_postings(db):
     store(db, "Linux admin", "Senior Linux admin")
     db.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
-    rankings = current_rankings(db, [1, 2], PREFS)
+    rankings = current_rankings(db, {1: TODAY, 2: TODAY}, PREFS)
     assert rankings[1].score == 2 and not rankings[1].hidden
     assert rankings[2].hidden
+
+
+# Older than 5 days: -1. Cards are posted 2026-10-17, stored on TODAY (2026-10-19).
+OLD_AD = Preference("old ad", "other", AdAge((5,)), "push_down", 1)
+
+
+def test_feed_ranks_the_age_as_of_now(db):
+    profile = ensure_default_profile(db)
+    store(db, "Helpdesk")
+    (fresh,) = ranked_jobs(db, profile, [OLD_AD], now=NOW, seen_days=30).visible
+    later = NOW + timedelta(days=10)
+    (aged,) = ranked_jobs(db, profile, [OLD_AD], now=later, seen_days=30).visible
+    assert (fresh.ranking.score, aged.ranking.score) == (0, -1)
+
+
+def test_feed_view_carries_the_dates(db):
+    profile = ensure_default_profile(db)
+    store(db, "Helpdesk")
+    db.execute("UPDATE postings SET posted_on_guessed = 1")
+    detail = AdDetail(
+        "ad", posted_on=date(2026, 9, 1), valid_through=None, structured={}
+    )
+    save_detail(db, 1, detail, fetched_at=NOW)
+    (job,) = ranked_jobs(db, profile, PREFS, now=NOW).visible
+    view = job.view
+    assert (view.posted_on, view.posted_on_guessed) == (date(2026, 10, 17), True)
+    assert (view.page_posted_on, view.first_seen, view.today) == (
+        date(2026, 9, 1),
+        TODAY,
+        TODAY,
+    )
+
+
+def test_current_rankings_as_of_the_given_day(db):
+    store(db, "Helpdesk")
+    swiped = current_rankings(db, {1: TODAY}, [OLD_AD])
+    later = current_rankings(db, {1: TODAY + timedelta(days=30)}, [OLD_AD])
+    assert (swiped[1].score, later[1].score) == (0, -1)

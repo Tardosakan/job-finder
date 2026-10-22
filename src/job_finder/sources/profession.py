@@ -3,7 +3,7 @@
 import logging
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
 
@@ -21,6 +21,7 @@ from job_finder.sources.base import (
 )
 from job_finder.sources.keyword import search_each
 from job_finder.sources.places import CardPlace
+from job_finder.sources.posted_dates import parse_posted_date, posted_year_guessed
 from job_finder.sources.profession_ad import parse_ad_page
 from job_finder.sources.registry import AdapterSpec
 
@@ -39,21 +40,6 @@ CARDS_PER_PAGE = 20
 _HU = frozenset({"HU"})
 
 _CARD_ID_PREFIX = "detailed-job-card-"
-_MONTHS = {
-    "január": 1,
-    "február": 2,
-    "március": 3,
-    "április": 4,
-    "május": 5,
-    "június": 6,
-    "július": 7,
-    "augusztus": 8,
-    "szeptember": 9,
-    "október": 10,
-    "november": 11,
-    "december": 12,
-}
-_MONTH_DAY = re.compile(r"^(\w+)\s+(\d{1,2})\.?$")
 _BLOCKED_STATUSES = (403, 429)
 _GONE_STATUSES = (404, 410)
 _LISTING_PATH = "/allasok/"  # search listings; ads live under /allas/
@@ -161,38 +147,6 @@ def parse_search_page(html: str, *, today: date) -> ParsedPage:
     return ParsedPage(cards, errors)
 
 
-def parse_posted_date(text: str, *, today: date) -> date | None:
-    text = _clean(text)
-    word = text.split(" ", 1)[0].casefold()
-    if word == "ma":
-        return today
-    if word == "tegnap":
-        return today - timedelta(days=1)
-    match = _MONTH_DAY.match(text)
-    if not match or match.group(1).casefold() not in _MONTHS:
-        return None
-    month, day = _MONTHS[match.group(1).casefold()], int(match.group(2))
-    return _infer_year(month, day, today=today)
-
-
-def _infer_year(month: int, day: int, *, today: date) -> date | None:
-    """Most recent date with this month/day that is not after `today`.
-
-    Impossible dates return None. That includes 29 February outside a leap year:
-    ads rarely stay up a year, and a missing date is safer than a wrong one.
-    """
-    try:
-        candidate = date(today.year, month, day)
-    except ValueError:
-        return None
-    if candidate > today:
-        try:
-            candidate = date(today.year - 1, month, day)
-        except ValueError:
-            return None
-    return candidate
-
-
 def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
     if not card_id.isdigit():
         raise ValueError(f"unexpected card id {card_id!r}")
@@ -206,6 +160,7 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
     posted_text = _field_text(node, card_id, "start-date")
     if posted_text is not None:
         posted_text = posted_text.removeprefix("feladva:").strip() or None
+    posted_on = parse_posted_date(posted_text, today=today) if posted_text else None
     requirements = _bullets(_field_text(node, card_id, "requirements"))
     location = _location(node, card_id) or _location_from_id(link)
 
@@ -234,7 +189,9 @@ def _parse_card(node: Tag, card_id: str, *, today: date) -> JobCard:
         employment=_bullets(_field_text(node, card_id, "classificationType")),
         tags=_bullets(_field_text(node, card_id, "techStacks")),
         posted_text=posted_text,
-        posted_on=parse_posted_date(posted_text, today=today) if posted_text else None,
+        posted_on=posted_on,
+        posted_on_guessed=posted_on is not None
+        and posted_year_guessed(posted_text or ""),
         place=CardPlace(_HU, location or "", None),  # a Hungarian site
     )
 

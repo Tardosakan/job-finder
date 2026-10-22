@@ -11,6 +11,7 @@ from job_finder.db.preferences import (
 )
 from job_finder.db.searches import ensure_default_profile
 from job_finder.rank.prefs import (
+    AdAge,
     Area,
     FieldCheck,
     Keywords,
@@ -229,6 +230,7 @@ def test_match_json_round_trip():
         FieldCheck("student_job", "==", True),
         Languages(allowed=("hungarian", "english"), required_only=False),
         Area(settlements=("Budapest",), counties=("Pest",), include_remote=False),
+        AdAge(steps=(30, 90, 365)),
         RoleFamilies(("IT support / helpdesk", "network")),
         RoleFamilyOther(),
     ]
@@ -365,3 +367,44 @@ def test_example_file_has_role_families():
     prefs = example_preferences()
     assert role_families(prefs)
     assert any(isinstance(p.match, RoleFamilyOther) for p in prefs)
+
+
+AGE_ENTRY = {
+    "label": "old ad",
+    "group": "other",
+    "action": "push_down",
+    "weight": 3,
+    "older_than_days": [30, 90, 365],
+}
+
+
+def test_parse_ad_age():
+    (pref,) = parse_preferences({"preference": [AGE_ENTRY]})
+    assert pref.match == AdAge((30, 90, 365))
+    assert (pref.action, pref.weight) == ("push_down", 3)
+
+
+def test_ad_age_hide_with_one_step():
+    entry = {**AGE_ENTRY, "action": "hide", "older_than_days": [730]}
+    (pref,) = parse_preferences({"preference": [entry]})
+    assert pref.match == AdAge((730,))
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [[], [90, 30], [30, 30], [0, 30], [-5], [30.5], ["30"], [True], "30"],
+)
+def test_ad_age_steps_validated(steps):
+    entry = {**AGE_ENTRY, "older_than_days": steps}
+    with pytest.raises(PreferenceError, match="older_than_days"):
+        parse_preferences({"preference": [entry]})
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [({"action": "boost"}, "boost"), ({"negate": True}, "negate")],
+)
+def test_ad_age_rejects_boost_and_negate(changes, message):
+    entry = {**AGE_ENTRY, **changes}
+    with pytest.raises(PreferenceError, match=message):
+        parse_preferences({"preference": [entry]})

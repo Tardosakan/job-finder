@@ -5,6 +5,7 @@ import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from importlib.resources.abc import Traversable
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal, get_args
 
@@ -92,7 +93,19 @@ class RoleFamilyOther:
     """Matches when the AI found none of the profile's role families fits the job."""
 
 
-Match = Keywords | FieldCheck | Languages | Area | RoleFamilies | RoleFamilyOther
+@dataclass(frozen=True)
+class AdAge:
+    """Matches an ad older than the first step; each step passed counts once more.
+
+    steps: days, ascending ("older than" is strict: day 30 passes no 30-day step).
+    """
+
+    steps: tuple[int, ...]
+
+
+Match = (
+    Keywords | FieldCheck | Languages | Area | RoleFamilies | RoleFamilyOther | AdAge
+)
 
 
 @dataclass(frozen=True)
@@ -120,6 +133,7 @@ _KIND_KEYS = {
     "area": {"area_settlements", "area_counties", "include_remote"},
     "role_families": {"role_families"},
     "role_family_other": {"role_family_other"},
+    "ad_age": {"older_than_days"},
 }
 
 
@@ -202,13 +216,19 @@ def _parse_entry(entry: Mapping[str, Any]) -> Preference:
             'on_card needs action = "hide" and keywords only in title, company'
             " or categories"
         )
+    negate = _flag(entry, "negate", False)
+    if isinstance(match, AdAge) and (action == "boost" or negate):
+        raise PreferenceError(
+            "older_than_days works only with push_down or hide, without negate"
+            " (an old ad is never a boost)"
+        )
     return Preference(
         label=label.strip(),
         group=group,
         match=match,
         action=action,
         weight=weight,
-        negate=_flag(entry, "negate", False),
+        negate=negate,
         on_card=on_card,
         enabled=_flag(entry, "enabled", True),
     )
@@ -300,6 +320,21 @@ def _role_family_other(entry: Mapping[str, Any]) -> RoleFamilyOther:
     return RoleFamilyOther()
 
 
+def _ad_age(entry: Mapping[str, Any]) -> AdAge:
+    steps = entry.get("older_than_days")
+    if (
+        not isinstance(steps, list)
+        or not steps
+        or not all(isinstance(d, int) and not isinstance(d, bool) for d in steps)
+    ):
+        raise PreferenceError("older_than_days must be a list of whole numbers (days)")
+    if steps[0] <= 0 or any(a >= b for a, b in pairwise(steps)):
+        raise PreferenceError(
+            "older_than_days must be above 0, each step bigger than the one before"
+        )
+    return AdAge(tuple(steps))
+
+
 _MATCH_PARSERS = {
     "keywords": _keywords,
     "field": _field_check,
@@ -307,6 +342,7 @@ _MATCH_PARSERS = {
     "area": _area,
     "role_families": _role_families,
     "role_family_other": _role_family_other,
+    "ad_age": _ad_age,
 }
 
 
@@ -339,6 +375,7 @@ def match_to_json(match: Match) -> str:
         Area: "area",
         RoleFamilies: "role_families",
         RoleFamilyOther: "role_family_other",
+        AdAge: "ad_age",
     }
     fields = {
         name: list(value) if isinstance(value, tuple) else value
@@ -358,5 +395,6 @@ def match_from_json(text: str) -> Match:
         "area": Area,
         "role_families": RoleFamilies,
         "role_family_other": RoleFamilyOther,
+        "ad_age": AdAge,
     }
     return cls[kind](**data)

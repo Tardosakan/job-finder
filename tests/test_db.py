@@ -1,11 +1,14 @@
 import json
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
+from factories import card
 
 from job_finder.db import open_db
+from job_finder.db.connection import connect
 from job_finder.db.migrate import LATEST_VERSION, migrate
 from job_finder.db.postings import UpsertResult, recent_postings, upsert_cards
 from job_finder.db.searches import (
@@ -28,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 6  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 7  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -39,6 +42,48 @@ def test_migration_4_adds_decisions_and_first_run_id(db):
     decision_columns = {r["name"] for r in db.execute("PRAGMA table_info(decisions)")}
     assert {"swipe", "score", "hidden", "reasons", "facts_source"} <= decision_columns
     assert {"prefs_fingerprint", "applied_at"} <= decision_columns
+
+
+def _schema_6_posting(conn, n: int, source: str, text: str | None, day: str | None):
+    conn.execute(
+        "INSERT INTO postings (source, source_id, url, title, posted_text, posted_on,"
+        " first_seen, last_seen) VALUES (?, ?, 'https://x', 'Job', ?, ?,"
+        " '2026-10-01', '2026-10-01')",
+        (source, str(n), text, day),
+    )
+
+
+def test_migration_7_flags_stored_guessed_years(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=6) == 6
+    _schema_6_posting(conn, 1, "profession", "Szeptember 30.", "2026-09-30")
+    _schema_6_posting(conn, 2, "profession", "Ma 08:15", "2026-10-01")
+    _schema_6_posting(conn, 3, "profession", "Tegnap 02:19", "2026-09-30")
+    _schema_6_posting(conn, 4, "profession", None, "2026-09-30")  # text lost: distrust
+    _schema_6_posting(conn, 5, "profession", "valami más", None)  # no date
+    _schema_6_posting(conn, 6, "greenhouse", None, "2023-04-21")  # a board's own date
+    conn.commit()
+    assert migrate(conn) == 7
+    flags = conn.execute("SELECT posted_on_guessed FROM postings ORDER BY id")
+    assert [r[0] for r in flags] == [1, 0, 0, 1, 0, 0]
+
+
+def test_upsert_stores_and_updates_the_guessed_flag(db):
+    guessed = replace(card(1), posted_text="Szeptember 30.", posted_on_guessed=True)
+    upsert_cards(db, [guessed, card(2)], seen_on=date(2026, 10, 17), run_id=None)
+    exact = replace(guessed, posted_text="Ma 08:15", posted_on_guessed=False)
+    upsert_cards(db, [exact], seen_on=date(2026, 10, 18), run_id=None)
+    flags = db.execute("SELECT posted_on_guessed FROM postings ORDER BY id")
+    assert [r[0] for r in flags] == [0, 0]  # refreshed; a plain card stores False
+
+
+def test_alert_card_leaves_the_guessed_flag_alone(db):
+    guessed = replace(card(1), posted_on_guessed=True)
+    upsert_cards(db, [guessed], seen_on=date(2026, 10, 17), run_id=None)
+    alert = replace(card(1), posted_on=None, from_alert=True, alert_text="x")
+    upsert_cards(db, [alert], seen_on=date(2026, 10, 18), run_id=None)
+    row = db.execute("SELECT posted_on, posted_on_guessed FROM postings").fetchone()
+    assert tuple(row) == ("2026-10-17", 1)
 
 
 def test_reopening_keeps_data(tmp_path):

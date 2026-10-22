@@ -5,7 +5,13 @@ import sys
 from dataclasses import replace
 
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.prefs import FieldCheck, Keywords, Preference, RoleFamilies
+from job_finder.rank.prefs import (
+    AdAge,
+    FieldCheck,
+    Keywords,
+    Preference,
+    RoleFamilies,
+)
 
 SENIOR = Preference(
     "senior", "experience", Keywords(("senior",), ("title",)), "hide", 0
@@ -85,3 +91,9 @@ def test_fingerprint_changes_with_the_family_list():
     )
     edited = replace(families, match=RoleFamilies(("network", "data")))
     assert prefs_fingerprint([families]) != prefs_fingerprint([edited])
+
+
+def test_fingerprint_changes_with_the_age_steps():
+    old = Preference("old ad", "other", AdAge((30, 90, 365)), "push_down", 3)
+    later = replace(old, match=AdAge((60, 180, 365)))
+    assert prefs_fingerprint([old]) != prefs_fingerprint([later])

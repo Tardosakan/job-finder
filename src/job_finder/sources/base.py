@@ -26,6 +26,7 @@ class JobCard:
     tags: tuple[str, ...]
     posted_text: str | None
     posted_on: date | None
+    posted_on_guessed: bool = False  # its year was guessed (profession.hu "Okt 12")
     # From an alert email: fills gaps in a stored posting, never overwrites it.
     from_alert: bool = False
     alert_text: str | None = (

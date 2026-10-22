@@ -4,12 +4,21 @@ import re
 import sqlite3
 from importlib.resources import files
 
+from job_finder.sources.posted_dates import posted_year_guessed
+
 _NAME = re.compile(r"^(\d{4})_.+\.sql$")
 
 
-def migrate(conn: sqlite3.Connection) -> int:
+def migrate(conn: sqlite3.Connection, *, target: int | None = None) -> int:
+    """Apply the pending migrations, or those up to `target` (tests)."""
+    # Python a migration can call from SQL.
+    conn.create_function(
+        "posted_year_guessed", 1, posted_year_guessed, deterministic=True
+    )
     current: int = conn.execute("PRAGMA user_version").fetchone()[0]
     for number, sql in _pending(current):
+        if target is not None and number > target:
+            break
         # executescript would auto-commit; run statements inside one explicit transaction.
         conn.execute("BEGIN")
         try:

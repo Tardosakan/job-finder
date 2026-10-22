@@ -19,7 +19,7 @@ class UpsertResult:
 
 _CARD_COLUMNS = (
     "url, title, company, location, categories, requirements, experience,"
-    " salary, employment, tags, posted_text, posted_on"
+    " salary, employment, tags, posted_text, posted_on, posted_on_guessed"
 )
 
 
@@ -44,7 +44,8 @@ def upsert_cards(
             updated = conn.execute(
                 "UPDATE postings SET url = ?, title = ?, company = ?, location = ?,"
                 " categories = ?, requirements = ?, experience = ?, salary = ?,"
-                " employment = ?, tags = ?, posted_text = ?, posted_on = ?, last_seen = ?,"
+                " employment = ?, tags = ?, posted_text = ?, posted_on = ?,"
+                " posted_on_guessed = ?, last_seen = ?,"
                 " alert_text = COALESCE(?, alert_text), feed_text = COALESCE(?, feed_text),"
                 " place_unclear = ? WHERE source = ? AND source_id = ?",
                 (
@@ -63,7 +64,7 @@ def upsert_cards(
         conn.execute(
             f"INSERT INTO postings (source, source_id, {_CARD_COLUMNS}, first_seen,"
             " last_seen, first_run_id, alert_text, feed_text, place_unclear)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 source,
                 source_id,
@@ -287,7 +288,8 @@ def active_postings(
     """
     return conn.execute(
         "SELECT p.*, CASE WHEN d.status = 'ok' THEN d.text END AS detail_text,"
-        " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured"
+        " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured,"
+        " CASE WHEN d.status = 'ok' THEN d.posted_on END AS detail_posted_on"
         " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.last_seen >= ?"
         " AND (d.valid_through IS NULL OR d.valid_through >= ?)"
@@ -304,7 +306,8 @@ def postings_with_ad(
     marks = ", ".join("?" * len(posting_ids))
     return conn.execute(
         "SELECT p.*, CASE WHEN d.status = 'ok' THEN d.text END AS detail_text,"
-        " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured"
+        " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured,"
+        " CASE WHEN d.status = 'ok' THEN d.posted_on END AS detail_posted_on"
         " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
         f" WHERE p.id IN ({marks})",
         tuple(posting_ids),
@@ -317,7 +320,7 @@ def recent_postings(conn: sqlite3.Connection, *, limit: int = 20) -> list[sqlite
     ).fetchall()
 
 
-def _card_values(card: JobCard) -> tuple[str | None, ...]:
+def _card_values(card: JobCard) -> tuple[str | int | None, ...]:
     return (
         card.url,
         card.title,
@@ -331,6 +334,7 @@ def _card_values(card: JobCard) -> tuple[str | None, ...]:
         _json(card.tags),
         card.posted_text,
         card.posted_on.isoformat() if card.posted_on else None,
+        int(card.posted_on_guessed),
     )
 
 

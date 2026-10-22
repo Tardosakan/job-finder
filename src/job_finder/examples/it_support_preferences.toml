@@ -12,6 +12,8 @@
 #   role_families        the job types you want, in your own words (one entry); the AI
 #                        puts each job in one of them or "other"
 #   role_family_other = true   matches the jobs the AI put in "other"
+#   older_than_days      the ad's age in days, e.g. [30, 90, 365]: each step passed
+#                        counts the weight once more (push_down or hide only)
 # on_card = true hides a job straight from its search card, before the ad is fetched.
 # The score is the plain sum of the weights; every point shows up as a reason.
 
@@ -166,3 +168,10 @@ weight = 1
 field = "place_unclear"
 op = "=="
 value = true
+
+[[preference]]
+label = "old ad"
+group = "other"
+action = "push_down"
+weight = 3
+older_than_days = [30, 90, 365]

@@ -49,9 +49,12 @@ the field/role rule is **deployed on the Asus 2026-10-22** (`docs/plan-ranking-f
 per-profile `role_families` + `role_family_other` preferences, Haiku picks a family or
 "other" with `extract-v5:<list hash>`, +3 / −8, `swipes --clear`; schema stays 6;
 `_role_family()` was written by the author; rollback target `90c10f2`; 247 jobs re-read for
-$0.17). Small open items: `docs/roadmap.md` §8, "Small open items". **Next: 2b, the ad-age
-penalty** (`docs/plan-ad-age.md`, planned, not built: per-profile `older_than_days` steps,
-a guessed-year profession card date isn't trusted, schema 7; `ad_age()` is the author's),
+$0.17). Small open items: `docs/roadmap.md` §8, "Small open items". 2b, the ad-age
+penalty, is **built, not deployed** (`docs/plan-ad-age.md`: per-profile `older_than_days`
+steps, weight × steps passed; a guessed-year profession.hu card date isn't trusted
+(`postings.posted_on_guessed`, schema 7, backfilled by `posted_year_guessed()` from
+`sources/posted_dates.py`); swipes are re-ranked as of their swipe day; `ad_age()` was
+written by the author). **Next: deploy it on the Asus** (that plan's "Deploy on the Asus"),
 then share-to-app, a design pass (with the filter settings screen), profiles, master CV,
 tailored CV + cover letter, application tracking.
 
@@ -98,7 +101,8 @@ tailored CV + cover letter, application tracking.
   `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
   without legal forms, same folded title, overlapping place, both seen in 7 days; the
   posting with `feed_text` is canonical; another site's copy takes over only after the
-  canonical is closed or unseen for 7 days). Schema 6: `postings.feed_text`,
+  canonical is closed or unseen for 7 days). Schema 7: `postings.posted_on_guessed`
+  (a profession.hu card date with a guessed year). Schema 6: `postings.feed_text`,
   `postings.place_unclear` (only remote jobs without a stated region),
   `run_searches.cards_outside`, an index on `postings.duplicate_of`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and

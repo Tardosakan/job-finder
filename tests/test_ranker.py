@@ -1,10 +1,14 @@
 import json
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from job_finder.db.preferences import example_preferences
 from job_finder.extract.facts import Facts, LanguageReq, Place
 from job_finder.rank.prefs import (
+    AdAge,
     Area,
     FieldCheck,
     Keywords,
@@ -15,7 +19,7 @@ from job_finder.rank.prefs import (
     RoleFamilyOther,
     parse_preferences,
 )
-from job_finder.rank.ranker import JobView, card_hidden, job_view, rank
+from job_finder.rank.ranker import JobView, ad_age, card_hidden, job_view, rank
 
 RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
 
@@ -482,3 +486,96 @@ def test_family_reasons_add_to_the_others():
     assert payroll.score == 3 + 2 - 8
     assert helpdesk.score == 3 + 3
     assert reasons(payroll)[0] == "-8 other job type: bérszámfejtő"
+
+
+# --- ad age (docs/plan-ad-age.md) ----------------------------------------------
+
+TODAY = date(2026, 10, 22)
+SEEN = date(2026, 10, 20)
+
+
+@pytest.mark.parametrize(
+    ("card", "guessed", "page", "first_seen", "expected"),
+    [
+        # a board's date only
+        (date(2023, 4, 21), False, None, SEEN, (1280, "posted 2023-04-21")),
+        # the ad page's date wins over the card's
+        (date(2026, 1, 1), False, date(2026, 6, 10), SEEN, (134, "posted 2026-06-10")),
+        # a guessed-year card date is no date, even when it is the earlier one
+        (date(2025, 10, 23), True, None, SEEN, (2, "seen since 2026-10-20")),
+        # a guessed-year card date and the ad page's date: the page's
+        (date(2025, 10, 23), True, date(2026, 6, 10), SEEN, (134, "posted 2026-06-10")),
+        # seen before its date says it was posted: refreshed, so first_seen
+        (
+            date(2026, 10, 15),
+            False,
+            None,
+            date(2026, 9, 1),
+            (51, "seen since 2026-09-01"),
+        ),
+        # posted on the day it was first seen: the date says "posted"
+        (SEEN, False, None, SEEN, (2, "posted 2026-10-20")),
+        # garbage before 2000 is ignored
+        (date(1970, 1, 1), False, None, SEEN, (2, "seen since 2026-10-20")),
+        # no date at all (an email alert)
+        (None, False, None, SEEN, (2, "seen since 2026-10-20")),
+        # first seen "after today" (a clock slip): 0 days, never negative
+        (None, False, None, date(2026, 10, 23), (0, "seen since 2026-10-23")),
+    ],
+)
+def test_ad_age(card, guessed, page, first_seen, expected):
+    assert ad_age(card, guessed, page, first_seen, TODAY) == expected
+
+
+OLD_AD = pref("old ad", AdAge((30, 90, 365)), "push_down", 3)
+
+
+def aged(
+    *, first_seen: date, posted_on: date | None = None, guessed: bool = False
+) -> JobView:
+    row = posting(
+        first_seen=first_seen.isoformat(),
+        posted_on=posted_on.isoformat() if posted_on else None,
+        posted_on_guessed=int(guessed),
+    )
+    return job_view(row, None, None, today=TODAY)
+
+
+@pytest.mark.parametrize(("days", "points"), [(30, 0), (31, -3), (91, -6), (400, -9)])
+def test_each_step_passed_pushes_down_once_more(days, points):
+    ranking = rank(aged(first_seen=TODAY - timedelta(days=days)), [OLD_AD])
+    assert ranking.score == points
+
+
+@pytest.mark.parametrize(
+    ("view", "line"),
+    [
+        (aged(first_seen=SEEN, posted_on=date(2023, 4, 21)), "-9 old ad: 3 years (posted 2023-04-21)"),
+        (aged(first_seen=SEEN, posted_on=date(2026, 6, 10)), "-6 old ad: 4 months (posted 2026-06-10)"),
+        (aged(first_seen=date(2026, 9, 7)), "-3 old ad: 45 days (seen since 2026-09-07)"),
+        (aged(first_seen=SEEN, posted_on=date(2025, 10, 23), guessed=True), None),
+    ],
+)  # fmt: skip
+def test_old_ad_reason_lines(view, line):
+    reasons = [str(r) for r in rank(view, [OLD_AD]).reasons]
+    assert reasons == ([line] if line else [])
+
+
+def test_old_ad_can_be_hidden():
+    cut_off = pref("old ad", AdAge((730,)), "hide")
+    ranking = rank(aged(first_seen=SEEN, posted_on=date(2023, 4, 21)), [cut_off])
+    assert ranking.hidden
+    assert [str(r) for r in ranking.reasons] == [
+        "✕ old ad: 3 years (posted 2023-04-21)"
+    ]
+
+
+def test_ad_page_date_reaches_the_age():
+    row = posting(first_seen=SEEN.isoformat(), posted_on=None, posted_on_guessed=0)
+    view = job_view(row, "ad", None, today=TODAY, page_posted_on="2026-06-10")
+    assert rank(view, [OLD_AD]).score == -6
+
+
+def test_age_not_looked_at_without_today():
+    view = job_view(posting(first_seen="2023-04-21"), None, None)
+    assert rank(view, [OLD_AD]).reasons == ()

@@ -540,10 +540,18 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
     prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
     if prefs:
-        ad_text, address = None, None
+        ad_text, address, page_posted_on = None, None, None
         if detail is not None and detail["status"] == "ok":
             ad_text, address = detail["text"], json.loads(detail["structured"])
-        view = job_view(job, ad_text, latest_facts(conn, args.id), address)
+            page_posted_on = detail["posted_on"]
+        view = job_view(
+            job,
+            ad_text,
+            latest_facts(conn, args.id),
+            address,
+            today=_now().date(),
+            page_posted_on=page_posted_on,
+        )
         ranking = rank(view, prefs)
         state = "hidden, " if ranking.hidden else ""
         print(f"\nranking: {state}score {ranking.score:+d}")
@@ -613,7 +621,8 @@ ROUGH_BELOW = 10
 
 def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     profile_id = ensure_default_profile(conn)
-    decisions = [snapshot_from_row(row) for row in all_decisions(conn, profile_id)]
+    rows = all_decisions(conn, profile_id)
+    decisions = [snapshot_from_row(row) for row in rows]
     if not decisions:
         print("No swipes yet. Swipe some jobs in the phone app first.")
         return 0
@@ -637,7 +646,12 @@ def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     if len(decisions) < ROUGH_BELOW:
         print(f"Only {len(decisions)} swipes so far: the thresholds are rough.")
     prefs = list_preferences(conn, profile_id, enabled_only=True)
-    current = current_rankings(conn, [d.posting_id for d in decisions], prefs)
+    # Ranked as of each swipe's day: an ad that aged since is not a mismatch.
+    swiped_on = {
+        row["posting_id"]: datetime.fromisoformat(row["decided_at"]).date()
+        for row in rows
+    }
+    current = current_rankings(conn, swiped_on, prefs)
     report = mismatches(decisions, current, high=high, low=low)
     print()
     for line in format_report(report, fingerprint=prefs_fingerprint(prefs)):

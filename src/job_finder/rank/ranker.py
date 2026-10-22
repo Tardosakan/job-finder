@@ -4,12 +4,14 @@ import json
 import sqlite3
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Literal
 
 from job_finder.extract.facts import Facts, address_places, card_facts
 from job_finder.rank.match import find_terms, unglue
 from job_finder.rank.prefs import (
     Action,
+    AdAge,
     Area,
     FieldCheck,
     Keywords,
@@ -37,6 +39,12 @@ class JobView:
     facts: Facts
     facts_source: Literal["ai", "card"]
     place_unclear: bool = False  # kept by the place filter without a clear region
+    # The ad's age (docs/plan-ad-age.md): only looked at with `today`.
+    posted_on: date | None = None  # the card's or the feed's date
+    posted_on_guessed: bool = False  # its year was guessed (profession.hu "Okt 12")
+    page_posted_on: date | None = None  # the ad page's own date
+    first_seen: date | None = None
+    today: date | None = None  # the day to rank as of
 
 
 def job_view(
@@ -44,10 +52,15 @@ def job_view(
     detail_text: str | None,
     facts: Facts | None,
     address: Mapping[str, str] | None = None,
+    *,
+    today: date | None = None,
+    page_posted_on: str | None = None,
 ) -> JobView:
     """posting is a postings row: its list columns are JSON text.
 
     address is the ad page's structured fields (posting_details.structured), if read.
+    today: the day to rank as of; without it an age rule is unknown (card checks).
+    page_posted_on: the ad page's date (posting_details.posted_on), if read.
     """
     requirements = json.loads(posting["requirements"])
     employment = json.loads(posting["employment"])
@@ -64,10 +77,22 @@ def job_view(
         description=detail_text,
         facts=_with_gaps_filled(facts, card_facts(posting), address or {}),
         facts_source="ai" if facts is not None else "card",
-        # keys(): `in` on a sqlite3.Row looks at the values, not the column names.
-        place_unclear="place_unclear" in posting.keys()  # noqa: SIM118
-        and bool(posting["place_unclear"]),
+        place_unclear=bool(_column(posting, "place_unclear")),
+        posted_on=_day(_column(posting, "posted_on")),
+        posted_on_guessed=bool(_column(posting, "posted_on_guessed")),
+        page_posted_on=_day(page_posted_on),
+        first_seen=_day(_column(posting, "first_seen")),
+        today=today,
     )
+
+
+def _column(posting: sqlite3.Row | Mapping[str, Any], name: str) -> Any:
+    # keys(): `in` on a sqlite3.Row looks at the values, not the column names.
+    return posting[name] if name in posting.keys() else None  # noqa: SIM118
+
+
+def _day(text: str | None) -> date | None:
+    return date.fromisoformat(text) if text else None
 
 
 def _with_gaps_filled(
@@ -151,9 +176,12 @@ def _reason(
     text = f"{pref.label}: {', '.join(details)}" if details else pref.label
     if pref.action == "hide":
         return Reason("hide", 0, text)
-    count = (
-        len(details) if isinstance(pref.match, Keywords) and pref.match.per_term else 1
-    )
+    if isinstance(pref.match, Keywords) and pref.match.per_term:
+        count = len(details)
+    elif isinstance(pref.match, AdAge):
+        count = _steps_passed(pref.match, job)
+    else:
+        count = 1
     points = pref.weight * max(count, 1)
     return Reason(pref.action, points if pref.action == "boost" else -points, text)
 
@@ -183,7 +211,71 @@ def _evaluate(
     if isinstance(match, RoleFamilyOther):
         # Without an enabled list there is nothing to be "other" than.
         return _role_family(match, job, wanted) if wanted else (None, ())
+    if isinstance(match, AdAge):
+        age = _age(job)
+        if age is None:
+            return None, ()
+        days, basis = age
+        return _steps_passed(match, job) > 0, (f"{_age_words(days)} ({basis})",)
     return _in_area(match, job), ()
+
+
+def ad_age(
+    card_posted: date | None,
+    card_guessed: bool,
+    page_posted: date | None,
+    first_seen: date,
+    today: date,
+) -> tuple[int, str]:
+    """The ad's age in days and what it is based on: "posted 2023-04-21" or
+    "seen since 2026-09-07". Never punish unfairly: unsure means younger.
+
+    docs/plan-ad-age.md §1. Each case:
+
+    - the ad page's date (page_posted) wins over the card's date;
+    - a card date whose year was guessed (card_guessed, profession.hu "Okt 12") counts
+      as no date; board dates (Greenhouse, Lever, Workable, Teamtailor) are trusted;
+    - a date before 2000 is garbage: ignored;
+    - the age date is the earlier of the trusted date and first_seen: seen before its
+      date says it was posted means refreshed or reposted, so first_seen;
+    - a trusted date equal to first_seen says "posted";
+    - no trusted date (an email alert, a guessed year): first_seen, "seen since";
+    - an age date after today (a clock slip) is 0 days, never negative.
+    """
+    trusted = page_posted or (None if card_guessed else card_posted)
+    if trusted is not None and trusted.year < 2000:
+        trusted = None
+    if trusted is not None and trusted <= first_seen:
+        age_date, basis = trusted, f"posted {trusted}"
+    else:
+        age_date, basis = first_seen, f"seen since {first_seen}"
+    days = (today - age_date).days
+    return (max(days, 0), basis)
+
+
+def _age(job: JobView) -> tuple[int, str] | None:
+    if job.today is None or job.first_seen is None:
+        return None
+    return ad_age(
+        job.posted_on,
+        job.posted_on_guessed,
+        job.page_posted_on,
+        job.first_seen,
+        job.today,
+    )
+
+
+def _steps_passed(match: AdAge, job: JobView) -> int:
+    age = _age(job)
+    return 0 if age is None else sum(age[0] > step for step in match.steps)
+
+
+def _age_words(days: int) -> str:
+    if days < 60:
+        return f"{days} days"
+    if days < 730:
+        return f"{days // 30} months"
+    return f"{days // 365} years"
 
 
 def _role_family(

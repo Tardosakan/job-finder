@@ -2,9 +2,9 @@
 
 import json
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import NamedTuple
 
 from job_finder.db.decisions import decided_posting_ids
@@ -50,7 +50,7 @@ def ranked_jobs(
         # A card-only score that changes minutes later would be a wrong swipe snapshot.
         if row["id"] in decided or row["first_run_id"] in in_progress:
             continue
-        jobs.append(_feed_job(conn, row, prefs))
+        jobs.append(_feed_job(conn, row, prefs, today=now.date()))
     jobs.sort(key=lambda j: -j.ranking.score)
     return FeedResult(
         visible=[j for j in jobs if not j.ranking.hidden],
@@ -77,16 +77,20 @@ def active_job(
         today=now.date(),
         posting_id=posting_id,
     )
-    return _feed_job(conn, rows[0], prefs) if rows else None
+    return _feed_job(conn, rows[0], prefs, today=now.date()) if rows else None
 
 
 def current_rankings(
-    conn: sqlite3.Connection, posting_ids: Sequence[int], prefs: Sequence[Preference]
+    conn: sqlite3.Connection, as_of: Mapping[int, date], prefs: Sequence[Preference]
 ) -> dict[int, Ranking]:
-    """Today's ranking of decided postings, closed ones too: for the mismatch report."""
+    """Today's preferences on decided postings, closed ones too: for the mismatch report.
+
+    as_of: posting id -> the day to rank it as of (its swipe day), so an ad that has
+    aged since the swipe doesn't look like a mismatch.
+    """
     return {
-        row["id"]: _feed_job(conn, row, prefs).ranking
-        for row in postings_with_ad(conn, posting_ids)
+        row["id"]: _feed_job(conn, row, prefs, today=as_of[row["id"]]).ranking
+        for row in postings_with_ad(conn, list(as_of))
     }
 
 
@@ -101,8 +105,19 @@ def runs_in_progress(conn: sqlite3.Connection, *, now: datetime) -> set[int]:
 
 
 def _feed_job(
-    conn: sqlite3.Connection, row: sqlite3.Row, prefs: Sequence[Preference]
+    conn: sqlite3.Connection,
+    row: sqlite3.Row,
+    prefs: Sequence[Preference],
+    *,
+    today: date,
 ) -> FeedJob:
     address = json.loads(row["detail_structured"] or "{}")
-    view = job_view(row, row["detail_text"], latest_facts(conn, row["id"]), address)
+    view = job_view(
+        row,
+        row["detail_text"],
+        latest_facts(conn, row["id"]),
+        address,
+        today=today,
+        page_posted_on=row["detail_posted_on"],
+    )
     return FeedJob(row, view, rank(view, prefs))

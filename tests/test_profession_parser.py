@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from job_finder.sources.base import JobCard, ParsedPage
-from job_finder.sources.profession import parse_posted_date, parse_search_page
+from job_finder.sources.posted_dates import parse_posted_date
+from job_finder.sources.profession import parse_search_page
 
 FIXTURE = Path(__file__).parent / "fixtures" / "profession" / "search_page.html"
 TODAY = date(2026, 10, 17)
@@ -42,6 +43,7 @@ def test_card_fields_as_shown():
     assert a.salary is None
     assert a.posted_text == "Szeptember 30."
     assert a.posted_on == date(2026, 9, 30)
+    assert a.posted_on_guessed  # no year on the card
 
 
 def test_optional_fields_missing_or_present():
@@ -53,6 +55,7 @@ def test_optional_fields_missing_or_present():
     )  # empty category2 dropped
     assert b.experience == "Nem kell tapasztalat"
     assert b.posted_on == date(2026, 10, 16)  # "Tegnap 02:19"
+    assert not b.posted_on_guessed  # "yesterday" is exact
     assert cards_by_id()["3000003"].experience == "Pályakezdő/friss diplomás"
 
 
