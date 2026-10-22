@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Finder: Feed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/jobfinder/components/bundle.css">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,arrow_forward,bookmark,check,check_circle,chevron_right,close,cloud_off,dark_mode,description,directions_car,edit,error,favorite,help,home_work,light_mode,location_on,open_in_new,person,photo_camera,public,schedule,school,send,style,translate,tune,undo,upload_file,view_list,visibility_off,warning,work&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app jf" data-theme="{{theme}}">
+
+<!-- ============ FEED ============ -->
+<sc-if value="{{isFeed}}" hint-placeholder-val="{{ true }}">
+<div class="app-screen">
+  <header class="jf-topbar" style="padding-right: 8px">
+    <h1 class="jf-topbar__title">Feed<span class="jf-topbar__sub">{{decideLabel}}</span></h1>
+    <div class="jf-switch" role="group" aria-label="View">
+      <button type="button" aria-pressed="{{isCards}}" onClick="{{showCards}}"><span class="jf-icon" aria-hidden="true">style</span>Cards</button>
+      <button type="button" aria-pressed="{{isList}}" onClick="{{showList}}"><span class="jf-icon" aria-hidden="true">view_list</span>List</button>
+    </div>
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Filters" onClick="{{goFilters}}"><span class="jf-icon" aria-hidden="true">tune</span></button>
+  </header>
+  <sc-if value="{{runOk}}" hint-placeholder-val="{{ true }}">
+  <p class="jf-status app-status"><span class="jf-icon" aria-hidden="true">check_circle</span>{{statusText}}</p>
+  </sc-if>
+  <sc-if value="{{runGoing}}" hint-placeholder-val="{{ false }}">
+  <div class="app-status-banner">
+    <div class="jf-banner" role="status"><span class="jf-icon" aria-hidden="true">schedule</span><p><strong>Today's run is still going</strong>These are yesterday's jobs. New ones appear here when it's done, usually by 07:20.</p></div>
+  </div>
+  </sc-if>
+  <sc-if value="{{cvMissing}}" hint-placeholder-val="{{ false }}">
+  <div class="app-status-banner">
+    <div class="jf-banner"><span class="jf-icon" aria-hidden="true">description</span><p><strong>Add your CV for better matches</strong>Your job types are picked from it. <button class="jf-btn jf-btn--text" type="button" style="min-height: 32px; padding: 0" onClick="{{goWelcome}}">Add CV</button></p></div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isCards}}" hint-placeholder-val="{{ true }}">
+  <div class="app-screen">
+    <sc-if value="{{hasTop}}" hint-placeholder-val="{{ true }}">
+    <div class="app-cards">
+      <div class="jf-stack">
+        <sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}">
+        <div class="jf-card jf-card--behind" aria-hidden="true"><div>.</div></div>
+        </sc-if>
+        <article class="{{cardClass}}" style="transform: {{cardTransform}}" onPointerDown="{{onDown}}" onPointerMove="{{onMove}}" onPointerUp="{{onUp}}" onPointerCancel="{{onCancel}}">
+          <div class="jf-card__head">
+            <span class="jf-score jf-score--md" data-sign="{{top.sign}}">{{top.scoreText}}</span>
+            <sc-if value="{{intentNone}}" hint-placeholder-val="{{ true }}"><span class="jf-card__when">{{top.when}}</span></sc-if>
+            <sc-if value="{{intentLike}}" hint-placeholder-val="{{ false }}"><span class="jf-card__intent app-intent-like"><span class="jf-icon is-filled is-sm" aria-hidden="true">favorite</span>Interested</span></sc-if>
+            <sc-if value="{{intentPass}}" hint-placeholder-val="{{ false }}"><span class="jf-card__intent app-intent-pass"><span class="jf-icon is-sm" aria-hidden="true">close</span>Not for me</span></sc-if>
+          </div>
+          <div>
+            <h2 class="jf-card__title">{{top.title}}</h2>
+            <p class="jf-card__company">{{top.company}}</p>
+          </div>
+          <ul class="jf-facts">
+            <sc-for list="{{top.facts}}" as="f" hint-placeholder-count="3">
+            <li class="{{f.cls}}"><span class="jf-icon" aria-hidden="true">{{f.icon}}</span>{{f.text}}</li>
+            </sc-for>
+          </ul>
+          <sc-if value="{{top.hasTasks}}" hint-placeholder-val="{{ true }}">
+          <ul class="app-tasks">
+            <sc-for list="{{top.tasks}}" as="t" hint-placeholder-count="3"><li>{{t}}</li></sc-for>
+          </ul>
+          </sc-if>
+          <div class="jf-card__foot">
+            <sc-if value="{{top.hasSalary}}" hint-placeholder-val="{{ true }}">
+            <div class="jf-salary">
+              <p class="jf-salary__amount">{{top.amount}} <span class="jf-salary__unit">Ft</span></p>
+              <p class="jf-salary__basis">{{top.basis}}</p>
+            </div>
+            </sc-if>
+            <sc-if value="{{top.noSalary}}" hint-placeholder-val="{{ false }}">
+            <div class="jf-salary jf-salary--none"><p class="jf-salary__amount">Salary not posted</p></div>
+            </sc-if>
+            <button class="jf-card__open" type="button" onClick="{{top.open}}">Details<span class="jf-icon is-sm" aria-hidden="true">chevron_right</span></button>
+          </div>
+        </article>
+      </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{noTop}}" hint-placeholder-val="{{ false }}">
+    <div class="app-empty">
+      <div class="jf-empty">
+        <span class="jf-icon" aria-hidden="true">{{emptyIcon}}</span>
+        <h3>{{emptyTitle}}</h3>
+        <p>{{emptyText}}</p>
+        <sc-if value="{{emptyHasAction}}" hint-placeholder-val="{{ true }}">
+        <button class="jf-btn jf-btn--tonal" type="button" onClick="{{emptyAction}}"><span class="jf-icon" aria-hidden="true">{{emptyActionIcon}}</span>{{emptyActionText}}</button>
+        </sc-if>
+      </div>
+    </div>
+    </sc-if>
+    <div class="jf-decide">
+      <button class="jf-btn jf-btn--pass" type="button" onClick="{{passTop}}" disabled="{{noTop}}"><span class="jf-icon" aria-hidden="true">close</span>Not for me</button>
+      <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision" onClick="{{undo}}" disabled="{{noUndo}}"><span class="jf-icon" aria-hidden="true">undo</span></button>
+      <button class="jf-btn jf-btn--filled" type="button" onClick="{{likeTop}}" disabled="{{noTop}}"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+  <div class="app-screen">
+    <div class="jf-chips app-chips" role="group" aria-label="Show">
+      <button class="jf-chip" type="button" aria-pressed="{{fDecide}}" onClick="{{showDecide}}">
+        <sc-if value="{{fDecide}}" hint-placeholder-val="{{ true }}"><span class="jf-icon is-xs" aria-hidden="true">check</span></sc-if>
+        To decide <span class="jf-chip__count">{{decideCount}}</span>
+      </button>
+      <button class="jf-chip" type="button" aria-pressed="{{fHidden}}" onClick="{{showHidden}}">
+        <sc-if value="{{fHidden}}" hint-placeholder-val="{{ false }}"><span class="jf-icon is-xs" aria-hidden="true">check</span></sc-if>
+        <sc-if value="{{fDecide}}" hint-placeholder-val="{{ true }}"><span class="jf-icon is-xs" aria-hidden="true">visibility_off</span></sc-if>
+        Hidden <span class="jf-chip__count">{{hiddenCount}}</span>
+      </button>
+    </div>
+    <div class="app-list">
+      <sc-if value="{{listHas}}" hint-placeholder-val="{{ true }}">
+      <ul class="jf-list">
+        <sc-for list="{{listJobs}}" as="j" hint-placeholder-count="5">
+        <li>
+          <button class="jf-row" type="button" onClick="{{j.open}}">
+            <span class="jf-score jf-score--sm" data-sign="{{j.sign}}">{{j.scoreText}}</span>
+            <span>
+              <span class="jf-row__title" style="display: block">{{j.title}}</span>
+              <span class="jf-row__meta" style="display: block">{{j.meta}}</span>
+              <span class="jf-row__salary" style="display: block">{{j.short}}</span>
+              <sc-if value="{{j.hidden}}" hint-placeholder-val="{{ false }}">
+              <span class="jf-row__why"><span class="jf-icon" aria-hidden="true">visibility_off</span>{{j.hideWhy}}</span>
+              </sc-if>
+            </span>
+          </button>
+        </li>
+        </sc-for>
+      </ul>
+      </sc-if>
+      <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}">
+      <div class="jf-empty">
+        <span class="jf-icon" aria-hidden="true">check_circle</span>
+        <h3>{{listEmptyTitle}}</h3>
+        <p>{{listEmptyText}}</p>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ============ JOB DETAIL ============ -->
+<sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}">
+<div class="app-detail jf-detail">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">{{d.site}}</h1>
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Open the ad on {{d.site}}" onClick="{{openAd}}"><span class="jf-icon" aria-hidden="true">open_in_new</span></button>
+  </header>
+  <div class="jf-detail__body">
+    <div class="jf-detail__head">
+      <div class="jf-detail__scoreline">
+        <span class="jf-score jf-score--lg" data-sign="{{d.sign}}">{{d.scoreText}}</span>
+        <span class="jf-detail__scorelabel">Match score, posted {{d.posted}}</span>
+      </div>
+      <div>
+        <h2 class="jf-detail__title">{{d.title}}</h2>
+        <p class="jf-card__company">{{d.company}}</p>
+      </div>
+      <ul class="jf-facts">
+        <sc-for list="{{d.facts}}" as="f" hint-placeholder-count="3">
+        <li class="{{f.cls}}"><span class="jf-icon" aria-hidden="true">{{f.icon}}</span>{{f.text}}</li>
+        </sc-for>
+      </ul>
+      <sc-if value="{{d.hasSalary}}" hint-placeholder-val="{{ true }}">
+      <div class="jf-salary">
+        <p class="jf-salary__amount">{{d.amount}} <span class="jf-salary__unit">Ft</span></p>
+        <p class="jf-salary__basis">{{d.basis}}</p>
+      </div>
+      </sc-if>
+      <sc-if value="{{d.noSalary}}" hint-placeholder-val="{{ false }}">
+      <div class="jf-salary jf-salary--none"><p class="jf-salary__amount">Salary not posted</p></div>
+      </sc-if>
+    </div>
+    <section class="jf-section">
+      <h3>Key tasks</h3>
+      <sc-if value="{{d.hasTasks}}" hint-placeholder-val="{{ true }}">
+      <ul><sc-for list="{{d.tasks}}" as="t" hint-placeholder-count="3"><li>{{t}}</li></sc-for></ul>
+      </sc-if>
+      <sc-if value="{{d.noTasks}}" hint-placeholder-val="{{ false }}">
+      <p class="jf-note">Ad not read yet: only the card's facts are shown.</p>
+      </sc-if>
+    </section>
+    <section class="jf-section">
+      <h3>Requirements</h3>
+      <dl class="jf-req">
+        <sc-for list="{{d.reqs}}" as="r" hint-placeholder-count="4"><dt>{{r.label}}</dt><dd>{{r.text}}</dd></sc-for>
+      </dl>
+    </section>
+    <section class="jf-section">
+      <h3>Why this score</h3>
+      <ul class="jf-why">
+        <sc-for list="{{d.reasons}}" as="r" hint-placeholder-count="4">
+        <li><span>{{r.text}}</span><span class="jf-score" data-sign="{{r.sign}}">{{r.w}}</span></li>
+        </sc-for>
+        <li class="is-total"><span>Score</span><span class="jf-score" data-sign="{{d.sign}}">{{d.scoreText}}</span></li>
+      </ul>
+    </section>
+    <button class="jf-btn jf-btn--outlined app-link" type="button" onClick="{{openAd}}">Open on {{d.site}}<span class="jf-icon" aria-hidden="true">open_in_new</span></button>
+  </div>
+  <sc-if value="{{d.canDecide}}" hint-placeholder-val="{{ true }}">
+  <div class="jf-decide">
+    <button class="jf-btn jf-btn--pass" type="button" onClick="{{d.pass}}"><span class="jf-icon" aria-hidden="true">close</span>Not for me</button>
+    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision" onClick="{{undo}}" disabled="{{noUndo}}"><span class="jf-icon" aria-hidden="true">undo</span></button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{d.like}}"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+  </div>
+  </sc-if>
+  <sc-if value="{{d.canRescue}}" hint-placeholder-val="{{ false }}">
+  <div class="jf-decide jf-decide--single">
+    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision" onClick="{{undo}}" disabled="{{noUndo}}"><span class="jf-icon" aria-hidden="true">undo</span></button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{d.like}}"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+  </div>
+  </sc-if>
+  <sc-if value="{{d.decided}}" hint-placeholder-val="{{ false }}">
+  <p class="app-done">{{d.decidedText}}</p>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ============ FILTERS ============ -->
+<sc-if value="{{isFilters}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Filters</h1>
+  </header>
+  <div class="app-scroll">
+    <section class="app-block">
+      <h2 class="app-h2">Job types</h2>
+      <div class="jf-switch" role="group" aria-label="Job types" style="margin-bottom: 16px">
+        <button type="button" aria-pressed="{{jtRecommended}}" onClick="{{setRecommended}}">Recommended for me</button>
+        <button type="button" aria-pressed="{{jtCustom}}" onClick="{{setCustom}}">Custom</button>
+      </div>
+      <sc-if value="{{jtRecommended}}" hint-placeholder-val="{{ true }}">
+      <p class="app-lead" style="margin-bottom: 12px">Picked from your CV. They change when your CV does.</p>
+      <ul class="jf-facts">
+        <li class="jf-fact"><span class="jf-icon" aria-hidden="true">check</span>IT support</li>
+        <li class="jf-fact"><span class="jf-icon" aria-hidden="true">check</span>IT operations</li>
+        <li class="jf-fact"><span class="jf-icon" aria-hidden="true">check</span>System administration</li>
+      </ul>
+      </sc-if>
+      <sc-if value="{{jtCustom}}" hint-placeholder-val="{{ false }}">
+      <div class="app-checks">
+        <sc-for list="{{families}}" as="fam" hint-placeholder-count="8">
+        <label class="app-check"><input type="checkbox" checked="{{fam.on}}" onChange="{{fam.toggle}}">{{fam.name}}</label>
+        </sc-for>
+      </div>
+      </sc-if>
+      <p class="app-small">Jobs of any other type drop 8 points, so they usually end up in Hidden.</p>
+    </section>
+
+    <section class="app-block">
+      <h2 class="app-h2">Place</h2>
+      <div class="app-inchips">
+        <span class="app-inchip">Szeged<button type="button" aria-label="Remove Szeged"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+        <span class="app-inchip">Budapest<button type="button" aria-label="Remove Budapest"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+        <button class="app-addchip" type="button" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">add</span>Add a place</button>
+      </div>
+      <label class="app-check" style="margin-top: 8px"><input type="checkbox" defaultChecked="{{ true }}">Remote jobs open to people in Hungary</label>
+    </section>
+
+    <section class="app-block">
+      <h2 class="app-h2">Work mode</h2>
+      <div class="app-checks">
+        <label class="app-check"><input type="checkbox" defaultChecked="{{ true }}">On site</label>
+        <label class="app-check"><input type="checkbox" defaultChecked="{{ true }}">Hybrid</label>
+        <label class="app-check"><input type="checkbox" defaultChecked="{{ true }}">Remote</label>
+      </div>
+      <div class="jf-field" style="margin-top: 16px">
+        <div class="jf-field__box">
+          <select id="pref-mode" defaultValue="remote"><option value="none">No preference</option><option value="remote">Remote (+2)</option><option value="hybrid">Hybrid (+2)</option><option value="onsite">On site (+2)</option></select>
+          <label for="pref-mode">Prefer</label><span class="jf-icon" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-block">
+      <h2 class="app-h2">Salary</h2>
+      <div class="jf-field">
+        <div class="jf-field__box"><input id="min-salary" inputMode="numeric" defaultValue="500 000"><label for="min-salary">Lowest gross monthly salary (Ft)</label></div>
+        <p class="jf-field__help">Jobs that pay less are hidden. Net amounts count as gross ÷ 0.665.</p>
+      </div>
+      <div class="app-rule"><span>Hide jobs that don't post a salary</span><input class="app-switch" type="checkbox" role="switch" aria-label="Hide jobs that don't post a salary"></div>
+    </section>
+
+    <section class="app-block">
+      <h2 class="app-h2">Ad age</h2>
+      <div class="jf-field">
+        <div class="jf-field__box">
+          <select id="ad-age" defaultValue="30"><option value="14">After 14 days</option><option value="30">After 30 days</option><option value="60">After 60 days</option><option value="never">Never</option></select>
+          <label for="ad-age">Push old ads down</label><span class="jf-icon" aria-hidden="true">expand_more</span>
+        </div>
+        <p class="jf-field__help">An ad loses 1 point for every 30 days past that, so a 3-month-old ad drops 2.</p>
+      </div>
+    </section>
+
+    <section class="app-block">
+      <h2 class="app-h2">Other rules</h2>
+      <sc-for list="{{rules}}" as="rule" hint-placeholder-count="5">
+      <div class="app-rule"><span>{{rule.text}}</span><input class="app-switch" type="checkbox" role="switch" aria-label="{{rule.text}}" checked="{{rule.on}}" onChange="{{rule.toggle}}"></div>
+      </sc-for>
+      <button class="jf-btn jf-btn--text" type="button" style="margin-top: 8px; padding-left: 0" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">add</span>Add a rule</button>
+    </section>
+  </div>
+  <div class="app-actions">
+    <button class="jf-btn jf-btn--outlined" type="button" onClick="{{goBack}}">Cancel</button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{saveFilters}}">Save filters</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ SAVED ============ -->
+<sc-if value="{{isSaved}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar"><h1 class="jf-topbar__title">Saved<span class="jf-topbar__sub">{{savedLabel}}</span></h1></header>
+  <div class="app-list">
+    <sc-if value="{{savedHas}}" hint-placeholder-val="{{ true }}">
+    <ul class="jf-list">
+      <sc-for list="{{savedJobs}}" as="j" hint-placeholder-count="4">
+      <li>
+        <button class="jf-row" type="button" onClick="{{j.openSaved}}">
+          <span class="jf-score jf-score--sm" data-sign="{{j.sign}}">{{j.scoreText}}</span>
+          <span>
+            <span class="jf-row__title" style="display: block">{{j.title}}</span>
+            <span class="jf-row__meta" style="display: block">{{j.meta}}</span>
+            <span class="app-stage" data-kind="{{j.stageKind}}"><span class="jf-icon" aria-hidden="true">{{j.stageIcon}}</span>{{j.stageText}}</span>
+          </span>
+        </button>
+      </li>
+      </sc-for>
+    </ul>
+    </sc-if>
+    <sc-if value="{{savedEmpty}}" hint-placeholder-val="{{ false }}">
+    <div class="jf-empty">
+      <span class="jf-icon" aria-hidden="true">bookmark</span>
+      <h3>Nothing saved yet</h3>
+      <p>Jobs you mark Interested appear here, with your CV, cover letter and application for each.</p>
+    </div>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ SAVED JOB: the application ============ -->
+<sc-if value="{{isSavedJob}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Application</h1>
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Job details" onClick="{{s.openDetail}}"><span class="jf-icon" aria-hidden="true">description</span></button>
+  </header>
+  <div class="app-scroll">
+    <div class="app-stack">
+      <div>
+        <div class="jf-detail__scoreline" style="margin-bottom: 8px">
+          <span class="jf-score jf-score--md" data-sign="{{s.sign}}">{{s.scoreText}}</span>
+          <span class="jf-detail__scorelabel">{{s.short}}</span>
+        </div>
+        <h2 class="jf-detail__title">{{s.title}}</h2>
+        <p class="jf-card__company">{{s.company}}, {{s.place}}</p>
+      </div>
+      <ol class="app-steps" aria-label="Your application">
+        <sc-for list="{{s.steps}}" as="st" hint-placeholder-count="4">
+        <li data-state="{{st.state}}">
+          <sc-if value="{{st.done}}" hint-placeholder-val="{{ false }}"><span class="app-steps__mark"><span class="jf-icon" aria-hidden="true">check</span></span></sc-if>
+          <sc-if value="{{st.notDone}}" hint-placeholder-val="{{ true }}"><span class="app-steps__mark">{{st.n}}</span></sc-if>
+          <span><span class="app-steps__title">{{st.title}}</span><span class="app-steps__sub">{{st.sub}}</span></span>
+        </li>
+        </sc-for>
+      </ol>
+
+      <sc-if value="{{s.isNew}}" hint-placeholder-val="{{ true }}">
+      <div class="app-panel">
+        <p>Make a CV and a cover letter for this job from your master CV. Nothing is invented: every line comes from what you told us.</p>
+        <button class="jf-btn jf-btn--filled" type="button" onClick="{{s.generate}}">Make CV and cover letter</button>
+      </div>
+      </sc-if>
+      <sc-if value="{{s.isGenerating}}" hint-placeholder-val="{{ false }}">
+      <div class="app-panel" role="status">
+        <div class="app-progress" aria-hidden="true"></div>
+        <ul class="app-checklist">
+          <li data-state="done"><span class="jf-icon" aria-hidden="true">check_circle</span>Read the ad</li>
+          <li data-state="now"><span class="app-spin" aria-hidden="true"></span>Picking what fits from your CV</li>
+          <li data-state="todo"><span class="app-dot" aria-hidden="true"></span>Writing the cover letter</li>
+        </ul>
+        <p class="app-small" style="margin: 0">About 30 seconds. You can leave this screen.</p>
+      </div>
+      </sc-if>
+      <sc-if value="{{s.isReady}}" hint-placeholder-val="{{ false }}">
+      <div class="app-panel">
+        <p>Your CV and cover letter for this job are ready. 4 changes from your master CV, all highlighted.</p>
+        <button class="jf-btn jf-btn--filled" type="button" onClick="{{goReview}}">Review changes</button>
+      </div>
+      </sc-if>
+      <sc-if value="{{s.isApproved}}" hint-placeholder-val="{{ false }}">
+      <div class="app-panel">
+        <p>Approved. Send both through the employer's site, then mark the job as applied.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button class="jf-btn jf-btn--outlined" type="button" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">description</span>CV (PDF)</button>
+          <button class="jf-btn jf-btn--outlined" type="button" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">description</span>Cover letter (PDF)</button>
+        </div>
+        <button class="jf-btn jf-btn--outlined" type="button" onClick="{{openAd}}">Open the ad<span class="jf-icon" aria-hidden="true">open_in_new</span></button>
+        <button class="jf-btn jf-btn--filled" type="button" onClick="{{s.markApplied}}"><span class="jf-icon" aria-hidden="true">send</span>I've applied</button>
+      </div>
+      </sc-if>
+      <sc-if value="{{s.isSent}}" hint-placeholder-val="{{ false }}">
+      <div class="app-panel">
+        <div class="jf-field" style="--field-ground: var(--surface-card)">
+          <div class="jf-field__box">
+            <select id="app-status" value="{{s.stage}}" onChange="{{s.setStage}}"><option value="applied">Applied</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="rejected">Not selected</option></select>
+            <label for="app-status">Status</label><span class="jf-icon" aria-hidden="true">expand_more</span>
+          </div>
+        </div>
+        <p class="app-small" style="margin: 0">{{s.nudge}}</p>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ REVIEW ============ -->
+<sc-if value="{{isReview}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Review<span class="jf-topbar__sub">{{s.title}}</span></h1>
+  </header>
+  <div class="app-scroll">
+    <div class="app-stack">
+      <div class="jf-switch" role="group" aria-label="Document" style="justify-self: start">
+        <button type="button" aria-pressed="{{rvCv}}" onClick="{{showCvTab}}">CV</button>
+        <button type="button" aria-pressed="{{rvLetter}}" onClick="{{showLetterTab}}">Cover letter</button>
+      </div>
+      <sc-if value="{{rvCv}}" hint-placeholder-val="{{ true }}">
+      <div class="app-paper" aria-label="Tailored CV">
+        <div>
+          <h4>Minta Anna</h4>
+          <p class="app-paper__muted">Szeged, +36 30 123 4567, anna.minta@example.com</p>
+        </div>
+        <p><mark>IT support starter with a year of first-line helpdesk work in Jira and an IT system technician qualification.</mark><sup>1</sup></p>
+        <div><h5>SKILLS</h5><p><mark>Jira ticketing</mark><sup>2</sup>, Windows, Microsoft 365, Active Directory basics, networking basics, Linux basics</p></div>
+        <div>
+          <h5>EXPERIENCE</h5>
+          <p class="app-paper__row"><span>IT intern, Tisza Logic Kft.</span><span>2024–2025</span></p>
+          <ul>
+            <li><mark>Answered first-line helpdesk tickets by phone and in Jira</mark><sup>3</sup></li>
+            <li>Set up 40 laptops for new staff</li>
+            <li>Wrote the printer how-to the office still uses</li>
+          </ul>
+          <p class="app-paper__row" style="margin-top: 4px"><span>Barista, Kossuth Café</span><span>2021–2022</span></p>
+          <ul><li><mark>Trained 3 new staff</mark><sup>4</sup></li></ul>
+        </div>
+        <div>
+          <h5>EDUCATION</h5>
+          <p class="app-paper__row"><span>IT system and network technician, Szeged Vocational Centre</span><span>2023–2024</span></p>
+          <p class="app-paper__row"><span>Secondary school leaving exam, Radnóti Gimnázium</span><span>2017–2021</span></p>
+        </div>
+        <div><h5>LANGUAGES</h5><p>Hungarian (native), English B2 (Euroexam, 2020)</p></div>
+        <div><h5>DRIVING LICENCE</h5><p>B</p></div>
+      </div>
+      <div>
+        <h2 class="app-h2">What changed</h2>
+        <ol class="app-changes">
+          <li><span>Added a profile line, built from your internship and your technician course.</span></li>
+          <li><span>Moved Jira to the front of Skills: the ad asks for ticketing experience.</span></li>
+          <li><span>Used the ad's word "helpdesk" in your Jira line.</span></li>
+          <li><span>Cut the café job to one line, to keep the CV on one page.</span></li>
+        </ol>
+        <p class="app-small">Nothing new was added: every fact is from your master CV.</p>
+      </div>
+      </sc-if>
+      <sc-if value="{{rvLetter}}" hint-placeholder-val="{{ false }}">
+      <div class="app-paper app-letter" aria-label="Cover letter">
+        <p class="app-paper__muted">Minta Anna, Szeged, 22 October 2026</p>
+        <p>Dear Hiring Team at Pannon Kórház,</p>
+        <p>I'm applying for the Helpdesk Technician job. For the past year I have answered <mark>first-line tickets by phone and in Jira</mark> as an IT intern at Tisza Logic, so the daily work you describe is work I already know.</p>
+        <p>I also <mark>set up 40 laptops for new staff</mark> and wrote the printer how-to the office still uses. A hospital needs things to work the first time; I like making that happen and writing it down for the next person.</p>
+        <p>I finished the <mark>IT system and network technician course</mark> in 2024 and live in Szeged, so I can start on site. I'd be glad to talk.</p>
+        <p>Kind regards,<br>Minta Anna</p>
+      </div>
+      <p class="app-small">Highlighted: facts taken from your master CV.</p>
+      </sc-if>
+    </div>
+  </div>
+  <div class="app-actions">
+    <button class="jf-btn jf-btn--outlined" type="button" onClick="{{askChanges}}">Ask for changes</button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{approveDocs}}"><span class="jf-icon" aria-hidden="true">check</span>Approve</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ME ============ -->
+<sc-if value="{{isMe}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar"><h1 class="jf-topbar__title">Me</h1></header>
+  <div class="app-scroll">
+    <div class="app-profile">
+      <span class="app-avatar" aria-hidden="true">MA</span>
+      <div><h2>Minta Anna</h2><p>Szeged</p></div>
+    </div>
+    <div class="app-stack">
+      <ul class="app-items">
+        <li><button class="app-item" type="button" onClick="{{cvItemAction}}"><span class="jf-icon" aria-hidden="true">description</span><span><span class="app-item__title">Master CV</span><span class="app-item__sub">{{cvItemSub}}</span></span><span class="jf-icon" aria-hidden="true">chevron_right</span></button></li>
+        <li><button class="app-item" type="button" onClick="{{goFilters}}"><span class="jf-icon" aria-hidden="true">tune</span><span><span class="app-item__title">Filters</span><span class="app-item__sub">{{filtersSub}}</span></span><span class="jf-icon" aria-hidden="true">chevron_right</span></button></li>
+        <li><button class="app-item" type="button" onClick="{{goWelcome}}"><span class="jf-icon" aria-hidden="true">upload_file</span><span><span class="app-item__title">Start again from a CV</span><span class="app-item__sub">Upload a new CV or fill in the form</span></span><span class="jf-icon" aria-hidden="true">chevron_right</span></button></li>
+      </ul>
+      <section class="app-me-card">
+        <h2>Appearance</h2>
+        <div class="jf-switch" role="group" aria-label="Theme" style="justify-self: start">
+          <button type="button" aria-pressed="{{isDark}}" onClick="{{setDark}}"><span class="jf-icon" aria-hidden="true">dark_mode</span>Dark</button>
+          <button type="button" aria-pressed="{{isLight}}" onClick="{{setLight}}"><span class="jf-icon" aria-hidden="true">light_mode</span>Light</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ MASTER CV ============ -->
+<sc-if value="{{isCv}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Master CV<span class="jf-topbar__sub">Updated 21 Oct</span></h1>
+  </header>
+  <div class="app-scroll">
+    <div class="app-profile">
+      <span class="app-avatar" aria-hidden="true">MA</span>
+      <div><h2>Minta Anna</h2><p>Szeged</p><p>+36 30 123 4567</p><p>anna.minta@example.com</p></div>
+    </div>
+    <section class="jf-section">
+      <div class="jf-entry__head" style="margin: -12px 0 4px"><h3>Work experience</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Edit work experience" onClick="{{editStep3}}"><span class="jf-icon" aria-hidden="true">edit</span></button></div>
+      <div style="display: grid; gap: 16px">
+        <div>
+          <p class="jf-row__title">IT intern, Tisza Logic Kft.</p><p class="jf-row__meta">2024–2025</p>
+          <ul class="app-tasks" style="margin-top: 6px"><li>Answered first-line tickets in Jira</li><li>Set up 40 laptops for new staff</li><li>Wrote the printer how-to the office still uses</li></ul>
+        </div>
+        <div>
+          <p class="jf-row__title">Barista, Kossuth Café</p><p class="jf-row__meta">2021–2022</p>
+          <ul class="app-tasks" style="margin-top: 6px"><li>Trained 3 new staff</li><li>Handled the till and the daily cash count</li><li>Ran the café's Instagram</li></ul>
+        </div>
+      </div>
+    </section>
+    <section class="jf-section">
+      <div class="jf-entry__head" style="margin: -12px 0 4px"><h3>Education</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Edit education" onClick="{{editStep2}}"><span class="jf-icon" aria-hidden="true">edit</span></button></div>
+      <dl class="jf-req"><dt>2023–2024</dt><dd>IT system and network technician, Szeged Vocational Centre</dd><dt>2017–2021</dt><dd>Secondary school leaving exam, Radnóti Gimnázium</dd></dl>
+    </section>
+    <section class="jf-section">
+      <div class="jf-entry__head" style="margin: -12px 0 4px"><h3>Languages</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Edit languages" onClick="{{editStep4}}"><span class="jf-icon" aria-hidden="true">edit</span></button></div>
+      <dl class="jf-req"><dt>Hungarian</dt><dd>Native</dd><dt>English</dt><dd>B2, Euroexam (2020)</dd></dl>
+    </section>
+    <section class="jf-section">
+      <div class="jf-entry__head" style="margin: -12px 0 4px"><h3>Skills and driving licence</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Edit skills and driving licence" onClick="{{editStep5}}"><span class="jf-icon" aria-hidden="true">edit</span></button></div>
+      <ul class="jf-facts"><li class="jf-fact">Windows</li><li class="jf-fact">Microsoft 365</li><li class="jf-fact">Jira</li><li class="jf-fact">Active Directory basics</li><li class="jf-fact">Networking basics</li><li class="jf-fact">Linux basics</li></ul>
+      <p class="app-small">Driving licence: B</p>
+    </section>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ONBOARDING: welcome ============ -->
+<sc-if value="{{isWelcome}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <div class="app-welcome">
+    <div class="app-welcome-score" aria-hidden="true">
+      <span class="jf-score jf-score--lg" data-sign="up">+9</span>
+      <span class="jf-score jf-score--lg" data-sign="up" style="opacity: 0.55">+4</span>
+      <span class="jf-score jf-score--lg" data-sign="down" style="opacity: 0.35">−6</span>
+    </div>
+    <h1>Every morning, the jobs that fit you</h1>
+    <p class="app-lead">Job Finder reads new job ads each day and ranks them by what you want. Start with your CV: it sets your job types and fills in your applications.</p>
+    <div class="app-welcome-actions">
+      <button class="jf-btn jf-btn--filled" type="button" onClick="{{startUpload}}"><span class="jf-icon" aria-hidden="true">upload_file</span>Upload my CV</button>
+      <button class="jf-btn jf-btn--tonal" type="button" onClick="{{startForm}}"><span class="jf-icon" aria-hidden="true">edit</span>No CV, or an old one</button>
+      <button class="jf-btn jf-btn--text" type="button" style="justify-self: center" onClick="{{skipOnboarding}}">Skip for now</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ONBOARDING: reading ============ -->
+<sc-if value="{{isReading}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar"><h1 class="jf-topbar__title">Reading your CV</h1></header>
+  <div class="app-scroll">
+    <div class="app-stack">
+      <div class="app-file"><span class="jf-icon" aria-hidden="true">description</span>Minta_Anna_CV_2024.pdf</div>
+      <div class="app-progress" aria-hidden="true"></div>
+      <ul class="app-checklist" role="status">
+        <sc-for list="{{readSteps}}" as="r" hint-placeholder-count="4">
+        <li data-state="{{r.state}}">
+          <sc-if value="{{r.done}}" hint-placeholder-val="{{ true }}"><span class="jf-icon" aria-hidden="true">check_circle</span></sc-if>
+          <sc-if value="{{r.now}}" hint-placeholder-val="{{ false }}"><span class="app-spin" aria-hidden="true"></span></sc-if>
+          <sc-if value="{{r.todo}}" hint-placeholder-val="{{ false }}"><span class="app-dot" aria-hidden="true"></span></sc-if>
+          {{r.text}}
+        </li>
+        </sc-for>
+      </ul>
+      <p class="app-small" style="margin: 0">Usually under a minute. Your CV stays on the Asus.</p>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ONBOARDING: check what was read ============ -->
+<sc-if value="{{isCheck}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{goWelcome}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Check your CV<span class="jf-topbar__sub">3 questions</span></h1>
+  </header>
+  <div class="app-scroll">
+    <div class="app-stack">
+      <p class="app-lead">We read 2 jobs, 2 schools, 2 languages and 6 skills. Everything else looked clear. Please check these:</p>
+      <section class="app-ask">
+        <h3><span class="jf-icon" aria-hidden="true">help</span>English level</h3>
+        <p>Your CV says C1, but your exam is Euroexam B2 (2020). Which should your CV show?</p>
+        <div class="app-choices" role="radiogroup" aria-label="English level">
+          <button class="jf-chip" type="button" aria-pressed="{{enC1}}" onClick="{{pickC1}}">C1</button>
+          <button class="jf-chip" type="button" aria-pressed="{{enB2}}" onClick="{{pickB2}}">B2, as on the exam</button>
+        </div>
+      </section>
+      <section class="app-ask">
+        <h3><span class="jf-icon" aria-hidden="true">help</span>Tisza Logic Kft.</h3>
+        <p>We read "2024–" with no end year. Do you still work there?</p>
+        <div class="app-choices" role="radiogroup" aria-label="Still working there">
+          <button class="jf-chip" type="button" aria-pressed="{{stillYes}}" onClick="{{pickStillYes}}">Yes</button>
+          <button class="jf-chip" type="button" aria-pressed="{{stillNo}}" onClick="{{pickStillNo}}">No, I left</button>
+        </div>
+        <sc-if value="{{stillNo}}" hint-placeholder-val="{{ true }}">
+        <div class="jf-field"><div class="jf-field__box"><input id="left-year" inputMode="numeric" defaultValue="2025"><label for="left-year">Year you left</label></div></div>
+        </sc-if>
+      </section>
+      <section class="app-ask">
+        <h3><span class="jf-icon" aria-hidden="true">schedule</span>July 2022 to September 2023</h3>
+        <p>Your CV shows nothing in this time. Employers often ask. What were you doing?</p>
+        <div class="app-choices" role="radiogroup" aria-label="What you were doing">
+          <sc-for list="{{gapChoices}}" as="g" hint-placeholder-count="5">
+          <button class="jf-chip" type="button" aria-pressed="{{g.on}}" onClick="{{g.pick}}">{{g.text}}</button>
+          </sc-for>
+        </div>
+        <div class="jf-field"><div class="jf-field__box"><input id="gap-note" defaultValue="Worked at my family's farm shop"><label for="gap-note">A few words (optional)</label></div></div>
+      </section>
+    </div>
+  </div>
+  <div class="app-actions app-actions--one">
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{goPreview}}">Continue<span class="jf-icon" aria-hidden="true">arrow_forward</span></button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ONBOARDING: 5-step form ============ -->
+<sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{formBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">{{formTitle}}<span class="jf-topbar__sub">{{formSub}}</span></h1>
+  </header>
+  <sc-if value="{{formCreate}}" hint-placeholder-val="{{ true }}">
+  <div style="padding: 0 16px 16px">
+    <div class="app-progress app-progress--steps" aria-hidden="true">
+      <sc-for list="{{formBars}}" as="b" hint-placeholder-count="5"><span data-on="{{b.on}}"></span></sc-for>
+    </div>
+  </div>
+  </sc-if>
+  <div class="app-scroll">
+    <sc-if value="{{step1}}" hint-placeholder-val="{{ true }}">
+    <div class="jf-form" style="padding-top: 8px">
+      <div class="jf-field"><div class="jf-field__box"><input id="f-name" autoComplete="name" defaultValue="Minta Anna"><label for="f-name">Full name</label></div></div>
+      <div class="jf-field"><div class="jf-field__box"><input id="f-phone" type="tel" autoComplete="tel" defaultValue="+36 30 123 4567"><label for="f-phone">Phone</label></div></div>
+      <div class="jf-field"><div class="jf-field__box"><input id="f-email" type="email" autoComplete="email" defaultValue="anna.minta@example.com"><label for="f-email">Email</label></div></div>
+      <div class="jf-field"><div class="jf-field__box"><input id="f-town" autoComplete="address-level2" defaultValue="Szeged"><label for="f-town">Town</label></div><p class="jf-field__help">Only the town, not your address.</p></div>
+      <button class="app-photo" type="button" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">photo_camera</span><span>Add a photo (optional)<span class="app-small" style="display: block; margin: 0">Common on Hungarian CVs, never required.</span></span></button>
+      <div class="jf-field"><div class="jf-field__box"><input id="f-dob" type="date"><label for="f-dob">Date of birth (optional)</label></div><p class="jf-field__help">Leave it empty to keep it off your CV.</p></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{step2}}" hint-placeholder-val="{{ false }}">
+    <div class="jf-form" style="padding-top: 8px">
+      <section class="jf-entry">
+        <div class="jf-entry__head"><h3>School 1</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove school 1"><span class="jf-icon" aria-hidden="true">close</span></button></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="s1-school" defaultValue="Szeged Vocational Centre"><label for="s1-school">School</label></div></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="s1-what" defaultValue="IT system and network technician"><label for="s1-what">Qualification</label></div></div>
+        <div class="jf-form-row">
+          <div class="jf-field"><div class="jf-field__box"><input id="s1-from" inputMode="numeric" defaultValue="2023"><label for="s1-from">From (year)</label></div></div>
+          <div class="jf-field"><div class="jf-field__box"><input id="s1-to" inputMode="numeric" defaultValue="2024"><label for="s1-to">To (year)</label></div></div>
+        </div>
+      </section>
+      <section class="jf-entry">
+        <div class="jf-entry__head"><h3>School 2</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove school 2"><span class="jf-icon" aria-hidden="true">close</span></button></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="s2-school" defaultValue="Radnóti Gimnázium"><label for="s2-school">School</label></div></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="s2-what" defaultValue="Secondary school leaving exam"><label for="s2-what">Qualification</label></div></div>
+        <div class="jf-form-row">
+          <div class="jf-field"><div class="jf-field__box"><input id="s2-from" inputMode="numeric" defaultValue="2017"><label for="s2-from">From (year)</label></div></div>
+          <div class="jf-field"><div class="jf-field__box"><input id="s2-to" inputMode="numeric" defaultValue="2021"><label for="s2-to">To (year)</label></div></div>
+        </div>
+      </section>
+      <button class="jf-btn jf-btn--text" type="button" style="justify-self: start" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">add</span>Add another school</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{step3}}" hint-placeholder-val="{{ false }}">
+    <div class="jf-form" style="padding-top: 8px">
+      <section class="jf-entry">
+        <div class="jf-entry__head"><h3>Job 1</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove job 1"><span class="jf-icon" aria-hidden="true">close</span></button></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="j1-company" defaultValue="Tisza Logic Kft."><label for="j1-company">Company</label></div></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="j1-role" defaultValue="IT intern"><label for="j1-role">Role</label></div></div>
+        <div class="jf-form-row">
+          <div class="jf-field"><div class="jf-field__box"><input id="j1-from" inputMode="numeric" defaultValue="2024"><label for="j1-from">From (year)</label></div></div>
+          <div class="jf-field"><div class="jf-field__box"><input id="j1-to" inputMode="numeric" defaultValue="2025"><label for="j1-to">To (year)</label></div><p class="jf-field__help">Empty if you still work there.</p></div>
+        </div>
+        <div class="jf-field"><div class="jf-field__box"><textarea id="j1-did" rows="4" defaultValue="Answered first-line tickets in Jira
+Set up 40 laptops for new staff
+Wrote the printer how-to the office still uses"></textarea><label for="j1-did">What you did</label></div><p class="jf-field__help">3 or 4 things, one per line. Start each with a verb.</p></div>
+      </section>
+      <button class="jf-btn jf-btn--text" type="button" style="justify-self: start" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">add</span>Add another job</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{step4}}" hint-placeholder-val="{{ false }}">
+    <div class="jf-form" style="padding-top: 8px">
+      <section class="jf-entry">
+        <div class="jf-entry__head"><h3>Hungarian</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove Hungarian"><span class="jf-icon" aria-hidden="true">close</span></button></div>
+        <div class="jf-field"><div class="jf-field__box"><select id="l1-level" defaultValue="native"><option value="b1">B1 – intermediate</option><option value="b2">B2 – upper intermediate</option><option value="c1">C1 – advanced</option><option value="native">Native</option></select><label for="l1-level">Level</label><span class="jf-icon" aria-hidden="true">expand_more</span></div></div>
+      </section>
+      <section class="jf-entry">
+        <div class="jf-entry__head"><h3>English</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove English"><span class="jf-icon" aria-hidden="true">close</span></button></div>
+        <div class="jf-field"><div class="jf-field__box"><select id="l2-level" defaultValue="b2"><option value="a2">A2 – elementary</option><option value="b1">B1 – intermediate</option><option value="b2">B2 – upper intermediate</option><option value="c1">C1 – advanced</option><option value="c2">C2 – proficient</option><option value="native">Native</option></select><label for="l2-level">Level</label><span class="jf-icon" aria-hidden="true">expand_more</span></div></div>
+        <div class="jf-field"><div class="jf-field__box"><input id="l2-exam" defaultValue="Euroexam B2, 2020"><label for="l2-exam">Language exam (optional)</label></div><p class="jf-field__help">Name, level and year, for example "ECL B2, 2023".</p></div>
+      </section>
+      <button class="jf-btn jf-btn--text" type="button" style="justify-self: start" onClick="{{soon}}"><span class="jf-icon" aria-hidden="true">translate</span>Add a language</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{step5}}" hint-placeholder-val="{{ false }}">
+    <div class="jf-form" style="padding-top: 8px">
+      <div>
+        <h2 class="app-h2">Skills</h2>
+        <div class="app-inchips">
+          <span class="app-inchip">Windows<button type="button" aria-label="Remove Windows"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+          <span class="app-inchip">Microsoft 365<button type="button" aria-label="Remove Microsoft 365"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+          <span class="app-inchip">Jira<button type="button" aria-label="Remove Jira"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+          <span class="app-inchip">Active Directory basics<button type="button" aria-label="Remove Active Directory basics"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+          <span class="app-inchip">Networking basics<button type="button" aria-label="Remove Networking basics"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+          <span class="app-inchip">Linux basics<button type="button" aria-label="Remove Linux basics"><span class="jf-icon" aria-hidden="true">close</span></button></span>
+        </div>
+      </div>
+      <div class="jf-field"><div class="jf-field__box"><input id="f-skill" placeholder="For example: Excel"><label for="f-skill">Add a skill</label></div><p class="jf-field__help">Tools and things you can do. Press Enter after each.</p></div>
+      <div>
+        <h2 class="app-h2">Driving licence</h2>
+        <div class="app-checks">
+          <label class="app-check"><input type="radio" name="licence">None</label>
+          <label class="app-check"><input type="radio" name="licence" defaultChecked="{{ true }}">B (car)</label>
+          <label class="app-check"><input type="radio" name="licence">Other categories</label>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+  </div>
+  <div class="app-actions">
+    <button class="jf-btn jf-btn--outlined" type="button" onClick="{{formBack}}">{{formBackText}}</button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{formNext}}">{{formNextText}}</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ONBOARDING: CV preview ============ -->
+<sc-if value="{{isPreview}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back" onClick="{{previewBack}}"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">Your CV</h1>
+  </header>
+  <div class="app-scroll">
+    <div class="app-stack">
+      <p class="app-lead">This is your master CV. Each application gets its own copy, shaped for that job.</p>
+      <div class="app-paper" aria-label="Master CV">
+        <div>
+          <h4>Minta Anna</h4>
+          <p class="app-paper__muted">Szeged, +36 30 123 4567, anna.minta@example.com</p>
+        </div>
+        <div>
+          <h5>EXPERIENCE</h5>
+          <p class="app-paper__row"><span>IT intern, Tisza Logic Kft.</span><span>2024–2025</span></p>
+          <ul><li>Answered first-line tickets in Jira</li><li>Set up 40 laptops for new staff</li><li>Wrote the printer how-to the office still uses</li></ul>
+          <p class="app-paper__row" style="margin-top: 4px"><span>Barista, Kossuth Café</span><span>2021–2022</span></p>
+          <ul><li>Trained 3 new staff</li><li>Handled the till and the daily cash count</li><li>Ran the café's Instagram</li></ul>
+          <p class="app-paper__row" style="margin-top: 4px"><span>Family farm shop</span><span>2022–2023</span></p>
+        </div>
+        <div>
+          <h5>EDUCATION</h5>
+          <p class="app-paper__row"><span>IT system and network technician, Szeged Vocational Centre</span><span>2023–2024</span></p>
+          <p class="app-paper__row"><span>Secondary school leaving exam, Radnóti Gimnázium</span><span>2017–2021</span></p>
+        </div>
+        <div><h5>LANGUAGES</h5><p>Hungarian (native), English B2 (Euroexam, 2020)</p></div>
+        <div><h5>SKILLS</h5><p>Windows, Microsoft 365, Jira, Active Directory basics, networking basics, Linux basics</p></div>
+        <div><h5>DRIVING LICENCE</h5><p>B</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="app-actions">
+    <button class="jf-btn jf-btn--outlined" type="button" onClick="{{editFromPreview}}"><span class="jf-icon" aria-hidden="true">edit</span>Edit</button>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{approveCv}}"><span class="jf-icon" aria-hidden="true">check</span>Approve CV</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ OFFLINE ============ -->
+<sc-if value="{{isOffline}}" hint-placeholder-val="{{ false }}">
+<div class="app-screen app-offline">
+  <div class="jf-empty">
+    <span class="jf-icon" aria-hidden="true">cloud_off</span>
+    <h3>Can't reach the Asus</h3>
+    <p>Your phone is offline, or Tailscale is off. Turn Tailscale on, then try again.</p>
+    <button class="jf-btn jf-btn--filled" type="button" onClick="{{retry}}">Try again</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ NAV + TOAST ============ -->
+<sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+<nav class="jf-nav" aria-label="Main">
+  <a href="#" aria-current="{{navFeed}}" onClick="{{goFeed}}"><span class="jf-nav__pill"><span class="jf-icon" aria-hidden="true">work</span></span>Feed</a>
+  <a href="#" aria-current="{{navSaved}}" onClick="{{goSaved}}"><span class="jf-nav__pill"><span class="jf-icon" aria-hidden="true">bookmark</span></span>Saved</a>
+  <a href="#" aria-current="{{navMe}}" onClick="{{goMe}}"><span class="jf-nav__pill"><span class="jf-icon" aria-hidden="true">person</span></span>Me</a>
+</nav>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div class="{{toastClass}}" role="status">
+  <span>{{toast}}</span>
+  <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}">
+  <button class="jf-btn jf-btn--text" type="button" onClick="{{undo}}">Undo</button>
+  </sc-if>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"screen":{"editor":"enum","options":["cards","list","detail","filters","saved","savedJob","review","me","cv","welcome","reading","check","form","preview","offline"],"default":"cards"},"filter":{"editor":"enum","options":["decide","hidden"],"default":"decide"},"feedState":{"editor":"enum","options":["normal","running","empty"],"default":"normal"},"jobTypes":{"editor":"enum","options":["recommended","custom"],"default":"recommended"},"stage":{"editor":"enum","options":["new","generating","ready","approved","applied","interview"],"default":"new"},"obStep":{"editor":"int","min":1,"max":5,"default":1},"detailId":{"editor":null,"default":2},"savedId":{"editor":null,"default":8},"$preview":{"width":384,"height":832}}'>
+class Component extends DCLogic {
+  jobs() {
+    const nb = ' ';
+    return [
+      { id: 1, score: 11, posted: 'today', site: 'jobs.lever.co', title: 'Service Desk Analyst with English', company: 'Kőfal Systems Zrt.', place: 'Budapest', mode: 'Remote', hours: 'Full-time',
+        amount: '720' + nb + '000 – 900' + nb + '000', basis: 'Gross per month', short: '720 000 – 900 000 Ft gross',
+        tasks: ['Answer user tickets in English by phone, chat and email', 'Reset passwords and manage Microsoft 365 accounts', 'Pass harder cases to the second-line team with clear notes'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'English (B2, required)'], ['Education', 'Secondary school required'], ['Skills', 'Microsoft 365, Active Directory, ticketing']],
+        reasons: [['Job type: IT support', 3], ['Beginners welcome', 3], ['Mentions helpdesk', 2], ['Remote, as you prefer', 2], ['English B2 asked, you have B2', 1]] },
+      { id: 2, score: 7, posted: '2 days ago', site: 'profession.hu', title: 'Junior IT Support Specialist', company: 'Tisza Logic Kft.', place: 'Szeged', mode: 'Hybrid', hours: 'Full-time',
+        amount: '650' + nb + '000', basis: 'Gross per month', short: '650 000 Ft gross',
+        tasks: ['Answer first-line tickets by phone, email and Jira', 'Set up laptops and accounts for new staff', 'Keep the office printers and meeting rooms working'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'English (B2, required)'], ['Education', 'Secondary school required'], ['Skills', 'Windows, Microsoft 365, basic networking']],
+        reasons: [['Job type: IT support', 3], ['Beginners welcome', 3], ['Mentions helpdesk', 2], ['Hybrid, you prefer remote', -1]] },
+      { id: 3, score: 5, posted: '5 days ago', site: 'profession.hu', title: 'IT Operator, Night Shifts', company: 'Alföld Adatközpont Kft.', place: 'Kecskemét', mode: 'On site', hours: 'Full-time',
+        amount: 'from 580' + nb + '000', basis: 'From the ad text, gross or net not stated', short: 'from 580 000 Ft',
+        tasks: ['Watch server and network alerts in the operations room', 'Follow runbooks to restart services and swap disks', 'Log every incident for the day team'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'English (basic, an advantage)'], ['Education', 'Vocational training required'], ['Skills', 'Linux basics, monitoring tools']],
+        reasons: [['Job type: IT operations', 3], ['Beginners welcome', 3], ['Mentions monitoring', 1], ['Night shifts', -2]] },
+      { id: 4, score: 3, posted: '1 week ago', site: 'profession.hu', title: 'Customer Support Agent with German', company: 'Dunakanyar Services Kft.', place: 'Budapest', mode: 'Hybrid', hours: 'Full-time',
+        amount: '620' + nb + '000 – 700' + nb + '000', basis: 'Net per month', short: '620 000 – 700 000 Ft net',
+        tasks: ['Help customers with orders and returns by chat and phone', 'Write up product issues for the IT team', 'Keep the help-centre articles up to date'],
+        reqs: [['Experience', 'At least 1 year'], ['Languages', 'German (B2, required), English (B1, an advantage)'], ['Education', 'Secondary school required'], ['Skills', 'Zendesk or a similar tool']],
+        reasons: [['Job type: Customer support', 3], ['Mentions ticketing', 2], ['Close to IT support', 1], ['German required, not one of your languages', -3]] },
+      { id: 5, score: 2, posted: '4 days ago', site: 'apply.workable.com', title: 'Junior System Administrator', company: 'Bakony Net Kft.', place: '', mode: 'Remote', hours: 'Full-time', regionUnclear: true,
+        amount: '750' + nb + '000 – 850' + nb + '000', basis: 'Gross per month', short: '750 000 – 850 000 Ft gross',
+        tasks: ['Patch and monitor about 60 Linux and Windows servers', 'Write Ansible scripts for routine changes', 'Join the on-call rota once a month'],
+        reqs: [['Experience', 'At least 2 years'], ['Languages', 'English (B2, required)'], ['Education', 'Degree an advantage'], ['Skills', 'Linux, Windows Server, Ansible']],
+        reasons: [['Job type: System administration', 3], ['Remote, as you prefer', 2], ['Remote region not stated', -1], ['Asks for 2 years of experience', -2]] },
+      { id: 6, score: 0, posted: '3 weeks ago', site: 'profession.hu', title: 'Office Assistant with IT Tasks', company: 'Rába Logisztika Kft.', place: 'Győr', mode: 'On site', hours: 'Part-time',
+        amount: null, short: 'Salary not posted', tasks: [],
+        reqs: [['Experience', 'Not stated'], ['Languages', 'None mentioned'], ['Education', 'Not stated']],
+        reasons: [['Mentions IT tasks', 2], ['Part-time', -2]] },
+      { id: 7, score: -4, hidden: true, posted: '6 weeks ago', site: 'profession.hu', title: 'Payroll Specialist', company: 'Mérleg Bérszámfejtő Kft.', place: 'Debrecen', mode: 'On site', hours: 'Part-time',
+        amount: '480' + nb + '000', basis: 'Gross per month', short: '480 000 Ft gross', hideWhy: 'Job type is Payroll, not one you want (−8)',
+        tasks: ['Run monthly payroll for about 300 employees', 'Answer staff questions about payslips', 'Prepare reports for the tax office'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'None mentioned'], ['Education', 'Vocational training in payroll required'], ['Skills', 'Nexon, Excel']],
+        reasons: [['Job type: Payroll, not one you want', -8], ['Beginners welcome', 3], ['Debrecen is one of your places', 1]] },
+      { id: 8, score: 9, saved: true, stage: 'ready', posted: '1 week ago', site: 'profession.hu', title: 'Helpdesk Technician', company: 'Pannon Kórház Nonprofit Kft.', place: 'Szeged', mode: 'On site', hours: 'Full-time',
+        amount: '600' + nb + '000', basis: 'Gross per month', short: '600 000 Ft gross', likedOn: '15 Oct',
+        tasks: ['Answer staff calls about computers, printers and the patient system', 'Set up workstations on the wards', 'Log every request in Jira'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'English (B1, an advantage)'], ['Education', 'IT technician qualification required'], ['Skills', 'Windows, Jira, basic networking']],
+        reasons: [['Job type: IT support', 3], ['Beginners welcome', 3], ['Mentions helpdesk', 2], ['Szeged is one of your places', 1]] },
+      { id: 9, score: 8, saved: true, stage: 'applied', posted: '2 weeks ago', site: 'profession.hu', title: 'IT Support Intern', company: 'Napfény Energia Zrt.', place: 'Szeged', mode: 'Hybrid', hours: 'Full-time',
+        amount: '400' + nb + '000 – 450' + nb + '000', basis: 'Gross per month', short: '400 000 – 450 000 Ft gross', likedOn: '9 Oct', appliedOn: '18 Oct',
+        tasks: ['Help colleagues with laptops and phones', 'Keep the IT asset list up to date', 'Shadow the network team'],
+        reqs: [['Experience', 'Beginners welcome'], ['Languages', 'English (B1, required)'], ['Education', 'Studying IT or recently finished'], ['Skills', 'Windows, Microsoft 365']],
+        reasons: [['Job type: IT support', 3], ['Beginners welcome', 3], ['Szeged is one of your places', 1], ['Mentions Microsoft 365', 1]] },
+      { id: 10, score: 6, saved: true, stage: 'interview', posted: '3 weeks ago', site: 'jobs.lever.co', title: 'Second-line Support Engineer', company: 'Csongrád Data Kft.', place: 'Budapest', mode: 'Remote', hours: 'Full-time',
+        amount: '800' + nb + '000 – 950' + nb + '000', basis: 'Gross per month', short: '800 000 – 950 000 Ft gross', likedOn: '2 Oct', appliedOn: '6 Oct', interviewOn: 'Thu 23 Oct, 10:00',
+        tasks: ['Take escalated tickets from the service desk', 'Fix Microsoft 365 and Intune issues', 'Write fixes up for the knowledge base'],
+        reqs: [['Experience', 'At least 1 year'], ['Languages', 'English (B2, required)'], ['Education', 'Not stated'], ['Skills', 'Microsoft 365, Intune, Jira']],
+        reasons: [['Job type: IT support', 3], ['Remote, as you prefer', 2], ['Mentions Jira', 2], ['Asks for 1 year of experience', -1]] }
+    ];
+  }
+
+  st(key, fallback) {
+    const s = this.state || {};
+    return s[key] !== undefined ? s[key] : fallback;
+  }
+
+  signed(n) {
+    return n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+  }
+
+  startScreen() {
+    const p = this.props.screen ?? 'cards';
+    return p === 'cards' || p === 'list' ? 'feed' : p;
+  }
+
+  startStack() {
+    const p = this.props.screen ?? 'cards';
+    const stacks = { detail: ['feed'], filters: ['feed'], savedJob: ['saved'], review: ['saved', 'savedJob'], cv: ['me'], check: ['welcome'], form: ['welcome'], preview: ['welcome'], reading: ['welcome'] };
+    return stacks[p] || [];
+  }
+
+  go(target, extra) {
+    const stack = this.st('stack', this.startStack()).concat([this.st('screen', this.startScreen())]);
+    this.setState(Object.assign({ screen: target, stack, drag: null }, extra || {}));
+  }
+
+  back(extra) {
+    const stack = this.st('stack', this.startStack());
+    const prev = stack.length ? stack[stack.length - 1] : 'feed';
+    this.setState(Object.assign({ screen: prev, stack: stack.slice(0, -1) }, extra || {}));
+  }
+
+  tab(target) {
+    this.setState({ screen: target, stack: [], drag: null });
+  }
+
+  flash(text, withUndo) {
+    clearTimeout(this._toastTimer);
+    this.setState({ toast: text, toastUndo: withUndo });
+    this._toastTimer = setTimeout(() => this.setState({ toast: null }), 3000);
+  }
+
+  decide(id, kind) {
+    const dec = Object.assign({}, this.st('dec', {}));
+    dec[id] = kind;
+    this.setState({ dec, hist: this.st('hist', []).concat([id]), drag: null });
+    this.flash(kind === 'like' ? 'Saved as Interested' : 'Marked Not for me', true);
+  }
+
+  undo() {
+    const hist = this.st('hist', []);
+    if (!hist.length) return;
+    const dec = Object.assign({}, this.st('dec', {}));
+    delete dec[hist[hist.length - 1]];
+    this.setState({ dec, hist: hist.slice(0, -1) });
+    this.flash('Undone', false);
+  }
+
+  flyOut(id, kind) {
+    this.setState({ drag: { id, dx: kind === 'like' ? 520 : -520, active: false } });
+    setTimeout(() => this.decide(id, kind), 200);
+  }
+
+  setStage(id, stage) {
+    const stages = Object.assign({}, this.st('stages', {}));
+    stages[id] = stage;
+    this.setState({ stages });
+  }
+
+  startReading() {
+    this.go('reading', { readStage: 1 });
+    clearTimeout(this._readTimer);
+    const tick = (n) => {
+      this._readTimer = setTimeout(() => {
+        if (this.st('screen', '') !== 'reading') return;
+        if (n < 4) { this.setState({ readStage: n + 1 }); tick(n + 1); }
+        else this.go('check');
+      }, 900);
+    };
+    tick(1);
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this._toastTimer);
+    clearTimeout(this._readTimer);
+    clearTimeout(this._genTimer);
+  }
+
+  renderVals() {
+    const theme = this.st('theme', this.props.theme ?? 'dark');
+    const screen = this.st('screen', this.startScreen());
+    const start = this.props.screen ?? 'cards';
+    const feedView = this.st('feedView', start === 'list' ? 'list' : 'cards');
+    const feedState = this.st('feedState', this.props.feedState ?? 'normal');
+    const filter = this.st('filter', this.props.filter ?? 'decide');
+    const detailId = Number(this.st('detailId', this.props.detailId ?? 2));
+    const savedId = Number(this.st('savedId', this.props.savedId ?? 8));
+    const dec = this.st('dec', {});
+    const hist = this.st('hist', []);
+    const drag = this.st('drag', null);
+    const stages = this.st('stages', {});
+    const cvDone = this.st('cvDone', true);
+    const formMode = this.st('formMode', 'create');
+    const obStep = Number(this.st('obStep', this.props.obStep ?? 1));
+
+    const stageOf = (j) => stages[j.id] || (j.id === savedId && this.props.stage && this.st('stagePropUsed', false) === false ? this.props.stage : null) || j.stage || 'new';
+
+    const dress = (j) => {
+      const sign = j.score > 0 ? 'up' : j.score < 0 ? 'down' : 'zero';
+      const facts = j.regionUnclear
+        ? [{ icon: 'public', text: 'Remote, region not stated', cls: 'jf-fact jf-fact--warn' }]
+        : [{ icon: 'location_on', text: j.place, cls: 'jf-fact' }, { icon: 'home_work', text: j.mode, cls: 'jf-fact' }];
+      facts.push({ icon: 'schedule', text: j.hours, cls: 'jf-fact' });
+      const where = j.regionUnclear ? 'remote, region not stated' : j.place + ', ' + j.mode.toLowerCase();
+      const stage = stageOf(j);
+      const stageInfo = {
+        new: ['Not started', 'chevron_right', 'plain'],
+        generating: ['Writing your CV and letter', 'schedule', 'busy'],
+        ready: ['Review your CV and letter', 'edit', 'action'],
+        approved: ['Ready to send', 'send', 'action'],
+        applied: ['Applied ' + (j.appliedOn || '22 Oct'), 'send', 'plain'],
+        interview: ['Interview ' + (j.interviewOn || 'to be set'), 'schedule', 'action'],
+        offer: ['Offer', 'check_circle', 'action'],
+        rejected: ['Not selected', 'close', 'plain']
+      }[stage];
+      return Object.assign({}, j, {
+        sign,
+        scoreText: this.signed(j.score),
+        when: j.posted.charAt(0).toUpperCase() + j.posted.slice(1),
+        facts,
+        reasons: j.reasons.map((r) => ({ text: r[0], w: this.signed(r[1]), sign: r[1] > 0 ? 'up' : r[1] < 0 ? 'down' : 'zero' })),
+        reqs: j.reqs.map((r) => ({ label: r[0], text: r[1] })),
+        meta: j.company + ', ' + where,
+        hasSalary: !!j.amount,
+        noSalary: !j.amount,
+        hasTasks: j.tasks.length > 0,
+        noTasks: j.tasks.length === 0,
+        stage,
+        stageText: stageInfo[0],
+        stageIcon: stageInfo[1],
+        stageKind: stageInfo[2],
+        open: () => this.go('detail', { detailId: j.id }),
+        openSaved: () => this.go('savedJob', { savedId: j.id })
+      });
+    };
+
+    const all = this.jobs().map(dress);
+    const feedJobs = all.filter((j) => !j.saved);
+    let queue = feedJobs.filter((j) => !j.hidden && !dec[j.id]).sort((a, b) => b.score - a.score);
+    let hiddenJobs = feedJobs.filter((j) => j.hidden && !dec[j.id]);
+    if (feedState === 'empty') { queue = []; hiddenJobs = []; }
+    if (feedState === 'running') queue = queue.slice(2);
+    const savedJobs = all.filter((j) => j.saved || dec[j.id] === 'like').sort((a, b) => (dec[b.id] === 'like') - (dec[a.id] === 'like'));
+    const top = queue[0] || null;
+
+    const dx = drag && top && drag.id === top.id ? drag.dx : 0;
+    const dragging = !!(drag && drag.active);
+    const intent = dx > 40 ? 'like' : dx < -40 ? 'pass' : null;
+    let cardClass = 'jf-card';
+    if (dragging) cardClass += ' is-dragging';
+    if (intent) cardClass += ' is-' + intent;
+    const pick = (kind) => () => { if (top) this.flyOut(top.id, kind); };
+
+    // Empty feed: either everything decided, or nothing new today.
+    const nothingNew = feedState === 'empty';
+    const hiddenSentence = hiddenJobs.length === 0 ? 'Nothing was hidden.' : hiddenJobs.length === 1 ? 'Your filters hid 1 job.' : 'Your filters hid ' + hiddenJobs.length + ' jobs.';
+
+    // Detail
+    const dRaw = all.find((j) => j.id === detailId) || all[1];
+    const dKind = dec[dRaw.id];
+    const leaveDetail = (kind) => () => { this.decide(dRaw.id, kind); this.back(); };
+    const d = Object.assign({}, dRaw, {
+      canDecide: !dKind && !dRaw.hidden && !dRaw.saved,
+      canRescue: !dKind && !!dRaw.hidden,
+      decided: !!dKind || !!dRaw.saved,
+      decidedText: dKind === 'pass' ? 'You marked this job Not for me.' : 'You marked this job Interested. It is in Saved.',
+      like: leaveDetail('like'),
+      pass: leaveDetail('pass')
+    });
+
+    // Saved job and its application
+    const sRaw = all.find((j) => j.id === savedId) || all[7];
+    const sStage = sRaw.stage;
+    const order = ['new', 'generating', 'ready', 'approved', 'applied', 'interview', 'offer', 'rejected'];
+    const at = order.indexOf(sStage);
+    const stepState = (doneFrom, nowFrom) => (at >= doneFrom ? 'done' : at >= nowFrom ? 'now' : 'todo');
+    const steps = [
+      { n: '1', title: 'CV and cover letter', sub: at >= 2 ? 'Made from your master CV' : at === 1 ? 'Being written now' : 'Made for this job from your master CV', state: stepState(2, 0) },
+      { n: '2', title: 'Your review', sub: at >= 3 ? 'Approved' : 'You check every change before it goes out', state: stepState(3, 2) },
+      { n: '3', title: 'Apply', sub: at >= 4 ? 'Applied ' + (sRaw.appliedOn || '22 Oct') : 'On the employer’s site, with your files', state: stepState(4, 3) },
+      { n: '4', title: 'Hear back', sub: sStage === 'interview' ? 'Interview ' + (sRaw.interviewOn || 'to be set') : sStage === 'offer' ? 'Offer received' : sStage === 'rejected' ? 'Not selected this time' : 'Status and reminders', state: at >= 5 ? (sStage === 'interview' ? 'now' : 'done') : at === 4 ? 'now' : 'todo' }
+    ].map((x) => Object.assign(x, { done: x.state === 'done', notDone: x.state !== 'done' }));
+    const nudges = {
+      applied: 'No reply after 10 days? Saved reminds you to follow up on ' + (sRaw.id === 9 ? '28 Oct' : '1 Nov') + '.',
+      interview: 'Interview ' + (sRaw.interviewOn || 'to be set') + '. Your CV and letter for this job are under Job details.',
+      offer: 'Well done. Compare it with your other applications before you answer.',
+      rejected: 'Kept here for your records. It no longer counts as open.'
+    };
+    const s = Object.assign({}, sRaw, {
+      steps,
+      isNew: sStage === 'new',
+      isGenerating: sStage === 'generating',
+      isReady: sStage === 'ready',
+      isApproved: sStage === 'approved',
+      isSent: at >= 4,
+      nudge: nudges[sStage] || '',
+      openDetail: () => this.go('detail', { detailId: sRaw.id }),
+      generate: () => {
+        this.setStage(sRaw.id, 'generating');
+        clearTimeout(this._genTimer);
+        this._genTimer = setTimeout(() => { this.setStage(sRaw.id, 'ready'); this.flash('Your CV and cover letter are ready', false); }, 3000);
+      },
+      markApplied: () => { this.setStage(sRaw.id, 'applied'); this.flash('Marked as applied', false); },
+      setStage: (e) => this.setStage(sRaw.id, e.target.value)
+    });
+
+    // Filters
+    const famNames = ['IT support', 'IT operations', 'System administration', 'Customer support', 'Software testing', 'Data entry', 'Office administration', 'Payroll and accounting'];
+    const famOn = this.st('fams', { 0: true, 1: true, 2: true });
+    const families = famNames.map((name, i) => ({ name, on: !!famOn[i], toggle: () => { const f = Object.assign({}, famOn); f[i] = !f[i]; this.setState({ fams: f }); } }));
+    const ruleTexts = [
+      'Push up jobs that welcome beginners (+3)',
+      'Push down jobs that ask for 2 or more years of experience (−2)',
+      'Hide jobs that need German',
+      'Push down night shifts (−2)',
+      'Push down part-time jobs (−2)'
+    ];
+    const ruleOn = this.st('rules', { 0: true, 1: true, 2: true, 3: true, 4: true });
+    const rules = ruleTexts.map((text, i) => ({ text, on: !!ruleOn[i], toggle: () => { const r = Object.assign({}, ruleOn); r[i] = !r[i]; this.setState({ rules: r }); } }));
+    const jobTypes = this.st('jobTypes', this.props.jobTypes ?? 'recommended');
+
+    // Onboarding
+    const readStage = Number(this.st('readStage', 2));
+    const readSteps = ['Reading the text', 'Finding your jobs and schools', 'Checking languages and exams', 'Looking for anything unclear'].map((text, i) => {
+      const n = i + 1;
+      const state = n < readStage ? 'done' : n === readStage ? 'now' : 'todo';
+      return { text, state, done: state === 'done', now: state === 'now', todo: state === 'todo' };
+    });
+    const en = this.st('en', 'B2');
+    const still = this.st('still', 'no');
+    const gap = this.st('gap', 'Other');
+    const gapChoices = ['Studying', 'Working', 'Caring for family', 'Looking for work', 'Other'].map((text) => ({ text, on: gap === text, pick: () => this.setState({ gap: text }) }));
+    const formTitles = ['About you', 'Education', 'Work experience', 'Languages', 'Skills and driving licence'];
+    const editing = formMode === 'edit';
+
+    const isFeed = screen === 'feed';
+    const navTo = (t) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.tab(t); };
+
+    return {
+      theme,
+      isFeed,
+      isCards: isFeed && feedView === 'cards',
+      isList: isFeed && feedView === 'list',
+      isDetail: screen === 'detail',
+      isFilters: screen === 'filters',
+      isSaved: screen === 'saved',
+      isSavedJob: screen === 'savedJob',
+      isReview: screen === 'review',
+      isMe: screen === 'me',
+      isCv: screen === 'cv',
+      isWelcome: screen === 'welcome',
+      isReading: screen === 'reading',
+      isCheck: screen === 'check',
+      isForm: screen === 'form',
+      isPreview: screen === 'preview',
+      isOffline: screen === 'offline',
+      showNav: screen === 'feed' || screen === 'saved' || screen === 'me',
+      navFeed: isFeed ? 'page' : false,
+      navSaved: screen === 'saved' ? 'page' : false,
+      navMe: screen === 'me' ? 'page' : false,
+      goFeed: navTo('feed'),
+      goSaved: navTo('saved'),
+      goMe: navTo('me'),
+      goBack: () => this.back(),
+      goFilters: () => this.go('filters'),
+      goWelcome: () => this.go('welcome'),
+      soon: () => this.flash('Not part of this mockup', false),
+
+      runOk: feedState !== 'running',
+      runGoing: feedState === 'running',
+      statusText: nothingNew ? 'Today 07:00, no new jobs' : 'Today 07:00, 7 new jobs',
+      cvMissing: !cvDone && feedState !== 'running',
+      showCards: () => this.setState({ feedView: 'cards' }),
+      showList: () => this.setState({ feedView: 'list' }),
+      decideLabel: feedState === 'running' ? queue.length + ' from yesterday' : queue.length + ' to decide',
+      decideCount: queue.length,
+      hiddenCount: hiddenJobs.length,
+
+      top: top || dress(this.jobs()[0]),
+      hasTop: !!top,
+      noTop: !top,
+      hasNext: queue.length > 1,
+      cardClass,
+      cardTransform: dx ? 'translateX(' + dx + 'px) rotate(' + (dx / 22).toFixed(2) + 'deg)' : 'none',
+      intentNone: !intent,
+      intentLike: intent === 'like',
+      intentPass: intent === 'pass',
+      onDown: (e) => {
+        if (!top || (e.button !== undefined && e.button !== 0)) return;
+        if (e.target.closest && e.target.closest('button')) return;
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this._x0 = e.clientX;
+        this._moved = false;
+        this.setState({ drag: { id: top.id, dx: 0, active: true } });
+      },
+      onMove: (e) => {
+        if (this._x0 == null || !top) return;
+        const moved = e.clientX - this._x0;
+        if (Math.abs(moved) > 8) this._moved = true;
+        this.setState({ drag: { id: top.id, dx: moved, active: true } });
+      },
+      onUp: (e) => {
+        if (this._x0 == null || !top) return;
+        const moved = e.clientX - this._x0;
+        this._x0 = null;
+        if (!this._moved) { this.setState({ drag: null }); top.open(); return; }
+        if (moved > 105) this.flyOut(top.id, 'like');
+        else if (moved < -105) this.flyOut(top.id, 'pass');
+        else this.setState({ drag: null });
+      },
+      onCancel: () => { this._x0 = null; this.setState({ drag: null }); },
+      likeTop: pick('like'),
+      passTop: pick('pass'),
+      undo: () => this.undo(),
+      noUndo: hist.length === 0,
+
+      emptyIcon: nothingNew ? 'work' : 'check_circle',
+      emptyTitle: nothingNew ? 'No new jobs today' : "That's all for today",
+      emptyText: nothingNew ? 'This morning’s run found nothing new that fits your filters. The next run is tomorrow at 07:00.' : hiddenSentence + ' The next run is tomorrow at 07:00.',
+      emptyHasAction: nothingNew || hiddenJobs.length > 0,
+      emptyActionText: nothingNew ? 'Check filters' : 'Show hidden',
+      emptyActionIcon: nothingNew ? 'tune' : 'visibility_off',
+      emptyAction: nothingNew ? () => this.go('filters') : () => this.setState({ feedView: 'list', filter: 'hidden' }),
+
+      fDecide: filter !== 'hidden',
+      fHidden: filter === 'hidden',
+      showDecide: () => this.setState({ filter: 'decide' }),
+      showHidden: () => this.setState({ filter: 'hidden' }),
+      listJobs: filter === 'hidden' ? hiddenJobs : queue,
+      listHas: (filter === 'hidden' ? hiddenJobs : queue).length > 0,
+      listEmpty: (filter === 'hidden' ? hiddenJobs : queue).length === 0,
+      listEmptyTitle: filter === 'hidden' ? 'Nothing hidden' : (nothingNew ? 'No new jobs today' : "That's all for today"),
+      listEmptyText: filter === 'hidden' ? 'Your filters hid no jobs in this run.' : 'The next run is tomorrow at 07:00.',
+
+      d,
+      openAd: () => this.flash('In the app, this opens the ad on ' + (screen === 'detail' ? dRaw.site : sRaw.site) + '.', false),
+
+      jtRecommended: jobTypes === 'recommended',
+      jtCustom: jobTypes === 'custom',
+      setRecommended: () => this.setState({ jobTypes: 'recommended' }),
+      setCustom: () => this.setState({ jobTypes: 'custom' }),
+      families,
+      rules,
+      saveFilters: () => { this.back(); this.flash('Filters saved. The feed is ranked again.', false); },
+      filtersSub: (jobTypes === 'custom' ? families.filter((f) => f.on).length + ' job types you picked' : 'Job types recommended from your CV') + ', 2 places',
+
+      savedJobs,
+      savedHas: savedJobs.length > 0,
+      savedEmpty: savedJobs.length === 0,
+      savedLabel: savedJobs.length === 1 ? '1 job' : savedJobs.length + ' jobs',
+      s,
+      goReview: () => this.go('review'),
+      rvCv: this.st('rvTab', 'cv') === 'cv',
+      rvLetter: this.st('rvTab', 'cv') === 'letter',
+      showCvTab: () => this.setState({ rvTab: 'cv' }),
+      showLetterTab: () => this.setState({ rvTab: 'letter' }),
+      askChanges: () => this.flash('In the app, you say what to change and it is rewritten.', false),
+      approveDocs: () => { this.setStage(sRaw.id, 'approved'); this.back(); this.flash('Approved', false); },
+
+      cvItemSub: cvDone ? 'Updated 21 Oct' : 'No CV yet. Add one for better matches',
+      cvItemAction: cvDone ? () => this.go('cv') : () => this.go('welcome'),
+      editStep2: () => this.go('form', { obStep: 2, formMode: 'edit' }),
+      editStep3: () => this.go('form', { obStep: 3, formMode: 'edit' }),
+      editStep4: () => this.go('form', { obStep: 4, formMode: 'edit' }),
+      editStep5: () => this.go('form', { obStep: 5, formMode: 'edit' }),
+
+      isDark: theme === 'dark',
+      isLight: theme === 'light',
+      setDark: () => this.setState({ theme: 'dark' }),
+      setLight: () => this.setState({ theme: 'light' }),
+
+      startUpload: () => this.startReading(),
+      startForm: () => this.go('form', { obStep: 1, formMode: 'create' }),
+      skipOnboarding: () => { this.setState({ screen: 'feed', stack: [], cvDone: false }); this.flash('You can add your CV any time from Me.', false); },
+      readSteps,
+      enC1: en === 'C1',
+      enB2: en === 'B2',
+      pickC1: () => this.setState({ en: 'C1' }),
+      pickB2: () => this.setState({ en: 'B2' }),
+      stillYes: still === 'yes',
+      stillNo: still === 'no',
+      pickStillYes: () => this.setState({ still: 'yes' }),
+      pickStillNo: () => this.setState({ still: 'no' }),
+      gapChoices,
+      goPreview: () => this.go('preview', { previewFrom: 'check' }),
+
+      formCreate: !editing,
+      formTitle: editing ? 'Edit ' + formTitles[obStep - 1].toLowerCase() : formTitles[obStep - 1],
+      formSub: editing ? 'Master CV' : 'Step ' + obStep + ' of 5',
+      formBars: [1, 2, 3, 4, 5].map((n) => ({ on: n <= obStep })),
+      step1: obStep === 1,
+      step2: obStep === 2,
+      step3: obStep === 3,
+      step4: obStep === 4,
+      step5: obStep === 5,
+      formBackText: editing ? 'Cancel' : (obStep === 1 ? 'Cancel' : 'Back'),
+      formNextText: editing ? 'Save' : (obStep === 5 ? 'See my CV' : 'Next'),
+      formBack: () => {
+        if (editing || obStep === 1) this.back();
+        else this.setState({ obStep: obStep - 1 });
+      },
+      formNext: () => {
+        if (editing) { this.back(); this.flash('Master CV saved', false); }
+        else if (obStep < 5) this.setState({ obStep: obStep + 1 });
+        else this.go('preview', { previewFrom: 'form' });
+      },
+      previewBack: () => this.back(),
+      editFromPreview: () => this.go('form', { obStep: 1, formMode: 'create' }),
+      approveCv: () => { this.setState({ screen: 'feed', stack: [], cvDone: true }); this.flash('CV saved. Your job types now come from it.', false); },
+
+      retry: () => { this.setState({ screen: 'feed', stack: [] }); this.flash('Connected', false); },
+
+      hasToast: !!this.st('toast', null),
+      toast: this.st('toast', ''),
+      toastUndo: !!this.st('toastUndo', false),
+      toastClass: isFeed && feedView === 'cards' ? 'app-toast' : 'app-toast is-low'
+    };
+  }
+}
+</script>
+</body>
+</html>

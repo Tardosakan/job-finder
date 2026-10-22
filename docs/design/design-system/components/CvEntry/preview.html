@@ -1,0 +1,37 @@
+<!-- @dsCard group="CV form" height=560 subtitle="One work-experience entry" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>CvEntry</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<form class="jf-form" onsubmit="event.preventDefault()" style="max-width:420px">
+  <section class="jf-entry" aria-labelledby="job1">
+    <div class="jf-entry__head"><h3 id="job1">Job 1</h3><button class="jf-btn jf-btn--icon" type="button" aria-label="Remove job 1"><span class="jf-icon" aria-hidden="true">delete</span></button></div>
+    <div class="jf-field"><div class="jf-field__box"><input id="job1-company" value="Tisza Logic Kft."><label for="job1-company">Company</label></div></div>
+    <div class="jf-field"><div class="jf-field__box"><input id="job1-role" value="IT intern"><label for="job1-role">Role</label></div></div>
+    <div class="jf-form-row">
+      <div class="jf-field"><div class="jf-field__box"><input id="job1-from" inputmode="numeric" value="2024"><label for="job1-from">From (year)</label></div></div>
+      <div class="jf-field"><div class="jf-field__box"><input id="job1-to" inputmode="numeric" value="2025"><label for="job1-to">To (year)</label></div><p class="jf-field__help">Empty if you still work there.</p></div>
+    </div>
+    <div class="jf-field"><div class="jf-field__box"><textarea id="job1-did" rows="4">Set up 40 laptops for new staff
+Answered first-line tickets in Jira
+Wrote the printer how-to the office still uses</textarea><label for="job1-did">What you did</label></div><p class="jf-field__help">3 or 4 things, one per line. Start each with a verb.</p></div>
+  </section>
+  <button class="jf-btn jf-btn--text" type="button" style="justify-self:start"><span class="jf-icon" aria-hidden="true">add</span>Add another job</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!-- @dsCard group="Feed" height=280 subtitle="Last run: ok, still going, warning, failed" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>RunStatus</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<div class="demo">
+  <p class="jf-status"><span class="jf-icon" aria-hidden="true">check_circle</span>Today 07:00, 14 new jobs</p>
+  <div class="jf-banner" role="status"><span class="jf-icon" aria-hidden="true">schedule</span><p><strong>Today's run is still going</strong>New jobs appear here when it's done.</p></div>
+  <div class="jf-banner jf-banner--warning" role="status"><span class="jf-icon" aria-hidden="true">warning</span><p><strong>Today's run finished with a warning</strong>Board "northwind" on Lever was not found. Check the name in sources.toml.</p></div>
+  <div class="jf-banner jf-banner--error" role="alert"><span class="jf-icon" aria-hidden="true">error</span><p><strong>Today's run failed</strong>No source ran: every source is turned off. Turn one on in sources.toml.</p></div>
+</div>
+</body>
+</html>

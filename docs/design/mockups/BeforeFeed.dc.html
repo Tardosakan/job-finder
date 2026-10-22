@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Before: Feed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="before.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="old">
+  <header class="status"><p>Last run 2026-10-22 07:00: ok</p></header>
+  <main>
+    <article class="card">
+      <div class="front">
+        <span class="score">+11</span>
+        <h2>Service Desk Analyst with English</h2>
+        <p class="company">Kőfal Systems Zrt.</p>
+        <p class="where">Budapest · Remote</p>
+        <p class="hours">Full-time</p>
+        <p class="salary">720 000 – 900 000 Ft (from the ad text)</p>
+      </div>
+    </article>
+    <article class="card">
+      <div class="front">
+        <span class="score">+7</span>
+        <h2>Junior IT Support Specialist</h2>
+        <p class="company">Tisza Logic Kft.</p>
+        <p class="where">Szeged · Hybrid</p>
+        <p class="hours">Full-time</p>
+        <p class="salary">Br. 650e - 650e</p>
+      </div>
+    </article>
+    <article class="card">
+      <div class="front">
+        <span class="score">+5</span>
+        <h2>IT Operator, Night Shifts</h2>
+        <p class="company">Alföld Adatközpont Kft.</p>
+        <p class="where">Kecskemét · On site</p>
+        <p class="hours">Full-time</p>
+        <p class="salary">from 580 000 Ft (from the ad text)</p>
+      </div>
+    </article>
+    <article class="card">
+      <div class="front">
+        <span class="score">+3</span>
+        <h2>Customer Support Agent with German</h2>
+        <p class="company">Dunakanyar Services Kft.</p>
+        <p class="where">Budapest · Hybrid</p>
+        <p class="hours">Full-time</p>
+        <p class="salary">Nettó 620e - 700e</p>
+      </div>
+    </article>
+  </main>
+  <div class="controls">
+    <button type="button" data-swipe="pass" aria-label="Not for me">✕</button>
+    <button type="button" aria-label="Undo the last swipe" disabled>↶</button>
+    <button type="button" data-swipe="like" aria-label="Interested">♥</button>
+  </div>
+  <nav class="tabs">
+    <a href="#" aria-current="page">Feed</a>
+    <a href="#">Saved</a>
+    <a href="#">Hidden</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":832}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

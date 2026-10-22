@@ -1,0 +1,43 @@
+<!-- @dsCard group="Cards" height=470 subtitle="At rest with the next card behind; dragging right; dragging left" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>JobCard</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<div class="demo" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); align-items:start">
+  <div><p class="demo-cap">At rest</p><div class="jf-stack"><div class="jf-card jf-card--behind" aria-hidden="true"><div>.</div></div>
+    <article class="jf-card" tabindex="0" aria-haspopup="dialog">
+      <div class="jf-card__head"><span class="jf-score jf-score--md" data-sign="up">+7</span><span class="jf-card__when">2 days ago</span><span class="jf-card__intent"><span class="jf-icon is-sm" aria-hidden="true">close</span>Not for me</span></div>
+      <div><h2 class="jf-card__title">Junior IT Support Specialist</h2><p class="jf-card__company">Tisza Logic Kft.</p></div>
+      <ul class="jf-facts"><li class="jf-fact"><span class="jf-icon" aria-hidden="true">location_on</span>Szeged</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">home_work</span>Hybrid</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">schedule</span>Full-time</li></ul>
+      <div class="jf-card__foot"><div class="jf-salary"><p class="jf-salary__amount">650&nbsp;000 <span class="jf-salary__unit">Ft</span></p><p class="jf-salary__basis">Gross per month</p></div><span class="jf-card__open">Details<span class="jf-icon is-sm" aria-hidden="true">chevron_right</span></span></div>
+    </article></div></div>
+  <div><p class="demo-cap">Dragging right</p><div class="jf-stack"><article class="jf-card" tabindex="0" data-drag="like" aria-haspopup="dialog">
+      <div class="jf-card__head"><span class="jf-score jf-score--md" data-sign="up">+11</span><span class="jf-card__when">Today</span><span class="jf-card__intent"><span class="jf-icon is-filled is-sm" aria-hidden="true">favorite</span>Interested</span></div>
+      <div><h2 class="jf-card__title">Service Desk Analyst with English</h2><p class="jf-card__company">Kőfal Systems Zrt.</p></div>
+      <ul class="jf-facts"><li class="jf-fact"><span class="jf-icon" aria-hidden="true">location_on</span>Budapest</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">home_work</span>Remote</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">schedule</span>Full-time</li></ul>
+      <div class="jf-card__foot"><div class="jf-salary"><p class="jf-salary__amount">720&nbsp;000 – 900&nbsp;000 <span class="jf-salary__unit">Ft</span></p><p class="jf-salary__basis">Gross per month</p></div><span class="jf-card__open">Details<span class="jf-icon is-sm" aria-hidden="true">chevron_right</span></span></div>
+    </article></div></div>
+  <div><p class="demo-cap">Dragging left</p><div class="jf-stack"><article class="jf-card" tabindex="0" data-drag="pass" aria-haspopup="dialog">
+      <div class="jf-card__head"><span class="jf-score jf-score--md" data-sign="down">−4</span><span class="jf-card__when">41 days ago</span><span class="jf-card__intent"><span class="jf-icon is-sm" aria-hidden="true">close</span>Not for me</span></div>
+      <div><h2 class="jf-card__title">Payroll Specialist</h2><p class="jf-card__company">Mérleg Bérszámfejtő Kft.</p></div>
+      <ul class="jf-facts"><li class="jf-fact"><span class="jf-icon" aria-hidden="true">location_on</span>Debrecen</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">home_work</span>On site</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">schedule</span>Part-time</li></ul>
+      <div class="jf-card__foot"><div class="jf-salary jf-salary--none"><p class="jf-salary__amount">Salary not posted</p></div><span class="jf-card__open">Details<span class="jf-icon is-sm" aria-hidden="true">chevron_right</span></span></div>
+    </article></div></div>
+</div>
+</body>
+</html>

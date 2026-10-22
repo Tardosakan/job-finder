@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Before: Hidden tab</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="before.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="old">
+  <header class="status"><p>Last run 2026-10-22 07:00: ok</p></header>
+  <main>
+    <p class="intro">Hidden by your preferences. Rescue one if a rule got it wrong.</p>
+    <article class="card">
+      <div class="front">
+        <span class="score">-4</span>
+        <h2>Payroll Specialist</h2>
+        <p class="company">Mérleg Bérszámfejtő Kft.</p>
+        <p class="where">Debrecen · On site</p>
+        <p class="hours">Part-time</p>
+        <p class="salary">Br. 480e - 480e</p>
+        <p class="hide-why">✕ job type: Payroll</p>
+      </div>
+    </article>
+  </main>
+  <div class="controls">
+    <button type="button" aria-label="Undo the last rescue" disabled>↶</button>
+    <button type="button" data-swipe="like" class="rescue">♥ Rescue</button>
+  </div>
+  <nav class="tabs">
+    <a href="#">Feed</a>
+    <a href="#">Saved</a>
+    <a href="#" aria-current="page">Hidden</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":832}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

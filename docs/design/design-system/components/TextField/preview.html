@@ -1,0 +1,32 @@
+<!-- @dsCard group="CV form" height=420 subtitle="Outlined fields: filled, helper, error, optional, select" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>TextField</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<form class="jf-form" onsubmit="event.preventDefault()" style="max-width:420px">
+  <div class="jf-field"><div class="jf-field__box"><input id="cv-name" value="Minta Anna" autocomplete="name"><label for="cv-name">Full name</label></div></div>
+  <div class="jf-field"><div class="jf-field__box"><input id="cv-phone" type="tel" value="+36 30 123 4567" autocomplete="tel"><label for="cv-phone">Phone</label></div><p class="jf-field__help">Shown on your CV only.</p></div>
+  <div class="jf-field" data-invalid><div class="jf-field__box"><input id="cv-email" type="email" value="anna@" aria-invalid="true" aria-describedby="cv-email-help"><label for="cv-email">Email</label></div><p class="jf-field__help" id="cv-email-help">Enter a full email address, like anna@example.com.</p></div>
+  <div class="jf-form-row">
+    <div class="jf-field"><div class="jf-field__box"><input id="cv-town" value="Szeged" autocomplete="address-level2"><label for="cv-town">Town</label></div></div>
+    <div class="jf-field"><div class="jf-field__box"><input id="cv-dob" type="date"><label for="cv-dob">Date of birth (optional)</label></div></div>
+  </div>
+  <div class="jf-field"><div class="jf-field__box"><select id="cv-en"><option>A2 – elementary</option><option>B1 – intermediate</option><option selected>B2 – upper intermediate</option><option>C1 – advanced</option><option>C2 – proficient</option><option>Native</option></select><label for="cv-en">English level</label><span class="jf-icon" aria-hidden="true">expand_more</span></div></div>
+</form>
+</body>
+</html>

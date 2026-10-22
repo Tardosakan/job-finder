@@ -1,0 +1,33 @@
+<!-- @dsCard group="Cards" height=170 subtitle="Feed, and the Hidden filter's rescue" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>DecisionBar</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<div class="demo">
+  <div><p class="demo-cap">Feed and detail view</p><div class="jf-decide">
+    <button class="jf-btn jf-btn--pass" type="button"><span class="jf-icon" aria-hidden="true">close</span>Not for me</button>
+    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision"><span class="jf-icon" aria-hidden="true">undo</span></button>
+    <button class="jf-btn jf-btn--filled" type="button"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+  </div></div>
+  <div><p class="demo-cap">Hidden job, detail view</p><div class="jf-decide jf-decide--single">
+    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision"><span class="jf-icon" aria-hidden="true">undo</span></button>
+    <button class="jf-btn jf-btn--filled" type="button"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+  </div></div>
+</div>
+</body>
+</html>

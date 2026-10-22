@@ -1,0 +1,393 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-10-22T13:00:00Z"
+ },
+ "title": "Job Finder Phone Mockups",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "BeforeFeed.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 384,
+   "h": 832,
+   "title": "Before: Feed"
+  },
+  "Main.dc.html": {
+   "x": 464,
+   "y": 0,
+   "w": 384,
+   "h": 832,
+   "title": "After: Feed, Cards (tap through)",
+   "is_interactive": true
+  },
+  "BeforeHidden.dc.html": {
+   "x": 0,
+   "y": 1232,
+   "w": 384,
+   "h": 832,
+   "title": "Before: Hidden tab"
+  },
+  "AfterList.dc.html": {
+   "x": 464,
+   "y": 1232,
+   "w": 384,
+   "h": 832,
+   "title": "After: Feed, List",
+   "is_interactive": true
+  },
+  "AfterHidden.dc.html": {
+   "x": 928,
+   "y": 1232,
+   "w": 384,
+   "h": 832,
+   "title": "After: List, Hidden filter",
+   "is_interactive": true
+  },
+  "BeforeDetail.dc.html": {
+   "x": 0,
+   "y": 2464,
+   "w": 384,
+   "h": 832,
+   "title": "Before: Job detail, scrolled"
+  },
+  "AfterDetail.dc.html": {
+   "x": 464,
+   "y": 2464,
+   "w": 384,
+   "h": 832,
+   "title": "After: Job detail",
+   "is_interactive": true
+  },
+  "Filters.dc.html": {
+   "x": 0,
+   "y": 3696,
+   "w": 384,
+   "h": 832,
+   "title": "Filters: recommended job types",
+   "is_interactive": true
+  },
+  "FiltersCustom.dc.html": {
+   "x": 464,
+   "y": 3696,
+   "w": 384,
+   "h": 832,
+   "title": "Filters: custom job types",
+   "is_interactive": true
+  },
+  "Saved.dc.html": {
+   "x": 0,
+   "y": 4928,
+   "w": 384,
+   "h": 832,
+   "title": "Saved",
+   "is_interactive": true
+  },
+  "SavedJob.dc.html": {
+   "x": 464,
+   "y": 4928,
+   "w": 384,
+   "h": 832,
+   "title": "Saved job: not started",
+   "is_interactive": true
+  },
+  "Generating.dc.html": {
+   "x": 928,
+   "y": 4928,
+   "w": 384,
+   "h": 832,
+   "title": "Writing CV and cover letter",
+   "is_interactive": true
+  },
+  "Review.dc.html": {
+   "x": 1392,
+   "y": 4928,
+   "w": 384,
+   "h": 832,
+   "title": "Review, changes highlighted",
+   "is_interactive": true
+  },
+  "Applied.dc.html": {
+   "x": 1856,
+   "y": 4928,
+   "w": 384,
+   "h": 832,
+   "title": "After applying: status",
+   "is_interactive": true
+  },
+  "Me.dc.html": {
+   "x": 0,
+   "y": 6160,
+   "w": 384,
+   "h": 832,
+   "title": "Me",
+   "is_interactive": true
+  },
+  "MasterCv.dc.html": {
+   "x": 464,
+   "y": 6160,
+   "w": 384,
+   "h": 832,
+   "title": "Master CV",
+   "is_interactive": true
+  },
+  "Welcome.dc.html": {
+   "x": 0,
+   "y": 7392,
+   "w": 384,
+   "h": 832,
+   "title": "Welcome",
+   "is_interactive": true
+  },
+  "Reading.dc.html": {
+   "x": 464,
+   "y": 7392,
+   "w": 384,
+   "h": 832,
+   "title": "Reading the CV",
+   "is_interactive": true
+  },
+  "CheckCv.dc.html": {
+   "x": 928,
+   "y": 7392,
+   "w": 384,
+   "h": 832,
+   "title": "Check unsure fields and gaps",
+   "is_interactive": true
+  },
+  "CvPreview.dc.html": {
+   "x": 1392,
+   "y": 7392,
+   "w": 384,
+   "h": 832,
+   "title": "CV preview and approve",
+   "is_interactive": true
+  },
+  "FormStep1.dc.html": {
+   "x": 0,
+   "y": 8624,
+   "w": 384,
+   "h": 832,
+   "title": "Step 1: About you",
+   "is_interactive": true
+  },
+  "FormStep2.dc.html": {
+   "x": 464,
+   "y": 8624,
+   "w": 384,
+   "h": 832,
+   "title": "Step 2: Education",
+   "is_interactive": true
+  },
+  "FormStep3.dc.html": {
+   "x": 928,
+   "y": 8624,
+   "w": 384,
+   "h": 832,
+   "title": "Step 3: Work experience",
+   "is_interactive": true
+  },
+  "FormStep4.dc.html": {
+   "x": 1392,
+   "y": 8624,
+   "w": 384,
+   "h": 832,
+   "title": "Step 4: Languages",
+   "is_interactive": true
+  },
+  "FormStep5.dc.html": {
+   "x": 1856,
+   "y": 8624,
+   "w": 384,
+   "h": 832,
+   "title": "Step 5: Skills and licence",
+   "is_interactive": true
+  },
+  "EmptyFeed.dc.html": {
+   "x": 0,
+   "y": 9856,
+   "w": 384,
+   "h": 832,
+   "title": "No new jobs today",
+   "is_interactive": true
+  },
+  "RunGoing.dc.html": {
+   "x": 464,
+   "y": 9856,
+   "w": 384,
+   "h": 832,
+   "title": "Today's run still going",
+   "is_interactive": true
+  },
+  "Offline.dc.html": {
+   "x": 928,
+   "y": 9856,
+   "w": 384,
+   "h": 832,
+   "title": "Offline",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "BeforeFeed.dc.html",
+  "BeforeHidden.dc.html",
+  "AfterList.dc.html",
+  "AfterHidden.dc.html",
+  "BeforeDetail.dc.html",
+  "AfterDetail.dc.html",
+  "Filters.dc.html",
+  "FiltersCustom.dc.html",
+  "Saved.dc.html",
+  "SavedJob.dc.html",
+  "Generating.dc.html",
+  "Review.dc.html",
+  "Applied.dc.html",
+  "Me.dc.html",
+  "MasterCv.dc.html",
+  "Welcome.dc.html",
+  "Reading.dc.html",
+  "CheckCv.dc.html",
+  "CvPreview.dc.html",
+  "FormStep1.dc.html",
+  "FormStep2.dc.html",
+  "FormStep3.dc.html",
+  "FormStep4.dc.html",
+  "FormStep5.dc.html",
+  "EmptyFeed.dc.html",
+  "RunGoing.dc.html",
+  "Offline.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Feed",
+   "kind": "title1",
+   "maxW": 1312
+  },
+  "s1": {
+   "x": 928,
+   "y": 0,
+   "w": 340,
+   "text": "What changed\n\n- The round buttons covered card text. Now a decision bar sits under the card area: Not for me, Undo, Interested.\n- One card at a time, the next one peeking behind. Nothing scrolls, so it is clear only the top card reacts.\n- Score in the card's top row, not a corner badge.\n- Salary: one number when min = max (650 000 Ft), gross or net in words.\n- Dark by default. Theme switch: Me tab.\n\nPress Play on the After phone, then swipe a card or tap it."
+  },
+  "t2": {
+   "x": 0,
+   "y": 972,
+   "text": "List and hidden jobs",
+   "kind": "title1",
+   "maxW": 1312
+  },
+  "s2": {
+   "x": 1392,
+   "y": 1232,
+   "w": 320,
+   "text": "What changed\n\n- List is its own view (Cards | List switch in the Feed's top bar). Rows scroll and are tapped, never swiped.\n- The Hidden tab became a filter in List. Each hidden row says why, without a tap.\n- Scores line up in one column, so the ranking reads at a glance.\n- Tabs are now Feed, Saved, Me."
+  },
+  "t3": {
+   "x": 0,
+   "y": 2204,
+   "text": "Job detail",
+   "kind": "title1",
+   "maxW": 1312
+  },
+  "s3": {
+   "x": 928,
+   "y": 2464,
+   "w": 340,
+   "text": "What changed\n\n- Before: the score badge stays pinned to the top corner while the text scrolls under it.\n- After: the score is in the header and scrolls away with it.\n- Why this score lists each reason with its weight and the total, so the sum can be checked.\n- The same decision bar as the Feed, so you can decide after reading.\n- Back arrow and the ad link in the top bar."
+  },
+  "t4": {
+   "x": 0,
+   "y": 3436,
+   "text": "Filters",
+   "kind": "title1",
+   "maxW": 848
+  },
+  "s4": {
+   "x": 928,
+   "y": 3696,
+   "w": 340,
+   "text": "Filters\n\n- Open from the tune icon in the Feed's top bar, or Me > Filters.\n- Job types: Recommended for me (picked from the CV) or Custom (checkboxes).\n- Place, work mode, salary and ad age, then every other rule as a plain sentence with a switch.\n- Weights shown in brackets (+3, -2) so a rule's effect is never hidden.\n- Net salaries are compared as gross: net / 0.665."
+  },
+  "t5": {
+   "x": 0,
+   "y": 4668,
+   "text": "Saved and applying",
+   "kind": "title1",
+   "maxW": 2240
+  },
+  "s5": {
+   "x": 2320,
+   "y": 4928,
+   "w": 340,
+   "text": "Saved and applying\n\n- Each saved job shows where its application is.\n- 4 steps: CV and cover letter, your review, apply, hear back.\n- Make CV and cover letter takes about 30 seconds (3 in the mockup), then Review changes.\n- Review: every change is highlighted and numbered, with the reason. CV and Cover letter tabs.\n- After applying: a status picker and a follow-up reminder."
+  },
+  "t6": {
+   "x": 0,
+   "y": 5900,
+   "text": "Me",
+   "kind": "title1",
+   "maxW": 848
+  },
+  "s6": {
+   "x": 928,
+   "y": 6160,
+   "w": 340,
+   "text": "Me\n\n- Master CV, Filters, and Start again from a CV.\n- Theme switch: Dark or Light.\n- Master CV: each section has an edit button that opens that step of the CV form, with Save instead of Next."
+  },
+  "t7": {
+   "x": 0,
+   "y": 7132,
+   "text": "Onboarding: upload a CV",
+   "kind": "title1",
+   "maxW": 1776
+  },
+  "s7": {
+   "x": 1856,
+   "y": 7392,
+   "w": 340,
+   "text": "Onboarding, path a\n\n- Welcome: Upload my CV, No CV or an old one, Skip for now.\n- Reading: about a minute, step by step (a few seconds in the mockup).\n- Check: only what was unclear (a level that disagrees with the exam, a missing end year) plus gap questions.\n- Preview, then Approve CV. Skip for now lands on the Feed with an Add CV banner."
+  },
+  "t8": {
+   "x": 0,
+   "y": 8364,
+   "text": "Onboarding: the CV form",
+   "kind": "title1",
+   "maxW": 2240
+  },
+  "s8": {
+   "x": 2320,
+   "y": 8624,
+   "w": 340,
+   "text": "Onboarding, path b\n\n- 5 steps with a progress bar, Back and Next.\n- Photo and date of birth are optional and say so.\n- Town only, never a full address.\n- Step 5's See my CV opens the same preview as path a."
+  },
+  "t9": {
+   "x": 0,
+   "y": 9596,
+   "text": "States",
+   "kind": "title1",
+   "maxW": 1312
+  },
+  "s9": {
+   "x": 1392,
+   "y": 9856,
+   "w": 340,
+   "text": "States\n\n- No new jobs: says why and offers Check filters.\n- Run still going: yesterday's jobs stay usable, the banner says when new ones arrive.\n- Offline: Can't reach the Asus, with the fix (Tailscale) and Try again."
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Job Finder",
+   "namespace": "jobfinder",
+   "artifact": "https://claude.ai/artifact/VNzBGWJ41hD2SUKa8k2szu",
+   "version": "1792675419-eb5a",
+   "copiedAt": "2026-10-22T13:00:00Z"
+  }
+ ]
+}

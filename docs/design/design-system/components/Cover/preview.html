@@ -1,0 +1,56 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<title>Job Finder</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; height: 300px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 300px; }
+  .art svg { display: block; width: 480px; height: 300px; }
+  .brand { fill: var(--primary); }
+  .tint { fill: var(--primary-container); }
+  .deep { fill: var(--ink); }
+  .pass { fill: var(--pass-container); }
+  .passmark { fill: var(--pass); }
+  .cut { fill: var(--surface); }
+  .card { rx: var(--radius-lg); }
+  .pill { rx: var(--radius-full); }
+  .words { position: absolute; left: var(--space-6); bottom: var(--space-6); max-width: 440px; }
+  .name { margin: 0; font-size: 104px; line-height: 0.92; font-weight: 650; font-stretch: 87.5%; letter-spacing: -0.02em; color: var(--ink); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 300" width="480" height="300">
+<!--
+  blocks      ink card 184×248, primary-container card 184×248, primary card 184×248 on top, pass-container pill 120×48 — about a third of 960×300
+  arrangement the feed's card stack: three cards on one centre, the top one swiped right 9°, the back one tilted −7°; the Not for me pill alone on the left
+  pattern     the card's own anatomy cut out of the top card in the ground colour (score pill, two title bars, salary bar), from "nothing overlaps the text: everything sits in flow"
+  scales      sides in space-2 multiples; card corners radius-lg; pills and bars radius-full; gaps space-4 / space-5
+-->
+<rect class="deep card" x="200" y="34" width="184" height="248" rx="24" transform="rotate(-7 292 158)"/>
+<rect class="tint card" x="208" y="26" width="184" height="248" rx="24"/>
+<g transform="rotate(9 316 146)">
+  <rect class="brand card" x="224" y="22" width="184" height="248" rx="24"/>
+  <rect class="cut pill" x="248" y="46" width="56" height="24" rx="12"/>
+  <rect class="cut pill" x="248" y="94" width="136" height="12" rx="6"/>
+  <rect class="cut pill" x="248" y="118" width="96" height="12" rx="6"/>
+  <rect class="cut pill" x="248" y="222" width="80" height="24" rx="12"/>
+</g>
+<rect class="pass pill" x="40" y="220" width="120" height="48" rx="24"/>
+<rect class="passmark pill" x="64" y="240" width="72" height="8" rx="4"/>
+</svg>
+</div>
+<div class="words">
+  <p class="name">Job<br>Finder</p>
+  <p class="tag">One job at a time, ranked by what you want.</p>
+</div>
+</div>
+</body>
+</html>

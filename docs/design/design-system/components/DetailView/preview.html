@@ -1,0 +1,61 @@
+<!-- @dsCard group="Detail" height=820 subtitle="Full-screen view after a tap: header, sections, decision bar" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,delete,error,expand_more,favorite,home_work,location_on,open_in_new,person,public,schedule,style,undo,view_list,visibility_off,warning,work&display=block">
+<title>DetailView</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+</style>
+</head>
+<body class="jf">
+
+<div class="jf-detail" style="max-width:420px; height:780px; margin:-16px auto; border-inline:1px solid var(--hairline)">
+  <header class="jf-topbar jf-topbar--nav">
+    <button class="jf-btn jf-btn--icon" type="button" aria-label="Back to the feed"><span class="jf-icon" aria-hidden="true">arrow_back</span></button>
+    <h1 class="jf-topbar__title">profession.hu</h1>
+    <a class="jf-btn jf-btn--icon" href="#" aria-label="Open the ad on profession.hu"><span class="jf-icon" aria-hidden="true">open_in_new</span></a>
+  </header>
+  <div class="jf-detail__body">
+    <div class="jf-detail__head">
+      <div class="jf-detail__scoreline"><span class="jf-score jf-score--lg" data-sign="up">+7</span><span class="jf-detail__scorelabel">Match score, posted 2 days ago</span></div>
+      <div><h2 class="jf-detail__title">Junior IT Support Specialist</h2><p class="jf-card__company">Tisza Logic Kft.</p></div>
+      <ul class="jf-facts"><li class="jf-fact"><span class="jf-icon" aria-hidden="true">location_on</span>Szeged</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">home_work</span>Hybrid</li><li class="jf-fact"><span class="jf-icon" aria-hidden="true">schedule</span>Full-time</li></ul>
+      <div class="jf-salary"><p class="jf-salary__amount">650&nbsp;000 <span class="jf-salary__unit">Ft</span></p><p class="jf-salary__basis">Gross per month</p></div>
+    </div>
+    <section class="jf-section"><h3>Key tasks</h3><ul>
+      <li>Answer first-line tickets by phone, email and Jira</li>
+      <li>Set up laptops and accounts for new staff</li>
+      <li>Keep the office printers and meeting rooms working</li>
+    </ul></section>
+    <section class="jf-section"><h3>Requirements</h3><dl class="jf-req">
+      <dt>Experience</dt><dd>Beginners welcome</dd>
+      <dt>Languages</dt><dd>English (B2, required)</dd>
+      <dt>Education</dt><dd>Secondary school required</dd>
+      <dt>Skills</dt><dd>Windows, Microsoft 365, basic networking</dd>
+    </dl></section>
+    <section class="jf-section"><h3>Why this score</h3><ul class="jf-why">
+      <li><span>Job type: IT support</span><span class="jf-score" data-sign="up">+3</span></li>
+      <li><span>Beginners welcome</span><span class="jf-score" data-sign="up">+3</span></li>
+      <li><span>Mentions helpdesk</span><span class="jf-score" data-sign="up">+2</span></li>
+      <li><span>Hybrid, you prefer remote</span><span class="jf-score" data-sign="down">−1</span></li>
+      <li class="is-total"><span>Score</span><span class="jf-score" data-sign="up">+7</span></li>
+    </ul></section>
+    <a class="jf-btn jf-btn--outlined" href="#">Open on profession.hu<span class="jf-icon" aria-hidden="true">open_in_new</span></a>
+  </div>
+  <div class="jf-decide">
+    <button class="jf-btn jf-btn--pass" type="button"><span class="jf-icon" aria-hidden="true">close</span>Not for me</button>
+    <button class="jf-btn jf-btn--outlined jf-btn--icon" type="button" aria-label="Undo the last decision" disabled><span class="jf-icon" aria-hidden="true">undo</span></button>
+    <button class="jf-btn jf-btn--filled" type="button"><span class="jf-icon is-filled" aria-hidden="true">favorite</span>Interested</button>
+  </div>
+</div>
+</body>
+</html>
