@@ -10,6 +10,8 @@ from job_finder.db.decisions import (
     Swipe,
     add_decision,
     all_decisions,
+    clear_decisions,
+    decided_posting_ids,
     latest_decision,
     mark_applied,
     saved_jobs,
@@ -163,3 +165,24 @@ def test_swipe_counts(db, profile):
     )
     assert swipe_counts(db, profile) == (3, 0, 1, 1)  # liked, passed, rescued, applied
     assert swipe_counts(db, profile).rescued == 1
+
+
+def test_clear_decisions_keeps_applied_unless_asked(db, profile):
+    like(db, profile, 1, "pass")
+    applied = like(db, profile, 2)
+    mark_applied(db, profile, applied, at=AT)
+    assert clear_decisions(db, profile, include_applied=False) == 1
+    assert [r["id"] for r in all_decisions(db, profile)] == [applied]
+    assert clear_decisions(db, profile, include_applied=True) == 1
+    assert all_decisions(db, profile) == []
+    assert decided_posting_ids(db, profile) == set()
+
+
+def test_clear_decisions_leaves_other_profiles(db, profile):
+    db.execute(
+        "INSERT INTO profiles (id, name, created_at) VALUES (2, 'grc', '2026-10-22')"
+    )
+    like(db, profile, 1)
+    other = like(db, 2, 1)
+    assert clear_decisions(db, profile, include_applied=True) == 1
+    assert [r["id"] for r in all_decisions(db, 2)] == [other]

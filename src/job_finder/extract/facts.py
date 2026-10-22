@@ -1,9 +1,10 @@
 """The facts the ranker decides on, and how to get them from a job card alone."""
 
+import copy
 import json
 import re
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -14,6 +15,7 @@ WorkMode = Literal["onsite", "hybrid", "remote", "unknown"]
 
 # Every model forbids extra keys and has no defaults, so its JSON schema is strict
 # (all properties required, additionalProperties false), as structured outputs need.
+# The one exception, Facts.role_family, is made required by facts_schema().
 _STRICT = ConfigDict(extra="forbid")
 
 
@@ -105,6 +107,13 @@ class Facts(BaseModel):
     salary_period: Literal["month", "hour", "year", "unknown"] = Field(
         description="What the stated pay is per; unknown if no pay is stated."
     )
+    # A default so facts read before v5 still load; asked only when the profile lists
+    # role families (facts_schema), never filled from the card.
+    role_family: str | None = Field(
+        default=None,
+        description="The one role family from the list that fits the job's main"
+        " tasks; other if none fits well.",
+    )
 
     @field_validator("min_years_experience")
     @classmethod
@@ -122,7 +131,28 @@ class Facts(BaseModel):
         return [item for value in values if (item := " ".join(value.split()))]
 
 
-FACTS_SCHEMA: dict[str, Any] = Facts.model_json_schema()
+_MODEL_SCHEMA: dict[str, Any] = Facts.model_json_schema()
+
+
+def facts_schema(families: Sequence[str]) -> dict[str, Any]:
+    """The strict schema the AI answers in: role_family is one of `families` or "other".
+
+    Without families, role_family is left out (nothing asked, no tokens spent).
+    """
+    schema = copy.deepcopy(_MODEL_SCHEMA)
+    prop = schema["properties"].pop("role_family")
+    if families:
+        schema["properties"]["role_family"] = {
+            "description": prop["description"],
+            "enum": [*families, "other"],
+            "title": prop["title"],
+            "type": "string",
+        }
+        schema["required"].append("role_family")
+    return schema
+
+
+FACTS_SCHEMA: dict[str, Any] = facts_schema(())
 
 _LANGUAGES = {
     "angol": "english",

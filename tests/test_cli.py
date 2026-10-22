@@ -666,3 +666,74 @@ def test_swipes_mismatches_thresholds_given(tmp_path, capsys):
     assert "Thresholds: high ≥ 5 (given), low ≤ -1 (given)" in out
     assert "#2  Linux" not in out and "#1  Rendszergazda" not in out
     assert "#3  Senior Linux mérnök" in out  # a rescue needs no threshold
+
+
+def test_swipes_clear_refuses_while_one_is_applied(tmp_path, capsys, monkeypatch):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("asked"))
+    assert cli.main(["swipes", "--clear"], settings=s) == 2
+    assert "--include-applied" in capsys.readouterr().err
+    cli.main(["swipes"], settings=s)
+    assert "2 liked (1 rescued), 1 passed, 1 applied" in capsys.readouterr().out
+
+
+def test_swipes_clear_asks_and_no_keeps_them(tmp_path, capsys, monkeypatch):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    prompts: list[str] = []
+    monkeypatch.setattr("builtins.input", lambda p: prompts.append(p) or "n")
+    assert cli.main(["swipes", "--clear", "--include-applied"], settings=s) == 0
+    assert "Nothing cleared." in capsys.readouterr().out
+    assert prompts == ["Clear 2 liked (1 applied) and 1 passed? [y/N] "]
+    cli.main(["swipes"], settings=s)
+    assert "2 liked" in capsys.readouterr().out
+
+
+def test_swipes_clear_yes_returns_jobs_to_the_feed(tmp_path, capsys, monkeypatch):
+    s = swiped_db(tmp_path)
+    capsys.readouterr()
+    monkeypatch.setattr("builtins.input", lambda _: "y")
+    assert cli.main(["swipes", "--clear", "--include-applied"], settings=s) == 0
+    assert "Cleared 3 swipes." in capsys.readouterr().out
+    cli.main(["swipes"], settings=s)
+    assert "No swipes yet" in capsys.readouterr().out
+    assert cli.main(["ranked"], settings=s) == 0
+    assert "Linux rendszergazda" in capsys.readouterr().out
+
+
+def test_swipes_clear_without_swipes(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    assert cli.main(["swipes", "--clear"], settings=s) == 0
+    assert "No swipes yet" in capsys.readouterr().out
+
+
+FAMILIES_TOML = """
+[[preference]]
+label = "my job type"
+group = "job_type"
+action = "boost"
+weight = 3
+role_families = ["network", "data"]
+"""
+
+
+def test_retry_failed_uses_the_family_prompt_version(tmp_path, capsys):
+    from job_finder.db import open_db
+    from job_finder.extract.ai import prompt_version_for
+
+    s = collected(tmp_path, capsys, "--no-enrich")
+    (tmp_path / "families.toml").write_text(FAMILIES_TOML, "utf-8")
+    cli.main(["prefs", "import", str(tmp_path / "families.toml")], settings=s)
+    conn = open_db(s.db_path)
+    conn.execute(
+        "INSERT INTO extractions (posting_id, model, prompt_version, status, error,"
+        " created_at) VALUES (1, 'm', ?, 'failed', 'x', '2026-10-22')",
+        (prompt_version_for(("network", "data")),),
+    )
+    conn.commit()
+    conn.close()
+    capsys.readouterr()
+    argv = ["enrich", "--retry-failed"]
+    cli.main(argv, settings=s, sources={"profession": FakeAdSource(0)})
+    assert "Failed AI extractions cleared for retry: 1" in capsys.readouterr().out

@@ -11,6 +11,8 @@ from job_finder.rank.prefs import (
     Languages,
     Match,
     Preference,
+    RoleFamilies,
+    RoleFamilyOther,
     parse_preferences,
 )
 from job_finder.rank.ranker import JobView, card_hidden, job_view, rank
@@ -419,3 +421,64 @@ def test_example_profile_pushes_unclear_region_down():
     ]
     assert (rule.action, rule.weight) == ("push_down", 1)
     assert rule.match == FieldCheck("place_unclear", "==", True)
+
+
+# --- role families (docs/plan-ranking-families.md §3) ----------------------------
+
+FAMILIES = ("IT support / helpdesk", "security analyst / SOC")
+MY_JOB_TYPE = pref("my job type", RoleFamilies(FAMILIES), "boost", 3)
+OTHER_JOB_TYPE = pref("other job type", RoleFamilyOther(), "push_down", 8)
+JOB_TYPES = [MY_JOB_TYPE, OTHER_JOB_TYPE]
+
+
+def test_family_in_the_list_boosts():
+    ranking = rank(job(ai=facts(role_family="security analyst / SOC")), JOB_TYPES)
+    assert reasons(ranking) == ["+3 my job type: security analyst / SOC"]
+    assert ranking.score == 3
+
+
+def test_other_pushes_down_with_the_ai_job_type():
+    ai = facts(role_family="other", job_type="bérszámfejtő")
+    ranking = rank(job(ai=ai), JOB_TYPES)
+    assert reasons(ranking) == ["-8 other job type: bérszámfejtő"]
+    assert ranking.score == -8 and not ranking.hidden
+
+
+def test_other_without_job_type_shows_the_title():
+    ai = facts(role_family="other", job_type="")
+    ranking = rank(job(ai=ai, title="Junior Payroll Specialist"), JOB_TYPES)
+    assert reasons(ranking) == ["-8 other job type: Junior Payroll Specialist"]
+
+
+def test_card_only_job_has_no_family_reason():
+    assert rank(job(), JOB_TYPES).reasons == ()
+
+
+def test_ai_facts_without_role_family_have_no_family_reason():
+    assert rank(job(ai=facts()), JOB_TYPES).reasons == ()
+
+
+def test_family_no_longer_in_the_list_is_unknown():
+    # Read before the list was edited: neutral until the next read.
+    ai = facts(role_family="network")
+    assert rank(job(ai=ai), JOB_TYPES).reasons == ()
+
+
+def test_other_needs_an_enabled_family_list():
+    ai = facts(role_family="other", job_type="bérszámfejtő")
+    disabled = pref("my job type", RoleFamilies(FAMILIES), "boost", 3, enabled=False)
+    assert rank(job(ai=ai), [disabled, OTHER_JOB_TYPE]).reasons == ()
+
+
+def test_family_reasons_add_to_the_others():
+    entry = pref("entry level", FieldCheck("entry_level_ok", "==", True), weight=3)
+    junior = pref("junior title", Keywords(("junior",), ("title",)), weight=2)
+    ai = facts(role_family="other", job_type="bérszámfejtő", entry_level_ok=True)
+    payroll = rank(
+        job(ai=ai, title="Junior Payroll Specialist"), [*JOB_TYPES, entry, junior]
+    )
+    ai = facts(role_family="IT support / helpdesk", entry_level_ok=True)
+    helpdesk = rank(job(ai=ai, title="Helpdesk munkatárs"), [*JOB_TYPES, entry, junior])
+    assert payroll.score == 3 + 2 - 8
+    assert helpdesk.score == 3 + 3
+    assert reasons(payroll)[0] == "-8 other job type: bérszámfejtő"

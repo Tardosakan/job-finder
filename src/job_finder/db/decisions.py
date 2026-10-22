@@ -89,6 +89,19 @@ def undo_last(conn: sqlite3.Connection, profile_id: int, decision_id: int) -> bo
     )
 
 
+def clear_decisions(
+    conn: sqlite3.Connection, profile_id: int, *, include_applied: bool
+) -> int:
+    """Delete the profile's decisions (e.g. test swipes); applied ones only if asked.
+
+    Their postings come back into the feed while they are still active.
+    """
+    return conn.execute(
+        "DELETE FROM decisions WHERE profile_id = ? AND (? OR applied_at IS NULL)",
+        (profile_id, include_applied),
+    ).rowcount
+
+
 def mark_applied(
     conn: sqlite3.Connection, profile_id: int, decision_id: int, *, at: datetime
 ) -> str | None:

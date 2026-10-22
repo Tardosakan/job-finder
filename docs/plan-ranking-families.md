@@ -60,6 +60,9 @@ role_family_other = true
   bare constant; `local/fact_checks.py` takes the full version.
 - Several profiles (9a): the prompt gets the union of all profiles' lists; a family outside
   a profile's own list counts as "other" for that profile.
+  *Built (2026-10-22): `_role_family()` treats any family outside the profile's list as
+  stale (neutral). In 9a it needs the union too, to tell another profile's family
+  ("other" here) from one dropped from the list (neutral until re-read).*
 
 ### 3. Scoring: push down, don't hide
 

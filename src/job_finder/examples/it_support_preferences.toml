@@ -9,6 +9,9 @@
 #   field + op + value   a fact read from the ad (or the card if the AI has not read it)
 #   languages_allowed    languages outside the list
 #   area_settlements / area_counties   where the job is
+#   role_families        the job types you want, in your own words (one entry); the AI
+#                        puts each job in one of them or "other"
+#   role_family_other = true   matches the jobs the AI put in "other"
 # on_card = true hides a job straight from its search card, before the ad is fetched.
 # The score is the plain sum of the weights; every point shows up as a reason.
 
@@ -111,7 +114,23 @@ field = "salary_shown"
 op = "=="
 value = true
 
+[[preference]]
+label = "my job type"
+group = "job_type"
+action = "boost"
+weight = 3
+# Any field works: these are names, not code. Editing the list re-reads open jobs.
+role_families = ["IT support / helpdesk", "system administration / IT operations",
+                 "security analyst / SOC", "network"]
+
 # --- pushed down ----------------------------------------------------------------
+
+[[preference]]
+label = "other job type"
+group = "job_type"
+action = "push_down"
+weight = 8
+role_family_other = true
 
 [[preference]]
 label = "degree required"

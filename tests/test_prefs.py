@@ -16,9 +16,12 @@ from job_finder.rank.prefs import (
     Keywords,
     Languages,
     PreferenceError,
+    RoleFamilies,
+    RoleFamilyOther,
     match_from_json,
     match_to_json,
     parse_preferences,
+    role_families,
 )
 
 SENIOR = """
@@ -226,6 +229,8 @@ def test_match_json_round_trip():
         FieldCheck("student_job", "==", True),
         Languages(allowed=("hungarian", "english"), required_only=False),
         Area(settlements=("Budapest",), counties=("Pest",), include_remote=False),
+        RoleFamilies(("IT support / helpdesk", "network")),
+        RoleFamilyOther(),
     ]
     for match in matches:
         assert match_from_json(match_to_json(match)) == match
@@ -290,3 +295,73 @@ def test_area_counties_suffix_removed():
     )
     assert isinstance(pref.match, Area)
     assert pref.match.counties == ("Pest", "Budapest")
+
+
+FAMILIES_ENTRY = {
+    "label": "my job type",
+    "group": "job_type",
+    "action": "boost",
+    "weight": 3,
+    "role_families": ["IT support / helpdesk", " network "],
+}
+OTHER_ENTRY = {
+    "label": "other job type",
+    "group": "job_type",
+    "action": "push_down",
+    "weight": 8,
+    "role_family_other": True,
+}
+
+
+def test_parse_role_families_and_other():
+    wanted, other = parse_preferences({"preference": [FAMILIES_ENTRY, OTHER_ENTRY]})
+    assert wanted.match == RoleFamilies(("IT support / helpdesk", "network"))
+    assert (wanted.action, wanted.weight) == ("boost", 3)
+    assert other.match == RoleFamilyOther()
+    assert (other.action, other.weight) == ("push_down", 8)
+
+
+def test_second_role_families_entry_rejected():
+    second = {**FAMILIES_ENTRY, "label": "more job types"}
+    with pytest.raises(PreferenceError, match="only one role_families"):
+        parse_preferences({"preference": [FAMILIES_ENTRY, second]})
+
+
+def test_role_family_other_needs_role_families():
+    with pytest.raises(PreferenceError, match="role_family_other needs"):
+        parse_preferences({"preference": [OTHER_ENTRY]})
+
+
+def test_role_family_other_must_be_true():
+    entry = {**OTHER_ENTRY, "role_family_other": False}
+    with pytest.raises(PreferenceError, match="role_family_other must be true"):
+        parse_preferences({"preference": [FAMILIES_ENTRY, entry]})
+
+
+@pytest.mark.parametrize(
+    "families, message",
+    [
+        ([], "role_families must not be empty"),
+        (["network", "Network"], "named twice"),
+        (["network", "Other"], "'other' is the answer"),
+        (["network", 3], "must be a list of strings"),
+    ],
+)
+def test_role_family_names_validated(families, message):
+    entry = {**FAMILIES_ENTRY, "role_families": families}
+    with pytest.raises(PreferenceError, match=message):
+        parse_preferences({"preference": [entry]})
+
+
+def test_role_families_of_enabled_prefs():
+    wanted, other = parse_preferences({"preference": [FAMILIES_ENTRY, OTHER_ENTRY]})
+    assert role_families([wanted, other]) == ("IT support / helpdesk", "network")
+    assert role_families([other]) == ()
+    disabled = parse_preferences({"preference": [{**FAMILIES_ENTRY, "enabled": False}]})
+    assert role_families(disabled) == ()
+
+
+def test_example_file_has_role_families():
+    prefs = example_preferences()
+    assert role_families(prefs)
+    assert any(isinstance(p.match, RoleFamilyOther) for p in prefs)

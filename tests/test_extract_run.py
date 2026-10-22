@@ -15,6 +15,7 @@ from job_finder.extract.ai import (
     ExtractionInvalid,
     ExtractorUnavailable,
     Usage,
+    prompt_version_for,
 )
 from job_finder.extract.facts import Facts
 from job_finder.sources.base import AdDetail
@@ -262,3 +263,16 @@ def test_v1_facts_kept_when_v2_fails(db):
     run(db, ScriptedExtractor(FACTS, prompt_version="extract-v1"))
     run(db, ScriptedExtractor(invalid(), invalid(), prompt_version="extract-v2"))
     assert latest_facts(db, pid) == FACTS
+
+
+def test_family_list_edit_makes_read_postings_pending(db):
+    (pid,) = add_with_details(db, 1)
+    before = prompt_version_for(("network", "data"))
+    run(db, ScriptedExtractor(FACTS, prompt_version=before))
+    same = prompt_version_for(("data", "network"))
+    assert pending_extractions(db, prompt_version=same, limit=10) == []
+    edited = prompt_version_for(("network", "data", "software development"))
+    newer = FACTS.model_copy(update={"role_family": "software development"})
+    assert run(db, ScriptedExtractor(newer, prompt_version=edited)).extracted == 1
+    latest = latest_facts(db, pid)
+    assert latest is not None and latest.role_family == "software development"

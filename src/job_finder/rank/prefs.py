@@ -2,7 +2,7 @@
 
 import json
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from importlib.resources.abc import Traversable
 from pathlib import Path
@@ -77,7 +77,22 @@ class Area:
     include_remote: bool = True
 
 
-Match = Keywords | FieldCheck | Languages | Area
+@dataclass(frozen=True)
+class RoleFamilies:
+    """Matches when the AI put the job in one of these families (the profile's list).
+
+    The names are the user's own words: any field, never a list in code.
+    """
+
+    families: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RoleFamilyOther:
+    """Matches when the AI found none of the profile's role families fits the job."""
+
+
+Match = Keywords | FieldCheck | Languages | Area | RoleFamilies | RoleFamilyOther
 
 
 @dataclass(frozen=True)
@@ -103,6 +118,8 @@ _KIND_KEYS = {
     "field": {"field", "op", "value"},
     "languages": {"languages_allowed", "required_only"},
     "area": {"area_settlements", "area_counties", "include_remote"},
+    "role_families": {"role_families"},
+    "role_family_other": {"role_family_other"},
 }
 
 
@@ -137,7 +154,23 @@ def parse_preferences(data: Mapping[str, Any]) -> list[Preference]:
             )
         seen[pref.label] = number
         prefs.append(pref)
+    lists = [p for p in prefs if isinstance(p.match, RoleFamilies)]
+    if len(lists) > 1:
+        raise PreferenceError(
+            f"only one role_families entry per profile, found {len(lists)}"
+            f" ({', '.join(repr(p.label) for p in lists)})"
+        )
+    if not lists and any(isinstance(p.match, RoleFamilyOther) for p in prefs):
+        raise PreferenceError("role_family_other needs a role_families entry")
     return prefs
+
+
+def role_families(prefs: Sequence[Preference]) -> tuple[str, ...]:
+    """The enabled role_families list, () if there is none: what the AI chooses from."""
+    for pref in prefs:
+        if pref.enabled and isinstance(pref.match, RoleFamilies):
+            return pref.match.families
+    return ()
 
 
 def _parse_entry(entry: Mapping[str, Any]) -> Preference:
@@ -243,11 +276,37 @@ def _area(entry: Mapping[str, Any]) -> Area:
     return Area(settlements, counties, _flag(entry, "include_remote", True))
 
 
+def _role_families(entry: Mapping[str, Any]) -> RoleFamilies:
+    families = _words(entry, "role_families")
+    if not families:
+        raise PreferenceError("role_families must not be empty")
+    seen: set[str] = set()
+    for name in families:
+        folded = name.casefold()
+        if folded == "other":
+            raise PreferenceError(
+                "role_families: 'other' is the answer for jobs outside the list,"
+                " not a family"
+            )
+        if folded in seen:
+            raise PreferenceError(f"role_families: {name!r} named twice")
+        seen.add(folded)
+    return RoleFamilies(families)
+
+
+def _role_family_other(entry: Mapping[str, Any]) -> RoleFamilyOther:
+    if entry.get("role_family_other") is not True:
+        raise PreferenceError("role_family_other must be true")
+    return RoleFamilyOther()
+
+
 _MATCH_PARSERS = {
     "keywords": _keywords,
     "field": _field_check,
     "languages": _languages,
     "area": _area,
+    "role_families": _role_families,
+    "role_family_other": _role_family_other,
 }
 
 
@@ -278,6 +337,8 @@ def match_to_json(match: Match) -> str:
         FieldCheck: "field",
         Languages: "languages",
         Area: "area",
+        RoleFamilies: "role_families",
+        RoleFamilyOther: "role_family_other",
     }
     fields = {
         name: list(value) if isinstance(value, tuple) else value
@@ -295,5 +356,7 @@ def match_from_json(text: str) -> Match:
         "field": FieldCheck,
         "languages": Languages,
         "area": Area,
+        "role_families": RoleFamilies,
+        "role_family_other": RoleFamilyOther,
     }
     return cls[kind](**data)

@@ -5,7 +5,7 @@ import sys
 from dataclasses import replace
 
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.prefs import FieldCheck, Keywords, Preference
+from job_finder.rank.prefs import FieldCheck, Keywords, Preference, RoleFamilies
 
 SENIOR = Preference(
     "senior", "experience", Keywords(("senior",), ("title",)), "hide", 0
@@ -77,3 +77,11 @@ def test_fingerprint_stable_across_processes():
         for seed in ("1", "2")
     }
     assert outputs == {prefs_fingerprint([LINUX])}
+
+
+def test_fingerprint_changes_with_the_family_list():
+    families = Preference(
+        "my job type", "job_type", RoleFamilies(("network",)), "boost", 3
+    )
+    edited = replace(families, match=RoleFamilies(("network", "data")))
+    assert prefs_fingerprint([families]) != prefs_fingerprint([edited])

@@ -1,16 +1,20 @@
 """Claude reads one ad and answers with Facts (structured output)."""
 
+import hashlib
+import json
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import anthropic
 import pydantic
 
 from job_finder.config import EXTRACT_MODEL
-from job_finder.extract.facts import FACTS_SCHEMA, Facts
+from job_finder.extract.facts import Facts, facts_schema
 
 # Bump on every prompt or schema change: postings are then extracted again.
-PROMPT_VERSION = "extract-v4"  # v2 page fields, v3 text beyond card, v4 either/or
+# v2 page fields, v3 text beyond card, v4 either/or, v5 role family
+PROMPT_VERSION = "extract-v5"
 
 SYSTEM_PROMPT = """\
 You read one job ad from a Hungarian job site and record facts about it in the given \
@@ -40,6 +44,10 @@ counties without "megye" or "vármegye", e.g. "Pest".
 (e.g. "Linux", "Active Directory", "ITIL").
 - key_tasks: at most 5 short phrases in the ad's language.
 - job_type: 1-4 Hungarian words, e.g. "rendszergazda", "helpdesk munkatárs".
+- role_family (only when the schema asks for it): the one family from the "Role \
+families" list that fits what the person will do day to day. Judge by the main tasks, \
+not by the employer's industry or words like "junior" or "entry level". Use "other" \
+when none of the families fits well.
 """
 
 
@@ -52,13 +60,28 @@ class AdInput:
     page: tuple[tuple[str, str], ...] = ()  # (label, value): the site's own fields
 
 
-def user_message(ad: AdInput) -> str:
+def user_message(ad: AdInput, families: Sequence[str] = ()) -> str:
     parts = [f"Cím: {ad.title}"]
     if ad.page:
         lines = "\n".join(f"- {label}: {value}" for label, value in ad.page)
         parts.append(f"Page data (the job site's own fields):\n{lines}")
+    if families:
+        lines = "\n".join(f"- {name}" for name in families)
+        parts.append(f"Role families (choose one, or other):\n{lines}")
     parts.append(f"Ad text:\n{ad.text}")
     return "\n\n".join(parts)
+
+
+def prompt_version_for(families: Sequence[str]) -> str:
+    """PROMPT_VERSION plus a short hash of the family list (order-independent).
+
+    Stored with each extraction: editing the list makes every open posting pending
+    again, so its role family is read against the new list.
+    """
+    if not families:
+        return PROMPT_VERSION
+    text = json.dumps(sorted(families), ensure_ascii=False)
+    return f"{PROMPT_VERSION}:{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
 
 
 @dataclass(frozen=True)
@@ -93,13 +116,18 @@ class FactExtractor(Protocol):
 
 
 class ClaudeExtractor:
-    prompt_version = PROMPT_VERSION
-
     def __init__(
-        self, client: anthropic.Anthropic, *, model: str = EXTRACT_MODEL
+        self,
+        client: anthropic.Anthropic,
+        *,
+        model: str = EXTRACT_MODEL,
+        families: Sequence[str] = (),
     ) -> None:
         self._client = client
         self.model = model
+        self.families = tuple(families)
+        self.prompt_version = prompt_version_for(self.families)
+        self._schema: dict[str, Any] = facts_schema(self.families)
 
     def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
         try:
@@ -110,9 +138,9 @@ class ClaudeExtractor:
                 # Haiku 5.5 rejects temperature and disabled thinking; low effort keeps it cheap.
                 output_config={
                     "effort": "low",
-                    "format": {"type": "json_schema", "schema": FACTS_SCHEMA},
+                    "format": {"type": "json_schema", "schema": self._schema},
                 },
-                messages=[{"role": "user", "content": user_message(ad)}],
+                messages=[{"role": "user", "content": user_message(ad, self.families)}],
             )
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
             raise ExtractorUnavailable(

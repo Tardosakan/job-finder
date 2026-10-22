@@ -16,7 +16,7 @@ from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
 from job_finder.db.connection import connect, schema_version
-from job_finder.db.decisions import all_decisions, swipe_counts
+from job_finder.db.decisions import all_decisions, clear_decisions, swipe_counts
 from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
 from job_finder.db.extractions import (
     delete_failed,
@@ -42,14 +42,18 @@ from job_finder.db.searches import (
     remove_search,
 )
 from job_finder.enrich import EnrichReport, run_enrich
-from job_finder.extract.ai import PROMPT_VERSION, ClaudeExtractor
+from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
 from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.prefs import PreferenceError, load_preferences_file
+from job_finder.rank.prefs import (
+    PreferenceError,
+    load_preferences_file,
+    role_families,
+)
 from job_finder.rank.ranker import card_hidden, job_view, rank
 from job_finder.rank.report import (
     default_thresholds,
@@ -184,11 +188,22 @@ def _parser() -> argparse.ArgumentParser:
     )
     ranked.set_defaults(handler=_ranked)
 
-    swipes = commands.add_parser("swipes", help="your swipes: counts, or mismatches")
-    swipes.add_argument(
+    swipes = commands.add_parser(
+        "swipes", help="your swipes: counts, mismatches, or clear them"
+    )
+    swipes_mode = swipes.add_mutually_exclusive_group()
+    swipes_mode.add_argument(
         "--mismatches",
         action="store_true",
         help="swipes where you and the ranker disagreed",
+    )
+    swipes_mode.add_argument(
+        "--clear", action="store_true", help="delete every swipe (asks first)"
+    )
+    swipes.add_argument(
+        "--include-applied",
+        action="store_true",
+        help="with --clear: also swipes marked applied",
     )
     swipes.add_argument("--high", type=int, help="default: 75th percentile of scores")
     swipes.add_argument("--low", type=int, help="default: 25th percentile of scores")
@@ -337,7 +352,11 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             conn.commit()
             print(f"Ad texts cleared for re-fetch: {cleared}")
         if args.retry_failed:
-            removed = delete_failed(conn, prompt_version=PROMPT_VERSION)
+            prefs = list_preferences(
+                conn, ensure_default_profile(conn), enabled_only=True
+            )
+            version = prompt_version_for(role_families(prefs))
+            removed = delete_failed(conn, prompt_version=version)
             conn.commit()
             print(f"Failed AI extractions cleared for retry: {removed}")
         run_id = start_run(conn, started_at=_now())
@@ -407,10 +426,13 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
 ) -> EnrichReport:
+    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
     extractor = None
     if settings.anthropic_api_key:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        extractor = ClaudeExtractor(client, model=settings.extract_model)
+        extractor = ClaudeExtractor(
+            client, model=settings.extract_model, families=role_families(prefs)
+        )
     return run_enrich(
         conn,
         run_id,
@@ -420,7 +442,7 @@ def _run_enrich(
         since=_now().date() - timedelta(days=settings.detail_days),
         max_details=limit or settings.max_details,
         skip_sources=skip,
-        prefs=list_preferences(conn, ensure_default_profile(conn), enabled_only=True),
+        prefs=prefs,
     )
 
 
@@ -563,6 +585,28 @@ def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     return 0
 
 
+def _clear_swipes(
+    conn: sqlite3.Connection, profile_id: int, *, include_applied: bool
+) -> int:
+    counts = swipe_counts(conn, profile_id)
+    if counts.applied and not include_applied:
+        raise UsageError(
+            f"{counts.applied} swipe(s) marked applied: those are real data;"
+            " add --include-applied to clear them too"
+        )
+    answer = input(
+        f"Clear {counts.liked} liked ({counts.applied} applied)"
+        f" and {counts.passed} passed? [y/N] "
+    )
+    if answer.strip().casefold() not in ("y", "yes"):
+        print("Nothing cleared.")
+        return 0
+    cleared = clear_decisions(conn, profile_id, include_applied=include_applied)
+    conn.commit()
+    print(f"Cleared {cleared} swipes.")
+    return 0
+
+
 # Fewer swipes than this make quartile thresholds a rough guess.
 ROUGH_BELOW = 10
 
@@ -573,6 +617,8 @@ def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     if not decisions:
         print("No swipes yet. Swipe some jobs in the phone app first.")
         return 0
+    if args.clear:
+        return _clear_swipes(conn, profile_id, include_applied=args.include_applied)
     if not args.mismatches:
         counts = swipe_counts(conn, profile_id)
         print(

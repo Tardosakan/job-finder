@@ -15,9 +15,10 @@ from job_finder.extract.ai import (
     ExtractionInvalid,
     ExtractorUnavailable,
     Usage,
+    prompt_version_for,
     user_message,
 )
-from job_finder.extract.facts import FACTS_SCHEMA, Facts
+from job_finder.extract.facts import FACTS_SCHEMA, Facts, facts_schema
 
 RECORDED = Path(__file__).parent / "fixtures" / "extract"
 AD = AdInput("Rendszergazda", "ad")
@@ -28,7 +29,9 @@ def recorded(name: str) -> dict[str, Any]:
 
 
 def extractor_for(
-    answer: int | dict[str, Any], captured: list[dict[str, Any]] | None = None
+    answer: int | dict[str, Any],
+    captured: list[dict[str, Any]] | None = None,
+    families: tuple[str, ...] = (),
 ) -> ClaudeExtractor:
     """answer is a Messages API response body (HTTP 200) or a bare error status."""
 
@@ -47,7 +50,7 @@ def extractor_for(
             transport=httpx2.MockTransport(handler)
         ),
     )
-    return ClaudeExtractor(client)
+    return ClaudeExtractor(client, families=families)
 
 
 def test_extract_returns_facts_and_usage():
@@ -121,8 +124,8 @@ def test_500_is_nonfatal_unavailable():
     assert not exc.value.fatal
 
 
-def test_prompt_version_is_v4():
-    assert PROMPT_VERSION == "extract-v4"
+def test_prompt_version_is_v5():
+    assert PROMPT_VERSION == "extract-v5"
 
 
 def test_prompt_marks_either_or_languages_required():
@@ -161,3 +164,38 @@ def test_user_message_lists_page_data():
 
 def test_user_message_without_page_data():
     assert user_message(AdInput("X", "Y")) == "Cím: X\n\nAd text:\nY"
+
+
+FAMILIES = ("IT support / helpdesk", "network")
+
+
+def test_prompt_version_without_families_is_the_plain_version():
+    assert prompt_version_for(()) == PROMPT_VERSION
+
+
+def test_prompt_version_follows_the_family_list_not_its_order():
+    version = prompt_version_for(FAMILIES)
+    assert version.startswith(f"{PROMPT_VERSION}:")
+    assert version == prompt_version_for(tuple(reversed(FAMILIES)))
+    assert version != prompt_version_for((*FAMILIES, "software development"))
+
+
+def test_extractor_with_families_asks_for_a_role_family():
+    captured: list[dict[str, Any]] = []
+    extractor = extractor_for(recorded("api_ok.json"), captured, FAMILIES)
+    assert extractor.prompt_version == prompt_version_for(FAMILIES)
+    extractor.extract(AD)
+    body = captured[0]
+    assert body["output_config"]["format"]["schema"] == facts_schema(FAMILIES)
+    content = body["messages"][0]["content"]
+    assert content == user_message(AD, FAMILIES)
+    assert "IT support / helpdesk" in content and "network" in content
+
+
+def test_user_message_without_families_names_none():
+    assert "Role families" not in user_message(AD)
+
+
+def test_prompt_explains_role_family():
+    assert "role_family" in SYSTEM_PROMPT
+    assert "day to day" in SYSTEM_PROMPT

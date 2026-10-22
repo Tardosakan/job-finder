@@ -16,6 +16,9 @@ from job_finder.rank.prefs import (
     Languages,
     Match,
     Preference,
+    RoleFamilies,
+    RoleFamilyOther,
+    role_families,
 )
 
 
@@ -114,7 +117,10 @@ class Ranking:
 
 
 def rank(job: JobView, prefs: Sequence[Preference]) -> Ranking:
-    found = [r for p in prefs if p.enabled and (r := _reason(p, job)) is not None]
+    wanted = role_families(prefs)
+    found = [
+        r for p in prefs if p.enabled and (r := _reason(p, job, wanted)) is not None
+    ]
     reasons = sorted(found, key=lambda r: (r.action != "hide", -abs(r.points)))
     return Ranking(
         score=sum(r.points for r in reasons),
@@ -131,8 +137,11 @@ def card_hidden(job: JobView, prefs: Sequence[Preference]) -> Reason | None:
     return None
 
 
-def _reason(pref: Preference, job: JobView) -> Reason | None:
-    result, details = _evaluate(pref.match, job)
+def _reason(
+    pref: Preference, job: JobView, wanted: Sequence[str] = ()
+) -> Reason | None:
+    """wanted: the profile's enabled role families, for a RoleFamilyOther match."""
+    result, details = _evaluate(pref.match, job, wanted)
     if result is None:
         return None  # unknown stays unknown, also when negated
     if pref.negate:
@@ -149,7 +158,9 @@ def _reason(pref: Preference, job: JobView) -> Reason | None:
     return Reason(pref.action, points if pref.action == "boost" else -points, text)
 
 
-def _evaluate(match: Match, job: JobView) -> tuple[bool | None, tuple[str, ...]]:
+def _evaluate(
+    match: Match, job: JobView, wanted: Sequence[str]
+) -> tuple[bool | None, tuple[str, ...]]:
     """True/False with the matched details, or None when the job does not say."""
     if isinstance(match, Keywords):
         texts = [t for f in match.fields if (t := _text(job, f))]
@@ -167,7 +178,45 @@ def _evaluate(match: Match, job: JobView) -> tuple[bool | None, tuple[str, ...]]
             and lang.language not in match.allowed
         )
         return bool(names), tuple(names)
+    if isinstance(match, RoleFamilies):
+        return _role_family(match, job, match.families)
+    if isinstance(match, RoleFamilyOther):
+        # Without an enabled list there is nothing to be "other" than.
+        return _role_family(match, job, wanted) if wanted else (None, ())
     return _in_area(match, job), ()
+
+
+def _role_family(
+    match: RoleFamilies | RoleFamilyOther, job: JobView, wanted: Sequence[str]
+) -> tuple[bool | None, tuple[str, ...]]:
+    """Whether the AI's role family matches: (result, details), like _evaluate.
+
+    job.facts.role_family is one of the families the AI was given, "other", or None
+    (card-only facts, or facts read before v5). wanted is the profile's current list
+    (never empty here). docs/plan-ranking-families.md §3:
+
+    - None (no AI answer): (None, ()), unknown, so neither entry adds a reason;
+    - a family not in `wanted` (read before the list was edited): (None, ()), neutral
+      until the job is read again with the new list;
+    - RoleFamilies: (True, (family,)) when the family is in `wanted`, otherwise
+      (False, ()), so "other" gets no boost;
+    - RoleFamilyOther: (True, (what the AI read,)) for "other": facts.job_type, or
+      job.title when job_type is empty; (False, ()) for a family in `wanted`.
+
+    The reason line is then "<label>: <detail>", e.g. "-8 other job type: bérszámfejtő".
+    """
+    family = job.facts.role_family
+    if family is None:
+        return (None, ())
+    if family != "other" and family not in wanted:
+        return (None, ())
+    if isinstance(match, RoleFamilies):
+        if family == "other":
+            return (False, ())
+        return (True, (family,))
+    if family == "other":
+        return (True, (job.facts.job_type or job.title,))
+    return (False, ())
 
 
 def _text(job: JobView, field: str) -> str:

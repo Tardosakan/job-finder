@@ -44,9 +44,15 @@ fixed later.
 **Priority order (2026-10-22, `docs/roadmap.md` §8, top):** it overrides the phase
 numbers. 1 README/portfolio write-up: **mostly done** (README rewritten for a recruiter,
 the old one is `docs/usage.md`; still open: the phone screenshot for the placeholder,
-taken by the author with invented or blurred ads and no tailnet name). Next: 2 ranking
-tuning (field/role rule per profile, ad-age penalty), then share-to-app, a design pass,
-profiles, master CV, tailored CV + cover letter, application tracking.
+taken by the author with invented or blurred ads and no tailnet name). 2 ranking tuning:
+the field/role rule is **built, not deployed** (`docs/plan-ranking-families.md`: per-profile
+`role_families` + `role_family_other` preferences, Haiku picks a family or "other" with
+`extract-v5:<list hash>`, +3 / −8, `swipes --clear`; schema stays 6; `_role_family()` was
+written by the author). **Next: deploy on the Asus** with that plan's checklist ("Deploy on
+the Asus": backup, `swipes --clear` for the 8 test swipes, `prefs import`, `enrich --limit
+1000`, `usage`, `local/fact_checks.py`, phone check). Then the ad-age penalty (own plan),
+then share-to-app, a design pass (with the filter settings screen), profiles, master CV,
+tailored CV + cover letter, application tracking.
 
 ## Architecture
 

@@ -12,6 +12,7 @@ from job_finder.extract.facts import (
     Place,
     address_places,
     card_facts,
+    facts_schema,
 )
 
 RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
@@ -197,3 +198,35 @@ def test_address_region_vármegye_removed():
     assert address_places("Budaörs", "Pest vármegye") == [
         Place(settlement="Budaörs", county="Pest")
     ]
+
+
+FAMILIES = ("IT support / helpdesk", "network")
+
+
+def test_schema_without_families_has_no_role_family():
+    assert "role_family" not in FACTS_SCHEMA["properties"]
+    assert facts_schema(()) == FACTS_SCHEMA
+
+
+def test_schema_with_families_is_an_enum_plus_other():
+    schema = facts_schema(FAMILIES)
+    prop = schema["properties"]["role_family"]
+    assert prop["enum"] == ["IT support / helpdesk", "network", "other"]
+    assert "role_family" in schema["required"]
+    assert sorted(schema["required"]) == sorted(schema["properties"])
+    assert "role_family" not in FACTS_SCHEMA["properties"]  # not changed in place
+
+
+def test_v4_facts_without_role_family_still_load():
+    facts = Facts.model_validate_json(RECORDED.read_text("utf-8"))
+    assert facts.role_family is None
+
+
+def test_role_family_parsed():
+    data = json.loads(RECORDED.read_text("utf-8"))
+    facts = Facts.model_validate({**data, "role_family": "network"})
+    assert facts.role_family == "network"
+
+
+def test_card_facts_have_no_role_family():
+    assert card_facts(posting()).role_family is None
