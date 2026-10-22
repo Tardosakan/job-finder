@@ -1,0 +1,24 @@
+<!-- @dsCard group="States" height=120 subtitle="A running bar and a form's step bar" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bookmark,check,check_circle,chevron_right,close,dark_mode,delete,description,edit,error,expand_more,favorite,home_work,light_mode,location_on,open_in_new,person,public,schedule,style,tune,undo,upload_file,view_list,visibility_off,warning,work&display=block">
+<title>Progress</title>
+<style>
+  html, body { margin: 0; }
+  body { padding: 16px; }
+  .demo { display: grid; gap: 16px; }
+  .demo-cap { margin: 0 0 6px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+</style>
+</head>
+<body class="jf">
+
+<div class="demo">
+  <div><p class="demo-cap">Working, no known end</p><div class="jf-progress" role="progressbar" aria-label="Reading your CV"></div></div>
+  <div><p class="demo-cap">Step 2 of 5</p><div class="jf-progress jf-progress--steps" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2" aria-label="Step 2 of 5"><span data-on="true"></span><span data-on="true"></span><span></span><span></span><span></span></div></div>
+</div>
+</body>
+</html>

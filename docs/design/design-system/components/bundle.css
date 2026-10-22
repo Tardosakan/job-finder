@@ -435,3 +435,83 @@
 @media (prefers-reduced-motion: reduce) {
   .jf-card, .jf-btn::before { transition: none; }
 }
+
+/* ==== Added 2026-10-22 from the canvas (prototype.css app-* → jf-*) ======== */
+
+/* ---- Hide count: how many jobs a hide rule hides right now (Filters) ---- */
+.jf-hides { display: flex; align-items: center; gap: var(--space-1); margin: 6px 0 0; font: 600 13px/18px var(--font-sans); color: var(--pass); }
+.jf-hides .jf-icon { font-size: 16px; }
+.jf-hides--quiet { color: var(--ink-muted); font-weight: 500; }
+
+/* ---- Checkbox and radio rows -------------------------------------------- */
+.jf-checks { display: grid; }
+.jf-check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-touch); font: 400 15px/20px var(--font-sans); cursor: pointer; }
+.jf-check input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0 2px; border: 2px solid var(--outline); border-radius: 4px; display: grid; place-items: center; cursor: pointer; }
+.jf-check input[type="radio"] { border-radius: 50%; }
+.jf-check input:checked { border-color: var(--primary); background: var(--primary); }
+.jf-check input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--on-primary); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.jf-check input[type="radio"]:checked { background: transparent; }
+.jf-check input[type="radio"]:checked::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.jf-check small { display: block; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+
+/* ---- Toggle: the Material 3 on/off switch, in a rule row ---------------- */
+/* Named "toggle" because .jf-switch is the Cards | List view switch. */
+.jf-rule { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 56px; padding-block: var(--space-2); font: 400 15px/21px var(--font-sans); }
+.jf-rule + .jf-rule { border-top: 1px solid var(--hairline); }
+.jf-toggle { appearance: none; -webkit-appearance: none; position: relative; width: 52px; height: 32px; margin: 0; border: 2px solid var(--outline); border-radius: var(--radius-full); background: var(--surface-high); cursor: pointer; transition: background 0.15s; }
+.jf-toggle::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: transform 0.15s, width 0.15s, height 0.15s, top 0.15s; }
+.jf-toggle:checked { border-color: var(--primary); background: var(--primary); }
+.jf-toggle:checked::after { top: 2px; width: 24px; height: 24px; background: var(--on-primary); transform: translateX(20px); }
+
+/* ---- Input chips: removable values (places, skills) and the add chip ---- */
+.jf-inchips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.jf-inchip { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px 0 12px; border: 1px solid var(--outline); border-radius: var(--radius-sm); font: 500 14px/20px var(--font-sans); color: var(--ink); }
+.jf-inchip button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-muted); cursor: pointer; }
+.jf-inchip .jf-icon { font-size: 18px; }
+.jf-addchip { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 12px 0 8px; border: 1px dashed var(--outline); border-radius: var(--radius-sm); background: transparent; color: var(--primary); font: 600 14px/20px var(--font-sans); cursor: pointer; }
+.jf-addchip .jf-icon { font-size: 18px; }
+
+/* ---- List items: settings-style rows that lead somewhere (Me) ----------- */
+.jf-items { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-md); background: var(--surface-card); overflow: hidden; }
+.jf-items > li + li { border-top: 1px solid var(--hairline); }
+.jf-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; align-items: center; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+.jf-item:active { background: var(--surface-high); }
+.jf-item > .jf-icon { color: var(--ink-muted); }
+.jf-item__title { display: block; font: 600 16px/22px var(--font-sans); }
+.jf-item__sub { display: block; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+
+/* ---- Progress: a running bar, or a step bar for a form ------------------ */
+.jf-progress { position: relative; height: 4px; border-radius: 2px; background: var(--surface-high); overflow: hidden; }
+.jf-progress::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 2px; background: var(--primary); animation: jf-slide 1.4s ease-in-out infinite; }
+.jf-progress--steps { display: grid; grid-template-columns: repeat(var(--steps, 5), minmax(0, 1fr)); gap: var(--space-1); background: transparent; overflow: visible; }
+.jf-progress--steps::after { content: none; }
+.jf-progress--steps span { border-radius: 2px; background: var(--surface-high); }
+.jf-progress--steps span[data-on="true"] { background: var(--primary); }
+@keyframes jf-slide { from { left: -40%; } to { left: 100%; } }
+
+/* ---- Steps: a numbered sequence (an application) ------------------------ */
+.jf-steps { display: grid; margin: 0; padding: 0; list-style: none; }
+.jf-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-3); padding-block: var(--space-2); }
+.jf-steps__mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--outline); color: var(--ink-muted); font: 650 13px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.jf-steps li[data-state="now"] .jf-steps__mark { border-color: var(--primary); color: var(--primary); }
+.jf-steps li[data-state="done"] .jf-steps__mark { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.jf-steps__mark .jf-icon { font-size: 18px; }
+.jf-steps__title { display: block; padding-top: 3px; font: 600 15px/22px var(--font-sans); }
+.jf-steps li[data-state="todo"] .jf-steps__title { color: var(--ink-muted); font-weight: 500; }
+.jf-steps__sub { display: block; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+
+/* ---- CV paper: the CV or letter as the PDF will look, white in both themes */
+.jf-paper { display: grid; gap: 10px; padding: 20px 18px; border: 1px solid var(--hairline); border-radius: 4px; background: var(--paper); color: var(--paper-ink); font: 400 11px/15px var(--font-sans); }
+.jf-paper h4 { margin: 0; font: 700 17px/22px var(--font-sans); }
+.jf-paper h5 { margin: 0 0 3px; padding-bottom: 2px; border-bottom: 1px solid var(--paper-line); font: 700 10px/14px var(--font-sans); letter-spacing: 0.04em; color: var(--paper-muted); }
+.jf-paper p { margin: 0; }
+.jf-paper ul { margin: 2px 0 0; padding-left: 14px; }
+.jf-paper__muted { color: var(--paper-muted); }
+.jf-paper__row { display: flex; justify-content: space-between; gap: var(--space-2); font-weight: 600; }
+.jf-paper mark { padding: 0 2px; border-radius: 2px; background: var(--paper-mark); color: inherit; }
+.jf-paper--letter { gap: 9px; font-size: 12px; line-height: 17px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jf-progress::after { animation: none; }
+  .jf-toggle, .jf-toggle::after { transition: none; }
+}

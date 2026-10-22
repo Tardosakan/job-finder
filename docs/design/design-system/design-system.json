@@ -18,8 +18,8 @@
  },
  "lastChange": {
   "by": "Tardosakan",
-  "at": "2026-10-22T15:30:00Z",
+  "at": "2026-10-22T18:00:00Z",
   "via": "Claude Code",
-  "note": "Removed the Hidden jobs view: FilterChips became ChoiceChips; Filters shows each hide rule's count."
+  "note": "Added HideCount, Checkbox, Toggle, InputChip, ListItem, Progress, Steps and CvPaper from the canvas, and the paper-* tokens."
  }
 }

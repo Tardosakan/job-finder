@@ -9,4 +9,4 @@ The salary as one clear figure with its basis underneath: what the employer pays
 - Range: `600 000 – 750 000 Ft` with an en dash and spaces. Open ranges: `from 550 000 Ft`, `up to 800 000 Ft`.
 - Basis line: "Gross per month" for *Br.*, "Net per month" for *Nettó*, "Per hour" when the ad says *óra*. When the number came from the AI reading the ad: "From the ad text, gross or net not stated".
 - No salary: "Salary not posted" in the muted style, no figure.
-- The card's salary text (`salary_line()` in `display.py`) is parsed into amount + basis instead of printed word for word, so the Hungarian abbreviations stay out of the English UI.
+- The card's salary text is parsed into amount + basis (`parse_card_salary()` in `display.py`) instead of printed word for word, so the Hungarian abbreviations stay out of the English UI. Text that doesn't parse is shown as written, with the basis "As the ad says".

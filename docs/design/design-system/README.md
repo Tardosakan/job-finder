@@ -53,6 +53,6 @@ Job Finder is a private phone app (a PWA on a Samsung Galaxy S22+) that shows on
 ## Iconography
 
 - **Material Symbols Rounded**, weight 400, 24px (20 in buttons, 18 in tags and chips). Outline by default; filled for the selected tab and for Interested's heart.
-- Icons in use: `work` Feed, `bookmark` Saved, `person` Me, `style` Cards, `view_list` List, `favorite` Interested, `close` Not for me, `undo`, `arrow_back`, `open_in_new` (links that leave the app), `location_on` place, `home_work` work mode, `schedule` hours and run in progress, `public` remote region, `visibility_off` a hide rule's count on Filters, `tune` Filters, `check_circle`, `warning`, `error`, `expand_more`, `add`, `delete`, `chevron_right`.
+- Icons in use: `work` Feed, `bookmark` Saved, `person` Me, `style` Cards, `view_list` List, `favorite` Interested, `close` Not for me, `undo`, `arrow_back`, `open_in_new` (links that leave the app), `location_on` place, `home_work` work mode, `schedule` hours and run in progress, `public` remote region, `visibility_off` a hide rule's count on Filters, `tune` Filters, `check_circle`, `check`, `warning`, `error`, `expand_more`, `add`, `delete`, `edit`, `chevron_right`, `dark_mode` and `light_mode` (theme on Me), `description` (CV), `upload_file`.
 - In the app, ship these as a subset font or inline SVG under `web/static/`, not from Google's servers. No emoji and no text glyphs (✕, ♥, ↶) as icons.
 - There is no logo. The app name is set in plain type.

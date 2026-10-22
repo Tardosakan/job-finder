@@ -15,7 +15,7 @@ These files are the source of two private Claude artifacts:
 - `README.md`: the usage rules (wording, colour roles, type, layout, motion, icons).
 - `components/bundle.css`: plain CSS classes (`jf-*`) over the tokens, with no framework. The
   restyle of `src/job_finder/web/static/app.css` can start from it.
-- `components/<Name>/`: a preview and the guidelines for each of the 15 components.
+- `components/<Name>/`: a preview and the guidelines for each of the 23 components.
 
 ## `mockups/`
 
@@ -27,9 +27,9 @@ The canvas: Material 3, dark by default, at Samsung Galaxy S22+ size (384 × 832
   and similar board loads `Main` with a different starting screen.
 - `Before*.dc.html` + `before.css`: the app as it was on 2026-10-22, rebuilt from `app.css`
   and the templates.
-- `prototype.css`: the tokens as CSS variables per theme, and the pieces the design system
-  doesn't have yet: checkbox, switch, removable chips, list items, progress, application
-  steps, the CV paper.
+- `prototype.css`: the tokens as CSS variables per theme, the screen layout (`app-*`), and
+  its own copies of the pieces since added to the design system (checkbox, switch, removable
+  chips, list items, progress, application steps, the CV paper).
 - `ds/jobfinder/`: the copy of the design system the canvas loads.
 - `canvas.json`: the board layout and the notes beside each row.
 
@@ -51,8 +51,10 @@ The old Hidden tab is kept on the canvas only as a "before" board.
 
 ## Before the restyle
 
-- Add the components that exist only in `prototype.css` (hide-rule count, checkbox, switch, removable chip,
-  list item, progress, steps, CV paper) to the design system.
+- ~~Add the components that exist only in `prototype.css` to the design system.~~ Done 2026-10-22:
+  `HideCount`, `Checkbox`, `Toggle` (the on/off switch; `jf-switch` is the view switch),
+  `InputChip`, `ListItem`, `Progress`, `Steps`, `CvPaper`, plus the `paper-*` colour tokens.
+  The canvas keeps its `app-*` copies, so the approved mockups don't change.
 - Self-host Instrument Sans and a Material Symbols subset under `web/static/`, so the phone
   makes no outside requests.
 - Keep every UI string in one catalogue, ready for a Hungarian version.
