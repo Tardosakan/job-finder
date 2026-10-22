@@ -461,6 +461,21 @@ gaps. Neither is planned yet.
    that grows with age, or a cut-off, would sink them. Open: how old is too old, and
    whether an evergreen ad ("always hiring") deserves the penalty at all.
 
+### Small open items (2026-10-22)
+
+Each is too small for its own phase; fix one when it is next to other work.
+
+1. **#146 (Shenzhen, China) got past the place filter.** Find which part of the card's
+   `CardPlace` let it through (`places.py`, `place_verdict()`).
+2. **`ranked --hidden` doesn't print reason lines.** The visible list shows them; the
+   hidden pile should too, so a wrong hide can be seen.
+3. **"developer role" rule vs the "software development" family:** the keyword rule and the
+   job-type rule now score the same thing. Decide which one wins (drop or reweight the
+   keyword rule).
+4. **Phone: a list view** to see more than the top card. Part of the design pass.
+5. **Backups are 644, should be 600.** `backup_database()` writes with the default umask;
+   the DB holds personal data.
+
 ### Phase 9: profiles, and CV → master CV → draft profile
 
 - **9a. Several profiles:**
