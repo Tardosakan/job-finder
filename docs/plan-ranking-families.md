@@ -140,11 +140,59 @@ title when it is empty).
 
 ## Deploy on the Asus
 
-1. Pull, `uv sync`, the five checks.
-2. After the 06:30 backup: `job-finder swipes --clear`.
-3. `job-finder prefs import my-preferences.toml` (with both new entries).
-4. `job-finder enrich --limit 1000`, then `job-finder usage` and `local/fact_checks.py`.
-5. Check the feed on the phone: the payroll-type ads near the bottom with `-8 other job type`.
+Outside 06:25–07:40 (the backup and collect timers). No migration (schema stays 6), no
+unit file changes, no new dependency. Note the Asus's commit before pulling: it is the
+rollback target (code-wise the same as `cbaf33a`, the commit before this feature).
+
+1. **Stop, back up, pull, check:**
+   ```
+   $ cd /srv/job-finder
+   $ git rev-parse --short HEAD                                  # write it down
+   $ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+   $ uv run job-finder backup --dir /srv/job-finder-backups
+   $ git pull && uv sync --frozen && uv run pytest -q | tail -1
+   ```
+2. **Preferences:** add the `role_families` and `role_family_other` entries to
+   `/srv/job-finder/my-preferences.toml` (an import replaces all preferences, so the
+   file keeps every other rule too):
+   ```
+   $ nano my-preferences.toml
+   $ uv run job-finder prefs import my-preferences.toml
+   $ uv run job-finder prefs list | grep "job type"
+   ```
+3. **Clear the test swipes** (if one is marked applied, it asks for
+   `--include-applied`):
+   ```
+   $ uv run job-finder swipes --clear
+   $ sudo systemctl start job-finder-web
+   ```
+4. **Re-read the open jobs** (count first: at about $0.0006 per ad, 1,000 ≈ $0.60;
+   raise `--limit` above the count):
+   ```
+   $ uv run python -c "import sqlite3; c = sqlite3.connect('file:/srv/job-finder/data/job-finder.db?mode=ro', uri=True); print(c.execute(\"SELECT count(*) FROM postings p JOIN posting_details d ON d.posting_id = p.id AND d.status = 'ok' WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL\").fetchone()[0])"
+   $ uv run job-finder enrich --limit 1000
+   $ uv run job-finder usage
+   $ sudo systemctl start job-finder.timer job-finder-backup.timer
+   ```
+5. **Fact checks on the dev PC** (`local/` is git-ignored, so not on the Asus):
+   ```
+   asus$ uv run job-finder backup --dir /tmp/jf-check
+   dev$  mkdir -p /tmp/jf-check && scp tardos@<asus-ip>:/tmp/jf-check/job-finder-*.db /tmp/jf-check/job-finder.db
+   dev$  cd /tmp/jf-check && uv run --project ~/projects/job-finder python ~/projects/job-finder/local/fact_checks.py
+   ```
+6. **Phone:** payroll-type ads near the bottom with `-8 other job type: …`, IT jobs with
+   `+3 my job type: …`; jobs not read yet show neither.
+
+**Rollback** (the backup is needed: the old code cannot read the new preference kinds or
+v5 facts):
+```
+$ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+$ cd /srv/job-finder/data && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
+$ cp /srv/job-finder-backups/job-finder-YYYY-MM-DD.db job-finder.db && chmod 600 job-finder.db
+$ cd /srv/job-finder && git checkout <the commit from step 1> && uv sync --frozen
+$ nano my-preferences.toml                                       # take the two entries out
+$ sudo systemctl start job-finder.timer job-finder-backup.timer job-finder-web
+```
 
 ## Later
 
