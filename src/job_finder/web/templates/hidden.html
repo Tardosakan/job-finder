@@ -2,30 +2,30 @@
 {% block head %}<script src="{{ static_url("swipe.js") }}" defer></script>{% endblock %}
 {% block content %}
 {% if result is none %}
-<p class="empty">No profile yet: run <code>job-finder init</code> on the Asus.</p>
+<p class="empty">{{ t("feed.no_profile", command="<code>job-finder init</code>" | safe) }}</p>
 {% else %}
 {% if result.run_in_progress %}
-<p class="note">Today's run is still going. New jobs appear when it's done.</p>
+<p class="note">{{ t("feed.run_going") }}</p>
 {% endif %}
-<p class="intro">Hidden by your preferences. Rescue one if a rule got it wrong.</p>
+<p class="intro">{{ t("hidden.intro") }}</p>
 <div class="stack">
 {% for job in cards %}
 {% include "_card.html" %}
 {% else %}
 {% if not result.run_in_progress %}
-<p class="empty">Nothing hidden right now.</p>
+<p class="empty">{{ t("hidden.empty") }}</p>
 {% endif %}
 {% endfor %}
 </div>
-<p class="empty" data-done hidden>Done with this page. <a href="/hidden">Check for more</a></p>
+<p class="empty" data-done hidden>{{ t("feed.done") }} <a href="/hidden">{{ t("feed.check_more") }}</a></p>
 <p class="swipe-hint" aria-live="polite" hidden></p>
 <p class="swipe-error" role="alert" hidden></p>
 {% set can_pass = false %}
 {% include "_detail_view.html" %}
 <div class="controls">
   {# No pass control: a hidden job already stays out of the feed. #}
-  <button type="button" data-undo aria-label="Undo the last rescue" disabled>↶</button>
-  <button type="button" data-swipe="like" class="rescue">♥ Rescue</button>
+  <button type="button" data-undo aria-label="{{ t("hidden.undo") }}" disabled>↶</button>
+  <button type="button" data-swipe="like" class="rescue">♥ {{ t("hidden.rescue") }}</button>
 </div>
 {% endif %}
 {% endblock %}

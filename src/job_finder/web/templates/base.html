@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jobs</title>
+  <title>{{ t("app.title") }}</title>
   <meta name="theme-color" content="#0b5cad">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
@@ -12,26 +12,29 @@
     // Only for the "Can't reach the Asus" page, see sw.js.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
   </script>
+  {# The scripts' words, from the same catalogue (strings.js_strings()). #}
+  <script type="application/json" id="jf-strings">{{ js_strings() | tojson }}</script>
+  <script src="{{ static_url("strings.js") }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
   <header class="status">
     {% if last_run %}
-    <p class="run run-{{ last_run.status }}">Last run {{ last_run.started }}: {{ last_run.status }}</p>
+    <p class="run run-{{ last_run.status }}">{{ t("status.last_run", started=last_run.started, status=last_run.status) }}</p>
     {% for problem in last_run.problems %}
     <p class="problem">{{ problem }}</p>
     {% endfor %}
     {% else %}
-    <p class="run">No run yet.</p>
+    <p class="run">{{ t("status.no_run") }}</p>
     {% endif %}
   </header>
   <main>
     {% block content %}{% endblock %}
   </main>
-  <nav class="tabs">
-    <a href="/" {% if tab == "feed.html" %}aria-current="page"{% endif %}>Feed</a>
-    <a href="/saved" {% if tab == "saved.html" %}aria-current="page"{% endif %}>Saved</a>
-    <a href="/hidden" {% if tab == "hidden.html" %}aria-current="page"{% endif %}>Hidden</a>
+  <nav class="tabs" aria-label="{{ t("nav.label") }}">
+    <a href="/" {% if tab == "feed.html" %}aria-current="page"{% endif %}>{{ t("nav.feed") }}</a>
+    <a href="/saved" {% if tab == "saved.html" %}aria-current="page"{% endif %}>{{ t("nav.saved") }}</a>
+    <a href="/hidden" {% if tab == "hidden.html" %}aria-current="page"{% endif %}>{{ t("nav.hidden") }}</a>
   </nav>
 </body>
 </html>

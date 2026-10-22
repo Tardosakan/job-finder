@@ -5,18 +5,18 @@
 <article class="card saved">
   <div class="card-top">
     <h2><a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a></h2>
-    {% if job.closed_at %}<span class="marker">closed</span>{% endif %}
+    {% if job.closed_at %}<span class="marker">{{ t("saved.closed") }}</span>{% endif %}
   </div>
   {% if job.company %}<p class="company">{{ job.company }}</p>{% endif %}
-  <p class="meta">Saved {{ job.decided_at[:10] }}</p>
+  <p class="meta">{{ t("saved.saved_on", date=job.decided_at[:10]) }}</p>
   {% if job.applied_at %}
-  <p class="applied">Applied on {{ job.applied_at[:10] }}</p>
+  <p class="applied">{{ t("saved.applied_on", date=job.applied_at[:10]) }}</p>
   {% else %}
-  <button type="button" class="apply" data-applied="{{ job.decision_id }}">Mark applied</button>
+  <button type="button" class="apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
   {% endif %}
 </article>
 {% else %}
-<p class="empty">Nothing saved yet. Swipe right on a job to keep it here.</p>
+<p class="empty">{{ t("saved.empty") }}</p>
 {% endfor %}
 <p class="swipe-error" role="alert" hidden></p>
 {% endblock %}

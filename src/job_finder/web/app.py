@@ -36,6 +36,7 @@ from job_finder.db.searches import default_profile_id
 from job_finder.rank.feed import FeedResult, active_job, ranked_jobs, runs_in_progress
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.web.display import card_info, detail_info
+from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
 LOGIN_HEADER = "Tailscale-User-Login"
@@ -55,7 +56,12 @@ def create_app(settings: Settings) -> FastAPI:
     allowed = settings.allowed_tailscale_login.strip().casefold()
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.globals.update(
-        card_info=card_info, detail_info=detail_info, static_url=_static_urls()
+        card_info=card_info,
+        detail_info=detail_info,
+        static_url=_static_urls(),
+        t=t_html,
+        tn=tn_html,
+        js_strings=js_strings,
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -72,7 +78,7 @@ def create_app(settings: Settings) -> FastAPI:
         # Trusted only because the app listens on loopback, behind `tailscale serve`.
         login = request.headers.get(LOGIN_HEADER, "").strip().casefold()
         if login != allowed:
-            return PlainTextResponse("Not allowed", status_code=403)
+            return PlainTextResponse(t("error.not_allowed"), status_code=403)
         # CSRF protection for writes: `tailscale serve` adds the login header to a
         # request that another site makes the phone's browser send, too. Two layers:
         # browsers mark such requests cross-site, and a JSON POST can't be sent
@@ -81,12 +87,10 @@ def create_app(settings: Settings) -> FastAPI:
         # cross-site.
         if request.method == "POST":
             if request.headers.get("Sec-Fetch-Site") == "cross-site":
-                return PlainTextResponse(
-                    "Not allowed from another site", status_code=403
-                )
+                return PlainTextResponse(t("error.cross_site"), status_code=403)
             content_type = request.headers.get("Content-Type", "")
             if content_type.split(";")[0].strip().lower() != "application/json":
-                return PlainTextResponse("Send JSON", status_code=415)
+                return PlainTextResponse(t("error.send_json"), status_code=415)
         return await call_next(request)
 
     @contextmanager
@@ -113,7 +117,7 @@ def create_app(settings: Settings) -> FastAPI:
     def profile_of(conn: sqlite3.Connection) -> int:
         profile_id = default_profile_id(conn)
         if profile_id is None:
-            raise HTTPException(404, "No profile yet")
+            raise HTTPException(404, t("error.no_profile"))
         return profile_id
 
     def feed_now(conn: sqlite3.Connection) -> FeedResult | None:
@@ -170,9 +174,9 @@ def create_app(settings: Settings) -> FastAPI:
             # Ranked again now, as the feed would: the phone's page may be old.
             job = active_job(conn, choice.posting_id, prefs, now=now)
             if job is None:
-                raise HTTPException(404, "This job is no longer listed")
+                raise HTTPException(404, t("error.job_gone"))
             if job.row["first_run_id"] in runs_in_progress(conn, now=now):
-                raise HTTPException(409, "Today's run is still reading this job")
+                raise HTTPException(409, t("error.run_reading"))
             try:
                 decision_id = add_decision(
                     conn,
@@ -185,14 +189,14 @@ def create_app(settings: Settings) -> FastAPI:
                     at=now,
                 )
             except AlreadyDecided:
-                raise HTTPException(409, "Already decided") from None
+                raise HTTPException(409, t("error.already_decided")) from None
         return {"decision_id": decision_id}
 
     @app.post("/decisions/{decision_id}/undo")
     def undo(decision_id: int) -> dict[str, int]:
         with writing() as conn:
             if not undo_last(conn, profile_of(conn), decision_id):
-                raise HTTPException(409, "Only the last swipe can be undone")
+                raise HTTPException(409, t("error.undo_not_last"))
         return {"undone": decision_id}
 
     @app.post("/decisions/{decision_id}/applied")
@@ -206,11 +210,9 @@ def create_app(settings: Settings) -> FastAPI:
                     at=datetime.now().astimezone(),
                 )
             except NotALike:
-                raise HTTPException(
-                    409, "Only a saved job can be marked applied"
-                ) from None
+                raise HTTPException(409, t("error.applied_not_like")) from None
             if applied_at is None:
-                raise HTTPException(404, "No such saved job")
+                raise HTTPException(404, t("error.no_saved_job"))
         return {"decision_id": decision_id, "applied_at": applied_at}
 
     @app.get("/sw.js")

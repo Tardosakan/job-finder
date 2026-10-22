@@ -1,7 +1,9 @@
+import re
 from dataclasses import replace
 from datetime import date
 from typing import Any
 
+import pytest
 from factories import ai_facts, card
 
 from job_finder.db.postings import active_postings, upsert_cards
@@ -9,7 +11,18 @@ from job_finder.extract.facts import Facts, LanguageReq, Place
 from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.rank.ranker import job_view, rank
-from job_finder.web.display import card_info, detail_info, huf, salary_line
+from job_finder.web import display
+from job_finder.web.display import (
+    CardSalary,
+    SalaryView,
+    card_info,
+    detail_info,
+    huf,
+    parse_card_salary,
+    salary_view,
+    signed,
+)
+from job_finder.web.strings import t_html
 
 TODAY = date(2026, 10, 19)
 
@@ -27,22 +40,98 @@ def feed_job(
     return FeedJob(row, view, rank(view, prefs or []))
 
 
-# --- salary_line: the user's rule ----------------------------------------------------
+# --- the salary ----------------------------------------------------------------------
+
+NB = "\u00a0"  # the no-break space huf() puts between groups of three digits
 
 
-def test_huf_groups_thousands_with_spaces():
-    assert huf(1_000_000) == "1 000 000"
-    assert huf(2145) == "2 145"
+def nb(text: str) -> str:
+    """ "600 000" → "600\u00a0000": expected amounts written readably."""
+    return re.sub(r"(?<=\d) (?=\d)", NB, text)
+
+
+def test_huf_groups_thousands_with_no_break_spaces():
+    assert huf(1_000_000) == nb("1 000 000")
+    assert huf(2145) == nb("2 145")
     assert huf(900) == "900"
 
 
-def test_salary_card_text_wins(db):
+# parse_card_salary(): written by the user. The texts are the forms profession.hu
+# writes on cards and in alert emails (tests/test_profession_parser.py and
+# tests/test_profession_alert.py).
+CARD_SALARIES = [
+    ("Br. 600e - 700e Ft havi bér", CardSalary(600_000, 700_000, "gross", "month")),
+    ("Nettó 400e - 600e Ft havi bér", CardSalary(400_000, 600_000, "net", "month")),
+    ("Br. 520e Ft havi bér", CardSalary(520_000, 520_000, "gross", "month")),
+    ("Nettó 350e Ft havi bér", CardSalary(350_000, 350_000, "net", "month")),
+    ("Br. 2 200 Ft/óra bér", CardSalary(2_200, 2_200, "gross", "hour")),
+    ("Br. 600e - 600e Ft havi bér", CardSalary(600_000, 600_000, "gross", "month")),
+    ("Br. 430,5e Ft havi bér", CardSalary(430_500, 430_500, "gross", "month")),
+    ("Br. 600e – 700e Ft havi bér", CardSalary(600_000, 700_000, "gross", "month")),
+    ("600e - 700e Ft havi bér", CardSalary(600_000, 700_000, None, "month")),
+    ("Br. 600e - 700e Ft", CardSalary(600_000, 700_000, "gross", None)),
+    ("Br. 650e - 1,3M Ft havi bér", CardSalary(650_000, 1_300_000, "gross", "month")),
+    ("Br. 700e - 600e Ft havi bér", None),  # low > high: a typo, not trusted
+    ("Br. 500e Ft napi bér", CardSalary(500_000, 500_000, "gross", None)),
+    ("Megegyezés szerint", None),
+    ("Br. 2 000 EUR havi bér", None),
+]
+
+
+@pytest.mark.parametrize(("text", "expected"), CARD_SALARIES)
+def test_parse_card_salary(text: str, expected: CardSalary | None):
+    assert parse_card_salary(text) == expected
+
+
+# salary_view(): the parser is replaced, so these test the view alone.
+
+
+def card_text_parses_as(monkeypatch, parsed: CardSalary | None) -> None:
+    monkeypatch.setattr(display, "parse_card_salary", lambda text: parsed)
+
+
+def test_salary_card_range(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(600_000, 700_000, "gross", "month"))
+    salary = salary_view(feed_job(db, salary="Br. 600e - 700e Ft havi bér").view)
+    assert salary == SalaryView(
+        nb("600 000 – 700 000"),
+        "Ft",
+        "Gross per month",
+        nb("600 000 – 700 000 Ft gross"),
+    )
+    assert salary.line == nb("600 000 – 700 000 Ft · Gross per month")
+
+
+def test_salary_card_equal_ends_one_figure(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(650_000, 650_000, "net", "hour"))
+    salary = salary_view(feed_job(db, salary="Nettó 650e - 650e Ft").view)
+    assert (salary.amount, salary.basis) == (nb("650 000"), "Net per hour")
+
+
+def test_salary_card_without_basis_or_period(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, None, None))
+    salary = salary_view(feed_job(db, salary="600e Ft").view)
+    assert salary.basis == "Gross or net not stated"
+    assert salary.short == nb("600 000 Ft")
+
+
+def test_salary_card_text_that_does_not_parse_is_shown_as_written(db, monkeypatch):
+    card_text_parses_as(monkeypatch, None)
+    salary = salary_view(feed_job(db, salary="Megegyezés szerint").view)
+    assert salary == SalaryView(
+        "Megegyezés szerint", "", "As the ad says", "Megegyezés szerint"
+    )
+    assert salary.line == "Megegyezés szerint · As the ad says"
+
+
+def test_salary_card_text_wins_over_the_ai(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(650_000, 800_000, "gross", "month"))
     job = feed_job(
         db,
-        ai_facts(salary_min_huf=650_000, salary_max_huf=800_000, salary_period="month"),
+        ai_facts(salary_min_huf=1_000_000, salary_max_huf=1_000_000),
         salary="Br. 650e - 800e Ft havi bér",
     )
-    assert salary_line(job.view) == "Br. 650e - 800e Ft havi bér"
+    assert salary_view(job.view).amount == nb("650 000 – 800 000")
 
 
 def test_salary_from_ai_when_card_has_none(db):
@@ -52,31 +141,49 @@ def test_salary_from_ai_when_card_has_none(db):
             salary_min_huf=1_000_000, salary_max_huf=1_000_000, salary_period="month"
         ),
     )
-    assert salary_line(job.view) == "1 000 000 Ft / month (from the ad text)"
+    salary = salary_view(job.view)
+    assert salary.amount == nb("1 000 000")  # one figure
+    assert salary.basis == "Per month, from the ad text, gross or net not stated"
+    assert salary.short == nb("1 000 000 Ft")
 
 
 def test_salary_ai_range_hourly(db):
     job = feed_job(
         db, ai_facts(salary_min_huf=2145, salary_max_huf=2327, salary_period="hour")
     )
-    assert salary_line(job.view) == "2 145 – 2 327 Ft / hour (from the ad text)"
+    salary = salary_view(job.view)
+    assert salary.amount == nb("2 145 – 2 327")
+    assert salary.basis == "Per hour, from the ad text, gross or net not stated"
 
 
 def test_salary_ai_only_one_end(db):
     low = feed_job(db, ai_facts(salary_min_huf=400_000, salary_period="month"))
-    assert salary_line(low.view) == "from 400 000 Ft / month (from the ad text)"
+    assert salary_view(low.view).amount == nb("from 400 000")
     db.execute("DELETE FROM postings")
     high = feed_job(db, ai_facts(salary_max_huf=500_000, salary_period="year"))
-    assert salary_line(high.view) == "up to 500 000 Ft / year (from the ad text)"
+    assert salary_view(high.view).amount == nb("up to 500 000")
+    assert salary_view(high.view).basis.startswith("Per year")
 
 
 def test_salary_ai_period_unknown(db):
     job = feed_job(db, ai_facts(salary_min_huf=300_000, salary_max_huf=300_000))
-    assert salary_line(job.view) == "300 000 Ft (from the ad text)"
+    assert salary_view(job.view).basis == "From the ad text, gross or net not stated"
 
 
 def test_salary_not_posted(db):
-    assert salary_line(feed_job(db).view) == "Salary not posted"
+    salary = salary_view(feed_job(db).view)
+    assert salary.amount is None
+    assert salary.line == salary.short == "Salary not posted"
+
+
+# --- signed numbers ------------------------------------------------------------------
+
+
+def test_signed_uses_a_real_minus_and_no_sign_for_zero():
+    assert signed(7) == "+7"
+    assert signed(0) == "0"
+    assert signed(-4) == "\u22124"
+    assert "-" not in signed(-12)
 
 
 # --- the card front ------------------------------------------------------------------
@@ -97,8 +204,8 @@ def test_card_front_fields(db):
     assert info.place == "Budapest"
     assert info.work_mode == "Hybrid"
     assert info.employment == "Full-time"
-    assert info.salary == "Br. 600e - 700e Ft havi bér"
-    assert info.score == "+0"
+    assert info.salary == salary_view(job.view)
+    assert info.score == "0"
 
 
 def test_employment_labels(db):
@@ -256,5 +363,5 @@ def _render_card(job: FeedJob) -> str:
     from job_finder import web
 
     env = Environment(loader=FileSystemLoader(Path(web.__file__).parent / "templates"))
-    env.globals.update(card_info=card_info, detail_info=detail_info)
+    env.globals.update(card_info=card_info, detail_info=detail_info, t=t_html)
     return env.get_template("_card.html").render(job=job, tab="feed.html")

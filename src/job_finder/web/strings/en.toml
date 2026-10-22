@@ -1,0 +1,153 @@
+# Every word the phone app says (docs/design/design-system/README.md, "Content").
+# Keys are dotted; a table with `one` and `other` is a plural (strings.tn()).
+# {name} is a placeholder. Job ads are never in here: they are shown as written.
+
+[app]
+title = "Jobs"
+
+[status]
+last_run = "Last run {started}: {status}"
+no_run = "No run yet."
+
+[nav]
+label = "Tabs"
+feed = "Feed"
+saved = "Saved"
+hidden = "Hidden"
+
+[feed]
+no_profile = "No profile yet: run {command} on the Asus."
+run_going = "Today's run is still going. New jobs appear when it's done."
+empty = "That's all for now. {hidden} hidden."
+done = "Done with this page."
+check_more = "Check for more"
+
+[hidden]
+intro = "Hidden by your preferences. Rescue one if a rule got it wrong."
+empty = "Nothing hidden right now."
+undo = "Undo the last rescue"
+rescue = "Rescue"
+
+[decide]
+pass = "Not for me"
+like = "Interested"
+undo = "Undo the last swipe"
+
+[card]
+score = "Score"
+region_unclear = "Remote · region not stated"
+place_mode = "{place} · {mode}"
+
+[detail]
+label = "Job details"
+close = "Close"
+key_tasks = "Key tasks"
+not_read = "Ad not read yet: card facts only."
+requirements = "Requirements"
+posted = "Posted {posted}"
+posted_unknown = "Not given"
+score = "Score {score}"
+card_facts = "card facts"
+no_reasons = "No matching preferences"
+open_ad = "Open on {site} ↗"
+site_unknown = "the site"
+reason_hide = "✕ {text}"
+reason_points = "{points} {text}"
+
+[work_mode]
+onsite = "On site"
+hybrid = "Hybrid"
+remote = "Remote"
+unknown = "Work mode not stated"
+
+[hours]
+full = "Full-time"
+part = "Part-time"
+either = "Full-time or part-time"
+unknown = "Hours not stated"
+
+[place]
+unknown = "Place not given"
+
+[requirements]
+experience = "Experience"
+languages = "Languages"
+education = "Education"
+skills = "Skills"
+not_stated = "Not stated"
+beginners = "Beginners welcome"
+no_languages = "None mentioned"
+language = "{language} ({details})"
+required = "required"
+advantage = "advantage"
+education_required = "{level} required"
+education_advantage = "{level} an advantage"
+
+[requirements.at_least_years]
+one = "At least {n} year"
+other = "At least {n} years"
+
+[education]
+none = "none"
+secondary = "secondary school"
+vocational = "vocational training"
+degree = "degree"
+
+[salary]
+unit = "Ft"
+from = "from {amount}"
+up_to = "up to {amount}"
+not_posted = "Salary not posted"
+as_written = "As the ad says"
+line = "{figure} · {basis}"
+
+[salary.basis]
+gross_month = "Gross per month"
+gross_hour = "Gross per hour"
+gross = "Gross"
+net_month = "Net per month"
+net_hour = "Net per hour"
+net = "Net"
+month = "Per month, gross or net not stated"
+hour = "Per hour, gross or net not stated"
+unknown = "Gross or net not stated"
+ai = "From the ad text, gross or net not stated"
+ai_month = "Per month, from the ad text, gross or net not stated"
+ai_hour = "Per hour, from the ad text, gross or net not stated"
+ai_year = "Per year, from the ad text, gross or net not stated"
+
+[salary.short_basis]
+gross = "gross"
+net = "net"
+
+[saved]
+closed = "closed"
+saved_on = "Saved {date}"
+applied_on = "Applied on {date}"
+mark_applied = "Mark applied"
+empty = "Nothing saved yet. Swipe right on a job to keep it here."
+
+[offline]
+title = "Can't reach the Asus"
+tailscale = "Is Tailscale on on this phone?"
+asus = "Is the Asus switched on?"
+retry = "Retry"
+
+[error]
+not_allowed = "Not allowed"
+cross_site = "Not allowed from another site"
+send_json = "Send JSON"
+no_profile = "No profile yet"
+job_gone = "This job is no longer listed"
+run_reading = "Today's run is still reading this job"
+already_decided = "Already decided"
+undo_not_last = "Only the last swipe can be undone"
+applied_not_like = "Only a saved job can be marked applied"
+no_saved_job = "No such saved job"
+
+# What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
+[js]
+offline = "Can't reach the Asus. Try again."
+save_failed = "Couldn't save ({status})"
+rescue_only = "Hidden jobs can only be rescued"
+applied_on = "Applied on {date}"

@@ -56,7 +56,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.detail || `Couldn't save (${response.status})`);
+      throw new Error(data.detail || jfText("save_failed", { status: response.status }));
     }
     return data;
   }
@@ -78,7 +78,7 @@
       doneLine.hidden = Boolean(topCard());
     } catch (error) {
       place(card, 0);
-      showError(error.message || "Can't reach the Asus. Try again.");
+      showError(error.message || jfText("offline"));
     } finally {
       busy = false;
     }
@@ -106,7 +106,7 @@
       last = null;
       undoButton.disabled = true;
     } catch (error) {
-      showError(error.message || "Can't reach the Asus. Try again.");
+      showError(error.message || jfText("offline"));
     } finally {
       busy = false;
     }
@@ -148,7 +148,7 @@
       if (far && (dx > 0 || canPass)) {
         decide(card, dx > 0 ? "like" : "pass");
       } else {
-        if (far) showHint("Hidden jobs can only be rescued");
+        if (far) showHint(jfText("rescue_only"));
         place(card, 0);
       }
     };

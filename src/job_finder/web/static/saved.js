@@ -13,14 +13,16 @@
           headers: { "Content-Type": "application/json" },
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.detail || `Couldn't save (${response.status})`);
+        if (!response.ok) {
+          throw new Error(data.detail || jfText("save_failed", { status: response.status }));
+        }
         const line = document.createElement("p");
         line.className = "applied";
-        line.textContent = `Applied on ${data.applied_at.slice(0, 10)}`;
+        line.textContent = jfText("applied_on", { date: data.applied_at.slice(0, 10) });
         button.replaceWith(line);
       } catch (error) {
         button.disabled = false;
-        errorLine.textContent = error.message || "Can't reach the Asus. Try again.";
+        errorLine.textContent = error.message || jfText("offline");
         errorLine.hidden = false;
       }
     });

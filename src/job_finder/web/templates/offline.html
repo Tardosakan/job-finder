@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b5cad">
-  <title>Jobs</title>
+  <title>{{ t("app.title") }}</title>
   {# Cached alone by sw.js and shown when the Asus can't be reached: everything it
      needs is in this file. Change it → bump CACHE in sw.js. #}
   <style>
@@ -36,11 +36,11 @@
   </style>
 </head>
 <body>
-  <h1>Can't reach the Asus</h1>
+  <h1>{{ t("offline.title") }}</h1>
   <ul>
-    <li>Is Tailscale on on this phone?</li>
-    <li>Is the Asus switched on?</li>
+    <li>{{ t("offline.tailscale") }}</li>
+    <li>{{ t("offline.asus") }}</li>
   </ul>
-  <button type="button" onclick="location.reload()">Retry</button>
+  <button type="button" onclick="location.reload()">{{ t("offline.retry") }}</button>
 </body>
 </html>

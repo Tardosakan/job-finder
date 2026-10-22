@@ -3,37 +3,37 @@
 {% set d = detail_info(job) %}
 <article class="card" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
   <div class="front">
-    <span class="score" aria-label="Score">{{ c.score }}</span>
+    <span class="score" aria-label="{{ t("card.score") }}">{{ c.score }}</span>
     <h2>{{ c.title }}</h2>
     {% if c.company %}<p class="company">{{ c.company }}</p>{% endif %}
     {% if c.region_unclear %}
-    <p class="where">Remote · region not stated</p>
+    <p class="where">{{ t("card.region_unclear") }}</p>
     {% else %}
-    <p class="where">{{ c.place }} · {{ c.work_mode }}</p>
+    <p class="where">{{ t("card.place_mode", place=c.place, mode=c.work_mode) }}</p>
     {% endif %}
     <p class="hours">{{ c.employment }}</p>
-    <p class="salary">{{ c.salary }}</p>
+    <p class="salary">{{ c.salary.line }}</p>
     {# The Hidden tab is for spotting wrong hide rules: the why must not need a tap. #}
     {% if tab == "hidden.html" %}
     {% for reason in c.hide_reasons %}<p class="hide-why">{{ reason }}</p>{% endfor %}
     {% endif %}
   </div>
   <section class="detail" hidden>
-    <h3>Key tasks</h3>
+    <h3>{{ t("detail.key_tasks") }}</h3>
     {% if d.key_tasks %}
     <ul>{% for task in d.key_tasks %}<li>{{ task }}</li>{% endfor %}</ul>
     {% else %}
-    <p class="muted">Ad not read yet: card facts only.</p>
+    <p class="muted">{{ t("detail.not_read") }}</p>
     {% endif %}
-    <h3>Requirements</h3>
+    <h3>{{ t("detail.requirements") }}</h3>
     <dl>
       {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
     </dl>
-    <p class="meta">Posted {{ d.posted }}</p>
-    <h3>Score {{ c.score }}{% if d.facts_source == "card" %} <span class="marker">card facts</span>{% endif %}</h3>
+    <p class="meta">{{ t("detail.posted", posted=d.posted) }}</p>
+    <h3>{{ t("detail.score", score=c.score) }}{% if d.facts_source == "card" %} <span class="marker">{{ t("detail.card_facts") }}</span>{% endif %}</h3>
     <ul class="reasons">
-      {% for reason in d.reasons %}<li>{{ reason }}</li>{% else %}<li>No matching preferences</li>{% endfor %}
+      {% for reason in d.reasons %}<li>{{ reason }}</li>{% else %}<li>{{ t("detail.no_reasons") }}</li>{% endfor %}
     </ul>
-    <p><a class="ad-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">Open on {{ d.site }} ↗</a></p>
+    <p><a class="ad-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ t("detail.open_ad", site=d.site) }}</a></p>
   </section>
 </article>

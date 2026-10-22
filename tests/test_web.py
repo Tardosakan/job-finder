@@ -1,4 +1,5 @@
 import hashlib
+import html
 import importlib
 import json
 import sqlite3
@@ -70,6 +71,11 @@ def db_path(tmp_path: Path) -> Path:
 @pytest.fixture
 def client(db_path: Path) -> TestClient:
     return TestClient(create_app(web_settings(db_path)))
+
+
+def text_of(response) -> str:
+    """The page with its entities decoded: the catalogue's apostrophes come as &#39;."""
+    return html.unescape(response.text)
 
 
 # --- the login check ---------------------------------------------------------------
@@ -184,14 +190,14 @@ def test_feed_shows_at_most_30_cards(tmp_path):
 def test_feed_empty_state_counts_hidden(tmp_path):
     make_db(tmp_path / "x.db", "Senior Linux mérnök")
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    assert "That's all for now. 1 hidden." in client.get("/", headers=ME).text
+    assert "That's all for now. 1 hidden." in text_of(client.get("/", headers=ME))
 
 
 def test_feed_notes_run_in_progress(tmp_path):
     started = datetime.now().astimezone() - timedelta(minutes=10)
     make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    page = client.get("/", headers=ME).text
+    page = text_of(client.get("/", headers=ME))
     assert "Today's run is still going. New jobs appear when it's done." in page
     assert "Helpdesk" not in page
     assert "That's all for now" not in page  # not "no jobs today"
@@ -273,7 +279,7 @@ def test_card_front_shows_six_fields(tmp_path):
         "Budapest",
         "Hybrid",
         "Full-time",
-        "Br. 600e - 700e Ft havi bér",
+        "600\u00a0000 – 700\u00a0000 Ft · Gross per month",  # parsed, no-break spaces
     ):
         assert shown in text
 
@@ -612,7 +618,7 @@ def test_hidden_tab_leaves_out_running_run_postings(tmp_path):
     started = datetime.now().astimezone() - timedelta(minutes=10)
     make_db(tmp_path / "x.db", "Senior Linux mérnök", run_id_started=started)
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    page = client.get("/hidden", headers=ME).text
+    page = text_of(client.get("/hidden", headers=ME))
     assert "Today's run is still going. New jobs appear when it's done." in page
     assert "Senior Linux mérnök" not in page
     assert "Nothing hidden right now." not in page
