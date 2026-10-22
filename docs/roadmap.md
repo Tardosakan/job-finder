@@ -475,6 +475,10 @@ Each is too small for its own phase; fix one when it is next to other work.
 4. **Phone: a list view** to see more than the top card. Part of the design pass.
 5. **Backups are 644, should be 600.** `backup_database()` writes with the default umask;
    the DB holds personal data.
+6. **`ranked | head` prints a BrokenPipeError** when the pipe closes early: exit quietly
+   on a closed pipe.
+7. **The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
+   liked ads 30–60 days old get pushed down, move the first step to 45–60 days.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

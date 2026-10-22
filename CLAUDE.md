@@ -50,12 +50,13 @@ per-profile `role_families` + `role_family_other` preferences, Haiku picks a fam
 "other" with `extract-v5:<list hash>`, +3 / −8, `swipes --clear`; schema stays 6;
 `_role_family()` was written by the author; rollback target `90c10f2`; 247 jobs re-read for
 $0.17). Small open items: `docs/roadmap.md` §8, "Small open items". 2b, the ad-age
-penalty, is **built, not deployed** (`docs/plan-ad-age.md`: per-profile `older_than_days`
-steps, weight × steps passed; a guessed-year profession.hu card date isn't trusted
-(`postings.posted_on_guessed`, schema 7, backfilled by `posted_year_guessed()` from
-`sources/posted_dates.py`); swipes are re-ranked as of their swipe day; `ad_age()` was
-written by the author). **Next: deploy it on the Asus** (that plan's "Deploy on the Asus"),
-then share-to-app, a design pass (with the filter settings screen), profiles, master CV,
+penalty, is **deployed on the Asus 2026-10-22** (`docs/plan-ad-age.md`: per-profile
+`older_than_days` steps, weight × steps passed; a guessed-year profession.hu card date
+isn't trusted (`postings.posted_on_guessed`, schema 7, backfilled by `posted_year_guessed()`
+from `sources/posted_dates.py`); swipes are re-ranked as of their swipe day; `ad_age()` was
+written by the author; rollback `a882e18` + backup `job-finder-2026-10-22.db`; backfill:
+profession 131 guessed / 7 exact; #292 now −4). **Next: share-to-app**, then a design pass
+(with the filter settings screen), profiles, master CV,
 tailored CV + cover letter, application tracking.
 
 ## Architecture
