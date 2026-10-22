@@ -362,7 +362,9 @@ names.
 2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
 3. **Share-to-app** (8d).
 4. **Design pass:** a design system, mockups of every existing and planned screen, then a
-   restyle. Built later with the frontend-design plugin and Ponytail lite.
+   restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
+   **filter settings screen**: the profile's wanted job types (role families), and later
+   its other filters, edited in the app instead of in TOML; the CV step (9d) pre-fills it.
 5. **Profiles** (9a).
 6. **Master CV** (9b, 9c).
 7. **Tailored CV + cover letter** (10).
