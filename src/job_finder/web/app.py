@@ -21,6 +21,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import BaseModel
 from starlette.middleware.base import RequestResponseEndpoint
+from starlette.types import Scope
 
 from job_finder.config import Settings
 from job_finder.db.connection import connect
@@ -60,6 +61,7 @@ from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
 FEED_LIST = 100  # List's rows, after its sort
+KEEP_FOR_GOOD = "public, max-age=31536000, immutable"  # a year, never re-checked
 # When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
 COLLECT_AT = "07:00"
 LOGIN_HEADER = "Tailscale-User-Login"
@@ -312,8 +314,21 @@ def create_app(settings: Settings) -> FastAPI:
         # No DB: the service worker caches this page to show when the app is down.
         return templates.TemplateResponse(request, "offline.html")
 
-    app.mount("/static", StaticFiles(directory=_HERE / "static"), name="static")
+    app.mount("/static", _Static(directory=_HERE / "static"), name="static")
     return app
+
+
+class _Static(StaticFiles):
+    """Static files; a versioned one is kept by the phone for good. A ?v= URL changes
+    with its file (static_url()), and the fonts carry their version in their names, so
+    neither needs a re-check over Tailscale on every page (the R5 phone check)."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        versioned = b"v=" in scope.get("query_string", b"") or path.startswith("fonts/")
+        if response.status_code == 200 and versioned:
+            response.headers["Cache-Control"] = KEEP_FOR_GOOD
+        return response
 
 
 def _static_urls() -> Callable[[str], str]:

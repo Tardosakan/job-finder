@@ -991,6 +991,22 @@ def test_static_links_are_versioned(client):
         assert client.get(url, headers=ME).status_code == 200
 
 
+def test_versioned_static_files_are_kept_for_good(client):
+    # Speed (R5 phone check): without a cache rule the phone re-checked every CSS,
+    # JS and font file over Tailscale on each page change, and the fonts show nothing
+    # until checked. A ?v= URL changes with its file, and the fonts carry their
+    # version in their names (fonts/README.md), so these never need a re-check.
+    keep = "public, max-age=31536000, immutable"
+    page = client.get("/", headers=ME).text
+    css = re.search(r'"(/static/app\.css\?v=\w+)"', page)
+    assert css is not None
+    assert client.get(css[1], headers=ME).headers["cache-control"] == keep
+    font = client.get("/static/fonts/symbols-v1.woff2", headers=ME)
+    assert font.headers["cache-control"] == keep
+    plain = client.get("/static/app.css", headers=ME)  # no version: may change
+    assert "immutable" not in plain.headers.get("cache-control", "")
+
+
 def test_feed_has_the_decision_bar_in_words(client):
     page = client.get("/", headers=ME).text
     assert 'data-posting-id="2"' in page
