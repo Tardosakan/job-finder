@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Restyle R4 deployed
+
+R4 (`docs/plan-restyle.md`): the **card** as designed (score and posted age from
+`ad_age()`, the intent word and border while dragging, fact tags with icons and the warn
+tag, up to three key tasks, the salary as amount + basis, the next card peeking), the
+**decision bar** in words (Not for me · Undo · Interested) under the card and in the
+detail, the "N to decide" count, the full-screen **detail** (score in the header, Key
+tasks, Requirements, Why this score with weights and a total), the **hourly salary** with
+a monthly estimate for full-time ads. `swipe.js` split into `detail.js` (dialog, decide,
+undo, count) and `swipe.js` (drag only). Changed on the phone check: the next card shows
+without waiting for the save (smoother swipes), no "Details" hint, Requirements on the
+card, and **no tab bar** (Saved and a round Me button in the top bar; a run with problems
+is a dot on Me and its banner moved to Me; `docs/design/README.md`). Checked on the phone.
+**Rollback:** `c3e207a`.
+
 ## 2026-10-23 — Restyle R3 deployed
 
 R3 (`docs/plan-restyle.md`): read-only **Filters** (`/filters`; every rule with its effect,

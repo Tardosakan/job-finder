@@ -11,14 +11,17 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-23)
+## Where we are (2026-10-23, after R4)
 
 - Restyle (`docs/plan-restyle.md`, R0–R6, each web-only: no migration, deploy = pull +
-  restart `job-finder-web`): R0–R3 done, R1–R3 deployed on the Asus (`docs/history.md`).
-- **Next: R4** (the card as designed, the decision bar in words, the full detail view with
-  "Why this score", the hourly salary with a monthly estimate).
+  restart `job-finder-web`): R0–R4 done and deployed on the Asus (`docs/history.md`).
+- After R4's phone check: no tab bar (the decision bar owns the bottom; Saved, Filters
+  and a round Me button in the top bar; run problems as a dot on Me, the banner on Me),
+  the card shows Requirements, no "Details" hint (`docs/design/README.md`).
+- **Next: R5** (List mode). First decide where the Cards | List switch goes: the Feed's
+  top bar is full (Saved, Filters, Me).
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
-  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot (after R4).
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot (now possible).
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
 
 ## Setup and commands
