@@ -11,16 +11,16 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-23, after R5)
+## Where we are (2026-10-23, after R6)
 
-- Restyle (`docs/plan-restyle.md`, R0–R6, web-only, deploy = pull + restart
-  `job-finder-web`): R0–R5 done and deployed (`docs/history.md`). R5 = List mode (sorts,
-  salary box and bars, tags) plus speed fixes (ranking ~6x faster, static files cached,
-  page transitions) and the Cards page no longer scrolls.
-- **Decided: a native Android app** (Kotlin + Jetpack Compose), built together so I learn
-  it. The web app stays the prototype; no web-only polish beyond phone checks.
-  Order (`docs/roadmap.md` §8, priority 5): **next R6** (Saved as a list), then a JSON
-  API on the Asus (its own plan), then the app screen by screen.
+- **Restyle finished:** R0–R6 deployed (R6 = Saved as a list, `748dcd1`; `docs/history.md`).
+- **Now: the native Android app** (Kotlin + Jetpack Compose), built together so I learn
+  it; all new to me (no Kotlin/Android before). Design approved: `docs/plan-android-app.md`
+  (11 steps, each one app feature + its `/api/...` endpoint + one new idea; separate repo
+  `C:\Users\laube\projects\job-finder-android`, reachable from WSL under `/mnt/c/...`).
+- **Next: write the task plan for step 1** (`docs/plan-android-step-1.md`): Android Studio,
+  a new project showing "Hello" on my phone (USB debugging), check the Windows PC is on
+  the tailnet with my login, Kotlin basics.
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.

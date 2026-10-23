@@ -4,6 +4,20 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Where we were after R5 (from CLAUDE.md)
+
+- Restyle (`docs/plan-restyle.md`, R0–R6, web-only, deploy = pull + restart
+  `job-finder-web`): R0–R5 done and deployed (`docs/history.md`). R5 = List mode (sorts,
+  salary box and bars, tags) plus speed fixes (ranking ~6x faster, static files cached,
+  page transitions) and the Cards page no longer scrolls.
+- **Decided: a native Android app** (Kotlin + Jetpack Compose), built together so I learn
+  it. The web app stays the prototype; no web-only polish beyond phone checks.
+  Order (`docs/roadmap.md` §8, priority 5): **next R6** (Saved as a list), then a JSON
+  API on the Asus (its own plan), then the app screen by screen.
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-23 — Restyle R6 deployed: the restyle is finished
 
 R6 (`docs/plan-restyle.md`): **Saved as a list**, one list group like List's rows: the
