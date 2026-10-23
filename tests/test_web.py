@@ -1411,6 +1411,18 @@ TEMPLATES = STATIC.parent / "templates"
 OUTSIDE = re.compile(r"https?://|//fonts\.|//cdn")
 
 
+def test_cards_page_never_scrolls():
+    # Cards fill exactly the screen you see (100dvh). .jf's "min-height: 100vh" would
+    # beat that height where 100vh is taller (the installed app on Android: the page
+    # scrolled and carried the decision bar away), so the Cards page resets it and
+    # locks scrolling: the card's own text is cut, never the page.
+    css = (STATIC / "app.css").read_text()
+    rule = re.search(r"\.jf:has\(\.feed-cards\) \{([^}]*)\}", css)
+    assert rule is not None
+    assert "height: 100dvh" in rule[1]
+    assert "min-height: 0" in rule[1] and "overflow: hidden" in rule[1]
+
+
 def test_no_outside_urls():
     files = [*TEMPLATES.glob("*.html"), *STATIC.glob("*.css"), *STATIC.glob("*.js")]
     files.append(STATIC / "manifest.webmanifest")

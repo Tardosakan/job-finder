@@ -382,7 +382,7 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf-salary--none .jf-salary__amount { font: 500 16px/24px var(--font-sans); color: var(--ink-muted); }
 
 /* ---- Feed (Cards): the card fills the space down to the decision bar ---- */
-.jf:has(.feed-cards) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.jf:has(.feed-cards) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .jf:has(.feed-cards) main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
 .feed-cards { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--space-3); }
 .jf-stack { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 12px; }
