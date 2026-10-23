@@ -30,6 +30,7 @@
       {% if problem %}<span class="jf-avatar__dot" data-level="{{ "warning" if status.level == "warning" else "error" }}"></span>{% endif %}
     </a>
   </header>
+  {% block above_status %}{% endblock %}
   {% block status %}
   {# In the flow above the content: a banner pushes the cards down, never covers them. #}
   {% if not problem %}

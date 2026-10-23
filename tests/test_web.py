@@ -1022,6 +1022,190 @@ def test_feed_without_cards_has_no_decision_bar(tmp_path):
     assert "jf-decide" not in page and "detail.js" in page
 
 
+# --- List mode and the view switch (docs/plan-restyle.md, R5) -----------------------
+
+
+def feed_soup(client: TestClient, query: str = "", **cookies: str) -> BeautifulSoup:
+    client.cookies.clear()
+    for name, value in cookies.items():
+        client.cookies.set(name, value)
+    return BeautifulSoup(client.get(f"/{query}", headers=ME).text, "html.parser")
+
+
+def rows_of(soup: BeautifulSoup) -> list[Tag]:
+    return soup.select("ul.jf-list > li.jf-row")
+
+
+def row_titles(soup: BeautifulSoup) -> list[str]:
+    titles = []
+    for row in rows_of(soup):
+        title = row.select_one(".jf-row__title")
+        assert title is not None
+        titles.append(title.get_text(strip=True))
+    return titles
+
+
+def is_list(soup: BeautifulSoup) -> bool:
+    has_list, has_stack = bool(rows_of(soup)), soup.select_one(".jf-stack") is not None
+    assert has_list != has_stack  # two branches, never both
+    return has_list
+
+
+def pay(path: Path, posting_id: int, amount: int) -> None:
+    """The AI read posting `posting_id`'s ad: a monthly salary of `amount`."""
+    conn = open_db(path)
+    facts = ai_facts(
+        salary_min_huf=amount, salary_max_huf=amount, salary_period="month"
+    )
+    save_extraction(
+        conn,
+        posting_id,
+        model="m",
+        prompt_version="v",
+        facts=facts,
+        error=None,
+        created_at=datetime.now().astimezone(),
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_feed_cards_without_a_cookie(client):
+    assert not is_list(feed_soup(client))
+
+
+def test_feed_list_with_the_cookie(client):
+    soup = feed_soup(client, jf_view="list")
+    assert is_list(soup)
+    main = soup.select_one("main")
+    assert main is not None and main.select_one(":scope > .jf-decide") is None
+    assert soup.select_one("dialog.detail-view .jf-decide") is not None  # in the detail
+    assert 'src="/static/swipe.js' not in str(soup)
+
+
+def test_view_query_overrides_the_cookie(client):
+    assert is_list(feed_soup(client, "?view=list"))
+    assert not is_list(feed_soup(client, "?view=cards", jf_view="list"))
+
+
+@pytest.mark.parametrize("query, cookie", [("?view=bogus", "list"), ("", "<b>")])
+def test_bad_view_is_cards(client, query, cookie):
+    # A bad ?view= falls back to the cookie; a bad cookie to Cards.
+    assert is_list(feed_soup(client, query, jf_view=cookie)) == (cookie == "list")
+
+
+def test_switch_marks_the_current_view(client):
+    for view in ("cards", "list"):
+        switch = feed_soup(client, f"?view={view}").select(".jf-switch a")
+        assert {str(a["data-view-choice"]): a.get("aria-current") for a in switch} == {
+            "cards": "page" if view == "cards" else None,
+            "list": "page" if view == "list" else None,
+        }
+        assert [a["href"] for a in switch] == ["/?view=cards", "/?view=list"]
+
+
+def test_switch_sits_above_the_run_line(client):
+    page = client.get("/?view=list", headers=ME).text
+    assert page.index('class="jf-switch"') < page.index('class="run-status"')
+
+
+def test_list_rows_in_rank_order(client):
+    assert row_titles(feed_soup(client, "?view=list")) == [
+        "Linux rendszergazda",  # +2
+        "Rendszergazda",
+    ]  # the senior one is hidden
+
+
+def test_list_every_row_has_its_detail(client):
+    for row in rows_of(feed_soup(client, "?view=list")):
+        assert row.get("data-posting-id")
+        assert row.select_one("template.job-detail") is not None
+        assert row.get("tabindex") == "0" and row.get("aria-haspopup") == "dialog"
+
+
+def test_list_row_has_no_swipe_hooks(client):
+    soup = feed_soup(client, "?view=list")
+    assert soup.select(".jf-card") == [] and soup.select_one(".jf-stack") is None
+
+
+def test_list_caps_at_100_with_the_line(tmp_path):
+    make_db(tmp_path / "x.db", *(f"Helpdesk {n}" for n in range(101)))
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    soup = feed_soup(client, "?view=list")
+    assert len(rows_of(soup)) == 100
+    assert "Showing the first 100" in soup.get_text()
+    count = soup.select_one("[data-to-decide]")
+    assert count is not None and count["data-to-decide"] == "101"
+
+
+def test_list_under_the_cap_has_no_line(client):
+    assert "Showing the first" not in feed_soup(client, "?view=list").get_text()
+
+
+def test_list_sort_chips_mark_the_current(client):
+    for sort in ("score", "salary", "newest", "experience"):
+        soup = feed_soup(client, f"?view=list&sort={sort}")
+        for icon_span in soup.select(".jf-chips .jf-icon"):
+            icon_span.decompose()  # the current chip's check mark is an icon, not text
+        chips = soup.select(".jf-chips a")
+        assert [a.get_text(strip=True) for a in chips] == [
+            "Score",
+            "Salary",
+            "Newest",
+            "Less experience",
+        ]
+        assert [a.get("aria-current") for a in chips].count("true") == 1
+        current = next(a for a in chips if a.get("aria-current") == "true")
+        assert current["href"] == f"/?view=list&sort={sort}"
+
+
+def test_bad_sort_is_score(client):
+    chips = feed_soup(client, "?view=list&sort=<x>").select(".jf-chips a")
+    assert chips[0].get("aria-current") == "true"
+
+
+def test_cards_ignore_sort(client):
+    soup = feed_soup(client, "?sort=salary")
+    assert not is_list(soup) and soup.select_one(".jf-chips") is None
+
+
+def test_list_sorts_by_salary(db_path):
+    pay(db_path, 1, 900_000)  # Rendszergazda, ranked second
+    pay(db_path, 2, 500_000)  # Linux rendszergazda
+    client = TestClient(create_app(web_settings(db_path)))
+    soup = feed_soup(client, "?view=list&sort=salary")
+    assert row_titles(soup) == ["Rendszergazda", "Linux rendszergazda"]
+
+
+def test_list_sorts_before_the_cap(tmp_path):
+    path = tmp_path / "x.db"
+    make_db(path, *(f"Linux {n}" for n in range(100)), "Helpdesk")  # ranked last
+    pay(path, 101, 900_000)
+    client = TestClient(create_app(web_settings(path)))
+    assert "Helpdesk" not in row_titles(feed_soup(client, "?view=list"))
+    assert row_titles(feed_soup(client, "?view=list&sort=salary"))[0] == "Helpdesk"
+
+
+def test_list_shows_the_salary_box_and_bars(db_path):
+    pay(db_path, 1, 450_000)
+    pay(db_path, 2, 800_000)
+    client = TestClient(create_app(web_settings(db_path)))
+    soup = feed_soup(client, "?view=list")
+    box = soup.select_one(".list-box")
+    assert box is not None
+    assert html.unescape(box.get_text(" ", strip=True)).replace("\u00a0", " ") == (
+        "Salaries in this list 450k – 800k Ft · middle 625k"
+    )
+    bars = [row.select_one(".row-bar__fill") for row in rows_of(soup)]
+    assert all(bar is not None for bar in bars)
+    assert "left: 97.0%" in str(bars[0]["style"])  # type: ignore[index]  # 800 000, the top
+
+
+def test_list_without_two_salaries_has_no_box(client):
+    soup = feed_soup(client, "?view=list")
+    assert soup.select_one(".list-box") is None and soup.select_one(".row-bar") is None
+
+
 # --- CSRF protection ----------------------------------------------------------------
 
 FORM = {**ME, "Content-Type": "application/x-www-form-urlencoded"}

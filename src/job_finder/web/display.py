@@ -63,12 +63,14 @@ NBSP = "\u00a0"
 HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's estimate
 NET_SHARE = 0.665  # net of gross: 15 % income tax and 18.5 % contributions taken off
 TASKS_ON_CARD = 3
-SORTS = (
-    "score",
-    "salary",
-    "newest",
-    "experience",
-)  # List's chips, in order; score first
+# List's sort chips, in order, score (rank order) first; their catalogue keys.
+SORTS = ("score", "salary", "newest", "experience")
+SORT_LABELS = {
+    "score": "list.sort.score",
+    "salary": "list.sort.salary",
+    "newest": "list.sort.newest",
+    "experience": "list.sort.experience",
+}
 BAR_MIN = 3.0  # % of the track: one figure still shows as a mark
 
 Sign = Literal["up", "down", "zero"]

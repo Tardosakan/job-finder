@@ -1,0 +1,23 @@
+{# One List row: the card's words, its salary bar and tags, and the same detail view in
+   a <template> (detail.js shows it on a tap, list.js wires the tap). #}
+{% from "_job.html" import job_detail %}
+{% set c = row.card %}
+{% set d = detail_info(job) %}
+<li class="jf-row" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
+  <span class="jf-score jf-score--sm" data-sign="{{ c.sign }}">{{ c.score }}</span>
+  <div class="jf-row__body">
+    <h2 class="jf-row__title">{{ c.title }}</h2>
+    {% if row.meta %}<p class="jf-row__meta">{{ row.meta }}</p>{% endif %}
+    <p class="row-salary"><span class="jf-row__salary">{{ c.salary.short }}</span>
+      {%- if row.bar %}<span class="row-bar" aria-hidden="true"><span class="row-bar__mid" style="left: {{ "%.1f" | format(row.middle) }}%"></span><span class="row-bar__fill" style="left: {{ "%.1f" | format(row.bar[0]) }}%; width: {{ "%.1f" | format(row.bar[1]) }}%"></span></span>{% endif %}</p>
+    {% if row.note %}<p class="row-note">{{ row.note }}</p>{% endif %}
+    {% if row.tags %}
+    <ul class="row-tags">
+      {%- for tag in row.tags %}
+      <li class="row-tag{% if tag.warn %} row-tag--warn{% endif %}">{% if tag.icon %}{{ icon(tag.icon) }}{% endif %}{{ tag.text }}</li>
+      {%- endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {{ job_detail(c, d) }}
+</li>

@@ -1,10 +1,19 @@
 {% extends "base.html" %}
 {% from "_job.html" import decide_bar %}
 {% block head %}<script src="{{ static_url("detail.js") }}" defer></script>
-<script src="{{ static_url("swipe.js") }}" defer></script>{% endblock %}
+{% if view == "cards" %}<script src="{{ static_url("swipe.js") }}" defer></script>{% endif %}{% endblock %}
 {% block title %}{{ t("nav.feed") }}{% if result %}<span class="jf-topbar__sub" data-to-decide="{{ result.visible | length }}">{{ tn("feed.to_decide", result.visible | length) }}</span>{% endif %}{% endblock %}
 {% block actions %}<a class="jf-btn jf-btn--icon" href="/saved" aria-label="{{ t("nav.saved") }}">{{ icon("bookmark") }}</a>
 <a class="jf-btn jf-btn--icon" href="/filters" aria-label="{{ t("filters.title") }}">{{ icon("tune") }}</a>{% endblock %}
+{# Cards | List on its own row: the top bar is full (docs/design/README.md). #}
+{% block above_status %}{% if result and result.visible %}
+<div class="feed-view">
+  <div class="jf-switch" role="group" aria-label="{{ t("nav.view") }}">
+    <a href="/?view=cards" data-view-choice="cards"{% if view == "cards" %} aria-current="page"{% endif %}>{{ icon("style") }}{{ t("nav.cards") }}</a>
+    <a href="/?view=list" data-view-choice="list"{% if view == "list" %} aria-current="page"{% endif %}>{{ icon("view_list") }}{{ t("nav.list") }}</a>
+  </div>
+</div>
+{% endif %}{% endblock %}
 {% block content %}
 {% if result is none %}
 <p class="empty">{{ t("feed.no_profile", command="<code>job-finder init</code>" | safe) }}</p>
@@ -20,6 +29,30 @@
   <p class="swipe-error" role="alert" hidden></p>
 </div>
 {{ decide_bar() }}
+{% include "_detail_view.html" %}
+{% elif rows %}
+{# List: the same jobs, sorted to compare; a tap opens the same detail. #}
+<div class="feed-list">
+  <div class="jf-chips" role="group" aria-label="{{ t("list.sort_label") }}">
+    {% for name, label in sorts %}
+    <a class="jf-chip" href="/?view=list&amp;sort={{ name }}"{% if name == sort %} aria-current="true"{% endif %}>{% if name == sort %}{{ icon("check") }}{% endif %}{{ t(label) }}</a>
+    {% endfor %}
+  </div>
+  {% if summary %}
+  <div class="list-box">
+    <p><strong>{{ t("list.box_title") }}</strong> {{ summary.text }}</p>
+    <span class="row-bar row-bar--legend" aria-hidden="true"><span class="row-bar__mid" style="left: {{ "%.1f" | format(100 * (summary.middle - summary.low) / (summary.high - summary.low) if summary.high > summary.low else 50) }}%"></span></span>
+  </div>
+  {% endif %}
+  <ul class="jf-list">
+  {% for job, row in rows %}
+  {% include "_row.html" %}
+  {% endfor %}
+  </ul>
+  {% if capped %}<p class="jf-note list-capped">{{ t("list.capped", n=feed_list) }}</p>{% endif %}
+  <p class="empty" data-done hidden>{{ t("feed.done") }} <a href="/?view=list">{{ t("feed.check_more") }}</a></p>
+  <p class="swipe-error" role="alert" hidden></p>
+</div>
 {% include "_detail_view.html" %}
 {% elif not result.run_in_progress %}
 <div class="jf-empty">

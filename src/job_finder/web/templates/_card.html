@@ -1,6 +1,6 @@
 {# One job: the card front, and its detail view in a <template> that detail.js shows
    in the dialog on a tap. Everything in flow: nothing sits over the text. #}
-{% from "_job.html" import fact_tags, salary_block %}
+{% from "_job.html" import fact_tags, job_detail, salary_block %}
 {% set c = card_info(job) %}
 {% set d = detail_info(job) %}
 <article class="jf-card" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
@@ -27,51 +27,5 @@
   <div class="jf-card__foot">
     {{ salary_block(c.salary) }}
   </div>
-  <template class="job-detail">
-    <header class="jf-topbar jf-topbar--nav">
-      <button type="button" class="jf-btn jf-btn--icon" data-close aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</button>
-      <p class="jf-topbar__title">{{ d.site }}</p>
-      <a class="jf-btn jf-btn--icon" href="{{ d.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ t("detail.open_ad_label", site=d.site) }}">{{ icon("open_in_new") }}</a>
-    </header>
-    <div class="jf-detail__body">
-      <div class="jf-detail__head">
-        <div class="jf-detail__scoreline">
-          <span class="jf-score jf-score--lg" data-sign="{{ c.sign }}">{{ c.score }}</span>
-          <span class="jf-detail__scorelabel">{{ d.score_label }}</span>
-        </div>
-        <div>
-          <h2 class="jf-detail__title">{{ c.title }}</h2>
-          {% if c.company %}<p class="jf-card__company">{{ c.company }}</p>{% endif %}
-        </div>
-        {{ fact_tags(c.facts) }}
-        {{ salary_block(c.salary) }}
-      </div>
-      <section class="jf-section">
-        <h3>{{ t("detail.key_tasks") }}</h3>
-        {% if d.key_tasks %}
-        <ul>{% for task in d.key_tasks %}<li>{{ task }}</li>{% endfor %}</ul>
-        {% else %}
-        <p class="jf-note">{{ t("detail.not_read") }}</p>
-        {% endif %}
-      </section>
-      <section class="jf-section">
-        <h3>{{ t("detail.requirements") }}</h3>
-        <dl class="jf-req">
-          {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
-        </dl>
-      </section>
-      <section class="jf-section">
-        <h3>{{ t("detail.why") }}</h3>
-        <ul class="jf-why">
-          {% for reason in d.reasons %}
-          <li><span>{{ reason.text }}</span><span class="jf-score" data-sign="{{ reason.sign }}">{{ reason.weight }}</span></li>
-          {% else %}
-          <li class="jf-note">{{ t("detail.no_reasons") }}</li>
-          {% endfor %}
-          <li class="is-total"><span>{{ t("detail.total") }}</span><span class="jf-score" data-sign="{{ c.sign }}">{{ c.score }}</span></li>
-        </ul>
-      </section>
-      <a class="jf-btn jf-btn--outlined detail-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ t("detail.open_ad", site=d.site) }}{{ icon("open_in_new") }}</a>
-    </div>
-  </template>
+  {{ job_detail(c, d) }}
 </article>

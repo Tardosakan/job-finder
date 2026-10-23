@@ -45,14 +45,27 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.web.display import card_info, detail_info, filter_lines
+from job_finder.rank.prefs import Preference
+from job_finder.web.display import (
+    SORT_LABELS,
+    SORTS,
+    card_info,
+    detail_info,
+    filter_lines,
+    row_info,
+    salary_summary,
+    sort_jobs,
+)
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
+FEED_LIST = 100  # List's rows, after its sort
 # When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
 COLLECT_AT = "07:00"
 LOGIN_HEADER = "Tailscale-User-Login"
 THEME_COOKIE = "jf_theme"  # set by theme.js; read here, so the page never flashes
+VIEW_COOKIE = "jf_view"  # the Feed's Cards | List, set the same way
+VIEWS = ("cards", "list")  # the first is the default
 # The browser's bar colour per theme: app.css's --surface.
 THEME_COLORS = {"dark": "#101317", "light": "#f3f5f8"}
 _HERE = Path(__file__).parent
@@ -136,12 +149,16 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(404, t("error.no_profile"))
         return profile_id
 
-    def feed_now(conn: sqlite3.Connection) -> FeedResult | None:
+    def feed_now(
+        conn: sqlite3.Connection,
+    ) -> tuple[FeedResult, list[Preference]] | None:
+        """The ranked feed and the enabled preferences it was ranked by."""
         profile_id = default_profile_id(conn)
         if profile_id is None:
             return None
         prefs = list_preferences(conn, profile_id, enabled_only=True)
-        return ranked_jobs(conn, profile_id, prefs, now=datetime.now().astimezone())
+        now = datetime.now().astimezone()
+        return ranked_jobs(conn, profile_id, prefs, now=now), prefs
 
     def page(request: Request, name: str, conn: sqlite3.Connection, **context):
         theme = request.cookies.get(THEME_COOKIE)
@@ -161,14 +178,34 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def feed(request: Request) -> Response:
+        # ?view= wins over the cookie, so the switch works without JS; the sort lives
+        # in the address only (docs/plan-restyle.md, decision 7).
+        view = request.query_params.get("view")
+        if view not in VIEWS:
+            view = request.cookies.get(VIEW_COOKIE)
+        view = view if view in VIEWS else VIEWS[0]
+        sort = request.query_params.get("sort")
+        sort = sort if sort in SORTS else SORTS[0]
         with reading() as conn:
-            result = feed_now(conn)
+            ranked = feed_now(conn)
+            result, prefs = ranked if ranked else (None, [])
+            visible = result.visible if result else []
+            ordered = sort_jobs(visible, sort) if view == "list" else []
+            shown = ordered[:FEED_LIST]
+            summary = salary_summary(shown)
             return page(
                 request,
                 "feed.html",
                 conn,
                 result=result,
-                cards=result.visible[:FEED_CARDS] if result else [],
+                view=view,
+                cards=visible[:FEED_CARDS] if view == "cards" else [],
+                rows=[(job, row_info(job, summary, prefs)) for job in shown],
+                summary=summary,
+                sorts=[(s, SORT_LABELS[s]) for s in SORTS],
+                sort=sort,
+                capped=len(ordered) > FEED_LIST,
+                feed_list=FEED_LIST,
                 next_run=next_run(datetime.now().astimezone()),
             )
 

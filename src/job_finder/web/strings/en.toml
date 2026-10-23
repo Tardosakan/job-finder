@@ -36,6 +36,9 @@ back = "Back to the feed"
 feed = "Feed"
 saved = "Saved"
 me = "Me"
+view = "View"
+cards = "Cards"
+list = "List"
 
 [me]
 appearance = "Appearance"
@@ -195,8 +198,17 @@ net = "Net/hr"
 unknown = "Per hour"
 
 [list]
+box_title = "Salaries in this list"
+sort_label = "Sort"
+capped = "Showing the first {n}"
 box_range = "{low} – {high} Ft · middle {middle}"
 net_note = "Net: worth more than it looks"
+
+[list.sort]
+score = "Score"
+salary = "Salary"
+newest = "Newest"
+experience = "Less experience"
 
 [salary.short_basis]
 gross = "gross"
