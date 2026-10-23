@@ -1,0 +1,103 @@
+# History
+
+What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 2026-10-23
+so that file stays short; the current status lives there, everything before it lands here.
+Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
+
+## 2026-10-23 — R4 hourly salary rule (plan only)
+
+`docs/plan-restyle.md`, R4, "Salary, hourly jobs": the hourly figure is the main salary
+("2 200 Ft · Gross/hr") with "≈ 387 000 Ft/mo" at the end of the line (× 176 for full-time,
+the ad's weekly hours for part-time when known, otherwise none). A `weekly_hours` fact is
+small open item 8 in `docs/roadmap.md` §8.
+
+## 2026-10-22 — Restyle R0 + R1 (done and pushed, R1 not deployed)
+
+Restyle (`docs/plan-restyle.md`, phases R0–R6, each web-only: no migration, deploy = pull +
+restart `job-finder-web`): **R0** (8 components into the design system) and **R1** (strings
+catalogue `web/strings/en.toml` + `tests/test_strings.py`; parsed card salary,
+`parse_card_salary()` written by the author; real minus sign) done and pushed, R1 not
+deployed yet (steps: `docs/plan-restyle.md`, "Deploy and rollback").
+
+## 2026-10-22 — Design pass approved
+
+Design pass (`docs/design/README.md`): design system and clickable phone mockups
+**approved 2026-10-22** (private Claude artifacts; source in `docs/design/`). One change at
+approval: **no hidden-jobs view** in the app (no Hidden tab or filter); the Filters screen
+shows how many jobs each hide rule hides, and `ranked --hidden` stays.
+
+## 2026-10-22 — Ad-age penalty deployed (priority 2b)
+
+`docs/plan-ad-age.md`: per-profile `older_than_days` steps, weight × steps passed; a
+guessed-year profession.hu card date isn't trusted (`postings.posted_on_guessed`, schema 7,
+backfilled by `posted_year_guessed()` from `sources/posted_dates.py`); swipes are re-ranked
+as of their swipe day; `ad_age()` was written by the author. **Rollback:** `a882e18` + backup
+`job-finder-2026-10-22.db`. Backfill: profession 131 guessed / 7 exact; #292 now −4.
+
+## 2026-10-22 — Ranking field/role rule deployed (priority 2)
+
+`docs/plan-ranking-families.md`: per-profile `role_families` + `role_family_other`
+preferences, Haiku picks a family or "other" with `extract-v5:<list hash>`, +3 / −8,
+`swipes --clear`; schema stays 6; `_role_family()` was written by the author. **Rollback
+target:** `90c10f2`. 247 jobs re-read for $0.17. Small open items: `docs/roadmap.md` §8.
+
+## 2026-10-22 — README / portfolio write-up (priority 1, mostly done)
+
+Priority order set in `docs/roadmap.md` §8 (top); it overrides the phase numbers. The README
+was rewritten for a recruiter; the old one is `docs/usage.md`. Still open: the phone
+screenshot for the placeholder, taken by the author with invented or blurred ads and no
+tailnet name.
+
+## 2026-10-21 — Phase 8b deployed (ATS boards, place filter, cross-source dedup)
+
+`docs/plan-phase-8b.md`, ATS boards: Greenhouse, Lever, Workable, Teamtailor + a per-profile
+place filter for every source + cross-source dedup, schema 6. Deployed on the Asus
+2026-10-21. Run #14: 194 new, 1317 outside the place filter, 114 read by AI, 113 from the
+feed; the only warning was 6 Google notices, archived by the user; Veeva via Lever near the
+top. `.env` on the Asus sets `JOB_FINDER_SOURCES` to the absolute path. `place_verdict()` was
+written by the author.
+
+Deferred: an edited board ad isn't re-read by the AI; a blocked board counts as a 0-job run
+for the quiet warning; `countries_in` reads US state codes ("CA") as countries; Workable's
+`Terms.url` is the help-center front page (swap in the exact article).
+
+Ranking findings from run #14 (`docs/roadmap.md`, "Ranking tuning"): profiles need a
+field/role rule ("Junior Payroll Specialist" reached +9 on entry level alone), and old ads
+(posted 2022) need an age penalty. Both were fixed on 2026-10-22 (above).
+
+## 2026-10-21 — Phase 8a step 2 deployed (IMAP email alerts, schema 5)
+
+`docs/plan-phase-8a-2.md`: done, deployed on the Asus (run #13: login ok; `_block_fields()`,
+place and salary by icon, was written by the user). Still open: the DKIM check on the first
+forwarded profession.hu alert (the author reports back; `docs/plan-phase-8a-2.md`, "Deploy on
+the Asus", step 4), then 8a step 3 (reconsider the profession adapter).
+
+## 2026-10-20 — Phase 8a step 1 deployed (source adapters + `sources.toml`)
+
+`docs/plan-phase-8a-1.md`: done, deployed on the Asus (runs #10 and #11 ok, terms line
+logged). Next was `docs/roadmap.md` (stages A/B/C, phases 8–12; phase 8a started with the
+source-adapter refactor). profession.hu's ÁSZF VI.1 forbids scraping; its adapter stays on
+by the author's choice until the email-alert adapter works.
+
+## 2026-10-19/20 — Card redesign + tap-for-details
+
+`docs/plan-phase-7-cards.md`: done, deployed with 8a.1 (phone check passed: tap opens the
+detail view, swiping still works).
+
+## 2026-10-19 — Phase 7: phone swipe app over Tailscale
+
+`docs/plan-phase-7.md`: complete (D1–D8: DB moved to `/srv/job-finder/data/`, schema 4;
+`job-finder-web.service` behind `tailscale serve`; installed as a PWA; offline screen, alert
+and reboot test passed; first real morning done, swipes counted on the Asus).
+
+## 2026-10-18/19 — Deployed on the Asus
+
+`docs/plan-deploy-asus.md`: read-only deploy key; system units outside the eCryptfs-encrypted
+home; uv uses only its own Python; Discord alert when a service fails.
+
+## 2026-10-17/18 — Phases 1–6
+
+Phases 1–6 of `docs/design.md` (plans: `docs/plan-phase-1-4.md`, `docs/plan-phase-5-6.md`):
+a daily collector for profession.hu saved searches that reads each new ad (ad page + Claude
+Haiku facts) and ranks jobs by the user's preferences. Later phases (web swipe feed, CV
+tailoring) come with their own plans and new numbered migrations.
