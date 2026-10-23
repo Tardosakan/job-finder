@@ -14,12 +14,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 ## Where we are (2026-10-23)
 
 - Restyle (`docs/plan-restyle.md`, R0–R6, each web-only: no migration, deploy = pull +
-  restart `job-finder-web`): R0 done, R1 deployed on the Asus 2026-10-23 (`docs/history.md`).
-- R2 (new skin, fonts/icons, nav, Me with the theme switch) deployed 2026-10-23.
-- R3 (read-only Filters, Hidden tab removed) committed 2026-10-23. **Next:** deploy it and
-  check it on the phone, then R4 (cards and the job detail).
+  restart `job-finder-web`): R0–R3 done, R1–R3 deployed on the Asus (`docs/history.md`).
+- **Next: R4** (the card as designed, the decision bar in words, the full detail view with
+  "Why this score", the hourly salary with a monthly estimate).
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
-  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot (after R4).
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
 
 ## Setup and commands

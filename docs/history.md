@@ -4,6 +4,29 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Restyle R3 deployed
+
+R3 (`docs/plan-restyle.md`): read-only **Filters** (`/filters`; every rule with its effect,
+each hide rule's count, off rules with "Would hide N", via `rank/filters.py`
+`hide_counts()`), the **Hidden tab removed** (nav: Feed · Saved · Me), the empty Feed with
+the next run (`COLLECT_AT`, checked against the timer) and "Check filters". Checked on the
+phone. **Rollback:** `44a4c46`.
+
+## 2026-10-23 — Restyle R2 deployed
+
+R2: dark by default over the design tokens, Instrument Sans and a Material Symbols subset
+served from `web/static/fonts/` (no outside requests, tested), top bar, run status as a
+line or a banner (`run_status()`), nav bar, **Me** with Dark / Light (`jf_theme` cookie,
+read by the server), dark offline page (`sw.js` `offline-v2`). Checked on the phone.
+**Rollback:** `197c74c`.
+
+## 2026-10-23 — Email alerts: DKIM survives the Gmail forward
+
+The 07:06 run's "could not verify sender or DKIM" warning was 9 non-alerts (Google account
+notices, profession.hu application mail); a read-only header dump showed the first
+forwarded alert with `dkim=pass header.i=@profession.hu` at the top. The forward filter now
+passes only `allasertesito@profession.hu` (`docs/plan-phase-8a-2.md`).
+
 ## 2026-10-23 — Restyle R1 deployed
 
 R1 (strings catalogue, parsed card salary, real minus sign) deployed on the Asus: pull +
