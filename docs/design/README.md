@@ -38,6 +38,16 @@ The `.dc.html` files use the artifact's own format (`<x-dc>`, `sc-if`/`sc-for`,
 
 All job ads, companies and the CV ("Minta Anna") are invented.
 
+## No tab bar (decided 2026-10-23, after R4)
+
+The bottom navigation bar is gone: the decision bar (Not for me · Undo · Interested) owns the
+bottom of the screen. The Feed is home; its top bar has Saved (`bookmark`), Filters (`tune`)
+and Me, a round `person` button at the top right on every page. Saved, Filters and Me have
+a back arrow to the Feed. A run with problems no longer shows as a banner over the cards:
+the Me button gets a dot (orange for a warning, red for an error) and the banner is at the
+top of Me. The quiet "run went fine" line and "still going" stay on the Feed. The canvas
+still shows the approved tab bar.
+
 ## No hidden-jobs view (decided 2026-10-22)
 
 The app has no Hidden tab and no Hidden filter. Jobs a rule hides never show on the phone.

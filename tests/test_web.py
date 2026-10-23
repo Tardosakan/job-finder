@@ -246,8 +246,13 @@ def test_feed_header_shows_last_run_status(db_path):
         problems=[problem],
     )
     conn.close()
-    page = TestClient(create_app(web_settings(db_path))).get("/", headers=ME).text
-    banner = BeautifulSoup(page, "html.parser").select_one(".jf-banner--error")
+    client = TestClient(create_app(web_settings(db_path)))
+    feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    assert feed.select_one(".jf-banner") is None  # on Me, not over the cards
+    dot = feed.select_one('header a.jf-avatar[href="/me"] .jf-avatar__dot')
+    assert dot is not None and dot["data-level"] == "error"
+    page = client.get("/me", headers=ME).text
+    banner = BeautifulSoup(page, "html.parser").select_one("main .jf-banner--error")
     assert banner is not None and banner["role"] == "alert"
     text = banner.get_text(" ", strip=True)
     assert "Sun 19 Oct 2025 07:03: the run failed" in text
@@ -255,18 +260,29 @@ def test_feed_header_shows_last_run_status(db_path):
     assert "Details: job-finder runs on the Asus." in text
 
 
-def test_tab_bar(client):
-    page = client.get("/", headers=ME).text
-    nav = BeautifulSoup(page, "html.parser").select(".jf-nav a")
-    assert [a["href"] for a in nav] == ["/", "/saved", "/me"]
+def test_no_tab_bar_the_feed_is_home(client):
+    # The decision bar owns the bottom of the screen; the rest is in the top bar.
+    feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    assert feed.select_one("nav") is None
+    actions = feed.select("body > header.jf-topbar > a")
+    assert [a["href"] for a in actions] == ["/saved", "/filters", "/me"]
+    assert actions[0]["aria-label"] == "Saved"
     assert client.get("/hidden", headers=ME).status_code == 404
-    for path in ("/saved", "/me"):
-        response = client.get(path, headers=ME)
-        assert response.status_code == 200
-        current = BeautifulSoup(response.text, "html.parser").select(
-            '.jf-nav [aria-current="page"]'
-        )
-        assert [a["href"] for a in current] == [path]
+    for path in ("/saved", "/filters", "/me"):
+        soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
+        back = soup.select_one("header.jf-topbar > a:first-child")
+        assert back is not None and back["href"] == "/", path
+        assert back["aria-label"] == "Back to the feed"
+
+
+def test_me_is_the_round_button_in_every_top_bar(client):
+    for path in ("/", "/saved", "/filters", "/me"):
+        soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
+        me = soup.select_one('header.jf-topbar a.jf-avatar[href="/me"]')
+        assert me is not None, path
+        assert me["aria-label"] == "Me"
+        assert me.select_one(".jf-avatar__dot") is None  # no run problem
+        assert (me.get("aria-current") == "page") == (path == "/me")
 
 
 # --- the run status -------------------------------------------------------------------
@@ -334,7 +350,13 @@ def test_status_line_and_banners_on_the_page(tmp_path):
     assert "jf-banner" not in page
 
     run_db(path, started, status="warning", new=2, problems=[]).close()
-    page = text_of(client.get("/saved", headers=ME))
+    saved = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
+    assert saved.select_one(".jf-banner, .jf-status") is None
+    me = saved.select_one("a.jf-avatar")
+    assert me is not None and me["aria-label"] == "Me: the last run had problems"
+    dot = me.select_one(".jf-avatar__dot")
+    assert dot is not None and dot["data-level"] == "warning"
+    page = text_of(client.get("/me", headers=ME))
     assert "Today 00:01, 2 new jobs, with problems" in page
     assert "jf-banner--warning" in page
 
@@ -1184,7 +1206,7 @@ def test_every_icon_used_is_in_the_subset():
     used = set()
     for path in TEMPLATES.glob("*.html"):
         used |= set(re.findall(r"""\bicon\(\s*["'](\w+)["']""", path.read_text()))
-    assert {"work", "bookmark", "person", "favorite"} <= used  # the scan works
+    assert {"tune", "bookmark", "person", "favorite"} <= used  # the scan works
     assert sorted(used - subset) == []
 
 

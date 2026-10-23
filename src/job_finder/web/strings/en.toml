@@ -13,6 +13,7 @@ going_next = "New jobs appear here when it's done."
 stuck = "{when}: the run stopped without finishing"
 failed = "{when}: the run failed"
 details = "Details: {command} on the Asus."
+me_problem = "Me: the last run had problems"
 
 [status.ok]
 one = "{when}, {n} new job"
@@ -31,7 +32,7 @@ weekdays = "Mon Tue Wed Thu Fri Sat Sun"
 months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
 
 [nav]
-label = "Tabs"
+back = "Back to the feed"
 feed = "Feed"
 saved = "Saved"
 me = "Me"
@@ -64,7 +65,6 @@ other = "{n} to decide"
 
 [filters]
 title = "Filters"
-back = "Back"
 several = "A job can be hidden by more than one rule."
 job_types = "Job types"
 rules = "Rules"

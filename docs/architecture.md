@@ -72,8 +72,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   run when nothing ran because of that), stores cards, logs the run;
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
-- `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): Feed, Saved,
-  Me tabs and a read-only Filters; every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
+- `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): the Feed is home,
+  with Saved, a read-only Filters and Me in its top bar (no tab bar); every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
   must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. Never imports
   `enrich`, `pipeline` or `extract.ai` (a test enforces it). `sw.js` caches only `/offline`
   ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes. `display.py`:
