@@ -4,6 +4,11 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Restyle R1 deployed
+
+R1 (strings catalogue, parsed card salary, real minus sign) deployed on the Asus: pull +
+restart `job-finder-web`; the salary format was checked on the phone. **Rollback:** `417cbc2`.
+
 ## 2026-10-23 — R4 hourly salary rule (plan only)
 
 `docs/plan-restyle.md`, R4, "Salary, hourly jobs": the hourly figure is the main salary
@@ -11,13 +16,13 @@ Dates come from the commits. The live deployment is on the Asus (`docs/plan-depl
 the ad's weekly hours for part-time when known, otherwise none). A `weekly_hours` fact is
 small open item 8 in `docs/roadmap.md` §8.
 
-## 2026-10-22 — Restyle R0 + R1 (done and pushed, R1 not deployed)
+## 2026-10-22 — Restyle R0 + R1 (done and pushed)
 
 Restyle (`docs/plan-restyle.md`, phases R0–R6, each web-only: no migration, deploy = pull +
 restart `job-finder-web`): **R0** (8 components into the design system) and **R1** (strings
 catalogue `web/strings/en.toml` + `tests/test_strings.py`; parsed card salary,
-`parse_card_salary()` written by the author; real minus sign) done and pushed, R1 not
-deployed yet (steps: `docs/plan-restyle.md`, "Deploy and rollback").
+`parse_card_salary()` written by the author; real minus sign) done and pushed; R1 was
+deployed the next day (above; steps: `docs/plan-restyle.md`, "Deploy and rollback").
 
 ## 2026-10-22 — Design pass approved
 
