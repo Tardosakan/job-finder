@@ -90,6 +90,8 @@ class CardInfo:
     posted: str | None  # "Today", "2 days ago": from ad_age(), never a guessed year
     facts: tuple[Fact, ...]  # place, work mode, hours; a warn tag for an unclear region
     tasks: tuple[str, ...]  # the first TASKS_ON_CARD key tasks; none before the AI read
+    # The same rows on every card, so cards compare at a glance; detail_info() has all.
+    requirements: tuple[tuple[str, str], ...]  # experience, languages, education
 
 
 @dataclass(frozen=True)
@@ -139,6 +141,7 @@ def card_info(job: FeedJob) -> CardInfo:
         posted=_capital(age) if age else None,
         facts=(*facts, Fact("schedule", employment)),
         tasks=tuple(view.facts.key_tasks[:TASKS_ON_CARD]),
+        requirements=_requirements(view.facts, row["experience"])[:3],
     )
 
 

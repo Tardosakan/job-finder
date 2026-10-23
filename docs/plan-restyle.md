@@ -275,8 +275,10 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
   a monthly salary → no estimate. `test_web.py`: card markup has score/age/facts/salary in
   that order and no absolutely placed score; decision bar labels in words; detail has the
   score in its header and a total row; count line = `len(result.visible)`.
-- **Changed on the phone check (2026-10-23):** no "Details" hint on the card; no tab bar
-  (Saved and Me in the top bar, run problems on Me), see `docs/design/README.md`.
+- **Changed on the phone check (2026-10-23):** no "Details" hint on the card; the card
+  also shows Requirements (Experience, Languages, Education, one line each) to fill its
+  empty space the same way on every card; no tab bar (Saved and Me in the top bar, run
+  problems on Me), see `docs/design/README.md`.
 - **Afterwards:** a good moment for the README's phone screenshot (invented or blurred ads,
   no tailnet name).
 

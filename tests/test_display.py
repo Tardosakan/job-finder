@@ -285,6 +285,16 @@ def test_card_tasks_are_the_first_three(db):
     assert card_info(feed_job(db)).tasks == ()  # card facts: not read yet
 
 
+def test_card_requirements_are_the_same_three_rows(db):
+    facts = ai_facts(min_years_experience=2, skills_required=["Windows"])
+    info = card_info(feed_job(db, facts))
+    assert info.requirements == (
+        ("Experience", "At least 2 years"),
+        ("Languages", "None mentioned"),
+        ("Education", "Not stated"),
+    )  # no Skills row: every card has the same three
+
+
 # --- the posted age ------------------------------------------------------------------
 
 

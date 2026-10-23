@@ -18,6 +18,12 @@
   {% if c.tasks %}
   <ul class="jf-card__tasks">{% for task in c.tasks %}<li>{{ task }}</li>{% endfor %}</ul>
   {% endif %}
+  {# The detail's requirements in short, one line per row; a short screen drops the
+     block whole (app.css), never half cut off. #}
+  <section class="jf-card__block jf-card__req">
+    <h3>{{ t("detail.requirements") }}</h3>
+    <dl>{% for label, text in c.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
+  </section>
   <div class="jf-card__foot">
     {{ salary_block(c.salary) }}
   </div>

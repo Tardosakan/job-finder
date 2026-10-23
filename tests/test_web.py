@@ -523,6 +523,13 @@ def test_card_front_score_and_no_reasons(client):
     score = card.select_one(".jf-card__head .jf-score")
     assert score is not None and score.get_text(strip=True) == "+2"
     assert score["data-sign"] == "up"
+
+
+def test_card_has_the_same_short_blocks_every_time(client):
+    for each in cards_of(client.get("/", headers=ME).text).values():
+        labels = [dt.get_text() for dt in each.select(":scope > .jf-card__req dt")]
+        assert labels == ["Experience", "Languages", "Education"]
+    card = cards_of(client.get("/", headers=ME).text)["2"]
     assert "linux: linux" not in front(card)  # reasons live in the detail view
 
 
