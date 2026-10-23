@@ -128,7 +128,7 @@ def mark_applied(
 def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     """The likes, newest first; closed ads stay, they were the user's choice."""
     return conn.execute(
-        "SELECT d.id AS decision_id, d.decided_at, d.applied_at,"
+        "SELECT d.id AS decision_id, d.decided_at, d.applied_at, d.score,"
         " p.id AS posting_id, p.title, p.company, p.url, p.closed_at"
         " FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.profile_id = ? AND d.swipe = 'like'"

@@ -142,9 +142,10 @@ def test_saved_jobs_likes_newest_first_with_closed(db, profile):
     rows = saved_jobs(db, profile)
     assert [r["decision_id"] for r in rows] == [third, first]
     assert rows[1]["closed_at"] == "2026-10-18"
-    assert {"title", "company", "url", "decided_at", "applied_at"} <= set(
+    assert {"title", "company", "url", "decided_at", "applied_at", "score"} <= set(
         rows[0].keys()
     )
+    assert rows[0]["score"] == 1  # the snapshot from the swipe
 
 
 def test_all_decisions_newest_first_with_title(db, profile):

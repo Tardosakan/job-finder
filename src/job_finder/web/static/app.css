@@ -593,42 +593,29 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
 .jf-why li.is-total .jf-score { font-size: 22px; }
 .detail-link { align-self: flex-start; margin-top: var(--space-2); }
 
-/* ---- Saved (its own look comes in R6) ----------------------------------- */
-.card {
-  position: relative;
-  background: var(--surface-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  margin-bottom: var(--space-3);
-}
-.card-top { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
-.card h2 { margin: 0; font: 600 21px/27px var(--font-sans); text-wrap: balance; overflow-wrap: anywhere; }
-.company { margin: var(--space-1) 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
-.meta { margin: var(--space-2) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
-.marker {
-  margin-left: 6px;
-  padding: 1px 6px;
+/* ---- Saved: a list; the title link covers the row, Mark applied sits above it */
+.saved-row { position: relative; }
+.saved-row__link { color: inherit; text-decoration: none; }
+.saved-row__link::after { content: ""; position: absolute; inset: 0; }
+.saved-row__link:focus-visible { outline: none; }
+.saved-row:has(.saved-row__link:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
+.saved-row .jf-row__title .jf-icon { margin-left: 4px; font-size: 16px; vertical-align: -2px; color: var(--ink-muted); }
+.saved-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
-  background: var(--warning-container);
-  color: var(--on-warning-container);
-  font-size: 13px;
-  font-weight: 500;
+  background: var(--surface-high);
+  color: var(--ink);
+  font: 600 12px/18px var(--font-sans);
 }
-.saved h2 a { color: var(--ink); text-decoration-color: var(--outline); }
-.applied { margin: var(--space-2) 0 0; font-weight: 600; color: var(--primary); }
-.apply {
-  margin-top: var(--space-3);
-  min-height: 40px;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font: 600 15px/20px var(--font-sans);
-  cursor: pointer;
-}
-.apply:disabled { opacity: 0.38; }
+.saved-stage .jf-icon { font-size: 16px; color: var(--primary); }
+.saved-stage--closed { background: var(--warning-container); color: var(--on-warning-container); }
+.jf .jf-btn--text { color: var(--primary); padding: 0 var(--space-3); }
+.saved-apply { z-index: 1; margin: 2px 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
+.saved-apply:disabled { opacity: 0.38; }
 
 /* Reduced motion: no tilt (swipe.js), no fly-out or slide: a decided card fades. */
 @media (prefers-reduced-motion: reduce) {

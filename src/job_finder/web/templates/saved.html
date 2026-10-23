@@ -2,22 +2,34 @@
 {% block head %}<script src="{{ static_url("saved.js") }}" defer></script>{% endblock %}
 {% block title %}{{ t("nav.saved") }}<span class="jf-topbar__sub">{{ tn("saved.count", jobs | length) }}</span>{% endblock %}
 {% block content %}
+{# A tap on a row opens the ad on its site (the title link covers the row); the
+   application screen comes later. Mark applied sits above that link. #}
+{% if jobs %}
+<ul class="jf-list">
 {% for job in jobs %}
-<article class="card saved">
-  <div class="card-top">
-    <h2><a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a></h2>
-    {% if job.closed_at %}<span class="marker">{{ t("saved.closed") }}</span>{% endif %}
+{% set s = saved_row(job) %}
+<li class="jf-row saved-row">
+  <span class="jf-score jf-score--sm" data-sign="{{ s.sign }}">{{ s.score }}</span>
+  <div class="jf-row__body">
+    <h2 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a>{{ icon("open_in_new") }}</h2>
+    <p class="jf-row__meta">{{ s.meta }}</p>
+    {% if s.stage == "applied" %}
+    <p class="saved-stage">{{ icon("check_circle") }}{{ s.applied }}</p>
+    {% elif s.stage == "closed" %}
+    <p class="saved-stage saved-stage--closed">{{ t("saved.closed") }}</p>
+    {% else %}
+    <button type="button" class="jf-btn jf-btn--text saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
+    {% endif %}
   </div>
-  {% if job.company %}<p class="company">{{ job.company }}</p>{% endif %}
-  <p class="meta">{{ t("saved.saved_on", date=job.decided_at[:10]) }}</p>
-  {% if job.applied_at %}
-  <p class="applied">{{ t("saved.applied_on", date=job.applied_at[:10]) }}</p>
-  {% else %}
-  <button type="button" class="apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
-  {% endif %}
-</article>
-{% else %}
-<p class="empty">{{ t("saved.empty") }}</p>
+</li>
 {% endfor %}
+</ul>
+{% else %}
+<div class="jf-empty">
+  {{ icon("bookmark") }}
+  <h3>{{ t("saved.empty_title") }}</h3>
+  <p>{{ t("saved.empty") }}</p>
+</div>
+{% endif %}
 <p class="swipe-error" role="alert" hidden></p>
 {% endblock %}

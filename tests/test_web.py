@@ -41,6 +41,7 @@ from job_finder.web.app import (
     run_status,
     run_time,
 )
+from job_finder.web.display import short_date
 
 LOGIN = "Me@Example.com"
 ME = {"Tailscale-User-Login": " me@example.com "}  # case and spaces don't matter
@@ -757,28 +758,92 @@ def applied(client: TestClient, decision_id: int):
     return client.post(f"/decisions/{decision_id}/applied", headers=JSON)
 
 
-def test_saved_lists_likes_only(client, db_path):
+def saved_rows(page: str) -> list[str]:
+    """The Saved list's rows, top to bottom, as HTML."""
+    return page.split('<li class="jf-row saved-row"')[1:]
+
+
+def test_saved_lists_likes_only_newest_first(client, db_path):
     swipe(client, 1)
     swipe(client, 2, "pass")
     swipe(client, 3)  # liked, though hidden: still the user's choice
-    conn = sqlite3.connect(db_path)
-    conn.execute("UPDATE postings SET closed_at = '2026-10-18' WHERE id = 1")
-    conn.commit()
-    conn.close()
     page = client.get("/saved", headers=ME).text
     assert "Linux rendszergazda" not in page
-    assert page.index("Senior Linux mérnök") < page.index(">Rendszergazda<")
-    assert page.count("closed") == 1
-    assert 'href="https://www.profession.hu/allas/x-1"' in page
-    assert 'target="_blank" rel="noopener"' in page
-    assert f"Saved {date.today().isoformat()}" in page
-    assert page.count("data-applied=") == 2
+    rows = saved_rows(page)
+    assert len(rows) == 2
+    assert "Senior Linux mérnök" in rows[0] and ">Rendszergazda<" in rows[1]
+    assert '<ul class="jf-list">' in page
     assert '<script src="/static/saved.js?v=' in page
     assert client.get("/static/saved.js", headers=ME).status_code == 200
 
 
+def test_saved_row_shows_the_swipe_score_and_its_sign(client, db_path):
+    swipe(client, 1)
+    swipe(client, 3)
+    conn = sqlite3.connect(db_path)
+    # The snapshot, not today's ranking: the list shows what the user swiped on.
+    conn.execute("UPDATE decisions SET score = 7 WHERE posting_id = 1")
+    conn.execute("UPDATE decisions SET score = -4 WHERE posting_id = 3")
+    conn.commit()
+    conn.close()
+    newer, older = saved_rows(client.get("/saved", headers=ME).text)
+    assert 'data-sign="down">−4<' in newer
+    assert 'data-sign="up">+7<' in older
+
+
+def test_saved_row_meta_and_link(client, db_path):
+    swipe(client, 1)
+    swipe(client, 3)
+    conn = sqlite3.connect(db_path)
+    conn.execute("UPDATE decisions SET decided_at = '2026-10-21T09:30:00+02:00'")
+    conn.execute("UPDATE postings SET company = 'Acme Kft.' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    no_company, row = saved_rows(client.get("/saved", headers=ME).text)
+    assert "Acme Kft. · Saved 21 Oct" in row
+    assert '<p class="jf-row__meta">Saved 21 Oct</p>' in no_company
+    # A tap opens the ad on its site: the application screen comes later.
+    assert 'href="https://www.profession.hu/allas/x-1"' in row
+    assert 'target="_blank" rel="noopener"' in row
+    assert "open_in_new" in row
+
+
+def test_saved_stage_lines(tmp_path):
+    db_path = tmp_path / "four.db"
+    make_db(db_path, "Open", "Closed", "Applied", "Applied then closed")
+    client = TestClient(create_app(web_settings(db_path)))
+    for posting_id in (1, 2, 3, 4):
+        swipe(client, posting_id)
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-21T10:00:00+02:00'"
+        " WHERE posting_id IN (3, 4)"
+    )
+    # Applied, then closed: the application is what counts.
+    conn.execute("UPDATE postings SET closed_at = '2026-10-22' WHERE id IN (2, 4)")
+    conn.commit()
+    conn.close()
+    applied_closed, applied, closed, open_ = saved_rows(
+        client.get("/saved", headers=ME).text
+    )
+    for row in (applied, applied_closed):
+        assert "check_circle" in row and "Applied 21 Oct" in row
+        assert "Ad closed" not in row and "data-applied=" not in row
+    assert "Ad closed" in closed and "data-applied=" not in closed
+    assert "Ad closed" not in open_
+    decision_id = decisions(db_path)[0]["id"]
+    assert f'data-applied="{decision_id}"' in open_ and "Mark applied" in open_
+
+
 def test_saved_empty_state(client):
-    assert "Nothing saved yet" in client.get("/saved", headers=ME).text
+    page = client.get("/saved", headers=ME).text
+    assert "Nothing saved yet" in page
+    assert "Jobs you mark Interested appear here." in page
+    assert '<ul class="jf-list">' not in page
+
+
+def test_saved_js_knows_applied_today(client):
+    assert '"applied_today": "Applied today"' in client.get("/saved", headers=ME).text
 
 
 def test_mark_applied_sets_date(client, db_path):
@@ -792,7 +857,7 @@ def test_mark_applied_sets_date(client, db_path):
     }
     assert row["applied_at"].startswith(date.today().isoformat())
     page = client.get("/saved", headers=ME).text
-    assert f"Applied on {date.today().isoformat()}" in page
+    assert f"Applied {short_date(date.today().isoformat())}" in page
     assert "data-applied=" not in page
 
 

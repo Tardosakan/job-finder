@@ -1,13 +1,16 @@
-"""What the phone shows: a job's card front and detail view, and the Filters lines.
+"""What the phone shows: a job's card front and detail view, the Filters lines and the
+Saved rows.
 
 Plain strings from a FeedJob, so the templates only print and the rules are tested
 without HTTP. Nothing here ranks or reads the DB: the feed already did both.
 """
 
 import json
+import sqlite3
 import statistics
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -610,6 +613,40 @@ def row_info(
 def _is_net(view: JobView) -> bool:
     parsed = parse_card_salary(view.salary_text) if view.salary_text else None
     return parsed is not None and parsed.basis == "net"
+
+
+@dataclass(frozen=True)
+class SavedRow:
+    """One Saved row: the swipe's snapshot score and where the job stands."""
+
+    score: str  # the score the user swiped on, not today's ranking
+    sign: Sign
+    meta: str  # "Minta Kft. · Saved 21 Oct"
+    # Applied wins over closed: once applied, the ad closing changes nothing.
+    stage: Literal["applied", "closed", "open"]
+    applied: str | None  # "Applied 21 Oct"
+
+
+def saved_row(row: sqlite3.Row) -> SavedRow:
+    """row: one of db.decisions.saved_jobs()."""
+    saved = t("saved.saved_on", date=short_date(row["decided_at"]))
+    meta = " · ".join(part for part in (row["company"], saved) if part)
+    applied = None
+    if row["applied_at"]:
+        stage = "applied"
+        applied = t("saved.applied_on", date=short_date(row["applied_at"]))
+    elif row["closed_at"]:
+        stage = "closed"
+    else:
+        stage = "open"
+    return SavedRow(signed(row["score"]), sign_of(row["score"]), meta, stage, applied)
+
+
+def short_date(iso: str) -> str:
+    """ "21 Oct" from an ISO date or timestamp; month names from the catalogue."""
+    day = date.fromisoformat(iso[:10])
+    month = t("time.months").split()[day.month - 1]
+    return t("time.day_month", day=day.day, month=month)
 
 
 def _row_tags(job: FeedJob, prefs: Sequence[Preference]) -> tuple[RowTag, ...]:

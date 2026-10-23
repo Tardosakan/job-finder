@@ -16,9 +16,23 @@
         if (!response.ok) {
           throw new Error(data.detail || jfText("save_failed", { status: response.status }));
         }
+        // Marked earlier (another tab, an old page): the server's page has that date.
+        const now = new Date();
+        const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+          .map((n) => String(n).padStart(2, "0"))
+          .join("-");
+        if (!data.applied_at.startsWith(today)) {
+          location.reload();
+          return;
+        }
+        // The same stage line the server renders, saying "today" (it just happened).
         const line = document.createElement("p");
-        line.className = "applied";
-        line.textContent = jfText("applied_on", { date: data.applied_at.slice(0, 10) });
+        line.className = "saved-stage";
+        const icon = document.createElement("span");
+        icon.className = "jf-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "check_circle";
+        line.append(icon, jfText("applied_today"));
         button.replaceWith(line);
       } catch (error) {
         button.disabled = false;

@@ -30,6 +30,7 @@ date = "{weekday} {day} {month} {time}"
 date_year = "{weekday} {day} {month} {year} {time}"
 weekdays = "Mon Tue Wed Thu Fri Sat Sun"
 months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+day_month = "{day} {month}"
 
 [nav]
 back = "Back to the feed"
@@ -216,11 +217,12 @@ gross = "gross"
 net = "net"
 
 [saved]
-closed = "closed"
+closed = "Ad closed"
 saved_on = "Saved {date}"
-applied_on = "Applied on {date}"
+applied_on = "Applied {date}"
 mark_applied = "Mark applied"
-empty = "Nothing saved yet. Swipe right on a job to keep it here."
+empty_title = "Nothing saved yet"
+empty = "Jobs you mark Interested appear here."
 
 [saved.count]
 one = "{n} job"
@@ -248,7 +250,7 @@ no_saved_job = "No such saved job"
 [js]
 offline = "Can't reach the Asus. Try again."
 save_failed = "Couldn't save ({status})"
-applied_on = "Applied on {date}"
+applied_today = "Applied today"
 
 [js.to_decide]
 one = "{n} to decide"

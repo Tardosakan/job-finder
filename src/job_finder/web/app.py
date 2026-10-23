@@ -55,6 +55,7 @@ from job_finder.web.display import (
     filter_lines,
     row_info,
     salary_summary,
+    saved_row,
     sort_jobs,
 )
 from job_finder.web.strings import js_strings, t, t_html, tn_html
@@ -88,6 +89,7 @@ def create_app(settings: Settings) -> FastAPI:
     templates.env.globals.update(
         card_info=card_info,
         detail_info=detail_info,
+        saved_row=saved_row,
         static_url=_static_urls(),
         icon=icon,
         t=t_html,
