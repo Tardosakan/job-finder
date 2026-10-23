@@ -48,6 +48,16 @@ the Me button gets a dot (orange for a warning, red for an error) and the banner
 top of Me. The quiet "run went fine" line and "still going" stay on the Feed. The canvas
 still shows the approved tab bar.
 
+## List sorts and compares (decided 2026-10-23, before R5)
+
+The **Cards | List** switch sits on its own row under the Feed's top bar (the bar is full).
+List is for comparing the jobs Cards shows one by one: sort chips (Score · Salary · Newest ·
+Less experience), a salary box with the range and middle of the list, and on each row a
+salary bar (where its pay sits in that range) and small tags (experience, languages, age).
+No quick filters: the profile filters, List only sorts. Comparing two jobs side by side
+waits for the application tracker. Details: `docs/plan-restyle.md`, decision 7. The
+canvas still shows the plain List.
+
 ## No hidden-jobs view (decided 2026-10-22)
 
 The app has no Hidden tab and no Hidden filter. Jobs a rule hides never show on the phone.

@@ -531,7 +531,14 @@ Each is too small for its own phase; fix one when it is next to other work.
 
 ### Later (stage A)
 
-- **11.** Application tracker: stages, history, follow-up reminders.
+- **11.** Application tracker: stages, history, follow-up reminders. Also (2026-10-23):
+  **Compare two jobs** side by side, line by line (salary, basis, experience, languages,
+  education, work mode, place, posted), for when two applications both lead to an
+  interview; mocked up while planning R5 (`docs/plan-restyle.md`, decision 7). An idea to
+  check first: reading employers' replies from email ("the employer viewed your
+  application", a reply from `info@`) to move a job's stage. It touches private mail, so it
+  needs its own plan; today the alerts inbox refuses those emails on purpose
+  (`docs/plan-phase-8a-2.md`, decision 5 check).
 - **12.** README / portfolio polish: architecture, the sources and their terms status, the
   limitations, a stage C summary pointing to this document, and no real ad data.
   Before going public, also replace the author's real alert names and topics in

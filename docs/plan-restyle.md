@@ -142,6 +142,58 @@ Split in two:
   same.
 - The drag tilt is capped at 3° (today `dx / 20` degrees, unbounded).
 
+### 7. List compares the jobs Cards shows one by one (decided 2026-10-23)
+
+Cards and List don't do the same job twice. Cards judges each job on its own, without the
+ranking in view; List shows the whole batch so jobs can be compared (a salary means more
+next to six others), and a long batch doesn't wear down the later jobs the way swiping
+does. Every job in List has already passed the profile's rules; List only **sorts**, it
+never hides a job and never changes a preference. Mockup: `.superpowers/brainstorm/`
+(git-ignored), `list-sort-v2.html` phones 1 and 2.
+
+- **Sort chips** (one on at a time): **Score** (default) · **Salary** · **Newest** ·
+  **Less experience**. Links `/?view=list&sort=salary`, so they work without JS; the sort
+  lives in the address only, never in a cookie, and Cards ignores it. A bad value → Score.
+  Ties always fall back to rank order. A job the sort can't place goes last: no comparable
+  salary, or unknown experience.
+  - **Salary:** by `comparable_salary()` (below), high to low.
+  - **Newest:** by `ad_age()`'s days (the age the card shows), youngest first; `ad_age()`
+    always has an answer (it falls back to the first-seen day).
+  - **Less experience:** `entry_level_ok` or 0 years first, then by `min_years_experience`.
+- **Salary box** above the rows: "Salaries in this list · 450k – 800k Ft · middle 540k",
+  from the comparable salaries of the rows shown (the middle is the median), with a legend
+  bar. Left out when fewer than two rows have one.
+- **Salary bar** on each row with a comparable salary: a grey track for the box's range,
+  the job's own range (or one point) in blue, a tick at the middle. Not a slider: nothing
+  to drag. No bar without a comparable salary or without the box.
+- **Row notes**, only where the bare figure would mislead: an hourly job shows its monthly
+  estimate (`SalaryView.estimate`, "≈ 510 000 Ft/mo"); a net salary says so ("Net: worth
+  more than it looks").
+- **Row tags**, small and grey: experience asked, each language asked (orange when the
+  profile's enabled `language` rule doesn't allow it; grey when there's no such rule), and
+  the ad's age (`posted_age()`).
+- **Not in R5:** quick filters (tried in the mockup, dropped: List sorts, the profile
+  filters) and **Compare two jobs**, which moves to the Application tracker
+  (`docs/roadmap.md`, item 11) where two interviews make it a real choice.
+
+**`comparable_salary(view) -> ComparableSalary | None` in `display.py`, written by you.**
+One number to sort and draw by: a monthly gross figure in Ft, low and high.
+```python
+@dataclass(frozen=True)
+class ComparableSalary:
+    low: int    # Ft per month, gross (or treated as gross)
+    high: int   # == low for one figure
+
+def comparable_salary(view: JobView) -> ComparableSalary | None:
+    """The job's pay as monthly gross Ft, to compare in List; None when it can't be."""
+```
+Prepared with the signature, docstring and test cases; the choices are yours: a net figure
+→ gross (Hungary: net is 66.5 % of gross, 81.5 % under 25, so which factor, or none and
+just the note?); an hourly figure → monthly only where `salary_view()` gives an estimate
+(full-time), else `None`?; a yearly figure ÷ 12; the AI's numbers, which don't say gross
+or net (treated as gross?). The sort key of a range is its middle, `(low + high) / 2`
+(my call).
+
 ## Phases
 
 Each phase: one commit (or a few), all checks clean (`pytest`, `ruff check`, `ruff format
@@ -284,17 +336,33 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
 
 ### R5 — List mode and the view switch
 
-- **Phone:** **Cards | List** switch in the Feed's top bar, remembered. List: every job to
-  decide as a compact row (score column, title, company · place · work mode, short salary),
-  scrolling, no swipe. A tap opens the same detail view; deciding there removes the row and
-  lowers the count. The decision bar shows only in Cards and the detail view.
-- **Files:** `web/app.py` (`/` reads `jf_view` and `?view=`; `FEED_LIST = 100`, a line
-  "Showing the first 100" past that); `feed.html` (two branches, never both); new
+- **Phone:** the **Cards | List** switch (`jf-switch`, `style` / `view_list` icons) on its
+  own row under the Feed's top bar, above the run line; remembered (`jf_view`). The top bar
+  stays Saved · Filters · Me. List: the sort chips, the salary box, then every job to
+  decide as a compact row: score column, title, company · place · work mode, short salary
+  with its bar, a note where needed, the tags (decision 7). Scrolling, no swipe. A tap
+  opens the same detail view; deciding there removes the row and lowers the count (the
+  salary box stays as loaded until the next page load, my call). The decision bar shows
+  only in Cards and the detail view.
+- **Files:** `web/app.py` (`/` reads `jf_view`, `?view=` and `?sort=`; `FEED_LIST = 100`,
+  a line "Showing the first 100" past that; the sort applies before the cap);
+  `web/display.py` (`ComparableSalary`, your `comparable_salary()`, a `RowInfo` /
+  `row_info()` for the row's text, bar position, note and tags, a `salary_summary()` for
+  the box, the sort keys); `feed.html` (the switch row; two branches, never both); new
   `templates/_row.html` (row + its detail in a `<template>`); new `static/list.js`;
-  `static/theme.js` → `prefs.js` (both cookies); `app.css`.
+  `static/theme.js` → `prefs.js` (both cookies); `web/strings/en.toml`; `app.css` (the
+  switch row, `jf-chips`, `jf-list`, `jf-row` from `bundle.css`, the bar and the tags).
 - **Tests:** `/` without a cookie → Cards; with `jf_view=list` → rows and no stack; `?view=`
   overrides; a bad value → Cards; List caps at 100 with the line; rows in rank order;
-  every row's detail present; a row has no swipe hooks.
+  every row's detail present; a row has no swipe hooks. Sorting: each sort's order, ties
+  in rank order, unplaceable jobs last; a bad `sort` → Score; Cards ignores `sort`; the
+  chip for the current sort has `aria-current="true"` (the chips are links). `test_display.py`: your
+  `comparable_salary()` cases (monthly gross, a range, net, hourly full-time, hourly
+  part-time, yearly, AI numbers, no salary); the salary box's range and median, left out
+  under two salaries; the bar's position; the language tag orange only outside the
+  language rule, grey without one.
+- **You write:** `comparable_salary()` (5–15 lines).
+- **Tasks:** `docs/plan-restyle-r5.md`.
 
 ### R6 — Saved as a list
 

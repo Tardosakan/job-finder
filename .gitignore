@@ -17,3 +17,4 @@ my-preferences.toml
 local/
 graphify-out/
 sources.toml
+.superpowers/
