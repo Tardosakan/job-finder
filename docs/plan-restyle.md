@@ -234,13 +234,36 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
   then Key tasks, Requirements, **Why this score** with the weights in a right-hand column
   and the total, "Open on profession.hu", and the same decision bar at the bottom. With
   reduced motion: fade, no tilt or fly-out.
+- **Salary, hourly jobs** (card and detail; from the card or from the AI's numbers with
+  `salary_period = "hour"`): the hourly figure is the main salary, big, with its basis on
+  the same line ("2 200 Ft · Gross/hr"); at the end of that line, smaller, the monthly
+  estimate "≈ 387 000 Ft/mo". The estimate is hourly × hours per month, rounded to the
+  nearest thousand, both ends of a range (≈ 387 000 – 458 000 Ft/mo):
+  - **full-time** (the ad states "Teljes munkaidő" only): × 176 (22 days × 8 hours), one
+    constant `HOURS_PER_MONTH = 176` in `display.py`;
+  - **part-time**: × the ad's weekly hours × 4.4 (176 / 40, so 40 hours a week gives the
+    full-time figure) when the weekly hours are known, otherwise **no monthly figure**;
+  - both or neither stated: no monthly figure (we can't tell which applies).
+  The weekly hours aren't read today (`Facts` has no such field), so until a
+  `weekly_hours` fact exists every part-time hourly job shows the hourly figure alone.
+  Adding it is a prompt change, not part of this web-only phase: a new optional `Facts`
+  field (default `None`, so old facts still load), a `PROMPT_VERSION` bump, a re-read and a
+  fact check (CLAUDE.md, "Changing the extraction prompt"); listed in `docs/roadmap.md` §8,
+  "Small open items". `SalaryView` gains `estimate: str | None`; List's `short` stays the
+  hourly figure ("2 200 Ft/hr gross"). Strings go in `web/strings/en.toml`, none in code
+  or templates: `salary.per_hour.gross` = "Gross/hr", `.net` = "Net/hr", `.unknown` =
+  "Per hour" (replacing the `salary.basis.*_hour` keys on the hourly line) and
+  `salary.month_estimate` = "≈ {amount}/mo"; `test_strings.py` already fails on a key
+  that's missing or unused.
 - **Files:** `templates/_card.html`, `_detail_view.html`, `feed.html`; `display.py`
   (`CardInfo`: sign, posted age, facts with icons, tasks, `SalaryView`; `DetailInfo`:
   reasons as text/weight/sign); `static/swipe.js` split into `detail.js` (dialog, decide,
   undo, the count; shared with List in R5) and `swipe.js` (drag only); `app.css`.
 - **Tests:** `test_display.py`: posted age words from `ad_age()` (today, yesterday, days,
   months, a guessed-year date not used), facts with icons and the warn tag, reasons with
-  weights summing to the score. `test_web.py`: card markup has score/age/facts/salary in
+  weights summing to the score; the hourly salary: full-time 2 200 Ft → "≈ 387 000 Ft/mo",
+  a range gives a range, part-time without weekly hours / both / neither → no estimate,
+  a monthly salary → no estimate. `test_web.py`: card markup has score/age/facts/salary in
   that order and no absolutely placed score; decision bar labels in words; detail has the
   score in its header and a total row; count line = `len(result.visible)`.
 - **Afterwards:** a good moment for the README's phone screenshot (invented or blurred ads,

@@ -479,6 +479,9 @@ Each is too small for its own phase; fix one when it is next to other work.
    on a closed pipe.
 7. **The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
    liked ads 30–60 days old get pushed down, move the first step to 45–60 days.
+8. **A `weekly_hours` fact** for part-time hourly jobs, so the card can show their monthly
+   estimate (`docs/plan-restyle.md`, R4, "Salary, hourly jobs"). A prompt change: optional
+   `Facts` field, `PROMPT_VERSION` bump, re-read, fact check.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 
