@@ -15,10 +15,12 @@ from job_finder.web import display
 from job_finder.web.app import icon
 from job_finder.web.display import (
     CardSalary,
+    ComparableSalary,
     Fact,
     ReasonLine,
     SalaryView,
     card_info,
+    comparable_salary,
     detail_info,
     huf,
     parse_card_salary,
@@ -234,6 +236,91 @@ def test_salary_monthly_has_no_estimate(db, monkeypatch):
     job = feed_job(db, salary="Br. 600e Ft havi bér", employment=FULL_TIME)
     salary = salary_view(job.view, FULL_TIME)
     assert (salary.per_hour, salary.estimate) == (None, None)
+
+
+# --- comparable_salary(): one monthly gross figure for List -------------------------
+# The real parser: these are the card texts the sites write.
+
+
+def comparable(db, facts: Facts | None = None, employment=(), **card_fields):
+    job = feed_job(db, facts, employment=employment, **card_fields)
+    return comparable_salary(job.view, employment)
+
+
+def test_comparable_salary_monthly_gross_range(db):
+    got = comparable(db, salary="Br. 600e - 700e Ft havi bér")
+    assert got == ComparableSalary(600_000, 700_000)
+
+
+def test_comparable_salary_net_counts_as_gross(db):
+    # The user's choice: net is 66.5 % of gross (15 % tax + 18.5 % contributions).
+    got = comparable(db, salary="Nettó 400e Ft havi bér")
+    assert got == ComparableSalary(601_504, 601_504)  # 400 000 / 0.665, rounded
+
+
+def test_comparable_salary_hourly_full_time_is_its_monthly_estimate(db):
+    got = comparable(db, salary="Br. 2 200 Ft/óra bér", employment=FULL_TIME)
+    assert got == ComparableSalary(387_000, 387_000)  # as salary_view()'s estimate
+
+
+@pytest.mark.parametrize(
+    "employment",
+    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő"), ("Alkalmazotti jogviszony",)],
+    ids=["part-time", "both", "neither"],
+)
+def test_comparable_salary_hourly_without_known_hours_is_none(db, employment):
+    got = comparable(db, salary="Br. 2 200 Ft/óra bér", employment=employment)
+    assert got is None
+
+
+def test_comparable_salary_ai_month_counts_as_gross(db):
+    # The user's choice: the AI's numbers don't say gross or net; most ads are gross.
+    facts = ai_facts(
+        salary_min_huf=500_000, salary_max_huf=500_000, salary_period="month"
+    )
+    assert comparable(db, facts) == ComparableSalary(500_000, 500_000)
+
+
+def test_comparable_salary_ai_year_is_a_twelfth(db):
+    facts = ai_facts(
+        salary_min_huf=7_200_000, salary_max_huf=7_200_000, salary_period="year"
+    )
+    assert comparable(db, facts) == ComparableSalary(600_000, 600_000)
+
+
+def test_comparable_salary_ai_hourly_full_time(db):
+    facts = ai_facts(salary_min_huf=2000, salary_max_huf=2000, salary_period="hour")
+    got = comparable(db, facts, employment=FULL_TIME)
+    assert got == ComparableSalary(352_000, 352_000)
+
+
+def test_comparable_salary_ai_one_end_is_both_ends(db):
+    facts = ai_facts(salary_min_huf=400_000, salary_period="month")
+    assert comparable(db, facts) == ComparableSalary(400_000, 400_000)
+
+
+def test_comparable_salary_ai_period_unknown_is_none(db):
+    facts = ai_facts(salary_min_huf=300_000, salary_max_huf=300_000)
+    assert comparable(db, facts) is None
+
+
+def test_comparable_salary_card_wins_over_the_ai(db):
+    facts = ai_facts(
+        salary_min_huf=1_000_000, salary_max_huf=1_000_000, salary_period="month"
+    )
+    got = comparable(db, facts, salary="Br. 650e - 800e Ft havi bér")
+    assert got == ComparableSalary(650_000, 800_000)
+
+
+def test_comparable_salary_card_without_period_is_none(db):
+    # "Br. 600e Ft": per month? per day? Not compared rather than guessed.
+    assert comparable(db, salary="Br. 600e Ft") is None
+
+
+def test_comparable_salary_none_without_a_salary(db):
+    assert comparable(db) is None
+    db.execute("DELETE FROM postings")
+    assert comparable(db, salary="Megegyezés szerint") is None
 
 
 # --- signed numbers ------------------------------------------------------------------

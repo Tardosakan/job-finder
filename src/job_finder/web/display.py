@@ -59,6 +59,7 @@ _SHORT_BASIS = {"gross": "salary.short_basis.gross", "net": "salary.short_basis.
 MINUS = "\u2212"  # a real minus sign, not a hyphen
 NBSP = "\u00a0"
 HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's estimate
+NET_SHARE = 0.665  # net of gross: 15 % income tax and 18.5 % contributions taken off
 TASKS_ON_CARD = 3
 
 Sign = Literal["up", "down", "zero"]
@@ -409,6 +410,62 @@ def salary_view(view: JobView, employment: Sequence[str] = ()) -> SalaryView:
         t(_AI_BASIS[facts.salary_period]),
         f"{amount} {t('salary.unit')}",
     )
+
+
+@dataclass(frozen=True)
+class ComparableSalary:
+    """A job's pay as one monthly gross figure, to sort and draw by in List."""
+
+    low: int  # Ft per month, gross (or treated as gross)
+    high: int  # == low for one figure
+
+
+def comparable_salary(
+    view: JobView, employment: Sequence[str] = ()
+) -> ComparableSalary | None:
+    """The job's pay as monthly gross Ft, to compare in List; None when it can't be.
+
+    The user's design, written by Claude at their request (docs/plan-restyle.md,
+    decision 7). The same precedence as
+    salary_view(): the card's text first (parse_card_salary()), then the AI's numbers.
+
+    The user's decisions:
+
+    1. Net → gross: ÷ 0.665 (15 % income tax + 18.5 % contributions), rounded to whole
+       Ft. The row still says the figure was net.
+    2. The AI's numbers, which don't say gross or net, count as gross.
+    3. Hourly → monthly only where salary_view() gives an estimate (full-time:
+       _hours_per_month(), _per_month()); otherwise None.
+    4. A yearly figure ÷ 12. A card salary with no period ("Br. 600e Ft"), an AI
+       period "unknown" and an unparsed card text → None.
+    5. Only one end known (AI "from 400 000") → that figure at both ends.
+
+    Cases: tests/test_display.py, test_comparable_salary_*.
+    """
+    hours = _hours_per_month(employment)
+    if view.salary_text:
+        parsed = parse_card_salary(view.salary_text)
+        if parsed is None:
+            return None
+        low, high, per = parsed.low, parsed.high, parsed.per
+        if parsed.basis == "net":
+            low, high = round(low / NET_SHARE), round(high / NET_SHARE)
+    else:
+        facts = view.facts
+        low = facts.salary_min_huf or facts.salary_max_huf
+        high = facts.salary_max_huf or facts.salary_min_huf
+        if low is None or high is None:
+            return None
+        per = None if facts.salary_period == "unknown" else facts.salary_period
+    if per == "year":
+        return ComparableSalary(round(low / 12), round(high / 12))
+    if per == "hour":
+        if hours is None:
+            return None
+        month_low, month_high = _per_month(low, hours), _per_month(high, hours)
+        assert month_low is not None and month_high is not None
+        return ComparableSalary(month_low, month_high)
+    return ComparableSalary(low, high) if per == "month" else None
 
 
 def _hourly(
