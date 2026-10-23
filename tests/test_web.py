@@ -1439,6 +1439,21 @@ def test_cards_page_never_scrolls():
     assert "min-height: 0" in rule[1] and "overflow: hidden" in rule[1]
 
 
+def test_page_changes_keep_the_top_bar_still():
+    # Every page change is a new page; Chrome's cross-document view transitions keep
+    # the top bar and the Cards | List row in place while the rest crossfades (the R5
+    # phone check: switching "loads a whole new window"). Not with reduced motion.
+    css = (STATIC / "app.css").read_text()
+    motion = re.search(
+        r"@media \(prefers-reduced-motion: no-preference\) \{(.*?)\n\}", css, re.DOTALL
+    )
+    assert motion is not None
+    assert re.search(r"@view-transition \{\s*navigation: auto;\s*\}", motion[1])
+    # Only the page's own bar: the detail's bar (in a <template>) mustn't share a name.
+    assert "body > .jf-topbar { view-transition-name: topbar; }" in motion[1]
+    assert ".feed-view { view-transition-name: feed-view; }" in motion[1]
+
+
 def test_no_outside_urls():
     files = [*TEMPLATES.glob("*.html"), *STATIC.glob("*.css"), *STATIC.glob("*.js")]
     files.append(STATIC / "manifest.webmanifest")

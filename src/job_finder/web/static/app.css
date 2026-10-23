@@ -636,3 +636,15 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
   .jf-card[data-leave] { transform: none; opacity: 0; transition: opacity 0.2s; }
   .detail-view[open] { animation: none; }
 }
+
+/* ---- Page changes: the top bar and Cards | List stay, the rest crossfades -- */
+/* Every page change is a new page (Chrome's cross-document view transitions).
+   The page's own bar only: the detail's bar sits in a <template> and is cloned. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  body > .jf-topbar { view-transition-name: topbar; }
+  .feed-view { view-transition-name: feed-view; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.15s; }
+}
