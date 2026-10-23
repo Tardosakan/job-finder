@@ -1,32 +1,31 @@
 {% extends "base.html" %}
-{% block head %}<script src="{{ static_url("swipe.js") }}" defer></script>{% endblock %}
-{% block title %}{{ t("nav.feed") }}{% if result %}<span class="jf-topbar__sub">{{ tn("feed.to_decide", result.visible | length) }}</span>{% endif %}{% endblock %}
+{% from "_job.html" import decide_bar %}
+{% block head %}<script src="{{ static_url("detail.js") }}" defer></script>
+<script src="{{ static_url("swipe.js") }}" defer></script>{% endblock %}
+{% block title %}{{ t("nav.feed") }}{% if result %}<span class="jf-topbar__sub" data-to-decide="{{ result.visible | length }}">{{ tn("feed.to_decide", result.visible | length) }}</span>{% endif %}{% endblock %}
 {% block actions %}<a class="jf-btn jf-btn--icon" href="/filters" aria-label="{{ t("filters.title") }}">{{ icon("tune") }}</a>{% endblock %}
 {% block content %}
 {% if result is none %}
 <p class="empty">{{ t("feed.no_profile", command="<code>job-finder init</code>" | safe) }}</p>
-{% else %}
-<div class="stack">
-{% for job in cards %}
-{% include "_card.html" %}
-{% else %}
-{% if not result.run_in_progress %}
+{% elif cards %}
+{# The card fills the space down to the decision bar; the next one peeks behind. #}
+<div class="feed-cards">
+  <div class="jf-stack">
+  {% for job in cards %}
+  {% include "_card.html" %}
+  {% endfor %}
+  </div>
+  <p class="empty" data-done hidden>{{ t("feed.done") }} <a href="/">{{ t("feed.check_more") }}</a></p>
+  <p class="swipe-error" role="alert" hidden></p>
+</div>
+{{ decide_bar() }}
+{% include "_detail_view.html" %}
+{% elif not result.run_in_progress %}
 <div class="jf-empty">
   <h3>{{ t("feed.empty.title") }}</h3>
   {% if result.hidden %}<p>{{ tn("feed.empty.hidden", result.hidden | length) }}</p>{% endif %}
   <p>{% if next_run.today %}{{ t("feed.empty.next_today", time=next_run.time) }}{% else %}{{ t("feed.empty.next_tomorrow", time=next_run.time) }}{% endif %}</p>
   <a class="jf-btn jf-btn--tonal" href="/filters">{{ icon("tune") }}{{ t("feed.empty.check") }}</a>
-</div>
-{% endif %}
-{% endfor %}
-</div>
-<p class="empty" data-done hidden>{{ t("feed.done") }} <a href="/">{{ t("feed.check_more") }}</a></p>
-<p class="swipe-error" role="alert" hidden></p>
-{% include "_detail_view.html" %}
-<div class="controls">
-  <button type="button" data-swipe="pass" aria-label="{{ t("decide.pass") }}">{{ icon("close") }}</button>
-  <button type="button" data-undo aria-label="{{ t("decide.undo") }}" disabled>{{ icon("undo") }}</button>
-  <button type="button" data-swipe="like" aria-label="{{ t("decide.like") }}">{{ icon("favorite", filled=true) }}</button>
 </div>
 {% endif %}
 {% endblock %}

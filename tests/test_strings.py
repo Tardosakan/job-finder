@@ -14,9 +14,10 @@ TEMPLATES = sorted((WEB / "templates").glob("*.html"))
 SCRIPTS = sorted((WEB / "static").glob("*.js"))
 PYTHON = sorted(WEB.glob("*.py"))
 
-# t("feed.empty.title"), tn("requirements.at_least_years", n), jfText("offline") in JS.
+# t("feed.empty.title"), tn("requirements.at_least_years", n), jfText("offline") and
+# jfTextN("to_decide", n) in JS.
 CALL = re.compile(r"""\b(?:t|tn|t_html|tn_html)\(\s*["']([\w.]+)["']""")
-JS_CALL = re.compile(r"""\bjfText\(\s*["']([\w.]+)["']""")
+JS_CALL = re.compile(r"""\bjfTextN?\(\s*["']([\w.]+)["']""")
 # Keys kept in dicts (display.py's _WORK_MODES…): any dotted literal in Python.
 DOTTED = re.compile(r"""["']([a-z_]+(?:\.[a-z_0-9]+)+)["']""")
 PLURAL = re.compile(r"\.(one|other)$")
@@ -99,7 +100,7 @@ def test_t_fills_placeholders_and_tn_picks_the_form():
 def test_t_html_escapes_values_but_keeps_markup():
     command = Markup("<code>job-finder init</code>")
     assert "<code>job-finder init</code>" in t_html("feed.no_profile", command=command)
-    sneaky = t_html("detail.posted", posted="<b>x</b>")
+    sneaky = t_html("detail.open_ad", site="<b>x</b>")
     assert "<b>" not in sneaky and "&lt;b&gt;" in sneaky
 
 

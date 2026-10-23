@@ -73,12 +73,14 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
 - `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): Feed, Saved,
-  Hidden tabs; every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
+  Me tabs and a read-only Filters; every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
   must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. Never imports
   `enrich`, `pipeline` or `extract.ai` (a test enforces it). `sw.js` caches only `/offline`
   ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes. `display.py`:
   `card_info()`/`detail_info()` turn a `FeedJob` into the card front and the detail view
-  (`_card.html`, shown in `_detail_view.html`'s dialog on a tap). CSS/JS links go through
+  (`_card.html`: the card, and its detail in a `<template>` that `detail.js` shows in
+  `_detail_view.html`'s dialog on a tap; `_job.html` holds the shared macros). `detail.js`
+  decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
   `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
 - `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |

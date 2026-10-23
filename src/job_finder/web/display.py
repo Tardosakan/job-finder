@@ -5,6 +5,7 @@ without HTTP. Nothing here ranks or reads the DB: the feed already did both.
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import urlsplit
@@ -18,7 +19,7 @@ from job_finder.rank.prefs import (
     RoleFamilies,
     RoleFamilyOther,
 )
-from job_finder.rank.ranker import JobView, Reason
+from job_finder.rank.ranker import JobView, Reason, ad_age
 from job_finder.web.strings import t, tn
 
 # Catalogue keys, written out so tests/test_strings.py can find every key in use.
@@ -38,24 +39,38 @@ _EDUCATION: dict[Education, str] = {
 }
 _BASIS = {
     ("gross", "month"): "salary.basis.gross_month",
-    ("gross", "hour"): "salary.basis.gross_hour",
     ("gross", None): "salary.basis.gross",
     ("net", "month"): "salary.basis.net_month",
-    ("net", "hour"): "salary.basis.net_hour",
     ("net", None): "salary.basis.net",
     (None, "month"): "salary.basis.month",
-    (None, "hour"): "salary.basis.hour",
     (None, None): "salary.basis.unknown",
+}
+_PER_HOUR = {
+    "gross": "salary.per_hour.gross",
+    "net": "salary.per_hour.net",
+    None: "salary.per_hour.unknown",
 }
 _AI_BASIS = {
     "month": "salary.basis.ai_month",
-    "hour": "salary.basis.ai_hour",
     "year": "salary.basis.ai_year",
     "unknown": "salary.basis.ai",
 }
 _SHORT_BASIS = {"gross": "salary.short_basis.gross", "net": "salary.short_basis.net"}
 MINUS = "\u2212"  # a real minus sign, not a hyphen
 NBSP = "\u00a0"
+HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's estimate
+TASKS_ON_CARD = 3
+
+Sign = Literal["up", "down", "zero"]
+
+
+@dataclass(frozen=True)
+class Fact:
+    """One fact tag: place, work mode or hours, with its icon (fonts/icons.txt)."""
+
+    icon: str
+    text: str
+    warn: bool = False  # remote with no region: the one fact to check before saying yes
 
 
 @dataclass(frozen=True)
@@ -70,7 +85,20 @@ class CardInfo:
     employment: str
     salary: "SalaryView"
     score: str  # signed with a real minus, e.g. "+3", "0", "−4"
+    sign: Sign  # the score's colour: up blue, down orange
     region_unclear: bool  # remote, and the source doesn't say from where
+    posted: str | None  # "Today", "2 days ago": from ad_age(), never a guessed year
+    facts: tuple[Fact, ...]  # place, work mode, hours; a warn tag for an unclear region
+    tasks: tuple[str, ...]  # the first TASKS_ON_CARD key tasks; none before the AI read
+
+
+@dataclass(frozen=True)
+class ReasonLine:
+    """One line of "Why this score": the rule's text and its weight apart."""
+
+    text: str
+    weight: str  # "+3", "−2", or "Hides" for a hide rule
+    sign: Sign
 
 
 @dataclass(frozen=True)
@@ -79,8 +107,8 @@ class DetailInfo:
 
     key_tasks: tuple[str, ...]  # empty when only the card was read
     requirements: tuple[tuple[str, str], ...]  # (label, text), in display order
-    posted: str
-    reasons: tuple[str, ...]  # every one, hides first
+    score_label: str  # "Match score, posted 2 days ago"
+    reasons: tuple[ReasonLine, ...]  # every one, hides first; they sum to the score
     facts_source: Literal["ai", "card"]
     url: str
     site: str  # the ad link's host, e.g. "profession.hu"
@@ -88,25 +116,39 @@ class DetailInfo:
 
 def card_info(job: FeedJob) -> CardInfo:
     row, view, ranking = job
+    place = _place(view.facts)
+    work_mode = t(_WORK_MODES[view.facts.work_mode])
+    employment_items = json.loads(row["employment"])
+    employment = _employment(employment_items)
+    if view.place_unclear:
+        facts = [Fact("public", t("card.region_unclear"), warn=True)]
+    else:
+        facts = [Fact("location_on", place), Fact("home_work", work_mode)]
+    age = posted_age(view)
     return CardInfo(
         posting_id=row["id"],
         title=view.title,
         company=view.company,
-        place=_place(view.facts),
-        work_mode=t(_WORK_MODES[view.facts.work_mode]),
-        employment=_employment(json.loads(row["employment"])),
-        salary=salary_view(view),
+        place=place,
+        work_mode=work_mode,
+        employment=employment,
+        salary=salary_view(view, employment_items),
         score=signed(ranking.score),
+        sign=sign_of(ranking.score),
         region_unclear=view.place_unclear,
+        posted=_capital(age) if age else None,
+        facts=(*facts, Fact("schedule", employment)),
+        tasks=tuple(view.facts.key_tasks[:TASKS_ON_CARD]),
     )
 
 
 def detail_info(job: FeedJob) -> DetailInfo:
     row, view, ranking = job
+    age = posted_age(view)
     return DetailInfo(
         key_tasks=tuple(view.facts.key_tasks),
         requirements=_requirements(view.facts, row["experience"]),
-        posted=row["posted_on"] or row["posted_text"] or t("detail.posted_unknown"),
+        score_label=t("detail.score_posted", age=age) if age else t("detail.score"),
         reasons=tuple(_reason(r) for r in ranking.reasons),
         facts_source=view.facts_source,
         url=row["url"],
@@ -121,10 +163,38 @@ def signed(n: int) -> str:
     return f"{n:+d}".replace("-", MINUS) if n else "0"
 
 
-def _reason(reason: Reason) -> str:
+def sign_of(n: int) -> Sign:
+    return "up" if n > 0 else "down" if n < 0 else "zero"
+
+
+def posted_age(view: JobView) -> str | None:
+    """The ad's age in words ("today", "2 days ago", "3 months ago"), from ad_age(),
+    the date the age penalty trusts. None when the view isn't ranked as of a day."""
+    if view.today is None or view.first_seen is None:
+        return None
+    days, _ = ad_age(
+        view.posted_on,
+        view.posted_on_guessed,
+        view.page_posted_on,
+        view.first_seen,
+        view.today,
+    )
+    # The same steps as the age rule's reason text (ranker._age_words).
+    if days == 0:
+        return t("age.today")
+    if days == 1:
+        return t("age.yesterday")
+    if days < 60:
+        return tn("age.days", days)
+    if days < 730:
+        return tn("age.months", days // 30)
+    return tn("age.years", days // 365)
+
+
+def _reason(reason: Reason) -> ReasonLine:
     if reason.action == "hide":
-        return t("detail.reason_hide", text=reason.text)
-    return t("detail.reason_points", points=signed(reason.points), text=reason.text)
+        return ReasonLine(reason.text, t("filters.effect.hide"), "down")
+    return ReasonLine(reason.text, signed(reason.points), sign_of(reason.points))
 
 
 @dataclass(frozen=True)
@@ -288,23 +358,21 @@ class SalaryView:
     amount: str | None  # "600 000 – 700 000", "from 550 000"; the text itself when
     #                     it didn't parse; None when no salary was posted
     unit: str  # "Ft", or "" beside an unparsed text
-    basis: str  # "Gross per month", "As the ad says", "Salary not posted"…
-    short: str  # List's form: "650 000 Ft gross"
-
-    @property
-    def line(self) -> str:
-        """The one-line form (until R4 gives the card its two-line salary)."""
-        if self.amount is None:
-            return self.basis
-        figure = f"{self.amount} {self.unit}".strip()
-        return t("salary.line", figure=figure, basis=self.basis)
+    basis: str  # the line under the figure: "Gross per month", "As the ad says",
+    #             "Salary not posted"…; "" for an hourly card salary (per_hour says it)
+    short: str  # List's form: "650 000 Ft gross", "2 200 Ft/hr gross"
+    per_hour: str | None = None  # an hourly figure's basis, on its line: "Gross/hr"
+    estimate: str | None = None  # an hourly figure's month: "≈ 387 000 Ft/mo"
 
 
-def salary_view(view: JobView) -> SalaryView:
+def salary_view(view: JobView, employment: Sequence[str] = ()) -> SalaryView:
     """The card's text first: it is exact and says gross or net. Then the AI's numbers
     from the ad text, saying so, because the AI drops gross/net and sometimes misreads.
     Then "Salary not posted". (The precedence of the user's salary_line().)
+
+    employment: the card's items ("Teljes munkaidő"…), for an hourly salary's estimate.
     """
+    hours = _hours_per_month(employment)
     if view.salary_text:
         parsed = parse_card_salary(view.salary_text)
         if parsed is None:
@@ -314,6 +382,9 @@ def salary_view(view: JobView) -> SalaryView:
         short_basis = (
             f" {t(_SHORT_BASIS[parsed.basis])}" if parsed.basis is not None else ""
         )
+        if parsed.per == "hour":
+            per_hour = t(_PER_HOUR[parsed.basis])
+            return _hourly(parsed.low, parsed.high, per_hour, "", short_basis, hours)
         return SalaryView(
             amount,
             t("salary.unit"),
@@ -325,6 +396,9 @@ def salary_view(view: JobView) -> SalaryView:
     low, high = facts.salary_min_huf, facts.salary_max_huf
     if low is None and high is None:
         return SalaryView(None, "", t("salary.not_posted"), t("salary.not_posted"))
+    if facts.salary_period == "hour":
+        per_hour = t(_PER_HOUR[None])
+        return _hourly(low, high, per_hour, t("salary.basis.ai"), "", hours)
     amount = _amount(low, high)
     return SalaryView(
         amount,
@@ -332,6 +406,41 @@ def salary_view(view: JobView) -> SalaryView:
         t(_AI_BASIS[facts.salary_period]),
         f"{amount} {t('salary.unit')}",
     )
+
+
+def _hourly(
+    low: int | None,
+    high: int | None,
+    per_hour: str,
+    basis: str,
+    short_basis: str,
+    hours: int | None,
+) -> SalaryView:
+    """An hourly figure, with its monthly estimate when the hours per month are known."""
+    amount = _amount(low, high)
+    estimate = None
+    if hours is not None:
+        month = _amount(_per_month(low, hours), _per_month(high, hours))
+        estimate = t("salary.month_estimate", amount=f"{month} {t('salary.unit')}")
+    short = f"{amount} {t('salary.unit_hour')}{short_basis}"
+    return SalaryView(amount, t("salary.unit"), basis, short, per_hour, estimate)
+
+
+def _hours_per_month(employment: Sequence[str]) -> int | None:
+    """Full-time only (the ad says "Teljes munkaidő" alone): HOURS_PER_MONTH.
+
+    Part-time would be the ad's weekly hours × 4.4 (176 / 40), but the weekly hours
+    aren't read yet (docs/roadmap.md §8), so it has no estimate; with both or neither
+    stated we can't tell which applies.
+    """
+    if _FULL_TIME in employment and _PART_TIME not in employment:
+        return HOURS_PER_MONTH
+    return None
+
+
+def _per_month(hourly: int | None, hours: int) -> int | None:
+    """Rounded to the nearest thousand, halves up."""
+    return None if hourly is None else (hourly * hours + 500) // 1000 * 1000
 
 
 def _amount(low: int | None, high: int | None) -> str:
@@ -410,4 +519,8 @@ def _education(facts: Facts) -> str:
             t("requirements.education_advantage", level=t(_EDUCATION[preferred]))
         )
     text = ", ".join(parts)
-    return text[:1].upper() + text[1:] if text else t("requirements.not_stated")
+    return _capital(text) if text else t("requirements.not_stated")
+
+
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]

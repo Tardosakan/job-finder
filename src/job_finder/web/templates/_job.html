@@ -1,0 +1,32 @@
+{# Pieces the card and its detail view share (and List's rows, from R5). #}
+
+{% macro fact_tags(facts) -%}
+<ul class="jf-facts">
+  {%- for fact in facts %}
+  <li class="jf-fact{% if fact.warn %} jf-fact--warn{% endif %}">{{ icon(fact.icon) }}{{ fact.text }}</li>
+  {%- endfor %}
+</ul>
+{%- endmacro %}
+
+{# An hourly figure carries its basis and the monthly estimate on its own line. #}
+{% macro salary_block(salary) -%}
+{% if salary.amount is none %}
+<div class="jf-salary jf-salary--none"><p class="jf-salary__amount">{{ salary.basis }}</p></div>
+{% else %}
+<div class="jf-salary">
+  <p class="jf-salary__amount"><span>{{ salary.amount }}{% if salary.unit %} <span class="jf-salary__unit">{{ salary.unit }}</span>{% endif %}</span>
+    {%- if salary.per_hour %} <span class="jf-salary__per">· {{ salary.per_hour }}</span>{% endif %}
+    {%- if salary.estimate %} <span class="jf-salary__estimate">{{ salary.estimate }}</span>{% endif %}</p>
+  {% if salary.basis %}<p class="jf-salary__basis">{{ salary.basis }}</p>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Under the cards and at the bottom of the detail view; detail.js wires every copy. #}
+{% macro decide_bar() -%}
+<div class="jf-decide" role="group" aria-label="{{ t("decide.label") }}">
+  <button type="button" class="jf-btn jf-btn--pass" data-decide="pass">{{ icon("close") }}{{ t("decide.pass") }}</button>
+  <button type="button" class="jf-btn jf-btn--outlined jf-btn--icon" data-undo aria-label="{{ t("decide.undo") }}" disabled>{{ icon("undo") }}</button>
+  <button type="button" class="jf-btn jf-btn--filled" data-decide="like">{{ icon("favorite", filled=true) }}{{ t("decide.like") }}</button>
+</div>
+{%- endmacro %}

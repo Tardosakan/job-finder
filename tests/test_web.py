@@ -22,7 +22,7 @@ from job_finder.db.postings import upsert_cards
 from job_finder.db.preferences import replace_preferences
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
-from job_finder.extract.facts import LanguageReq
+from job_finder.extract.facts import Facts, LanguageReq
 from job_finder.health import Problem
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import (
@@ -184,8 +184,8 @@ def test_feed_shows_cards_best_first(client):
     page = client.get("/", headers=ME).text
     assert page.index("Linux rendszergazda") < page.index(">Rendszergazda<")
     assert "Senior Linux mérnök" not in page  # hidden
-    assert "+2 linux: linux" in page
-    assert "card facts" in page
+    assert "linux: linux" in page
+    assert "Ad not read yet" in page
 
 
 def test_feed_escapes_ad_text(tmp_path):
@@ -199,7 +199,7 @@ def test_feed_escapes_ad_text(tmp_path):
 def test_feed_shows_at_most_30_cards(tmp_path):
     make_db(tmp_path / "x.db", *(f"Helpdesk {n}" for n in range(35)))
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    assert client.get("/", headers=ME).text.count('class="card"') == 30
+    assert client.get("/", headers=ME).text.count('class="jf-card"') == 30
 
 
 def test_feed_empty_state_counts_hidden(tmp_path):
@@ -385,25 +385,27 @@ def test_me_needs_the_login(client):
     assert client.get("/me", headers={LOGIN_HEADER: "someone@else"}).status_code == 403
 
 
-# --- the card front and its detail block --------------------------------------------
+# --- the card front and its detail view ---------------------------------------------
 
 
 def cards_of(page: str) -> dict[str, Tag]:
     """Each card on the page by its posting id."""
     soup = BeautifulSoup(page, "html.parser")
-    return {str(c["data-posting-id"]): c for c in soup.select("article.card")}
+    return {str(c["data-posting-id"]): c for c in soup.select("article.jf-card")}
 
 
 def front(card: Tag) -> str:
-    part = card.select_one(".front")
-    assert part is not None
-    return part.get_text(" ", strip=True)
+    """The card's own text, without its detail view's <template>."""
+    parts = [c for c in card.children if isinstance(c, Tag) and c.name != "template"]
+    return " ".join(part.get_text(" ", strip=True) for part in parts)
 
 
 def detail(card: Tag) -> Tag:
-    part = card.select_one("section.detail")
+    """The card's detail view, parsed apart: BeautifulSoup keeps a <template>'s text
+    out of get_text(), as a browser keeps it off the page."""
+    part = card.select_one("template.job-detail")
     assert part is not None
-    return part
+    return BeautifulSoup(part.decode_contents(), "html.parser")
 
 
 def one_job_db(path: Path, prefs: list[Preference] = PREFS, **card_fields) -> None:
@@ -411,6 +413,22 @@ def one_job_db(path: Path, prefs: list[Preference] = PREFS, **card_fields) -> No
     replace_preferences(conn, ensure_default_profile(conn), prefs)
     upsert_cards(
         conn, [replace(card(1), **card_fields)], seen_on=date.today(), run_id=None
+    )
+    conn.commit()
+    conn.close()
+
+
+def extracted(path: Path, facts: Facts) -> None:
+    """The AI has read posting 1's ad."""
+    conn = open_db(path)
+    save_extraction(
+        conn,
+        1,
+        model="m",
+        prompt_version="v",
+        facts=facts,
+        error=None,
+        created_at=datetime.now().astimezone(),
     )
     conn.commit()
     conn.close()
@@ -433,9 +451,43 @@ def test_card_front_shows_six_fields(tmp_path):
         "Budapest",
         "Hybrid",
         "Full-time",
-        "600\u00a0000 – 700\u00a0000 Ft · Gross per month",  # parsed, no-break spaces
+        "600\u00a0000 – 700\u00a0000 Ft",  # parsed, no-break spaces
+        "Gross per month",
+        "Details",
     ):
         assert shown in text
+
+
+def test_card_markup_score_age_facts_salary_in_that_order(tmp_path):
+    two_days_ago = date.today() - timedelta(days=2)
+    one_job_db(tmp_path / "x.db", salary="Br. 600e Ft havi bér", posted_on=two_days_ago)
+    page = TestClient(create_app(web_settings(tmp_path / "x.db"))).get("/", headers=ME)
+    card = cards_of(page.text)["1"]
+    parts = [
+        ".jf-card__head .jf-score",
+        ".jf-card__head .jf-card__when",
+        ".jf-card__title",
+        ".jf-facts",
+        ".jf-card__foot .jf-salary",
+    ]
+    order = list(card.descendants)
+    places = []
+    for part in parts:
+        tag = card.select_one(part)
+        assert tag is not None, part
+        places.append(order.index(tag))
+    assert places == sorted(places)
+    assert card.select_one(".jf-card__when").get_text() == "2 days ago"  # type: ignore[union-attr]
+    icons = [i.get_text() for i in card.select(":scope > .jf-facts .jf-icon")]
+    assert icons == ["location_on", "home_work", "schedule"]
+
+
+def test_no_score_is_placed_absolutely():
+    # The design system's rule: nothing sits over the card's text.
+    css = (STATIC / "app.css").read_text()
+    for selector, body in re.findall(r"([^{}]+)\{([^}]*)\}", css):
+        if "score" in selector:
+            assert "absolute" not in body, selector
 
 
 def test_card_front_salary_not_posted_and_unknowns(client):
@@ -445,22 +497,51 @@ def test_card_front_salary_not_posted_and_unknowns(client):
     assert "Place not given" in text
 
 
-def test_card_front_score_small_and_no_reasons(client):
+def test_card_front_score_and_no_reasons(client):
     card = cards_of(client.get("/", headers=ME).text)["2"]
-    score = card.select_one(".front .score")
+    score = card.select_one(".jf-card__head .jf-score")
     assert score is not None and score.get_text(strip=True) == "+2"
+    assert score["data-sign"] == "up"
     assert "linux: linux" not in front(card)  # reasons live in the detail view
 
 
-def test_detail_block_starts_hidden(client):
+def test_card_front_shows_up_to_three_tasks(tmp_path):
+    path = tmp_path / "x.db"
+    one_job_db(path)
+    extracted(path, ai_facts(key_tasks=["a1", "b2", "c3", "d4"]))
+    page = TestClient(create_app(web_settings(path))).get("/", headers=ME).text
+    card = cards_of(page)["1"]
+    tasks = [li.get_text() for li in card.select(".jf-card__tasks li")]
+    assert tasks == ["a1", "b2", "c3"]
+    assert "d4" in detail(card).get_text()  # the detail view has them all
+
+
+def test_detail_is_an_inert_template(client):
     card = cards_of(client.get("/", headers=ME).text)["2"]
-    assert detail(card).has_attr("hidden")
+    template = card.select_one(":scope > template.job-detail")
+    assert template is not None and "Key tasks" not in front(card)
+
+
+def test_detail_header_has_the_score_and_a_total_row(client):
+    card = cards_of(client.get("/", headers=ME).text)["2"]
+    head = detail(card).select_one(".jf-detail__head")
+    assert head is not None
+    score = head.select_one(".jf-detail__scoreline .jf-score--lg")
+    assert score is not None and score.get_text() == "+2"
+    label = head.select_one(".jf-detail__scorelabel")
+    assert label is not None and label.get_text().startswith("Match score, posted ")
+    rows = detail(card).select(".jf-why li")
+    assert [r.get_text(" ", strip=True) for r in rows] == [
+        "linux: linux +2",
+        "Score +2",
+    ]
+    assert "is-total" in rows[-1]["class"]
 
 
 def test_detail_has_tasks_requirements_posted(tmp_path):
     path = tmp_path / "x.db"
-    one_job_db(path, experience="1-3 év tapasztalat")
-    conn = open_db(path)
+    two_days_ago = date.today() - timedelta(days=2)
+    one_job_db(path, experience="1-3 év tapasztalat", posted_on=two_days_ago)
     facts = ai_facts(
         key_tasks=["Felhasználók támogatása"],
         min_years_experience=1,
@@ -468,17 +549,7 @@ def test_detail_has_tasks_requirements_posted(tmp_path):
         education_required="secondary",
         skills_required=["Windows"],
     )
-    save_extraction(
-        conn,
-        1,
-        model="m",
-        prompt_version="v",
-        facts=facts,
-        error=None,
-        created_at=datetime.now().astimezone(),
-    )
-    conn.commit()
-    conn.close()
+    extracted(path, facts)
     page = TestClient(create_app(web_settings(path))).get("/", headers=ME).text
     text = detail(cards_of(page)["1"]).get_text(" ", strip=True)
     for shown in (
@@ -487,16 +558,15 @@ def test_detail_has_tasks_requirements_posted(tmp_path):
         "English (basic, required)",
         "Secondary school required",
         "Windows",
-        "Posted 2026-10-17",
+        "Match score, posted 2 days ago",
     ):
         assert shown in text
-    assert "card facts" not in text
+    assert "Ad not read yet" not in text
 
 
-def test_detail_card_facts_marker_and_no_tasks(client):
+def test_detail_card_facts_note_and_no_tasks(client):
     text = detail(cards_of(client.get("/", headers=ME).text)["2"]).get_text(" ")
-    assert "card facts" in text
-    assert "Ad not read yet" in text
+    assert "Ad not read yet: only the card's facts are shown." in text
 
 
 def test_detail_lists_every_reason(tmp_path):
@@ -506,31 +576,45 @@ def test_detail_lists_every_reason(tmp_path):
     ]
     one_job_db(tmp_path / "x.db", prefs, title="t1 t2 t3 t4 t5")
     page = TestClient(create_app(web_settings(tmp_path / "x.db"))).get("/", headers=ME)
-    reasons = detail(cards_of(page.text)["1"]).select(".reasons li")
-    assert [r.get_text() for r in reasons][:2] == ["+5 term 5: t5", "+4 term 4: t4"]
+    reasons = detail(cards_of(page.text)["1"]).select(".jf-why li:not(.is-total)")
+    texts = [r.get_text(" ", strip=True) for r in reasons]
+    assert texts[:2] == ["term 5: t5 +5", "term 4: t4 +4"]
     assert len(reasons) == 5  # every one, not the top 3
 
 
 def test_detail_links_to_ad(client):
-    link = detail(cards_of(client.get("/", headers=ME).text)["2"]).select_one("a")
-    assert link is not None
-    assert link["href"] == "https://www.profession.hu/allas/x-2"
-    assert link["target"] == "_blank"
-    assert link["rel"] == ["noopener", "noreferrer"]
-    assert "profession.hu" in link.get_text()
+    view = detail(cards_of(client.get("/", headers=ME).text)["2"])
+    links = view.select("a")
+    assert len(links) == 2  # the top bar's icon and the button under the reasons
+    for link in links:
+        assert link["href"] == "https://www.profession.hu/allas/x-2"
+        assert link["target"] == "_blank"
+        assert link["rel"] == ["noopener", "noreferrer"]
+    assert links[0]["aria-label"] == "Open the ad on profession.hu"
+    assert links[1].get_text(strip=True) == "Open on profession.huopen_in_new"
+    site = view.select_one(".jf-topbar__title")
+    assert site is not None and site.get_text() == "profession.hu"
+    assert view.select_one("[data-close]") is not None
 
 
-def test_detail_view_controls(client):
+def test_detail_view_has_the_decision_bar(client):
     feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
     view = feed.select_one("dialog.detail-view")
     assert view is not None
-    for control in (
-        "[data-close]",
-        '[data-detail-swipe="pass"]',
-        '[data-detail-swipe="like"]',
-    ):
-        assert view.select_one(control) is not None, control
+    assert decision_bar(view) == ["Not for me", "Undo the last decision", "Interested"]
     assert "Rescue" not in view.get_text()
+
+
+def decision_bar(scope: Tag) -> list[str]:
+    """The decision bar's buttons as a person hears them: text, or the label."""
+    bar = scope.select_one(".jf-decide")
+    assert bar is not None
+    return [
+        str(
+            b.get("aria-label") or b.get_text(strip=True).removeprefix("close")
+        ).removeprefix("favorite")
+        for b in bar.select("button")
+    ]
 
 
 # --- swipes and undo ----------------------------------------------------------------
@@ -866,6 +950,7 @@ def test_static_links_are_versioned(client):
     static = Path(create_app.__code__.co_filename).parent / "static"
     for path, name in (
         ("/", "app.css"),
+        ("/", "detail.js"),
         ("/", "swipe.js"),
         ("/saved", "saved.js"),
         ("/me", "theme.js"),
@@ -876,13 +961,37 @@ def test_static_links_are_versioned(client):
         assert client.get(url, headers=ME).status_code == 200
 
 
-def test_feed_has_swipe_controls(client):
+def test_feed_has_the_decision_bar_in_words(client):
     page = client.get("/", headers=ME).text
     assert 'data-posting-id="2"' in page
-    for control in ('data-swipe="pass"', 'data-swipe="like"', "data-undo"):
-        assert control in page
-    assert '<script src="/static/swipe.js?v=' in page
-    assert client.get("/static/swipe.js", headers=ME).status_code == 200
+    main = BeautifulSoup(page, "html.parser").select_one("main")
+    assert main is not None
+    bar = main.select_one(":scope > .jf-decide")  # under the cards, in the flow
+    assert bar is not None
+    assert decision_bar(main) == ["Not for me", "Undo the last decision", "Interested"]
+    assert [b.get("data-decide") for b in bar.select("button")] == [
+        "pass",
+        None,
+        "like",
+    ]
+    assert bar.select_one("[data-undo]")["disabled"] is not None  # type: ignore[index]
+    for script in ("detail.js", "swipe.js"):
+        assert f'<script src="/static/{script}?v=' in page
+        assert client.get(f"/static/{script}", headers=ME).status_code == 200
+
+
+def test_feed_count_line_is_the_jobs_to_decide(client):
+    soup = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    count = soup.select_one("[data-to-decide]")
+    assert count is not None
+    assert (count["data-to-decide"], count.get_text()) == ("2", "2 to decide")
+
+
+def test_feed_without_cards_has_no_decision_bar(tmp_path):
+    make_db(tmp_path / "x.db", "Senior Linux mérnök")  # hidden
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    page = client.get("/", headers=ME).text
+    assert "jf-decide" not in page and "detail.js" in page
 
 
 # --- CSRF protection ----------------------------------------------------------------
@@ -1093,7 +1202,7 @@ def test_icons_are_hidden_from_screen_readers(client):
     soup = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
     icons = soup.select(".jf-icon")
     assert icons and all(i["aria-hidden"] == "true" for i in icons)
-    like = soup.select_one('.controls [data-swipe="like"] .jf-icon')
+    like = soup.select_one('main > .jf-decide [data-decide="like"] .jf-icon')
     assert like is not None and "is-filled" in like["class"]
 
 

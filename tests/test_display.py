@@ -12,13 +12,17 @@ from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.rank.ranker import job_view, rank
 from job_finder.web import display
+from job_finder.web.app import icon
 from job_finder.web.display import (
     CardSalary,
+    Fact,
+    ReasonLine,
     SalaryView,
     card_info,
     detail_info,
     huf,
     parse_card_salary,
+    posted_age,
     salary_view,
     signed,
 )
@@ -36,7 +40,7 @@ def feed_job(
     """One stored posting, ranked as the feed would rank it."""
     upsert_cards(db, [replace(card(1), **card_fields)], seen_on=TODAY, run_id=None)
     (row,) = active_postings(db, seen_since=TODAY, today=TODAY)
-    view = job_view(row, row["detail_text"], facts)
+    view = job_view(row, row["detail_text"], facts, today=TODAY)
     return FeedJob(row, view, rank(view, prefs or []))
 
 
@@ -100,13 +104,12 @@ def test_salary_card_range(db, monkeypatch):
         "Gross per month",
         nb("600 000 – 700 000 Ft gross"),
     )
-    assert salary.line == nb("600 000 – 700 000 Ft · Gross per month")
 
 
 def test_salary_card_equal_ends_one_figure(db, monkeypatch):
-    card_text_parses_as(monkeypatch, CardSalary(650_000, 650_000, "net", "hour"))
+    card_text_parses_as(monkeypatch, CardSalary(650_000, 650_000, "net", "month"))
     salary = salary_view(feed_job(db, salary="Nettó 650e - 650e Ft").view)
-    assert (salary.amount, salary.basis) == (nb("650 000"), "Net per hour")
+    assert (salary.amount, salary.basis) == (nb("650 000"), "Net per month")
 
 
 def test_salary_card_without_basis_or_period(db, monkeypatch):
@@ -122,7 +125,6 @@ def test_salary_card_text_that_does_not_parse_is_shown_as_written(db, monkeypatc
     assert salary == SalaryView(
         "Megegyezés szerint", "", "As the ad says", "Megegyezés szerint"
     )
-    assert salary.line == "Megegyezés szerint · As the ad says"
 
 
 def test_salary_card_text_wins_over_the_ai(db, monkeypatch):
@@ -154,7 +156,9 @@ def test_salary_ai_range_hourly(db):
     )
     salary = salary_view(job.view)
     assert salary.amount == nb("2 145 – 2 327")
-    assert salary.basis == "Per hour, from the ad text, gross or net not stated"
+    assert salary.per_hour == "Per hour"
+    assert salary.basis == "From the ad text, gross or net not stated"
+    assert salary.short == nb("2 145 – 2 327 Ft/hr")
 
 
 def test_salary_ai_only_one_end(db):
@@ -174,7 +178,62 @@ def test_salary_ai_period_unknown(db):
 def test_salary_not_posted(db):
     salary = salary_view(feed_job(db).view)
     assert salary.amount is None
-    assert salary.line == salary.short == "Salary not posted"
+    assert salary.basis == salary.short == "Salary not posted"
+    assert salary.estimate is None
+
+
+# --- the hourly salary and its monthly estimate --------------------------------------
+
+FULL_TIME = ("Teljes munkaidő", "Alkalmazotti jogviszony")
+PART_TIME = ("Részmunkaidő",)
+
+
+def hourly(db, monkeypatch, low: int, high: int, employment: tuple[str, ...]):
+    card_text_parses_as(monkeypatch, CardSalary(low, high, "gross", "hour"))
+    job = feed_job(db, salary="Br. 2 200 Ft/óra bér", employment=employment)
+    return salary_view(job.view, employment)
+
+
+def test_salary_hourly_full_time_has_a_monthly_estimate(db, monkeypatch):
+    salary = hourly(db, monkeypatch, 2200, 2200, FULL_TIME)
+    assert (salary.amount, salary.unit, salary.per_hour) == (
+        "2\u00a0200",
+        "Ft",
+        "Gross/hr",
+    )
+    assert salary.basis == ""  # the basis is on the figure's line
+    assert salary.estimate == nb("≈ 387 000 Ft/mo")  # 2 200 × 176, nearest thousand
+    assert salary.short == nb("2 200 Ft/hr gross")
+
+
+def test_salary_hourly_range_gives_a_range(db, monkeypatch):
+    salary = hourly(db, monkeypatch, 2200, 2600, FULL_TIME)
+    assert salary.amount == nb("2 200 – 2 600")
+    assert salary.estimate == nb("≈ 387 000 – 458 000 Ft/mo")
+
+
+@pytest.mark.parametrize(
+    "employment",
+    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő"), ("Alkalmazotti jogviszony",)],
+    ids=["part-time without weekly hours", "both", "neither"],
+)
+def test_salary_hourly_without_known_hours_has_no_estimate(db, monkeypatch, employment):
+    salary = hourly(db, monkeypatch, 2200, 2200, employment)
+    assert salary.amount == nb("2 200")
+    assert salary.estimate is None
+
+
+def test_salary_hourly_from_the_ai_has_the_estimate_too(db):
+    facts = ai_facts(salary_min_huf=2000, salary_max_huf=2000, salary_period="hour")
+    job = feed_job(db, facts, employment=FULL_TIME)
+    assert card_info(job).salary.estimate == nb("≈ 352 000 Ft/mo")
+
+
+def test_salary_monthly_has_no_estimate(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, "gross", "month"))
+    job = feed_job(db, salary="Br. 600e Ft havi bér", employment=FULL_TIME)
+    salary = salary_view(job.view, FULL_TIME)
+    assert (salary.per_hour, salary.estimate) == (None, None)
 
 
 # --- signed numbers ------------------------------------------------------------------
@@ -205,8 +264,57 @@ def test_card_front_fields(db):
     assert info.place == "Budapest"
     assert info.work_mode == "Hybrid"
     assert info.employment == "Full-time"
-    assert info.salary == salary_view(job.view)
+    assert info.salary == salary_view(job.view, FULL_TIME[:1])
     assert info.score == "0"
+    assert info.sign == "zero"
+    assert info.facts == (
+        Fact("location_on", "Budapest"),
+        Fact("home_work", "Hybrid"),
+        Fact("schedule", "Full-time"),
+    )
+
+
+def test_card_tasks_are_the_first_three(db):
+    tasks = ["one", "two", "three", "four"]
+    assert card_info(feed_job(db, ai_facts(key_tasks=tasks))).tasks == (
+        "one",
+        "two",
+        "three",
+    )
+    db.execute("DELETE FROM postings")
+    assert card_info(feed_job(db)).tasks == ()  # card facts: not read yet
+
+
+# --- the posted age ------------------------------------------------------------------
+
+
+def age_of(db, **card_fields: Any) -> str | None:
+    db.execute("DELETE FROM postings")
+    return posted_age(feed_job(db, **card_fields).view)
+
+
+def test_posted_age_words(db):
+    # feed_job() sees each card first on TODAY, 2026-10-19.
+    assert age_of(db, posted_on=TODAY) == "today"
+    assert age_of(db, posted_on=date(2026, 10, 18)) == "yesterday"
+    assert age_of(db, posted_on=date(2026, 10, 17)) == "2 days ago"
+    assert age_of(db, posted_on=date(2026, 8, 21)) == "59 days ago"
+    assert age_of(db, posted_on=date(2026, 8, 20)) == "2 months ago"
+    assert age_of(db, posted_on=date(2024, 10, 1)) == "2 years ago"
+    assert age_of(db, posted_on=None) == "today"  # first seen today
+
+
+def test_posted_age_ignores_a_guessed_year(db):
+    # profession.hu's "Okt 12" with a guessed year is no real date: first seen counts.
+    assert age_of(db, posted_on=date(2026, 7, 1), posted_on_guessed=True) == "today"
+
+
+def test_card_and_detail_say_the_age(db):
+    job = feed_job(db, posted_on=date(2026, 10, 17))
+    assert card_info(job).posted == "2 days ago"
+    assert detail_info(job).score_label == "Match score, posted 2 days ago"
+    db.execute("DELETE FROM postings")
+    assert card_info(feed_job(db, posted_on=TODAY)).posted == "Today"
 
 
 def test_employment_labels(db):
@@ -253,6 +361,7 @@ def test_card_score(db):
     ]
     info = card_info(feed_job(db, prefs=prefs, title="Senior Linux mérnök"))
     assert info.score == "+2"
+    assert info.sign == "up"
 
 
 # --- the detail view -----------------------------------------------------------------
@@ -322,18 +431,41 @@ def test_detail_tasks_posted_url_and_reasons(db):
     )
     detail = detail_info(job)
     assert detail.key_tasks == ("Felhasználók támogatása", "Hálózat üzemeltetése")
-    assert detail.posted == "2026-10-17"
     assert detail.url == "https://www.profession.hu/allas/x-1"
     assert len(detail.reasons) == 5  # every reason, not the top 3
-    assert detail.reasons[0] == "+5 term 5: t5"
+    assert detail.reasons[0] == ReasonLine("term 5: t5", "+5", "up")
     assert detail.facts_source == "ai"
+
+
+def test_detail_reasons_weights_sum_to_the_score(db):
+    prefs = [
+        Preference("linux", "skill", Keywords(("linux",), ("title",)), "boost", 3),
+        Preference(
+            "senior", "experience", Keywords(("senior",), ("title",)), "push_down", 5
+        ),
+    ]
+    job = feed_job(db, prefs=prefs, title="Senior Linux mérnök")
+    reasons = detail_info(job).reasons
+    assert reasons == (
+        ReasonLine("senior: senior", "\u22125", "down"),
+        ReasonLine("linux: linux", "+3", "up"),
+    )
+    total = sum(int(r.weight.replace("\u2212", "-")) for r in reasons)
+    assert signed(total) == card_info(job).score == "\u22122"
+
+
+def test_detail_hide_reason_says_hides(db):
+    prefs = [
+        Preference("senior", "experience", Keywords(("senior",), ("title",)), "hide", 0)
+    ]
+    reasons = detail_info(feed_job(db, prefs=prefs, title="Senior admin")).reasons
+    assert reasons == (ReasonLine("senior: senior", "Hides", "down"),)
 
 
 def test_detail_card_facts_have_no_tasks(db):
     detail = detail_info(feed_job(db, posted_on=None, posted_text="3 napja"))
     assert detail.key_tasks == ()
     assert detail.facts_source == "card"
-    assert detail.posted == "3 napja"
 
 
 def test_card_shows_region_not_stated(db):
@@ -344,8 +476,13 @@ def test_card_shows_region_not_stated(db):
     marked = FeedJob(row, view, rank(view, []))
     assert card_info(marked).region_unclear is True
     assert card_info(unclear).region_unclear is False
+    assert card_info(marked).facts == (
+        Fact("public", "Remote, region not stated", warn=True),
+        Fact("schedule", "Hours not stated"),
+    )
     html = _render_card(marked)
-    assert "Remote · region not stated" in html
+    assert '<li class="jf-fact jf-fact--warn">' in html
+    assert "Remote, region not stated" in html
 
 
 def test_detail_link_names_the_ads_site(db):
@@ -363,5 +500,7 @@ def _render_card(job: FeedJob) -> str:
     from job_finder import web
 
     env = Environment(loader=FileSystemLoader(Path(web.__file__).parent / "templates"))
-    env.globals.update(card_info=card_info, detail_info=detail_info, t=t_html)
+    env.globals.update(
+        card_info=card_info, detail_info=detail_info, t=t_html, icon=icon
+    )
     return env.get_template("_card.html").render(job=job, tab="feed.html")

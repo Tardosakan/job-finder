@@ -91,30 +91,45 @@ per_days = "{points} per {days} days"
 at_days = "{points} past each of {days} days"
 
 [decide]
+label = "Decide"
 pass = "Not for me"
 like = "Interested"
-undo = "Undo the last swipe"
+undo = "Undo the last decision"
 
 [card]
-score = "Score"
-region_unclear = "Remote · region not stated"
-place_mode = "{place} · {mode}"
+region_unclear = "Remote, region not stated"
+details = "Details"
+
+[age]
+today = "today"
+yesterday = "yesterday"
+
+[age.days]
+one = "{n} day ago"
+other = "{n} days ago"
+
+[age.months]
+one = "{n} month ago"
+other = "{n} months ago"
+
+[age.years]
+one = "{n} year ago"
+other = "{n} years ago"
 
 [detail]
 label = "Job details"
-close = "Close"
+back = "Back"
 key_tasks = "Key tasks"
-not_read = "Ad not read yet: card facts only."
+not_read = "Ad not read yet: only the card's facts are shown."
 requirements = "Requirements"
-posted = "Posted {posted}"
-posted_unknown = "Not given"
-score = "Score {score}"
-card_facts = "card facts"
+score = "Match score"
+score_posted = "Match score, posted {age}"
+why = "Why this score"
+total = "Score"
 no_reasons = "No matching preferences"
-open_ad = "Open on {site} ↗"
+open_ad = "Open on {site}"
+open_ad_label = "Open the ad on {site}"
 site_unknown = "the site"
-reason_hide = "✕ {text}"
-reason_points = "{points} {text}"
 
 [work_mode]
 onsite = "On site"
@@ -159,24 +174,26 @@ degree = "degree"
 unit = "Ft"
 from = "from {amount}"
 up_to = "up to {amount}"
+unit_hour = "Ft/hr"
 not_posted = "Salary not posted"
 as_written = "As the ad says"
-line = "{figure} · {basis}"
+month_estimate = "≈ {amount}/mo"
 
 [salary.basis]
 gross_month = "Gross per month"
-gross_hour = "Gross per hour"
 gross = "Gross"
 net_month = "Net per month"
-net_hour = "Net per hour"
 net = "Net"
 month = "Per month, gross or net not stated"
-hour = "Per hour, gross or net not stated"
 unknown = "Gross or net not stated"
 ai = "From the ad text, gross or net not stated"
 ai_month = "Per month, from the ad text, gross or net not stated"
-ai_hour = "Per hour, from the ad text, gross or net not stated"
 ai_year = "Per year, from the ad text, gross or net not stated"
+
+[salary.per_hour]
+gross = "Gross/hr"
+net = "Net/hr"
+unknown = "Per hour"
 
 [salary.short_basis]
 gross = "gross"
@@ -216,3 +233,7 @@ no_saved_job = "No such saved job"
 offline = "Can't reach the Asus. Try again."
 save_failed = "Couldn't save ({status})"
 applied_on = "Applied on {date}"
+
+[js.to_decide]
+one = "{n} to decide"
+other = "{n} to decide"

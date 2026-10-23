@@ -109,7 +109,7 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .jf-icon.is-filled { font-variation-settings: "FILL" 1; }
 
-/* ---- Buttons (here: top-bar icons, the empty Feed's "Check filters") ---- */
+/* ---- Buttons ------------------------------------------------------------ */
 .jf-btn {
   position: relative;
   display: inline-flex;
@@ -141,10 +141,16 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .jf-btn:hover::before { opacity: 0.08; }
 .jf-btn:active::before { opacity: 0.12; }
+.jf-btn:disabled { opacity: 0.38; cursor: default; }
+.jf-btn:disabled::before { opacity: 0; }
 .jf-btn .jf-icon { font-size: 20px; }
+.jf .jf-btn--filled { background: var(--primary); color: var(--on-primary); }
 .jf .jf-btn--tonal { background: var(--primary-container); color: var(--on-primary-container); }
+.jf .jf-btn--pass { background: var(--pass-container); color: var(--on-pass-container); }
+.jf .jf-btn--outlined { border-color: var(--outline); color: var(--ink); }
 .jf .jf-btn--icon { width: var(--size-touch); padding: 0; color: var(--ink-muted); }
 .jf-btn--icon .jf-icon { font-size: 24px; }
+.jf .jf-btn--icon.jf-btn--outlined { color: var(--ink); }
 
 /* ---- Top app bar -------------------------------------------------------- */
 .jf-topbar {
@@ -197,7 +203,8 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   right: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr; /* equal widths, however many tabs */
   min-height: var(--nav-height);
   padding: var(--space-3) var(--space-2) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--hairline);
@@ -268,6 +275,8 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   font: 500 14px/20px var(--font-sans);
 }
 .jf-fact .jf-icon { font-size: 18px; color: var(--ink-muted); }
+.jf-fact--warn { background: var(--warning-container); color: var(--on-warning-container); }
+.jf-fact--warn .jf-icon { color: inherit; }
 .jf-hides { display: flex; align-items: center; gap: var(--space-1); margin: 6px 0 0; font: 600 13px/18px var(--font-sans); color: var(--pass); }
 .jf-hides .jf-icon { font-size: 16px; }
 .jf-hides--quiet { color: var(--ink-muted); font-weight: 500; }
@@ -326,7 +335,177 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .me-card h2 { margin: 0; font: 600 16px/22px var(--font-sans); }
 
-/* ---- Cards (the layout stays until R4; new colours and type) ------------ */
+/* ---- Score: signed, blue up, orange down, never placed absolutely ------- */
+.jf-score {
+  display: inline-block;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-stretch: 87.5%;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.jf-score[data-sign="up"] { color: var(--primary); }
+.jf-score[data-sign="down"] { color: var(--pass); }
+.jf-score--lg { font-size: 44px; }
+.jf-score--md { font-size: 30px; }
+
+/* ---- Salary: the figure, then its basis; an hourly line carries both ---- */
+.jf-salary { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jf-salary__amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  margin: 0;
+  font: 650 24px/28px var(--font-sans);
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.jf-salary__unit { font-size: 16px; font-weight: 600; color: var(--ink-muted); }
+.jf-salary__per { font: 600 16px/22px var(--font-sans); color: var(--ink-muted); }
+.jf-salary__estimate { font: 500 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.jf-salary__basis { margin: 0; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+.jf-salary--none .jf-salary__amount { font: 500 16px/24px var(--font-sans); color: var(--ink-muted); }
+
+/* ---- Feed (Cards): the card fills the space down to the decision bar ---- */
+.jf:has(.feed-cards) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.jf:has(.feed-cards) main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+.feed-cards { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--space-3); }
+.jf-stack { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: 12px; }
+.jf-stack:not(:has(> .jf-card)) { display: none; }
+.jf-stack > * { grid-area: 1 / 1; }
+/* The first card is the one you decide; the second peeks behind; the rest wait. */
+.jf-stack > .jf-card:first-child { z-index: 1; }
+.jf-stack > .jf-card:nth-child(2) {
+  transform: translateY(12px) scale(0.94);
+  transform-origin: 50% 100%;
+  background: var(--surface-high);
+  border-color: transparent;
+}
+.jf-stack > .jf-card:nth-child(2) > * { visibility: hidden; }
+.jf-stack > .jf-card:nth-child(n + 3) { display: none; }
+
+/* ---- Job card ----------------------------------------------------------- */
+.jf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  padding: var(--space-5);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  transition: transform 0.2s ease-out, border-color 0.15s, opacity 0.2s;
+}
+.jf-card > * { flex: none; }
+.jf-card.is-dragging { transition: border-color 0.15s; box-shadow: var(--shadow-drag); }
+.jf-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; }
+.jf-card__when { font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+/* What a release would do, in the head row (in flow, never over text). */
+.jf-card__intent { display: none; align-items: center; gap: 4px; font: 600 14px/20px var(--font-sans); }
+.jf-card__intent .jf-icon { font-size: 20px; }
+.jf-card[data-drag] .jf-card__when { display: none; }
+.jf-card[data-drag="like"] { border-color: var(--primary); }
+.jf-card[data-drag="like"] .jf-card__intent--like { display: inline-flex; color: var(--primary); }
+.jf-card[data-drag="pass"] { border-color: var(--pass); }
+.jf-card[data-drag="pass"] .jf-card__intent--pass { display: inline-flex; color: var(--pass); }
+/* Decided: off to its side (detail.js waits for this before removing it). */
+.jf-card[data-leave="like"] { transform: translateX(120vw) rotate(3deg); }
+.jf-card[data-leave="pass"] { transform: translateX(-120vw) rotate(-3deg); }
+.jf-card__title { margin: 0; font: 600 21px/27px var(--font-sans); text-wrap: balance; overflow-wrap: anywhere; }
+.jf-card__company { margin: var(--space-1) 0 0; font: 400 15px/20px var(--font-sans); color: var(--ink-muted); }
+/* The tasks give way first when a long title leaves too little room. */
+.jf-card > .jf-card__tasks { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.jf-card__tasks { display: grid; align-content: start; gap: 6px; margin: 0; padding-left: 20px; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.jf-card__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+.jf-card__open { display: inline-flex; align-items: center; gap: 2px; font: 600 14px/20px var(--font-sans); color: var(--primary); white-space: nowrap; }
+.jf-card__open .jf-icon { font-size: 20px; }
+
+.empty { text-align: center; color: var(--ink-muted); padding: var(--space-7) var(--space-5); }
+.feed-cards .empty { margin: auto 0; }
+.swipe-error { color: var(--error); font-weight: 600; text-align: center; }
+
+/* ---- Decision bar: part of the layout, under the content ---------------- */
+.jf-decide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--hairline);
+  background: var(--surface-bar);
+}
+main > .jf-decide { margin-inline: calc(-1 * var(--space-4)); }
+.jf-decide .jf-btn:not(.jf-btn--icon) { width: 100%; padding: 0 var(--space-3); }
+
+/* ---- Detail view: a full-screen dialog; only its body scrolls ----------- */
+.detail-view {
+  width: 100%;
+  max-width: 40rem;
+  height: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+}
+.detail-view[open] { display: flex; flex-direction: column; animation: detail-in 0.2s ease-out; }
+.detail-view::backdrop { background: var(--scrim); }
+.detail-view .jf-decide { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+@keyframes detail-in { from { transform: translateY(24px); opacity: 0; } }
+.detail-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.jf-topbar--nav { padding-left: var(--space-1); }
+.jf-topbar--nav .jf-topbar__title { font-size: 18px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jf-detail__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-4) var(--space-5); }
+.jf-detail__head { display: flex; flex-direction: column; gap: var(--space-4); padding-bottom: var(--space-5); }
+.jf-detail__scoreline { display: flex; align-items: flex-end; gap: var(--space-3); }
+.jf-detail__scorelabel { padding-bottom: 4px; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+.jf-detail__title { margin: 0; font: 600 22px/28px var(--font-sans); text-wrap: balance; overflow-wrap: anywhere; }
+.jf-section { padding-block: var(--space-5); border-top: 1px solid var(--hairline); }
+.jf-section h3 { margin: 0 0 var(--space-3); font: 600 16px/22px var(--font-sans); }
+.jf-section ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; font: 400 15px/22px var(--font-sans); }
+.jf-note { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+.jf-req { display: grid; grid-template-columns: minmax(88px, 32%) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; font: 400 15px/22px var(--font-sans); }
+.jf-req dt { color: var(--ink-muted); font-size: 14px; }
+.jf-req dd { margin: 0; overflow-wrap: anywhere; }
+.jf-section .jf-why { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.jf-why li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+  font: 400 15px/22px var(--font-sans);
+}
+.jf-why .jf-score { font-size: 17px; line-height: 22px; }
+.jf-why li.is-total { border-bottom: 0; font-weight: 600; }
+.jf-why li.is-total .jf-score { font-size: 22px; }
+.detail-link { align-self: flex-start; margin-top: var(--space-2); }
+
+/* ---- Saved (its own look comes in R6) ----------------------------------- */
 .card {
   position: relative;
   background: var(--surface-card);
@@ -337,14 +516,7 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .card-top { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
 .card h2 { margin: 0; font: 600 21px/27px var(--font-sans); text-wrap: balance; overflow-wrap: anywhere; }
-.score {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  font-stretch: 87.5%;
-  color: var(--primary);
-}
-.company, .where { margin: var(--space-1) 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
-.reasons { margin: var(--space-2) 0 0; padding-left: 20px; }
+.company { margin: var(--space-1) 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .meta { margin: var(--space-2) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .marker {
   margin-left: 6px;
@@ -355,62 +527,6 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   font-size: 13px;
   font-weight: 500;
 }
-
-.empty { text-align: center; color: var(--ink-muted); padding: var(--space-7) var(--space-5); }
-
-/* The card front: the score is a small badge in the corner, the title wraps beside it. */
-.front .score {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  font-size: 22px;
-  line-height: 28px;
-}
-.front h2 { padding-right: 3rem; }
-.hours, .salary { margin: var(--space-1) 0 0; }
-.salary {
-  font-weight: 650;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-  font-stretch: 87.5%;
-}
-.stack .card:first-child { cursor: pointer; }
-
-/* Swiping: the first card in the stack is the one you drag. */
-.stack .card { touch-action: pan-y; transition: transform 0.2s ease-out; }
-.stack .card.dragging { transition: none; box-shadow: var(--shadow-drag); }
-.swipe-error { color: var(--error); font-weight: 600; text-align: center; }
-
-/* The round buttons above the nav bar (the decision bar comes in R4). */
-.jf:has(.controls) { padding-bottom: calc(var(--nav-height) + 5rem); }
-.controls {
-  position: fixed;
-  bottom: var(--nav-height);
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: var(--space-5);
-  padding: var(--space-3) 0;
-  pointer-events: none;
-}
-.controls button {
-  pointer-events: auto;
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 1px solid var(--outline);
-  background: var(--surface-card);
-  color: var(--ink);
-  cursor: pointer;
-}
-.controls [data-swipe="pass"] { border-color: transparent; background: var(--pass-container); color: var(--on-pass-container); }
-.controls [data-swipe="like"] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
-.controls button:disabled { opacity: 0.38; cursor: default; }
-
-/* Saved: the title opens the ad on the site. */
 .saved h2 a { color: var(--ink); text-decoration-color: var(--outline); }
 .applied { margin: var(--space-2) 0 0; font-weight: 600; color: var(--primary); }
 .apply {
@@ -426,54 +542,9 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .apply:disabled { opacity: 0.38; }
 
-/* ---- The detail view: full screen, its body scrolls, buttons stay put --- */
-.detail-view {
-  width: 100%;
-  max-width: 40rem;
-  height: 100%;
-  max-height: 100%;
-  margin: 0 auto;
-  padding: 0;
-  border: none;
-  background: var(--surface);
-  color: var(--ink);
-}
-.detail-view[open] { display: flex; flex-direction: column; }
-.detail-view::backdrop { background: var(--scrim); }
-.detail-body { flex: 1; overflow-y: auto; padding: var(--space-4); }
-.detail-body .front { padding-bottom: var(--space-4); border-bottom: 1px solid var(--hairline); }
-.detail-body h3 { margin: var(--space-5) 0 var(--space-2); font: 600 16px/22px var(--font-sans); }
-.detail-body ul { margin: 0; padding-left: 20px; }
-.detail-body dl { margin: 0; }
-.detail-body dt { font-size: 14px; color: var(--ink-muted); }
-.detail-body dd { margin: 0 0 6px; }
-.muted { color: var(--ink-muted); margin: 0; }
-.ad-link { display: inline-block; margin-top: var(--space-2); font-weight: 600; }
-.detail-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--hairline);
-  background: var(--surface-bar);
-}
-.detail-controls button {
-  display: inline-grid;
-  place-items: center;
-  min-width: 56px;
-  height: 56px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--outline);
-  background: transparent;
-  color: var(--ink);
-  font: 600 15px/20px var(--font-sans);
-  cursor: pointer;
-}
-.detail-controls [data-close] { padding: 0 var(--space-5); }
-.detail-controls [data-detail-swipe="pass"] { border-color: transparent; background: var(--pass-container); color: var(--on-pass-container); }
-.detail-controls [data-detail-swipe="like"] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
-
+/* Reduced motion: no tilt (swipe.js), no fly-out or slide: a decided card fades. */
 @media (prefers-reduced-motion: reduce) {
-  .stack .card, .jf-btn::before { transition: none; }
+  .jf-card, .jf-btn::before { transition: none; }
+  .jf-card[data-leave] { transform: none; opacity: 0; transition: opacity 0.2s; }
+  .detail-view[open] { animation: none; }
 }
