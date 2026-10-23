@@ -17,10 +17,11 @@
   function place(card, dx) {
     const tilt = still.matches ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, dx / 20));
     card.style.transform = dx ? `translateX(${dx}px) rotate(${tilt}deg)` : "";
-    if (Math.abs(dx) >= INTENT_PX) {
-      card.dataset.drag = dx > 0 ? "like" : "pass";
-    } else {
-      delete card.dataset.drag;
+    // Touch the attribute only when the intent changes: each change restyles the card.
+    const intent = Math.abs(dx) < INTENT_PX ? undefined : dx > 0 ? "like" : "pass";
+    if (card.dataset.drag !== intent) {
+      if (intent) card.dataset.drag = intent;
+      else delete card.dataset.drag;
     }
   }
 
@@ -32,15 +33,23 @@
     const startTime = event.timeStamp;
     let dx = 0;
     let dy = 0;
+    let frame = 0; // a pending requestAnimationFrame: at most one move per screen frame
     card.setPointerCapture(event.pointerId);
     card.classList.add("is-dragging");
 
     const move = (e) => {
       dx = e.clientX - startX;
       dy = e.clientY - startY;
-      place(card, dx);
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          place(card, dx);
+        });
+      }
     };
     const end = (e) => {
+      cancelAnimationFrame(frame);
+      frame = 0;
       card.removeEventListener("pointermove", move);
       card.removeEventListener("pointerup", end);
       card.removeEventListener("pointercancel", end);

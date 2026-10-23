@@ -68,30 +68,41 @@ window.jfFeed = (() => {
     delete item.dataset.drag;
   }
 
+  // The next job shows as soon as this one has left, without waiting for the server
+  // (over Tailscale a save can take a second); if the save fails, it comes back.
   async function decide(item, swipe) {
-    if (busy) return;
+    if (busy) {
+      settle(item); // the previous save is still running: spring back, try again
+      return;
+    }
     busy = true;
     showError("");
     item.style.transform = ""; // from where the drag left it, app.css takes it off
     item.dataset.leave = swipe;
     const parent = item.parentNode;
     const next = item.nextSibling;
-    try {
-      const [data] = await Promise.all([
-        post("/decisions", { posting_id: Number(item.dataset.postingId), swipe }),
-        wait(LEAVE_MS),
-      ]);
-      item.remove();
-      settle(item);
-      last = { item, parent, next, decisionId: data.decision_id };
-      count(-1);
-    } catch (error) {
-      settle(item);
+    const saved = post("/decisions", {
+      posting_id: Number(item.dataset.postingId),
+      swipe,
+    }).then(
+      (data) => ({ data }),
+      (error) => ({ error }),
+    );
+    await wait(LEAVE_MS);
+    item.remove();
+    settle(item);
+    count(-1);
+    refresh();
+    const { data, error } = await saved;
+    if (error) {
+      parent.insertBefore(item, next);
+      count(1);
       showError(error.message || jfText("offline"));
-    } finally {
-      busy = false;
-      refresh();
+    } else {
+      last = { item, parent, next, decisionId: data.decision_id };
     }
+    busy = false;
+    refresh();
   }
 
   async function undo() {
