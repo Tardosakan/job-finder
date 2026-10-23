@@ -4,6 +4,28 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Restyle R5 deployed, the app made faster; next: a native app
+
+R5 (`docs/plan-restyle.md`, decision 7; tasks in `docs/plan-restyle-r5.md`): the
+**Cards | List** switch on its own row under the top bar (`jf_view` cookie, `?view=`),
+and **List** as a comparing view: sort chips (Score · Salary · Newest · Less experience,
+`?sort=`), a salary box (range and middle of the rows) and a salary bar per row, notes for
+hourly and net pay, tags for experience, languages (orange outside the language rule) and
+age; a tap opens the same detail, an Undo bar sticks to the bottom. `comparable_salary()`
+(net ÷ 0.665, the AI's numbers as gross) was the author's design, written by Claude at
+their request. `theme.js` became `prefs.js`. Quick filters and **Compare two jobs** were
+tried in mockups and left out (Compare two → item 11, the application tracker).
+Found on the phone check and fixed the same day: the **Cards page scrolled** in the
+installed app (`.jf`'s `min-height: 100vh` beat `height: 100dvh`; now locked), pages were
+**slow** (the Feed took 1.6 s on the Asus: every rule unglued the whole ad, and every
+term ran its regex; now only the asked field is built, the unglued ad is cached and a
+substring test comes first: 0.25 s), the phone **re-checked every CSS/JS/font file** on
+each page (versioned files are now kept for good), and page changes **blinked** (Chrome's
+view transitions now keep the top bar still). Checked on the phone.
+**Rollback:** `13813d1` (before R5); last deploy `10d3d64`.
+The author then chose a **native Android app** (Kotlin + Jetpack Compose), built together,
+after R6 and a JSON API (`docs/roadmap.md` §8, priority 5).
+
 ## 2026-10-23 — Restyle R4 deployed
 
 R4 (`docs/plan-restyle.md`): the **card** as designed (score and posted age from

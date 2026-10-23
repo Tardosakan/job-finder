@@ -363,6 +363,13 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
   language rule, grey without one.
 - **You write:** `comparable_salary()` (5–15 lines).
 - **Tasks:** `docs/plan-restyle-r5.md`.
+- *Done 2026-10-23.* Also, from the review and the phone check: an Undo bar sticks to the
+  bottom of List (the dialog's Undo was out of reach); the Cards page never scrolls; the
+  ranking about 6x faster on the Asus; versioned static files kept for good; page changes
+  keep the top bar still (view transitions). See `docs/history.md`. Deferred minors: a
+  row vanishes without a fade, focus goes to the page top after a decision, a row isn't
+  announced as openable, the middle tick hides under the fill, equal salaries fill every
+  bar. Not redone in the web app: the native app comes next (`docs/roadmap.md` §8).
 
 ### R6 — Saved as a list
 

@@ -365,11 +365,25 @@ names.
    restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
    **filter settings screen**: the profile's wanted job types (role families), and later
    its other filters, edited in the app instead of in TOML; the CV step (9d) pre-fills it.
-5. **Profiles** (9a).
-6. **Master CV** (9b, 9c).
-7. **Tailored CV + cover letter** (10).
-8. **Application tracking** (11).
-9. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
+5. **Native Android app** (the author's choice, 2026-10-23): **Kotlin + Jetpack Compose**,
+   built together so the author learns it (their pieces marked "your function", as here).
+   It replaces the PWA as the phone app; phase 7's "PWA, not native" was right for the
+   first version, and the web app stays the **prototype**: designs are settled there
+   (cheap to change and deploy), then copied. Order:
+   1. **Finish the restyle:** R6 (Saved as a list). From here, no web-only polish beyond
+      what a phone check needs; it would be redone in the app.
+   2. **A JSON API** on the Asus beside the HTML pages: feed (with List's sorts), detail,
+      decisions and undo, saved and applied, filters, run status. Same Tailscale login
+      check; JSON POSTs as now.
+   3. **The app, screen by screen:** project setup (Android Studio, an emulator, the
+      phone over Tailscale), the Feed list, the detail, swiping, Saved, Filters, Me.
+      Share-to-app (8d) becomes the app's own share target.
+   Its own plan before step 2.
+6. **Profiles** (9a).
+7. **Master CV** (9b, 9c).
+8. **Tailored CV + cover letter** (10).
+9. **Application tracking** (11).
+10. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C.
 
 Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
