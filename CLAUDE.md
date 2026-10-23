@@ -57,6 +57,11 @@ stops at the first error.
   tests, and I write the body. Written by me so far: `place_verdict()`, `_block_fields()`,
   `mismatches()`, `_role_family()`, `ad_age()`, `parse_card_salary()`.
 - Link the plan docs instead of repeating them.
+- Answer in plain, simple words, short. Result first.
+- When I need to do something: one step at a time, say which window
+  (Claude Code / WSL / VS Code / Asus / PowerShell), and explain each command.
+- Compare new Python things to C#.
+- No Insight boxes unless I ask.
 
 ## Rules
 
