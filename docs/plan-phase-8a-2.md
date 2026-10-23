@@ -327,7 +327,7 @@ exact icon names in `_block_fields`; an email with 0 jobs ages out after `max_ag
 ASCII-only folder names; the socket after a failed login; real alert topics in the
 fixtures.
 
-## Deploy on the Asus (done 2026-10-21, DKIM check open)
+## Deploy on the Asus (done 2026-10-21, DKIM check passed 2026-10-23)
 
 Outside 06:25–07:40, after the merge. **Order matters:** the `.env` line is harmless to the
 old code, but a `[sources.email]` table is not (the old code stops with "no adapter named
@@ -373,10 +373,15 @@ its own, so the old code won't serve the migrated database.
 - "no alert email for 3 days": the forwarding filter only forwards new alerts, and none
   had arrived yet.
 
-**Still open:** the Decision 5 check on the first forwarded profession.hu alert (the
-author reports back). Google will keep sending account notices to that inbox, and each one
-makes that run warn until it is archived. If that gets noisy, a filter in the alerts
-account can skip the inbox for anything not from `allasertesito@profession.hu`.
+**Decision 5 check: passed (2026-10-23).** Run #17 warned about 9 emails, all rightly
+refused: 6 Google account notices and 3 profession.hu non-alerts (`info@`: an employer's
+reply, `noreply@`: "the employer viewed your application", `profession@`: a single job
+offer). A read-only header dump of the alerts inbox (`local/peek_inbox.py`) showed the first
+forwarded `allasertesito@profession.hu` alert ("TOP 5", after the 07:06 run) with the
+topmost header `mx.google.com; dkim=pass header.i=@profession.hu`: DKIM survives the Gmail
+forward (SPF names the forwarder, which the check ignores). The author narrowed the
+forwarding filter to `from:allasertesito@profession.hu` and archived the 9 emails.
+Still to see: run #18 reads that alert (cards from `email`, no `inbox` warning).
 
 ## Not in this step
 
@@ -387,6 +392,10 @@ account can skip the inbox for anything not from `allasertesito@profession.hu`.
 - **Later (author's list, 2026-10-21):**
   - `ImapMailbox.__init__`: close the SSL socket when `login()` fails (it stays open until
     the process ends; harmless for one daily run).
+  - The "could not verify sender or DKIM" note: say which check failed (unknown sender vs.
+    DKIM failed); the 2026-10-23 warning listed only unknown senders.
+  - Maybe skip `no-reply@accounts.google.com` without a warning (the alerts account's own
+    notices).
   - Before the repo ever goes public: replace the real alert names and topics left in the
     fixtures and this plan ("Sales, IT support, Helpdesk", `keyword=Sales`) with invented
     ones (`local/anonymise_alert.py` + its specs rebuild the fixtures).

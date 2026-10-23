@@ -16,8 +16,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - Restyle (`docs/plan-restyle.md`, R0–R6, each web-only: no migration, deploy = pull +
   restart `job-finder-web`): R0 done, R1 deployed on the Asus 2026-10-23 (`docs/history.md`).
 - **Next: R2** (new skin, self-hosted fonts/icons, nav, Me with the theme switch).
-- Open: the DKIM check on the first forwarded profession.hu alert (`docs/plan-phase-8a-2.md`,
-  "Deploy on the Asus", step 4), then 8a step 3; the README phone screenshot.
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
 
 ## Setup and commands
