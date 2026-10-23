@@ -370,7 +370,7 @@ names.
    It replaces the PWA as the phone app; phase 7's "PWA, not native" was right for the
    first version, and the web app stays the **prototype**: designs are settled there
    (cheap to change and deploy), then copied. Order:
-   1. **Finish the restyle:** R6 (Saved as a list). From here, no web-only polish beyond
+   1. **Finish the restyle:** R6 (Saved as a list). *Done 2026-10-23.* From here, no web-only polish beyond
       what a phone check needs; it would be redone in the app.
    2. **A JSON API** on the Asus beside the HTML pages: feed (with List's sorts), detail,
       decisions and undo, saved and applied, filters, run status. Same Tailscale login

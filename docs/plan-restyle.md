@@ -373,6 +373,8 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
 
 ### R6 — Saved as a list
 
+*Done and deployed 2026-10-23 (`748dcd1`, `docs/history.md`).*
+
 - **Phone:** Saved has a top bar ("Saved · 7 jobs") and one list group: score (from the
   swipe), title, company · saved date, and a stage line: "Applied 21 Oct" (`check_circle`),
   "Ad closed", or a **Mark applied** text button. A tap on the row opens the ad on its site

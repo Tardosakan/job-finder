@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-23 — Restyle R6 deployed: the restyle is finished
+
+R6 (`docs/plan-restyle.md`): **Saved as a list**, one list group like List's rows: the
+score from the swipe (the snapshot, not today's ranking), title with `open_in_new`,
+"Company · Saved 21 Oct", and a stage line: "Applied 21 Oct" (`check_circle`), "Ad
+closed", or a **Mark applied** text button. Applied wins over closed. A tap opens the ad
+on its site (the title link covers the row; the button sits above it). Mark applied
+turns the row into "Applied today"; if the server answers with an older date (another
+tab), the page reloads. The old Saved card styles are gone. `saved_row()` and
+`short_date()` in `web/display.py`. Checked on the phone.
+**Rollback:** `10d3d64` (before R6); deployed `748dcd1`.
+
 ## 2026-10-23 — Where we were after R4 (from CLAUDE.md)
 
 - Restyle (`docs/plan-restyle.md`, R0–R6, each web-only: no migration, deploy = pull +
