@@ -441,8 +441,6 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   padding-top: var(--space-4);
   border-top: 1px solid var(--hairline);
 }
-.jf-card__open { display: inline-flex; align-items: center; gap: 2px; font: 600 14px/20px var(--font-sans); color: var(--primary); white-space: nowrap; }
-.jf-card__open .jf-icon { font-size: 20px; }
 
 .empty { text-align: center; color: var(--ink-muted); padding: var(--space-7) var(--space-5); }
 .feed-cards .empty { margin: auto 0; }

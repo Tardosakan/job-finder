@@ -98,7 +98,6 @@ undo = "Undo the last decision"
 
 [card]
 region_unclear = "Remote, region not stated"
-details = "Details"
 
 [age]
 today = "today"
