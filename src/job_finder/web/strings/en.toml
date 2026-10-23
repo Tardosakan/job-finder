@@ -194,6 +194,10 @@ gross = "Gross/hr"
 net = "Net/hr"
 unknown = "Per hour"
 
+[list]
+box_range = "{low} – {high} Ft · middle {middle}"
+net_note = "Net: worth more than it looks"
+
 [salary.short_basis]
 gross = "gross"
 net = "net"

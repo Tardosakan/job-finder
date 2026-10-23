@@ -5,7 +5,8 @@ without HTTP. Nothing here ranks or reads the DB: the feed already did both.
 """
 
 import json
-from collections.abc import Sequence
+import statistics
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import urlsplit
@@ -15,6 +16,7 @@ from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import (
     AdAge,
     Keywords,
+    Languages,
     Preference,
     RoleFamilies,
     RoleFamilyOther,
@@ -61,6 +63,13 @@ NBSP = "\u00a0"
 HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's estimate
 NET_SHARE = 0.665  # net of gross: 15 % income tax and 18.5 % contributions taken off
 TASKS_ON_CARD = 3
+SORTS = (
+    "score",
+    "salary",
+    "newest",
+    "experience",
+)  # List's chips, in order; score first
+BAR_MIN = 3.0  # % of the track: one figure still shows as a mark
 
 Sign = Literal["up", "down", "zero"]
 
@@ -466,6 +475,158 @@ def comparable_salary(
         assert month_low is not None and month_high is not None
         return ComparableSalary(month_low, month_high)
     return ComparableSalary(low, high) if per == "month" else None
+
+
+# --- List: the sorts, the salary box, the row (docs/plan-restyle.md, decision 7) -----
+
+
+def sort_jobs(jobs: Sequence[FeedJob], sort: str) -> list[FeedJob]:
+    """List's order. Stable, so ties keep rank order; a job the sort can't place goes
+    last. "score", or a value List doesn't know, is rank order as it came."""
+    key = _SORT_KEYS.get(sort)
+    if key is None:
+        return list(jobs)
+    keyed = [(key(job), job) for job in jobs]
+    placed = sorted((k, n, job) for n, (k, job) in enumerate(keyed) if k is not None)
+    return [job for _, _, job in placed] + [job for k, job in keyed if k is None]
+
+
+def _salary_key(job: FeedJob) -> float | None:
+    pay = _comparable(job)
+    return None if pay is None else -(pay.low + pay.high) / 2
+
+
+def _newest_key(job: FeedJob) -> float | None:
+    view = job.view
+    if view.today is None or view.first_seen is None:
+        return None
+    days, _ = ad_age(
+        view.posted_on,
+        view.posted_on_guessed,
+        view.page_posted_on,
+        view.first_seen,
+        view.today,
+    )
+    return days
+
+
+def _experience_key(job: FeedJob) -> float | None:
+    facts = job.view.facts
+    if facts.entry_level_ok:
+        return 0
+    return facts.min_years_experience
+
+
+_SORT_KEYS: dict[str, Callable[[FeedJob], float | None]] = {
+    "salary": _salary_key,
+    "newest": _newest_key,
+    "experience": _experience_key,
+}
+
+
+def _comparable(job: FeedJob) -> ComparableSalary | None:
+    return comparable_salary(job.view, json.loads(job.row["employment"]))
+
+
+@dataclass(frozen=True)
+class SalarySummary:
+    """The box above List's rows: the range and the middle of their salaries."""
+
+    low: int  # Ft per month, gross
+    high: int
+    middle: int  # the median of the rows' middles
+    text: str  # "450k – 800k Ft · middle 540k"
+
+
+def salary_summary(jobs: Sequence[FeedJob]) -> SalarySummary | None:
+    """None under two comparable salaries: nothing to compare against."""
+    pays = [pay for pay in map(_comparable, jobs) if pay is not None]
+    if len(pays) < 2:
+        return None
+    low = min(pay.low for pay in pays)
+    high = max(pay.high for pay in pays)
+    middle = round(statistics.median((pay.low + pay.high) / 2 for pay in pays))
+    text = t(
+        "list.box_range",
+        low=_thousands(low),
+        high=_thousands(high),
+        middle=_thousands(middle),
+    )
+    return SalarySummary(low, high, middle, text)
+
+
+def _thousands(amount: int) -> str:
+    """540 000 → "540k", 1 300 000 → "1 300k": rounded, halves up."""
+    return f"{huf((amount + 500) // 1000)}k"
+
+
+@dataclass(frozen=True)
+class RowTag:
+    """A small tag under a List row: experience, a language, the ad's age."""
+
+    icon: str | None  # fonts/icons.txt; None for a language (no icon fits)
+    text: str
+    warn: bool = False  # a language the profile's language rule doesn't allow
+
+
+@dataclass(frozen=True)
+class RowInfo:
+    """One List row: the card's words plus what compares it with the others."""
+
+    card: CardInfo
+    meta: str  # "Minta Kft. · Budaörs · Hybrid"
+    bar: tuple[float, float] | None  # (left %, width %) on the salary box's range
+    middle: float | None  # the box's middle, % on the same range
+    note: str | None  # the hourly figure's month, or that the figure is net
+    tags: tuple[RowTag, ...]  # experience, each language, the ad's age
+
+
+def row_info(
+    job: FeedJob, summary: SalarySummary | None, prefs: Sequence[Preference]
+) -> RowInfo:
+    """prefs: the profile's preferences, for the language tags' colour."""
+    info = card_info(job)
+    meta = " · ".join(
+        part for part in (info.company, info.place, info.work_mode) if part
+    )
+    bar = middle = None
+    pay = _comparable(job)
+    if summary is not None and pay is not None:
+        span = summary.high - summary.low
+        if span == 0:
+            bar, middle = (0.0, 100.0), 50.0
+        else:
+            width = max((pay.high - pay.low) / span * 100, BAR_MIN)
+            left = min((pay.low - summary.low) / span * 100, 100 - width)
+            bar, middle = (left, width), (summary.middle - summary.low) / span * 100
+    note = info.salary.estimate
+    if note is None and _is_net(job.view):
+        note = t("list.net_note")
+    return RowInfo(info, meta, bar, middle, note, _row_tags(job, prefs))
+
+
+def _is_net(view: JobView) -> bool:
+    parsed = parse_card_salary(view.salary_text) if view.salary_text else None
+    return parsed is not None and parsed.basis == "net"
+
+
+def _row_tags(job: FeedJob, prefs: Sequence[Preference]) -> tuple[RowTag, ...]:
+    facts = job.view.facts
+    tags = []
+    if facts.min_years_experience is not None or facts.entry_level_ok:
+        tags.append(RowTag("work", _experience(facts, None)))
+    rules = [p.match for p in prefs if p.enabled and isinstance(p.match, Languages)]
+    for lang in facts.languages:
+        warn = any(
+            lang.language not in rule.allowed
+            and (lang.required or not rule.required_only)
+            for rule in rules
+        )
+        tags.append(RowTag(None, lang.language.capitalize(), warn))
+    age = posted_age(job.view)
+    if age:
+        tags.append(RowTag("schedule", age))
+    return tuple(tags)
 
 
 def _hourly(

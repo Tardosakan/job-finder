@@ -9,7 +9,7 @@ from factories import ai_facts, card
 from job_finder.db.postings import active_postings, upsert_cards
 from job_finder.extract.facts import Facts, LanguageReq, Place
 from job_finder.rank.feed import FeedJob
-from job_finder.rank.prefs import Keywords, Preference
+from job_finder.rank.prefs import Keywords, Languages, Preference
 from job_finder.rank.ranker import job_view, rank
 from job_finder.web import display
 from job_finder.web.app import icon
@@ -18,6 +18,7 @@ from job_finder.web.display import (
     ComparableSalary,
     Fact,
     ReasonLine,
+    RowTag,
     SalaryView,
     card_info,
     comparable_salary,
@@ -25,8 +26,11 @@ from job_finder.web.display import (
     huf,
     parse_card_salary,
     posted_age,
+    row_info,
+    salary_summary,
     salary_view,
     signed,
+    sort_jobs,
 )
 from job_finder.web.strings import t_html
 
@@ -321,6 +325,253 @@ def test_comparable_salary_none_without_a_salary(db):
     assert comparable(db) is None
     db.execute("DELETE FROM postings")
     assert comparable(db, salary="Megegyezés szerint") is None
+
+
+# --- List: the sorts, the salary box, the row ---------------------------------------
+
+
+def jobs_of(db, *specs: dict[str, Any], prefs: list[Preference] | None = None):
+    """One FeedJob per spec, in the given order (the "rank order" the sorts start
+    from). A spec is card fields, plus "facts" for what the AI read."""
+    specs = tuple(dict(spec) for spec in specs)
+    facts = [spec.pop("facts", None) for spec in specs]
+    upsert_cards(
+        db,
+        [replace(card(n), **spec) for n, spec in enumerate(specs, start=1)],
+        seen_on=TODAY,
+        run_id=None,
+    )
+    rows = {
+        r["source_id"]: r for r in active_postings(db, seen_since=TODAY, today=TODAY)
+    }
+    jobs = []
+    for n, fact in enumerate(facts, start=1):
+        row = rows[str(n)]
+        view = job_view(row, row["detail_text"], fact, today=TODAY)
+        jobs.append(FeedJob(row, view, rank(view, prefs or [])))
+    return jobs
+
+
+def titles(jobs) -> list[str]:
+    return [job.view.title for job in jobs]
+
+
+def monthly(amount: int) -> Facts:
+    return ai_facts(salary_min_huf=amount, salary_max_huf=amount, salary_period="month")
+
+
+def test_sort_salary_high_first_none_last(db):
+    jobs = jobs_of(
+        db,
+        {"title": "A", "facts": monthly(500_000)},
+        {"title": "B"},
+        {"title": "C", "facts": monthly(800_000)},
+    )
+    assert titles(sort_jobs(jobs, "salary")) == ["C", "A", "B"]
+
+
+def test_sort_salary_range_by_its_middle(db):
+    wide = ai_facts(
+        salary_min_huf=400_000, salary_max_huf=800_000, salary_period="month"
+    )
+    jobs = jobs_of(
+        db, {"title": "A", "facts": monthly(650_000)}, {"title": "B", "facts": wide}
+    )
+    assert titles(sort_jobs(jobs, "salary")) == ["A", "B"]  # 650 000 > 600 000
+
+
+def test_sort_ties_keep_rank_order(db):
+    jobs = jobs_of(
+        db,
+        {"title": "A", "facts": monthly(600_000)},
+        {"title": "B", "facts": monthly(600_000)},
+    )
+    assert titles(sort_jobs(jobs, "salary")) == ["A", "B"]
+    assert titles(sort_jobs(jobs[::-1], "salary")) == ["B", "A"]
+
+
+def test_sort_newest_youngest_first(db):
+    jobs = jobs_of(
+        db,
+        {"title": "old", "posted_on": date(2026, 10, 14)},
+        {"title": "new", "posted_on": TODAY},
+        {"title": "mid", "posted_on": date(2026, 10, 17)},
+    )
+    assert titles(sort_jobs(jobs, "newest")) == ["new", "mid", "old"]
+
+
+def test_sort_less_experience_unknown_last(db):
+    jobs = jobs_of(
+        db,
+        {"title": "three", "facts": ai_facts(min_years_experience=3)},
+        {"title": "unknown", "facts": ai_facts()},
+        {"title": "beginners", "facts": ai_facts(entry_level_ok=True)},
+        {"title": "one", "facts": ai_facts(min_years_experience=1)},
+        {"title": "zero", "facts": ai_facts(min_years_experience=0)},
+    )
+    assert titles(sort_jobs(jobs, "experience")) == [
+        "beginners",
+        "zero",
+        "one",
+        "three",
+        "unknown",
+    ]
+
+
+@pytest.mark.parametrize("sort", ["score", "bogus", ""])
+def test_sort_score_or_unknown_is_rank_order(db, sort):
+    jobs = jobs_of(
+        db,
+        {"title": "A", "facts": monthly(400_000)},
+        {"title": "B", "facts": monthly(900_000)},
+    )
+    assert titles(sort_jobs(jobs, sort)) == ["A", "B"]
+
+
+def box_of(db, *amounts: int):
+    jobs = jobs_of(db, *({"title": str(a), "facts": monthly(a)} for a in amounts))
+    return jobs, salary_summary(jobs)
+
+
+def test_salary_summary_range_and_median(db):
+    _, box = box_of(db, 450_000, 540_000, 800_000)
+    assert box is not None
+    assert (box.low, box.high, box.middle) == (450_000, 800_000, 540_000)
+    assert box.text == nb("450k – 800k Ft · middle 540k")
+
+
+def test_salary_summary_rounds_to_thousands_and_groups_them(db):
+    _, box = box_of(db, 449_500, 1_300_000)
+    assert box is not None
+    assert box.text == nb("450k – 1 300k Ft · middle 875k")
+
+
+def test_salary_summary_needs_two(db):
+    jobs = jobs_of(db, {"title": "A", "facts": monthly(500_000)}, {"title": "B"})
+    assert salary_summary(jobs) is None
+    assert salary_summary([]) is None
+    row = row_info(jobs[0], None, [])
+    assert (row.bar, row.middle) == (None, None)
+
+
+def test_bar_position(db):
+    span = ai_facts(
+        salary_min_huf=450_000, salary_max_huf=520_000, salary_period="month"
+    )
+    jobs = jobs_of(
+        db,
+        {"title": "one", "facts": monthly(520_000)},
+        {"title": "range", "facts": span},
+        {"title": "top", "facts": monthly(800_000)},
+        {"title": "mid", "facts": monthly(540_000)},
+    )
+    box = salary_summary(jobs)
+    assert box is not None and (box.low, box.high) == (450_000, 800_000)
+    one, rng, top, _ = (row_info(job, box, []) for job in jobs)
+    assert one.bar == pytest.approx((20.0, 3.0))  # one figure: a short mark, not 0 wide
+    assert rng.bar == pytest.approx((0.0, 20.0))
+    assert top.bar == pytest.approx((97.0, 3.0))  # the mark stays inside the track
+    assert one.middle == pytest.approx(100 * (box.middle - 450_000) / 350_000)
+
+
+def test_bar_with_a_zero_range(db):
+    jobs, box = box_of(db, 600_000, 600_000)
+    assert box is not None
+    row = row_info(jobs[0], box, [])
+    assert (row.bar, row.middle) == ((0.0, 100.0), 50.0)
+
+
+def test_bar_none_without_a_comparable_salary(db):
+    jobs = jobs_of(
+        db,
+        {"title": "A", "facts": monthly(500_000)},
+        {"title": "B", "facts": monthly(700_000)},
+        {"title": "C"},
+    )
+    assert row_info(jobs[2], salary_summary(jobs), []).bar is None
+
+
+def test_row_meta_is_company_place_work_mode(db):
+    facts = ai_facts(
+        work_mode="hybrid", places=[Place(settlement="Budaörs", county=None)]
+    )
+    (job,) = jobs_of(db, {"company": "Minta Kft.", "facts": facts})
+    assert row_info(job, None, []).meta == "Minta Kft. · Budaörs · Hybrid"
+    db.execute("DELETE FROM postings")
+    (job,) = jobs_of(db, {"facts": facts})
+    assert row_info(job, None, []).meta == "Budaörs · Hybrid"
+
+
+def test_row_note_hourly_and_net(db):
+    hourly_job, net_job, gross_job = jobs_of(
+        db,
+        {"salary": "Br. 2 200 Ft/óra bér", "employment": FULL_TIME},
+        {"salary": "Nettó 400e Ft havi bér"},
+        {"salary": "Br. 600e Ft havi bér"},
+    )
+    assert row_info(hourly_job, None, []).note == nb("≈ 387 000 Ft/mo")
+    assert row_info(net_job, None, []).note == "Net: worth more than it looks"
+    assert row_info(gross_job, None, []).note is None
+
+
+def with_languages(*names: tuple[str, bool]) -> Facts:
+    return ai_facts(
+        languages=[
+            LanguageReq(language=name, level="unspecified", required=required)
+            for name, required in names
+        ]
+    )
+
+
+def language_rule(enabled: bool = True, required_only: bool = True) -> Preference:
+    return Preference(
+        "languages",
+        "language",
+        Languages(("english",), required_only),
+        "hide",
+        0,
+        enabled=enabled,
+    )
+
+
+def language_tags(row) -> list[tuple[str, bool]]:
+    return [(tag.text, tag.warn) for tag in row.tags if tag.icon is None]
+
+
+def test_row_language_tag_warns_only_outside_the_rule(db):
+    facts = with_languages(("english", True), ("german", True), ("french", False))
+    (job,) = jobs_of(db, {"facts": facts})
+    assert language_tags(row_info(job, None, [language_rule()])) == [
+        ("English", False),
+        ("German", True),
+        ("French", False),  # an advantage only: the rule looks at required ones
+    ]
+    loose = [language_rule(required_only=False)]
+    assert language_tags(row_info(job, None, loose))[2] == ("French", True)
+
+
+def test_row_language_tag_never_warns_without_an_enabled_rule(db):
+    (job,) = jobs_of(db, {"facts": with_languages(("german", True))})
+    assert language_tags(row_info(job, None, [])) == [("German", False)]
+    off = [language_rule(enabled=False)]
+    assert language_tags(row_info(job, None, off)) == [("German", False)]
+
+
+def test_row_tags_order_experience_languages_age(db):
+    facts = ai_facts(
+        min_years_experience=2, languages=with_languages(("english", True)).languages
+    )
+    (job,) = jobs_of(db, {"facts": facts, "posted_on": date(2026, 10, 17)})
+    assert row_info(job, None, []).tags == (
+        RowTag("work", "At least 2 years"),
+        RowTag(None, "English"),
+        RowTag("schedule", "2 days ago"),
+    )
+
+
+def test_row_tags_leave_out_unknown_experience(db):
+    (job,) = jobs_of(db, {"facts": ai_facts()})
+    assert [tag.icon for tag in row_info(job, None, []).tags] == ["schedule"]
 
 
 # --- signed numbers ------------------------------------------------------------------
