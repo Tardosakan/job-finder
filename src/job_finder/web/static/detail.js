@@ -1,7 +1,8 @@
 // The Feed's decisions: the detail dialog a tap opens, the decision bars (under the
 // cards and in the dialog), Undo and the "to decide" count. A job is any element with
-// data-posting-id and a <template class="job-detail"> inside; in Cards the first card
-// in the stack is the one the bar under it decides. swipe.js (the drag) calls
+// data-posting-id and a <template class="job-detail"> inside: a card or a List row
+// (list.js opens a row); in Cards the first card in the stack is the one the bar under
+// it decides. swipe.js (the drag) calls
 // jfFeed.decide() and jfFeed.open(). The server ranks the job again and stores the
 // snapshot; all we send is which job and which way.
 window.jfFeed = (() => {
@@ -39,7 +40,8 @@ window.jfFeed = (() => {
         card.tabIndex = card === first ? 0 : -1;
       }
     }
-    if (doneLine) doneLine.hidden = Boolean(first);
+    // Done when no job is left: a card in the stack or a row in the list.
+    if (doneLine) doneLine.hidden = Boolean(document.querySelector("main [data-posting-id]"));
   }
 
   function count(by) {

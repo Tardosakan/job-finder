@@ -63,7 +63,7 @@ FEED_LIST = 100  # List's rows, after its sort
 # When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
 COLLECT_AT = "07:00"
 LOGIN_HEADER = "Tailscale-User-Login"
-THEME_COOKIE = "jf_theme"  # set by theme.js; read here, so the page never flashes
+THEME_COOKIE = "jf_theme"  # set by prefs.js; read here, so the page never flashes
 VIEW_COOKIE = "jf_view"  # the Feed's Cards | List, set the same way
 VIEWS = ("cards", "list")  # the first is the default
 # The browser's bar colour per theme: app.css's --surface.

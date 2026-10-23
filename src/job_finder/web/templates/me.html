@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<script src="{{ static_url("theme.js") }}" defer></script>{% endblock %}
+{% block head %}<script src="{{ static_url("prefs.js") }}" defer></script>{% endblock %}
 {% block title %}{{ t("nav.me") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
@@ -19,7 +19,7 @@
 </ul>
 <section class="me-card">
   <h2>{{ t("me.appearance") }}</h2>
-  {# The choice is a cookie theme.js sets; the server reads it on the next page. #}
+  {# The choice is a cookie prefs.js sets; the server reads it on the next page. #}
   <div class="jf-switch" role="group" aria-label="{{ t("me.theme") }}">
     <button type="button" data-theme-choice="dark" aria-pressed="{{ "true" if theme == "dark" else "false" }}">{{ icon("dark_mode") }}{{ t("me.dark") }}</button>
     <button type="button" data-theme-choice="light" aria-pressed="{{ "true" if theme == "light" else "false" }}">{{ icon("light_mode") }}{{ t("me.light") }}</button>

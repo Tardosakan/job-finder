@@ -398,7 +398,7 @@ def test_me_shows_the_theme_switch(client):
         for b in soup.select("[data-theme-choice]")
     }
     assert choices == {"dark": "false", "light": "true"}
-    assert soup.select_one('script[src^="/static/theme.js?v="]') is not None
+    assert soup.select_one('script[src^="/static/prefs.js?v="]') is not None
     assert "Appearance" in soup.get_text()
 
 
@@ -981,7 +981,9 @@ def test_static_links_are_versioned(client):
         ("/", "detail.js"),
         ("/", "swipe.js"),
         ("/saved", "saved.js"),
-        ("/me", "theme.js"),
+        ("/me", "prefs.js"),
+        ("/", "prefs.js"),
+        ("/?view=list", "list.js"),
     ):
         digest = hashlib.sha256((static / name).read_bytes()).hexdigest()[:8]
         url = f"/static/{name}?v={digest}"
@@ -1121,6 +1123,18 @@ def test_list_every_row_has_its_detail(client):
         assert row.get("data-posting-id")
         assert row.select_one("template.job-detail") is not None
         assert row.get("tabindex") == "0" and row.get("aria-haspopup") == "dialog"
+
+
+def test_list_loads_list_js_and_cards_do_not(client):
+    def scripts(query: str) -> set[str]:
+        soup = feed_soup(client, query)
+        return {str(s["src"]).split("?")[0] for s in soup.select("script[src]")}
+
+    assert {"/static/list.js", "/static/detail.js", "/static/prefs.js"} <= scripts(
+        "?view=list"
+    )
+    cards = scripts("?view=cards")
+    assert "/static/list.js" not in cards and "/static/swipe.js" in cards
 
 
 def test_list_row_has_no_swipe_hooks(client):
