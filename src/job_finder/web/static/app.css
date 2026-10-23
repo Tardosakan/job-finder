@@ -451,6 +451,22 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .row-tag { display: inline-flex; align-items: center; gap: 3px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
 .row-tag .jf-icon { font-size: 15px; }
 .row-tag--warn { padding: 1px 6px; border-radius: 6px; background: var(--warning-container); color: var(--on-warning-container); }
+/* Undo and a failed save's message, at the bottom while there is something to show. */
+.list-undo {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+.list-undo:has([data-undo]:disabled):has(.swipe-error[hidden]) { display: none; }
+.list-undo [data-undo]:disabled { display: none; }
+.list-undo .swipe-error { flex: 1; margin: 0; }
 .feed-list .list-capped { margin: var(--space-3) 0 0; }
 .feed-list .empty { margin-top: var(--space-6); }
 

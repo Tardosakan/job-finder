@@ -52,7 +52,12 @@
   </ul>
   {% if capped %}<p class="jf-note list-capped">{{ t("list.capped", n=feed_list) }}</p>{% endif %}
   <p class="empty" data-done hidden>{{ t("feed.done") }} <a href="/?view=list">{{ t("feed.check_more") }}</a></p>
+</div>
+{# The dialog closes after a decision: Undo and a failed save's message stay in reach
+   at the bottom of the screen; the bar shows once there is something to undo. #}
+<div class="list-undo">
   <p class="swipe-error" role="alert" hidden></p>
+  <button type="button" class="jf-btn jf-btn--tonal" data-undo disabled>{{ icon("undo") }}{{ t("list.undo") }}</button>
 </div>
 {% include "_detail_view.html" %}
 {% elif not result.run_in_progress %}

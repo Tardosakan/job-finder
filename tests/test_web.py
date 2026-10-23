@@ -1137,6 +1137,19 @@ def test_list_loads_list_js_and_cards_do_not(client):
     assert "/static/list.js" not in cards and "/static/swipe.js" in cards
 
 
+def test_list_has_undo_and_the_error_line_in_reach(client):
+    # The dialog closes after a decision: Undo and a failed save's message must be
+    # on the page itself, at the bottom of the screen, not after 100 rows.
+    soup = feed_soup(client, "?view=list")
+    bar = soup.select_one("main .list-undo")
+    assert bar is not None
+    undo = bar.select_one("button[data-undo]")
+    assert undo is not None and undo.has_attr("disabled")  # nothing to undo yet
+    assert undo.get_text(strip=True).endswith("Undo")
+    assert bar.select_one(".swipe-error[role=alert]") is not None
+    assert len(soup.select("main .swipe-error")) == 1
+
+
 def test_list_row_has_no_swipe_hooks(client):
     soup = feed_soup(client, "?view=list")
     assert soup.select(".jf-card") == [] and soup.select_one(".jf-stack") is None

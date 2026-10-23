@@ -201,6 +201,7 @@ unknown = "Per hour"
 box_title = "Salaries in this list"
 sort_label = "Sort"
 capped = "Showing the first {n}"
+undo = "Undo"
 box_range = "{low} – {high} Ft · middle {middle}"
 net_note = "Net: worth more than it looks"
 
