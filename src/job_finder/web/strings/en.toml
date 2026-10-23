@@ -34,34 +34,61 @@ months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
 label = "Tabs"
 feed = "Feed"
 saved = "Saved"
-hidden = "Hidden"
 me = "Me"
 
 [me]
 appearance = "Appearance"
+filters_sub = "Every rule and how many jobs it hides"
 theme = "Theme"
 dark = "Dark"
 light = "Light"
 
 [feed]
 no_profile = "No profile yet: run {command} on the Asus."
-empty = "That's all for now. {hidden} hidden."
 done = "Done with this page."
 check_more = "Check for more"
+
+[feed.empty]
+title = "That's all for today"
+next_today = "Next run today at {time}"
+next_tomorrow = "Next run tomorrow at {time}"
+check = "Check filters"
+
+[feed.empty.hidden]
+one = "Your filters hide {n} of today's jobs"
+other = "Your filters hide {n} of today's jobs"
 
 [feed.to_decide]
 one = "{n} to decide"
 other = "{n} to decide"
 
-[hidden]
-intro = "Hidden by your preferences. Rescue one if a rule got it wrong."
-empty = "Nothing hidden right now."
-undo = "Undo the last rescue"
-rescue = "Rescue"
+[filters]
+title = "Filters"
+back = "Back"
+several = "A job can be hidden by more than one rule."
+job_types = "Job types"
+rules = "Rules"
+off = "Switched off"
+empty = "No rules yet: import them with {command} on the Asus."
+how_to_change = "To change a rule, edit {file} on the Asus and run {command}."
 
-[hidden.count]
-one = "{n} hidden"
-other = "{n} hidden"
+[filters.hidden_now]
+one = "{n} job hidden right now"
+other = "{n} jobs hidden right now"
+
+[filters.hides]
+one = "Hides {n} job"
+other = "Hides {n} jobs"
+
+[filters.would_hide]
+one = "Would hide {n} job"
+other = "Would hide {n} jobs"
+
+[filters.effect]
+hide = "Hides"
+per_term = "{points} per term found"
+per_days = "{points} per {days} days"
+at_days = "{points} past each of {days} days"
 
 [decide]
 pass = "Not for me"
@@ -188,5 +215,4 @@ no_saved_job = "No such saved job"
 [js]
 offline = "Can't reach the Asus. Try again."
 save_failed = "Couldn't save ({status})"
-rescue_only = "Hidden jobs can only be rescued"
 applied_on = "Applied on {date}"

@@ -43,11 +43,14 @@ from job_finder.rank.feed import (
     ranked_jobs,
     runs_in_progress,
 )
+from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.web.display import card_info, detail_info
+from job_finder.web.display import card_info, detail_info, filter_lines
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
+# When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
+COLLECT_AT = "07:00"
 LOGIN_HEADER = "Tailscale-User-Login"
 THEME_COOKIE = "jf_theme"  # set by theme.js; read here, so the page never flashes
 # The browser's bar colour per theme: app.css's --surface.
@@ -166,6 +169,7 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 result=result,
                 cards=result.visible[:FEED_CARDS] if result else [],
+                next_run=next_run(datetime.now().astimezone()),
             )
 
     @app.get("/saved", response_class=HTMLResponse)
@@ -175,19 +179,24 @@ def create_app(settings: Settings) -> FastAPI:
             jobs = saved_jobs(conn, profile_id) if profile_id is not None else []
             return page(request, "saved.html", conn, jobs=jobs)
 
-    @app.get("/hidden", response_class=HTMLResponse)
-    def hidden(request: Request) -> Response:
-        # Same feed result, so the running-run rule holds here too. Rescue is a
-        # plain like on POST /decisions: its snapshot then says hidden = 1.
+    @app.get("/filters", response_class=HTMLResponse)
+    def filters(request: Request) -> Response:
+        # Read-only: every rule with what it does, and for a hide rule how many of
+        # the feed's jobs it hides (counted as if on when it is switched off).
         with reading() as conn:
-            result = feed_now(conn)
-            return page(
-                request,
-                "hidden.html",
-                conn,
-                result=result,
-                cards=result.hidden[:FEED_CARDS] if result else [],
-            )
+            profile_id = default_profile_id(conn)
+            view = None
+            if profile_id is not None:
+                prefs = list_preferences(conn, profile_id)
+                result = ranked_jobs(
+                    conn,
+                    profile_id,
+                    [p for p in prefs if p.enabled],
+                    now=datetime.now().astimezone(),
+                )
+                counts = hide_counts(result.visible + result.hidden, prefs)
+                view = filter_lines(prefs, counts, len(result.hidden))
+            return page(request, "filters.html", conn, view=view)
 
     @app.get("/me", response_class=HTMLResponse)
     def me(request: Request) -> Response:
@@ -317,6 +326,17 @@ def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
         new=run["new_postings"],
         problems=[p["message"] for p in json.loads(run["problems"])],
     )
+
+
+@dataclass(frozen=True)
+class NextRun:
+    today: bool  # False: tomorrow
+    time: str
+
+
+def next_run(now: datetime) -> NextRun:
+    """When the timer starts the next run, for the empty Feed."""
+    return NextRun(today=f"{now:%H:%M}" < COLLECT_AT, time=COLLECT_AT)
 
 
 def run_time(started: datetime, now: datetime) -> str:

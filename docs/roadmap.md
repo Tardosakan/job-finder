@@ -467,8 +467,8 @@ Each is too small for its own phase; fix one when it is next to other work.
 
 1. **#146 (Shenzhen, China) got past the place filter.** Find which part of the card's
    `CardPlace` let it through (`places.py`, `place_verdict()`).
-2. **`ranked --hidden` doesn't print reason lines.** The visible list shows them; the
-   hidden pile should too, so a wrong hide can be seen.
+2. ~~**`ranked --hidden` doesn't print reason lines.**~~ *Checked 2026-10-23 (R3): it
+   does, the same loop prints both piles; `test_ranked_hidden_lists_hide_reason` covers it.*
 3. **"developer role" rule vs the "software development" family:** the keyword rule and the
    job-type rule now score the same thing. Decide which one wins (drop or reweight the
    keyword rule).

@@ -224,6 +224,11 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
 - **Note:** a wrongly hidden job can no longer be rescued from the phone; `job-finder
   ranked --hidden` shows them (small open item 2: it should print the reasons too, a good
   companion fix).
+- *Done 2026-10-23.* Also: Filters has a back arrow to Feed and keeps the nav bar; the
+  empty Feed leaves out "Your filters hide…" when nothing is hidden and says "today at
+  07:00" before the timer, "tomorrow" after; `POST /decisions` still takes a hidden job
+  (no button sends one now). Small open item 2 was already done (`ranked --hidden` prints
+  the reasons). Checked against a copy of the dev DB: `/filters` in 0.3 s.
 
 ### R4 — Cards and the job detail
 

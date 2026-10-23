@@ -244,7 +244,7 @@ def test_place_settlements_then_counties(db):
     assert card_info(feed_job(db)).place == "Place not given"
 
 
-def test_card_score_and_hide_reasons(db):
+def test_card_score(db):
     prefs = [
         Preference(
             "senior", "experience", Keywords(("senior",), ("title",)), "hide", 0
@@ -253,7 +253,6 @@ def test_card_score_and_hide_reasons(db):
     ]
     info = card_info(feed_job(db, prefs=prefs, title="Senior Linux mérnök"))
     assert info.score == "+2"
-    assert info.hide_reasons == ("✕ senior: senior",)
 
 
 # --- the detail view -----------------------------------------------------------------

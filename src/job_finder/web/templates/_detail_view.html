@@ -4,11 +4,7 @@
   <div class="detail-body"></div>
   <div class="detail-controls">
     <button type="button" data-close>{{ t("detail.close") }}</button>
-    {% if can_pass %}
     <button type="button" data-detail-swipe="pass" aria-label="{{ t("decide.pass") }}">{{ icon("close") }}</button>
     <button type="button" data-detail-swipe="like" aria-label="{{ t("decide.like") }}">{{ icon("favorite", filled=true) }}</button>
-    {% else %}
-    <button type="button" data-detail-swipe="like" class="rescue">{{ icon("favorite", filled=true) }}{{ t("hidden.rescue") }}</button>
-    {% endif %}
   </div>
 </dialog>

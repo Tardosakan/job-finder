@@ -13,10 +13,6 @@
     {% endif %}
     <p class="hours">{{ c.employment }}</p>
     <p class="salary">{{ c.salary.line }}</p>
-    {# The Hidden tab is for spotting wrong hide rules: the why must not need a tap. #}
-    {% if tab == "hidden.html" %}
-    {% for reason in c.hide_reasons %}<p class="hide-why">{{ reason }}</p>{% endfor %}
-    {% endif %}
   </div>
   <section class="detail" hidden>
     <h3>{{ t("detail.key_tasks") }}</h3>

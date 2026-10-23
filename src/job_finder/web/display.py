@@ -1,4 +1,4 @@
-"""What the phone shows for one job: the card front and the detail view.
+"""What the phone shows: a job's card front and detail view, and the Filters lines.
 
 Plain strings from a FeedJob, so the templates only print and the rules are tested
 without HTTP. Nothing here ranks or reads the DB: the feed already did both.
@@ -11,6 +11,13 @@ from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
 from job_finder.rank.feed import FeedJob
+from job_finder.rank.prefs import (
+    AdAge,
+    Keywords,
+    Preference,
+    RoleFamilies,
+    RoleFamilyOther,
+)
 from job_finder.rank.ranker import JobView, Reason
 from job_finder.web.strings import t, tn
 
@@ -63,7 +70,6 @@ class CardInfo:
     employment: str
     salary: "SalaryView"
     score: str  # signed with a real minus, e.g. "+3", "0", "−4"
-    hide_reasons: tuple[str, ...]  # shown on the Hidden tab's front
     region_unclear: bool  # remote, and the source doesn't say from where
 
 
@@ -91,7 +97,6 @@ def card_info(job: FeedJob) -> CardInfo:
         employment=_employment(json.loads(row["employment"])),
         salary=salary_view(view),
         score=signed(ranking.score),
-        hide_reasons=tuple(_reason(r) for r in ranking.reasons if r.action == "hide"),
         region_unclear=view.place_unclear,
     )
 
@@ -120,6 +125,71 @@ def _reason(reason: Reason) -> str:
     if reason.action == "hide":
         return t("detail.reason_hide", text=reason.text)
     return t("detail.reason_points", points=signed(reason.points), text=reason.text)
+
+
+@dataclass(frozen=True)
+class FilterLine:
+    """One rule on the Filters screen: what it is, what it does, how much it hides."""
+
+    label: str
+    effect: str  # "Hides", "+3", "−2", "−1 per 30 days"
+    hides: str | None  # hide rules only: "Hides 9 jobs", or "Would hide 4 jobs" if off
+
+
+@dataclass(frozen=True)
+class FiltersView:
+    """The read-only Filters screen; editing waits for the editable version."""
+
+    hidden_now: int  # jobs hidden right now; one can be hidden by several rules
+    families: tuple[str, ...]  # the enabled role families, as tags
+    job_types: tuple[FilterLine, ...]  # the role-family rules that are on
+    rules: tuple[FilterLine, ...]  # every other rule that is on, in the profile's order
+    off: tuple[FilterLine, ...]  # switched off, any kind
+
+
+def filter_lines(
+    prefs: list[Preference], counts: dict[int, int], hidden_now: int
+) -> FiltersView:
+    """prefs: all of the profile's rules; counts: rank.filters.hide_counts()."""
+    job_types: list[FilterLine] = []
+    rules: list[FilterLine] = []
+    off: list[FilterLine] = []
+    families: tuple[str, ...] = ()
+    for pref in prefs:
+        line = FilterLine(pref.label, _effect(pref), _hides(pref, counts))
+        is_job_type = isinstance(pref.match, RoleFamilies | RoleFamilyOther)
+        if not pref.enabled:
+            off.append(line)
+        elif is_job_type:
+            job_types.append(line)
+            if isinstance(pref.match, RoleFamilies):
+                families = pref.match.families
+        else:
+            rules.append(line)
+    return FiltersView(hidden_now, families, tuple(job_types), tuple(rules), tuple(off))
+
+
+def _effect(pref: Preference) -> str:
+    if pref.action == "hide":
+        return t("filters.effect.hide")
+    points = signed(pref.weight if pref.action == "boost" else -pref.weight)
+    match = pref.match
+    if isinstance(match, Keywords) and match.per_term:
+        return t("filters.effect.per_term", points=points)
+    if isinstance(match, AdAge):
+        first = match.steps[0]
+        if match.steps == tuple(first * n for n in range(1, len(match.steps) + 1)):
+            return t("filters.effect.per_days", points=points, days=first)
+        days = ", ".join(str(step) for step in match.steps)
+        return t("filters.effect.at_days", points=points, days=days)
+    return points
+
+
+def _hides(pref: Preference, counts: dict[int, int]) -> str | None:
+    if pref.action != "hide" or pref.id is None:
+        return None
+    n = counts.get(pref.id, 0)
+    return tn("filters.hides" if pref.enabled else "filters.would_hide", n)
 
 
 def huf(amount: int) -> str:

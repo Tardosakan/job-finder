@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/" aria-label="{{ t("filters.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block title %}{{ t("filters.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% block content %}
+{% macro rule(line, quiet=false) %}
+<li class="filter-rule">
+  <span class="filter-rule__label">{{ line.label }}{% if line.hides %}<span class="jf-hides{% if quiet %} jf-hides--quiet{% endif %}">{{ icon("visibility_off") }}{{ line.hides }}</span>{% endif %}</span>
+  <span class="filter-rule__effect">{{ line.effect }}</span>
+</li>
+{% endmacro %}
+{% if view is none or not (view.job_types or view.rules or view.off) %}
+<p class="empty">{{ t("filters.empty", command="<code>job-finder prefs import</code>" | safe) }}</p>
+{% else %}
+<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", view.hidden_now) }}</strong>{{ t("filters.several") }}</p></div>
+{% if view.job_types %}
+<section class="filter-block">
+  <h2>{{ t("filters.job_types") }}</h2>
+  {% if view.families %}
+  <ul class="jf-facts">{% for family in view.families %}<li class="jf-fact">{{ icon("check") }}{{ family }}</li>{% endfor %}</ul>
+  {% endif %}
+  <ul class="filter-rules">{% for line in view.job_types %}{{ rule(line) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% if view.rules %}
+<section class="filter-block">
+  <h2>{{ t("filters.rules") }}</h2>
+  <ul class="filter-rules">{% for line in view.rules %}{{ rule(line) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% if view.off %}
+<section class="filter-block">
+  <h2>{{ t("filters.off") }}</h2>
+  <ul class="filter-rules is-off">{% for line in view.off %}{{ rule(line, quiet=true) }}{% endfor %}</ul>
+</section>
+{% endif %}
+<p class="filter-note">{{ t("filters.how_to_change", file="<code>my-preferences.toml</code>" | safe, command="<code>job-finder prefs import my-preferences.toml</code>" | safe) }}</p>
+{% endif %}
+{% endblock %}

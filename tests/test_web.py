@@ -25,11 +25,19 @@ from job_finder.db.searches import ensure_default_profile
 from job_finder.extract.facts import LanguageReq
 from job_finder.health import Problem
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.prefs import Keywords, Preference
+from job_finder.rank.prefs import (
+    AdAge,
+    Keywords,
+    Preference,
+    RoleFamilies,
+    RoleFamilyOther,
+)
 from job_finder.web.app import (
     LOGIN_HEADER,
+    NextRun,
     RunStatus,
     create_app,
+    next_run,
     run_status,
     run_time,
 )
@@ -197,7 +205,19 @@ def test_feed_shows_at_most_30_cards(tmp_path):
 def test_feed_empty_state_counts_hidden(tmp_path):
     make_db(tmp_path / "x.db", "Senior Linux mérnök")
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    assert "That's all for now. 1 hidden." in text_of(client.get("/", headers=ME))
+    page = text_of(client.get("/", headers=ME))
+    assert "That's all for today" in page
+    assert "Your filters hide 1 of today's jobs" in page
+    assert re.search(r"Next run (today|tomorrow) at 07:00", page)
+    empty = BeautifulSoup(page, "html.parser").select_one(".jf-empty")
+    assert empty is not None and empty.select_one('a[href="/filters"]') is not None
+
+
+def test_next_run_today_before_the_timer_tomorrow_after():
+    morning = datetime(2026, 10, 23, 6, 59).astimezone()
+    assert next_run(morning) == NextRun(today=True, time="07:00")
+    assert next_run(morning.replace(hour=7, minute=0)).today is False
+    assert next_run(morning.replace(hour=22)).today is False
 
 
 def test_feed_notes_run_in_progress(tmp_path):
@@ -237,9 +257,10 @@ def test_feed_header_shows_last_run_status(db_path):
 
 def test_tab_bar(client):
     page = client.get("/", headers=ME).text
-    for href in ('href="/"', 'href="/saved"', 'href="/hidden"', 'href="/me"'):
-        assert href in page
-    for path in ("/saved", "/hidden", "/me"):
+    nav = BeautifulSoup(page, "html.parser").select(".jf-nav a")
+    assert [a["href"] for a in nav] == ["/", "/saved", "/me"]
+    assert client.get("/hidden", headers=ME).status_code == 404
+    for path in ("/saved", "/me"):
         response = client.get(path, headers=ME)
         assert response.status_code == 200
         current = BeautifulSoup(response.text, "html.parser").select(
@@ -431,12 +452,6 @@ def test_card_front_score_small_and_no_reasons(client):
     assert "linux: linux" not in front(card)  # reasons live in the detail view
 
 
-def test_hidden_card_front_shows_hide_reason(client):
-    card = cards_of(client.get("/hidden", headers=ME).text)["3"]
-    assert "✕ senior: senior" in front(card)
-    assert "+2 linux: linux" not in front(card)
-
-
 def test_detail_block_starts_hidden(client):
     card = cards_of(client.get("/", headers=ME).text)["2"]
     assert detail(card).has_attr("hidden")
@@ -515,12 +530,7 @@ def test_detail_view_controls(client):
         '[data-detail-swipe="like"]',
     ):
         assert view.select_one(control) is not None, control
-    hidden = BeautifulSoup(client.get("/hidden", headers=ME).text, "html.parser")
-    view = hidden.select_one("dialog.detail-view")
-    assert view is not None
-    assert view.select_one('[data-detail-swipe="pass"]') is None  # rescue only
-    rescue = view.select_one('[data-detail-swipe="like"]')
-    assert rescue is not None and "Rescue" in rescue.get_text()
+    assert "Rescue" not in view.get_text()
 
 
 # --- swipes and undo ----------------------------------------------------------------
@@ -713,89 +723,142 @@ def test_undo_refused_after_applied(client, db_path):
     assert len(decisions(db_path)) == 1
 
 
-# --- the Hidden tab and rescue -----------------------------------------------------
+# --- Filters (read-only) -------------------------------------------------------------
 
 
-def test_hidden_tab_shows_reason(client):
-    page = client.get("/hidden", headers=ME).text
-    assert "Senior Linux mérnök" in page
-    assert ">Rendszergazda<" not in page  # visible jobs stay in the feed
-    assert page.index("✕ senior: senior") < page.index("+2 linux: linux")
-    assert 'data-posting-id="3"' in page
-    assert '<a href="/hidden" aria-current="page">' in page
-
-
-def test_hidden_tab_shows_every_hide_reason(tmp_path):
-    path = tmp_path / "x.db"
-    make_db(path, "Senior Java Python Go fejlesztő")
+def filters_db(path: Path, prefs: list[Preference], *titles: str) -> TestClient:
+    make_db(path, *titles)
     conn = open_db(path)
-    hides = [
-        Preference(w, "skill", Keywords((w,), ("title",)), "hide", 0)
-        for w in ("senior", "java", "python", "go")
-    ]
-    replace_preferences(conn, ensure_default_profile(conn), hides)
+    replace_preferences(conn, ensure_default_profile(conn), prefs)
     conn.commit()
     conn.close()
-    page = TestClient(create_app(web_settings(path))).get("/hidden", headers=ME).text
-    assert page.count("<li>✕ ") == 4  # the detail lists every reason
-    assert page.count('<p class="hide-why">✕ ') == 4  # and so does the front
+    return TestClient(create_app(web_settings(path)))
 
 
-def test_hidden_tab_empty_state(tmp_path):
-    make_db(tmp_path / "x.db", "Helpdesk")
-    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    assert "Nothing hidden right now." in client.get("/hidden", headers=ME).text
+def rules_of(page: str) -> dict[str, str]:
+    """Each rule line by its label: "<effect> | <hides line>"."""
+    soup = BeautifulSoup(page, "html.parser")
+    lines = {}
+    for li in soup.select(".filter-rule"):
+        label = li.select_one(".filter-rule__label")
+        effect = li.select_one(".filter-rule__effect")
+        hides = li.select_one(".jf-hides")
+        assert label is not None and effect is not None
+        name = label.find(string=True, recursive=False)
+        lines[str(name).strip()] = " | ".join(
+            [effect.get_text(strip=True)]
+            + ([hides.get_text(" ", strip=True)] if hides else [])
+        )
+    return lines
 
 
-def test_hidden_tab_leaves_out_running_run_postings(tmp_path):
+def test_filters_lists_every_rule_with_its_count(client):
+    page = text_of(client.get("/filters", headers=ME))
+    assert "1 job hidden right now" in page
+    assert "A job can be hidden by more than one rule." in page
+    assert rules_of(page) == {
+        "senior": "Hides | visibility_off Hides 1 job",
+        "linux": "+2",
+    }
+    assert "job-finder prefs import my-preferences.toml" in page
+
+
+def test_filters_groups_off_rules_with_what_they_would_hide(tmp_path):
+    prefs = [
+        *PREFS,
+        Preference(
+            "rendszergazda",
+            "job_type",
+            Keywords(("rendszergazda",), ("title",)),
+            "hide",
+            0,
+            enabled=False,
+        ),
+        Preference(
+            "old ads", "other", AdAge((30, 60, 90)), "push_down", 1, enabled=False
+        ),
+    ]
+    client = filters_db(
+        tmp_path / "x.db",
+        prefs,
+        "Rendszergazda",
+        "Linux rendszergazda",
+        "Senior Linux mérnök",
+    )
+    soup = BeautifulSoup(client.get("/filters", headers=ME).text, "html.parser")
+    off = soup.select_one(".filter-rules.is-off")
+    assert off is not None
+    assert rules_of(str(off)) == {
+        "rendszergazda": "Hides | visibility_off Would hide 2 jobs",
+        "old ads": "\u22121 per 30 days",
+    }
+    # An off rule hides nothing now: only the "senior" rule counts in the total.
+    assert "1 job hidden right now" in soup.get_text()
+
+
+def test_filters_shows_the_job_types(tmp_path):
+    prefs = [
+        Preference("job types", "job_type", RoleFamilies(("IT support",)), "boost", 3),
+        Preference("other job type", "job_type", RoleFamilyOther(), "push_down", 8),
+    ]
+    client = filters_db(tmp_path / "x.db", prefs, "Helpdesk")
+    page = text_of(client.get("/filters", headers=ME))
+    soup = BeautifulSoup(page, "html.parser")
+    assert [f.get_text(" ", strip=True) for f in soup.select(".jf-fact")] == [
+        "check IT support"
+    ]
+    assert rules_of(page) == {"job types": "+3", "other job type": "\u22128"}
+
+
+def test_filters_leaves_out_running_run_and_decided_jobs(tmp_path):
+    path = tmp_path / "x.db"
     started = datetime.now().astimezone() - timedelta(minutes=10)
-    make_db(tmp_path / "x.db", "Senior Linux mérnök", run_id_started=started)
+    make_db(path, "Senior Linux mérnök", run_id_started=started)  # still being read
+    conn = open_db(path)
+    upsert_cards(
+        conn,
+        [replace(card(2), title="Senior Java fejlesztő")],
+        seen_on=date.today(),
+        run_id=None,
+    )
+    conn.commit()
+    conn.close()
+    client = TestClient(create_app(web_settings(path)))
+    assert rules_of(client.get("/filters", headers=ME).text)["senior"].endswith(
+        "Hides 1 job"
+    )
+    assert swipe(client, 2, "pass").status_code == 200  # decided: no longer counted
+    assert rules_of(client.get("/filters", headers=ME).text)["senior"].endswith(
+        "Hides 0 jobs"
+    )
+
+
+def test_filters_without_rules_says_how_to_add_them(tmp_path):
+    conn = open_db(tmp_path / "x.db")
+    ensure_default_profile(conn)
+    conn.commit()
+    conn.close()
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    page = text_of(client.get("/hidden", headers=ME))
-    assert "Today's run is still going" in page
-    assert "New jobs appear here when it's done." in page
-    assert "Senior Linux mérnök" not in page
-    assert "Nothing hidden right now." not in page
+    page = client.get("/filters", headers=ME).text
+    text = BeautifulSoup(page, "html.parser").get_text(" ", strip=True)
+    assert "No rules yet: import them with job-finder prefs import on the Asus." in text
 
 
-def test_rescue_goes_to_saved_with_hidden_snapshot(client, db_path):
-    response = swipe(client, 3)  # the Rescue button: a like on a hidden job
-    assert response.status_code == 200
+def test_filters_reached_from_feed_and_me(client):
+    for path in ("/", "/me"):
+        soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
+        assert soup.select_one('main a[href="/filters"], header a[href="/filters"]')
+    assert client.get("/filters").status_code == 403
+
+
+def test_like_on_a_hidden_job_keeps_the_hidden_snapshot(client, db_path):
+    # No Rescue button any more, but the route still takes any listed job: its
+    # snapshot then says hidden = 1, which the mismatch report counts as a rescue.
+    assert swipe(client, 3).status_code == 200
     [row] = decisions(db_path)
     assert (row["swipe"], row["hidden"], row["score"]) == ("like", 1, 2)
     assert json.loads(row["reasons"])[0]["action"] == "hide"
-    assert "Senior Linux mérnök" not in client.get("/hidden", headers=ME).text
     assert "Senior Linux mérnök" in client.get("/saved", headers=ME).text
-
-
-def test_pass_not_offered_on_hidden_tab(client):
-    page = client.get("/hidden", headers=ME).text
-    assert 'data-swipe="pass"' not in page
-    assert 'data-swipe="like"' in page and "Rescue" in page
-    assert "data-undo" in page
-    assert '<script src="/static/swipe.js?v=' in page
-
-
-def test_hidden_tab_behind_csrf_protection(client, db_path):
-    cross = {"Sec-Fetch-Site": "cross-site"}
-    assert client.get("/hidden", headers={**ME, **cross}).status_code == 200
-    form_rescue = client.post(
-        "/decisions", content="posting_id=3&swipe=like", headers=FORM
-    )
-    assert form_rescue.status_code == 415
-    cross_rescue = client.post(
-        "/decisions",
-        json={"posting_id": 3, "swipe": "like"},
-        headers={**JSON, **cross},
-    )
-    assert cross_rescue.status_code == 403
-    assert decisions(db_path) == []
-    same_site = {**JSON, "Sec-Fetch-Site": "same-origin"}
-    assert client.get("/hidden", headers=same_site).status_code == 200
-    rescue = client.post(
-        "/decisions", json={"posting_id": 3, "swipe": "like"}, headers=same_site
-    )
-    assert rescue.status_code == 200
 
 
 def test_static_links_are_versioned(client):
@@ -804,7 +867,6 @@ def test_static_links_are_versioned(client):
     for path, name in (
         ("/", "app.css"),
         ("/", "swipe.js"),
-        ("/hidden", "swipe.js"),
         ("/saved", "saved.js"),
         ("/me", "theme.js"),
     ):
@@ -861,7 +923,7 @@ def test_cross_site_get_allowed_but_not_framed(client):
     # The installed PWA's first load from the home screen can come marked
     # cross-site: a GET only reads, so it gets the page, which no site may frame.
     cross = {"Sec-Fetch-Site": "cross-site"}
-    for path in ("/", "/saved", "/hidden", "/offline", "/sw.js", "/static/app.css"):
+    for path in ("/", "/saved", "/filters", "/offline", "/sw.js", "/static/app.css"):
         response = client.get(path, headers={**ME, **cross})
         assert response.status_code == 200, path
         assert_no_framing(response)
@@ -1044,7 +1106,7 @@ def test_get_routes_do_not_write(client, db_path):
     for path in (
         "/",
         "/saved",
-        "/hidden",
+        "/filters",
         "/me",
         "/static/app.css",
         "/static/fonts/symbols-v1.woff2",

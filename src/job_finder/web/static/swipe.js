@@ -8,9 +8,6 @@
   const errorLine = document.querySelector(".swipe-error");
   const doneLine = document.querySelector("[data-done]");
   const undoButton = document.querySelector("[data-undo]");
-  const hintLine = document.querySelector(".swipe-hint");
-  // The Hidden tab has no ✕ button: there, a left swipe only shows a hint.
-  const canPass = Boolean(document.querySelector('[data-swipe="pass"]'));
   const view = document.querySelector(".detail-view");
   const viewBody = view.querySelector(".detail-body");
   const THRESHOLD = 0.3; // of the card's width
@@ -18,8 +15,6 @@
   // wobble still opens; a slow, deliberate drag never does.
   const TAP_PX = 10;
   const TAP_MS = 500;
-  const HINT_MS = 2000;
-  let hintTimers = [];
   let last = null; // { card, decisionId } of the latest swipe, for Undo
   let busy = false;
   let shown = null; // the card whose details the dialog shows
@@ -30,18 +25,6 @@
   function showError(text) {
     errorLine.textContent = text;
     errorLine.hidden = !text;
-  }
-
-  function showHint(text) {
-    if (!hintLine) return;
-    hintTimers.forEach(clearTimeout);
-    hintLine.textContent = text;
-    hintLine.classList.remove("fading");
-    hintLine.hidden = false;
-    hintTimers = [
-      setTimeout(() => hintLine.classList.add("fading"), HINT_MS),
-      setTimeout(() => { hintLine.hidden = true; }, HINT_MS + 400), // after the fade
-    ];
   }
 
   function place(card, dx) {
@@ -145,10 +128,9 @@
       }
       // pointercancel: the browser took over (a vertical scroll), so spring back.
       const far = e.type === "pointerup" && Math.abs(dx) > card.offsetWidth * THRESHOLD;
-      if (far && (dx > 0 || canPass)) {
+      if (far) {
         decide(card, dx > 0 ? "like" : "pass");
       } else {
-        if (far) showHint(jfText("rescue_only"));
         place(card, 0);
       }
     };

@@ -14,7 +14,7 @@ TEMPLATES = sorted((WEB / "templates").glob("*.html"))
 SCRIPTS = sorted((WEB / "static").glob("*.js"))
 PYTHON = sorted(WEB.glob("*.py"))
 
-# t("feed.empty"), tn("requirements.at_least_years", n), jfText("offline") in JS.
+# t("feed.empty.title"), tn("requirements.at_least_years", n), jfText("offline") in JS.
 CALL = re.compile(r"""\b(?:t|tn|t_html|tn_html)\(\s*["']([\w.]+)["']""")
 JS_CALL = re.compile(r"""\bjfText\(\s*["']([\w.]+)["']""")
 # Keys kept in dicts (display.py's _WORK_MODES…): any dotted literal in Python.
@@ -91,7 +91,7 @@ def test_app_errors_come_from_the_catalogue():
 
 
 def test_t_fills_placeholders_and_tn_picks_the_form():
-    assert t("feed.empty", hidden=3) == "That's all for now. 3 hidden."
+    assert t("feed.empty.next_today", time="07:00") == "Next run today at 07:00"
     assert tn("requirements.at_least_years", 1) == "At least 1 year"
     assert tn("requirements.at_least_years", 4) == "At least 4 years"
 

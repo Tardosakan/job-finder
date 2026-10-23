@@ -2,6 +2,7 @@ import configparser
 from pathlib import Path
 
 from job_finder.config import load_settings
+from job_finder.web.app import COLLECT_AT
 
 UNITS = Path(__file__).parent.parent / "deploy" / "systemd"
 
@@ -37,3 +38,9 @@ def test_web_unit_is_hardened():
     assert service["Restart"] == "on-failure"
     assert parsed["Unit"]["OnFailure"] == "job-finder-alert@%n.service"
     assert parsed["Install"]["WantedBy"] == "multi-user.target"
+
+
+def test_collect_at_matches_the_timer():
+    # The empty Feed says "Next run tomorrow at 07:00": the timer must agree.
+    on_calendar = unit("job-finder.timer")["Timer"]["OnCalendar"]
+    assert on_calendar == f"*-*-* {COLLECT_AT}:00"

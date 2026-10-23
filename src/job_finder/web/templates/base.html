@@ -19,7 +19,9 @@
 </head>
 <body class="jf">
   <header class="jf-topbar">
+    {% block back %}{% endblock %}
     <h1 class="jf-topbar__title">{% block title %}{% endblock %}</h1>
+    {% block actions %}{% endblock %}
   </header>
   {% block status %}
   {# In the flow above the content: a banner pushes the cards down, never covers them. #}
@@ -49,7 +51,6 @@
   <nav class="jf-nav" aria-label="{{ t("nav.label") }}">
     <a href="/" {% if tab == "feed.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("work") }}</span>{{ t("nav.feed") }}</a>
     <a href="/saved" {% if tab == "saved.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("bookmark") }}</span>{{ t("nav.saved") }}</a>
-    <a href="/hidden" {% if tab == "hidden.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("visibility_off") }}</span>{{ t("nav.hidden") }}</a>
     <a href="/me" {% if tab == "me.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("person") }}</span>{{ t("nav.me") }}</a>
   </nav>
 </body>

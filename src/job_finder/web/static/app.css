@@ -109,6 +109,43 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .jf-icon.is-filled { font-variation-settings: "FILL" 1; }
 
+/* ---- Buttons (here: top-bar icons, the empty Feed's "Check filters") ---- */
+.jf-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px/20px var(--font-sans);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* State layer: the button's own text color at 8% (hover) or 12% (pressed). */
+.jf-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.jf-btn:hover::before { opacity: 0.08; }
+.jf-btn:active::before { opacity: 0.12; }
+.jf-btn .jf-icon { font-size: 20px; }
+.jf .jf-btn--tonal { background: var(--primary-container); color: var(--on-primary-container); }
+.jf .jf-btn--icon { width: var(--size-touch); padding: 0; color: var(--ink-muted); }
+.jf-btn--icon .jf-icon { font-size: 24px; }
+
 /* ---- Top app bar -------------------------------------------------------- */
 .jf-topbar {
   display: flex;
@@ -121,6 +158,8 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .jf-topbar__title { flex: 1; min-width: 0; margin: 0; font: 600 22px/28px var(--font-sans); }
 .jf-topbar__sub { display: block; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+.jf-topbar:has(> .jf-btn:first-child) { padding-left: var(--space-1); }
+.jf-topbar:has(> .jf-btn:last-child) { padding-right: var(--space-2); }
 
 /* ---- Run status: a quiet line, or a banner in the flow ------------------ */
 .run-status { padding: 0 var(--space-4) var(--space-3); max-width: 40rem; margin: 0 auto; }
@@ -202,6 +241,80 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf-switch .jf-icon { font-size: 18px; }
 .jf-switch button:focus-visible { outline-offset: -4px; }
 
+/* ---- Empty state -------------------------------------------------------- */
+.jf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+.jf-empty h3 { margin: 0; font: 600 18px/24px var(--font-sans); }
+.jf-empty p { margin: 0; max-width: 32ch; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.jf-empty .jf-btn { margin-top: var(--space-2); }
+
+/* ---- Fact tags and the hide count --------------------------------------- */
+.jf-facts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.jf-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-high);
+  color: var(--ink);
+  font: 500 14px/20px var(--font-sans);
+}
+.jf-fact .jf-icon { font-size: 18px; color: var(--ink-muted); }
+.jf-hides { display: flex; align-items: center; gap: var(--space-1); margin: 6px 0 0; font: 600 13px/18px var(--font-sans); color: var(--pass); }
+.jf-hides .jf-icon { font-size: 16px; }
+.jf-hides--quiet { color: var(--ink-muted); font-weight: 500; }
+
+/* ---- Filters (read-only) ------------------------------------------------ */
+.filter-block { padding-block: var(--space-5); border-top: 1px solid var(--hairline); }
+.jf-banner + .filter-block { margin-top: var(--space-3); border-top: 0; }
+.filter-block h2 { margin: 0 0 var(--space-3); font: 600 16px/22px var(--font-sans); }
+.filter-block .jf-facts { margin-bottom: var(--space-3); }
+.filter-rules { margin: 0; padding: 0; list-style: none; }
+.filter-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  font: 400 15px/21px var(--font-sans);
+}
+.filter-rule + .filter-rule { border-top: 1px solid var(--hairline); }
+.filter-rule__label { overflow-wrap: anywhere; }
+.filter-rule__effect {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  font-stretch: 87.5%;
+  white-space: nowrap;
+}
+.is-off .filter-rule__label, .is-off .filter-rule__effect { color: var(--ink-muted); }
+.filter-note { margin: var(--space-2) 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+
+/* ---- List items: settings-style rows that lead somewhere (Me) ----------- */
+.jf-items { margin: 0 0 var(--space-5); padding: 0; list-style: none; border-radius: var(--radius-md); background: var(--surface-card); overflow: hidden; }
+.jf-items > li + li { border-top: 1px solid var(--hairline); }
+.jf .jf-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+.jf-item:active { background: var(--surface-high); }
+.jf-item > .jf-icon { color: var(--ink-muted); }
+.jf-item__title { display: block; font: 600 16px/22px var(--font-sans); }
+.jf-item__sub { display: block; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+
 /* ---- Me ----------------------------------------------------------------- */
 .me-card {
   display: grid;
@@ -261,16 +374,12 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   font-variant-numeric: tabular-nums;
   font-stretch: 87.5%;
 }
-.hide-why { margin: 6px 0 0; color: var(--pass); font-size: 14px; font-weight: 600; }
 .stack .card:first-child { cursor: pointer; }
 
 /* Swiping: the first card in the stack is the one you drag. */
 .stack .card { touch-action: pan-y; transition: transform 0.2s ease-out; }
 .stack .card.dragging { transition: none; box-shadow: var(--shadow-drag); }
 .swipe-error { color: var(--error); font-weight: 600; text-align: center; }
-.swipe-hint { color: var(--ink-muted); text-align: center; transition: opacity 0.4s; }
-.swipe-hint.fading { opacity: 0; }
-.intro { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
 
 /* The round buttons above the nav bar (the decision bar comes in R4). */
 .jf:has(.controls) { padding-bottom: calc(var(--nav-height) + 5rem); }
@@ -299,16 +408,6 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .controls [data-swipe="pass"] { border-color: transparent; background: var(--pass-container); color: var(--on-pass-container); }
 .controls [data-swipe="like"] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
-.controls .rescue,
-.detail-controls .rescue {
-  display: inline-flex;
-  gap: var(--space-2);
-  width: auto;
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-full);
-  font: 600 15px/20px var(--font-sans);
-}
-.controls .rescue .jf-icon, .detail-controls .rescue .jf-icon { font-size: 20px; }
 .controls button:disabled { opacity: 0.38; cursor: default; }
 
 /* Saved: the title opens the ad on the site. */
@@ -376,5 +475,5 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .detail-controls [data-detail-swipe="like"] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
 
 @media (prefers-reduced-motion: reduce) {
-  .stack .card, .swipe-hint { transition: none; }
+  .stack .card, .jf-btn::before { transition: none; }
 }

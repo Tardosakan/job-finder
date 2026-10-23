@@ -162,6 +162,16 @@ def card_hidden(job: JobView, prefs: Sequence[Preference]) -> Reason | None:
     return None
 
 
+def rule_reason(
+    pref: Preference, job: JobView, wanted: Sequence[str] = ()
+) -> Reason | None:
+    """What `pref` says about `job`, switched on or off: Filters' "would hide" count.
+
+    wanted: the profile's enabled role families (`role_families(prefs)`).
+    """
+    return _reason(pref, job, wanted)
+
+
 def _reason(
     pref: Preference, job: JobView, wanted: Sequence[str] = ()
 ) -> Reason | None:
