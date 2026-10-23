@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block head %}<script src="{{ static_url("saved.js") }}" defer></script>{% endblock %}
+{% block title %}{{ t("nav.saved") }}<span class="jf-topbar__sub">{{ tn("saved.count", jobs | length) }}</span>{% endblock %}
 {% block content %}
 {% for job in jobs %}
 <article class="card saved">

@@ -6,27 +6,62 @@
 title = "Jobs"
 
 [status]
-last_run = "Last run {started}: {status}"
 no_run = "No run yet."
+none_new = "{when}, no new jobs"
+going = "Today's run is still going"
+going_next = "New jobs appear here when it's done."
+stuck = "{when}: the run stopped without finishing"
+failed = "{when}: the run failed"
+details = "Details: {command} on the Asus."
+
+[status.ok]
+one = "{when}, {n} new job"
+other = "{when}, {n} new jobs"
+
+[status.warning]
+one = "{when}, {n} new job, with problems"
+other = "{when}, {n} new jobs, with problems"
+
+[time]
+today = "Today {time}"
+yesterday = "Yesterday {time}"
+date = "{weekday} {day} {month} {time}"
+date_year = "{weekday} {day} {month} {year} {time}"
+weekdays = "Mon Tue Wed Thu Fri Sat Sun"
+months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
 
 [nav]
 label = "Tabs"
 feed = "Feed"
 saved = "Saved"
 hidden = "Hidden"
+me = "Me"
+
+[me]
+appearance = "Appearance"
+theme = "Theme"
+dark = "Dark"
+light = "Light"
 
 [feed]
 no_profile = "No profile yet: run {command} on the Asus."
-run_going = "Today's run is still going. New jobs appear when it's done."
 empty = "That's all for now. {hidden} hidden."
 done = "Done with this page."
 check_more = "Check for more"
+
+[feed.to_decide]
+one = "{n} to decide"
+other = "{n} to decide"
 
 [hidden]
 intro = "Hidden by your preferences. Rescue one if a rule got it wrong."
 empty = "Nothing hidden right now."
 undo = "Undo the last rescue"
 rescue = "Rescue"
+
+[hidden.count]
+one = "{n} hidden"
+other = "{n} hidden"
 
 [decide]
 pass = "Not for me"
@@ -126,6 +161,10 @@ saved_on = "Saved {date}"
 applied_on = "Applied on {date}"
 mark_applied = "Mark applied"
 empty = "Nothing saved yet. Swipe right on a job to keep it here."
+
+[saved.count]
+one = "{n} job"
+other = "{n} jobs"
 
 [offline]
 title = "Can't reach the Asus"

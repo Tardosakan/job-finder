@@ -2,6 +2,7 @@ import hashlib
 import html
 import importlib
 import json
+import re
 import sqlite3
 import sys
 from dataclasses import replace
@@ -25,7 +26,13 @@ from job_finder.extract.facts import LanguageReq
 from job_finder.health import Problem
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Keywords, Preference
-from job_finder.web.app import create_app
+from job_finder.web.app import (
+    LOGIN_HEADER,
+    RunStatus,
+    create_app,
+    run_status,
+    run_time,
+)
 
 LOGIN = "Me@Example.com"
 ME = {"Tailscale-User-Login": " me@example.com "}  # case and spaces don't matter
@@ -198,14 +205,15 @@ def test_feed_notes_run_in_progress(tmp_path):
     make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     page = text_of(client.get("/", headers=ME))
-    assert "Today's run is still going. New jobs appear when it's done." in page
+    assert "Today's run is still going" in page
+    assert "New jobs appear here when it's done." in page
     assert "Helpdesk" not in page
     assert "That's all for now" not in page  # not "no jobs today"
 
 
 def test_feed_header_shows_last_run_status(db_path):
     conn = open_db(db_path)
-    started = datetime(2026, 10, 19, 7, 3).astimezone()
+    started = datetime(2025, 10, 19, 7, 3).astimezone()
     run_id = start_run(conn, started_at=started)
     problem = Problem("failed", "profession.hu blocked us (403)")
     finish_run(
@@ -219,16 +227,141 @@ def test_feed_header_shows_last_run_status(db_path):
     )
     conn.close()
     page = TestClient(create_app(web_settings(db_path))).get("/", headers=ME).text
-    assert "Last run 2026-10-19 07:03: failed" in page
-    assert "profession.hu blocked us (403)" in page
+    banner = BeautifulSoup(page, "html.parser").select_one(".jf-banner--error")
+    assert banner is not None and banner["role"] == "alert"
+    text = banner.get_text(" ", strip=True)
+    assert "Sun 19 Oct 2025 07:03: the run failed" in text
+    assert "profession.hu blocked us (403)" in text
+    assert "Details: job-finder runs on the Asus." in text
 
 
 def test_tab_bar(client):
     page = client.get("/", headers=ME).text
-    for href in ('href="/"', 'href="/saved"', 'href="/hidden"'):
+    for href in ('href="/"', 'href="/saved"', 'href="/hidden"', 'href="/me"'):
         assert href in page
-    assert client.get("/saved", headers=ME).status_code == 200
-    assert client.get("/hidden", headers=ME).status_code == 200
+    for path in ("/saved", "/hidden", "/me"):
+        response = client.get(path, headers=ME)
+        assert response.status_code == 200
+        current = BeautifulSoup(response.text, "html.parser").select(
+            '.jf-nav [aria-current="page"]'
+        )
+        assert [a["href"] for a in current] == [path]
+
+
+# --- the run status -------------------------------------------------------------------
+
+NOW = datetime(2026, 10, 23, 9, 30).astimezone()
+
+
+def run_db(path: Path, started: datetime, **finish) -> sqlite3.Connection:
+    conn = open_db(path)
+    run_id = start_run(conn, started_at=started)
+    if finish:
+        finish_run(conn, run_id, finished_at=started, seen=0, **finish)
+    conn.commit()
+    return conn
+
+
+def test_run_time_words():
+    at = NOW.replace(hour=7, minute=0)
+    assert run_time(at, NOW) == "Today 07:00"
+    assert run_time(at - timedelta(days=1), NOW) == "Yesterday 07:00"
+    assert run_time(at - timedelta(days=2), NOW) == "Wed 21 Oct 07:00"
+    last_year = at.replace(year=2025, month=12, day=30)
+    assert run_time(last_year, NOW) == "Tue 30 Dec 2025 07:00"
+
+
+def test_run_status_ok_today(tmp_path):
+    started = NOW.replace(hour=7, minute=0)
+    conn = run_db(tmp_path / "x.db", started, status="ok", new=14, problems=[])
+    assert run_status(conn, now=NOW) == RunStatus("ok", "Today 07:00", 14, [])
+
+
+def test_run_status_none_before_the_first_run(tmp_path):
+    conn = open_db(tmp_path / "x.db")
+    assert run_status(conn, now=NOW) is None
+
+
+def test_run_status_older_day_with_a_warning(tmp_path):
+    started = NOW.replace(day=21, hour=7, minute=6)
+    problem = Problem("warning", "left 9 email(s) in the inbox")
+    conn = run_db(
+        tmp_path / "x.db", started, status="warning", new=1, problems=[problem]
+    )
+    assert run_status(conn, now=NOW) == RunStatus(
+        "warning", "Wed 21 Oct 07:06", 1, ["left 9 email(s) in the inbox"]
+    )
+
+
+def test_run_status_going_then_stuck(tmp_path):
+    conn = run_db(tmp_path / "x.db", NOW - timedelta(minutes=10))
+    status = run_status(conn, now=NOW)
+    assert status is not None and status.level == "going"
+    # Past the feed's guard a "running" run has crashed: say so, don't wait forever.
+    status = run_status(conn, now=NOW + timedelta(hours=3))
+    assert status is not None and status.level == "stuck"
+
+
+def test_status_line_and_banners_on_the_page(tmp_path):
+    path = tmp_path / "x.db"
+    make_db(path, "Helpdesk")
+    started = datetime.now().astimezone().replace(hour=0, minute=1)
+    run_db(path, started, status="ok", new=0, problems=[]).close()
+    client = TestClient(create_app(web_settings(path)))
+    page = text_of(client.get("/", headers=ME))
+    assert "Today 00:01, no new jobs" in page
+    assert "jf-banner" not in page
+
+    run_db(path, started, status="warning", new=2, problems=[]).close()
+    page = text_of(client.get("/saved", headers=ME))
+    assert "Today 00:01, 2 new jobs, with problems" in page
+    assert "jf-banner--warning" in page
+
+
+# --- theme and Me ---------------------------------------------------------------------
+
+
+def theme_of(client: TestClient, path: str = "/", **cookies: str) -> str:
+    client.cookies.clear()
+    for name, value in cookies.items():
+        client.cookies.set(name, value)
+    soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
+    html_tag = soup.select_one("html")
+    assert html_tag is not None
+    return str(html_tag["data-theme"])
+
+
+def test_theme_cookie_sets_data_theme(client):
+    assert theme_of(client) == "dark"
+    assert theme_of(client, jf_theme="light") == "light"
+    assert theme_of(client, "/saved", jf_theme="light") == "light"
+    assert theme_of(client, jf_theme="dark") == "dark"
+    assert theme_of(client, jf_theme="<script>") == "dark"
+
+
+def test_theme_color_follows_the_theme(client):
+    client.cookies.set("jf_theme", "light")
+    page = client.get("/", headers=ME).text
+    assert '<meta name="theme-color" content="#f3f5f8">' in page
+    css = (STATIC / "app.css").read_text()
+    assert "--surface: #f3f5f8" in css and "--surface: #101317" in css
+
+
+def test_me_shows_the_theme_switch(client):
+    client.cookies.set("jf_theme", "light")
+    soup = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    choices = {
+        str(b["data-theme-choice"]): b["aria-pressed"]
+        for b in soup.select("[data-theme-choice]")
+    }
+    assert choices == {"dark": "false", "light": "true"}
+    assert soup.select_one('script[src^="/static/theme.js?v="]') is not None
+    assert "Appearance" in soup.get_text()
+
+
+def test_me_needs_the_login(client):
+    assert client.get("/me").status_code == 403
+    assert client.get("/me", headers={LOGIN_HEADER: "someone@else"}).status_code == 403
 
 
 # --- the card front and its detail block --------------------------------------------
@@ -589,7 +722,7 @@ def test_hidden_tab_shows_reason(client):
     assert ">Rendszergazda<" not in page  # visible jobs stay in the feed
     assert page.index("✕ senior: senior") < page.index("+2 linux: linux")
     assert 'data-posting-id="3"' in page
-    assert '<a href="/hidden" aria-current="page">Hidden</a>' in page
+    assert '<a href="/hidden" aria-current="page">' in page
 
 
 def test_hidden_tab_shows_every_hide_reason(tmp_path):
@@ -619,7 +752,8 @@ def test_hidden_tab_leaves_out_running_run_postings(tmp_path):
     make_db(tmp_path / "x.db", "Senior Linux mérnök", run_id_started=started)
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     page = text_of(client.get("/hidden", headers=ME))
-    assert "Today's run is still going. New jobs appear when it's done." in page
+    assert "Today's run is still going" in page
+    assert "New jobs appear here when it's done." in page
     assert "Senior Linux mérnök" not in page
     assert "Nothing hidden right now." not in page
 
@@ -672,6 +806,7 @@ def test_static_links_are_versioned(client):
         ("/", "swipe.js"),
         ("/hidden", "swipe.js"),
         ("/saved", "saved.js"),
+        ("/me", "theme.js"),
     ):
         digest = hashlib.sha256((static / name).read_bytes()).hexdigest()[:8]
         url = f"/static/{name}?v={digest}"
@@ -845,10 +980,59 @@ def test_offline_page_has_retry(client):
     assert "<script src" not in page
 
 
+def test_offline_page_is_dark_and_cache_bumped(client):
+    page = client.get("/offline", headers=ME).text
+    assert "background: #101317" in page
+    assert '<meta name="theme-color" content="#101317">' in page
+    # offline.html changed in R2: the worker must cache it again under a new name.
+    assert 'const CACHE = "offline-v2";' in client.get("/sw.js", headers=ME).text
+
+
 def test_offline_page_needs_no_database(tmp_path):
     # Served while the Asus is fine, but it must not depend on the run or the feed.
     client = TestClient(create_app(web_settings(tmp_path / "missing" / "jobs.db")))
     assert client.get("/offline", headers=ME).status_code == 200
+
+
+# --- fonts and icons: served from here, nothing from outside ----------------------
+
+STATIC = Path(create_app.__code__.co_filename).parent / "static"
+TEMPLATES = STATIC.parent / "templates"
+OUTSIDE = re.compile(r"https?://|//fonts\.|//cdn")
+
+
+def test_no_outside_urls():
+    files = [*TEMPLATES.glob("*.html"), *STATIC.glob("*.css"), *STATIC.glob("*.js")]
+    files.append(STATIC / "manifest.webmanifest")
+    assert len(files) > 5
+    for path in files:
+        assert not OUTSIDE.search(path.read_text()), path.name
+
+
+def test_every_icon_used_is_in_the_subset():
+    subset = set((STATIC / "fonts" / "icons.txt").read_text().split())
+    used = set()
+    for path in TEMPLATES.glob("*.html"):
+        used |= set(re.findall(r"""\bicon\(\s*["'](\w+)["']""", path.read_text()))
+    assert {"work", "bookmark", "person", "favorite"} <= used  # the scan works
+    assert sorted(used - subset) == []
+
+
+def test_every_font_url_exists(client):
+    css = (STATIC / "app.css").read_text()
+    urls = re.findall(r"""url\(["']?([^"')]+)["']?\)""", css)
+    assert len(urls) == 3
+    for url in urls:
+        assert (STATIC / url).is_file(), url
+        assert client.get(f"/static/{url}", headers=ME).status_code == 200, url
+
+
+def test_icons_are_hidden_from_screen_readers(client):
+    soup = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    icons = soup.select(".jf-icon")
+    assert icons and all(i["aria-hidden"] == "true" for i in icons)
+    like = soup.select_one('.controls [data-swipe="like"] .jf-icon')
+    assert like is not None and "is-filled" in like["class"]
 
 
 # --- safety --------------------------------------------------------------------------
@@ -861,7 +1045,9 @@ def test_get_routes_do_not_write(client, db_path):
         "/",
         "/saved",
         "/hidden",
+        "/me",
         "/static/app.css",
+        "/static/fonts/symbols-v1.woff2",
         "/sw.js",
         "/manifest.webmanifest",
         "/offline",

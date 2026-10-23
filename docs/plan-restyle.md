@@ -197,6 +197,10 @@ checkbox, switch, removable chip, list item, progress, application steps, CV pap
   failed / running; **no outside URL** in any template, CSS or JS (`http://`, `https://`,
   `//fonts.`); every icon name used is in `icons.txt` and every font `url()` in `app.css`
   exists; the existing offline and service-worker tests with the new cache name.
+- *Done 2026-10-23.* Also: the round buttons and the detail view use icons instead of
+  ✕ ♥ ↶; the run status shows on every tab but Me, and the feed's own "run still going"
+  note became the status banner; a `running` run past the feed's 2-hour guard shows as
+  "stopped without finishing". Not checked in a browser on the dev PC (no Chromium there).
 
 ### R3 — Filters (read-only), Hidden removed
 

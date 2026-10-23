@@ -9,13 +9,16 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from pydantic import BaseModel
 from starlette.middleware.base import RequestResponseEndpoint
 
@@ -33,13 +36,22 @@ from job_finder.db.decisions import (
 from job_finder.db.preferences import list_preferences
 from job_finder.db.runs import recent_runs
 from job_finder.db.searches import default_profile_id
-from job_finder.rank.feed import FeedResult, active_job, ranked_jobs, runs_in_progress
+from job_finder.rank.feed import (
+    RUN_GUARD,
+    FeedResult,
+    active_job,
+    ranked_jobs,
+    runs_in_progress,
+)
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.web.display import card_info, detail_info
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
 LOGIN_HEADER = "Tailscale-User-Login"
+THEME_COOKIE = "jf_theme"  # set by theme.js; read here, so the page never flashes
+# The browser's bar colour per theme: app.css's --surface.
+THEME_COLORS = {"dark": "#101317", "light": "#f3f5f8"}
 _HERE = Path(__file__).parent
 
 
@@ -59,6 +71,7 @@ def create_app(settings: Settings) -> FastAPI:
         card_info=card_info,
         detail_info=detail_info,
         static_url=_static_urls(),
+        icon=icon,
         t=t_html,
         tn=tn_html,
         js_strings=js_strings,
@@ -128,8 +141,19 @@ def create_app(settings: Settings) -> FastAPI:
         return ranked_jobs(conn, profile_id, prefs, now=datetime.now().astimezone())
 
     def page(request: Request, name: str, conn: sqlite3.Connection, **context):
+        theme = request.cookies.get(THEME_COOKIE)
+        theme = theme if theme in THEME_COLORS else "dark"
+        status = run_status(conn, now=datetime.now().astimezone())
         return templates.TemplateResponse(
-            request, name, {"tab": name, "last_run": _last_run(conn), **context}
+            request,
+            name,
+            {
+                "tab": name,
+                "theme": theme,
+                "theme_color": THEME_COLORS[theme],
+                "status": status,
+                **context,
+            },
         )
 
     @app.get("/", response_class=HTMLResponse)
@@ -164,6 +188,11 @@ def create_app(settings: Settings) -> FastAPI:
                 result=result,
                 cards=result.hidden[:FEED_CARDS] if result else [],
             )
+
+    @app.get("/me", response_class=HTMLResponse)
+    def me(request: Request) -> Response:
+        with reading() as conn:
+            return page(request, "me.html", conn)
 
     @app.post("/decisions")
     def decide(choice: SwipeIn) -> dict[str, int]:
@@ -255,14 +284,59 @@ def _static_urls() -> Callable[[str], str]:
     return lambda name: f"/static/{name}?v={versions[name]}"
 
 
-def _last_run(conn: sqlite3.Connection) -> dict | None:
-    """The header line: a failed run must not look like a quiet day."""
+def icon(name: str, *, filled: bool = False) -> Markup:
+    """A Material Symbols icon by its ligature name; it must be in fonts/icons.txt."""
+    css = "jf-icon is-filled" if filled else "jf-icon"
+    return Markup('<span class="{}" aria-hidden="true">{}</span>').format(css, name)
+
+
+@dataclass(frozen=True)
+class RunStatus:
+    """The latest run as the top of every page shows it: a quiet line or a banner."""
+
+    level: Literal["ok", "going", "stuck", "warning", "failed"]
+    when: str  # "Today 07:00", "Tue 21 Oct 07:00"
+    new: int
+    problems: list[str]
+
+
+def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
+    """A failed run must not look like a quiet day; None before the first run."""
     runs = recent_runs(conn, limit=1)
     if not runs:
         return None
     run = runs[0]
-    return {
-        "started": datetime.fromisoformat(run["started_at"]).strftime("%Y-%m-%d %H:%M"),
-        "status": run["status"],
-        "problems": [p["message"] for p in json.loads(run["problems"])],
-    }
+    started = datetime.fromisoformat(run["started_at"])
+    level = run["status"]
+    if level == "running":
+        # The same guard as the feed's: a run this old crashed without a word.
+        level = "going" if now - started < RUN_GUARD else "stuck"
+    return RunStatus(
+        level=level,
+        when=run_time(started, now),
+        new=run["new_postings"],
+        problems=[p["message"] for p in json.loads(run["problems"])],
+    )
+
+
+def run_time(started: datetime, now: datetime) -> str:
+    """Absolute, 24-hour: "Today 07:00", "Yesterday 07:00", "Tue 21 Oct 07:00"."""
+    started = started.astimezone(now.tzinfo)
+    clock = f"{started:%H:%M}"
+    days = (now.date() - started.date()).days
+    if days == 0:
+        return t("time.today", time=clock)
+    if days == 1:
+        return t("time.yesterday", time=clock)
+    # Names from the catalogue, not strftime: %a follows the server's locale.
+    weekday = t("time.weekdays").split()[started.weekday()]
+    month = t("time.months").split()[started.month - 1]
+    key = "time.date" if started.year == now.year else "time.date_year"
+    return t(
+        key,
+        weekday=weekday,
+        day=started.day,
+        month=month,
+        year=started.year,
+        time=clock,
+    )

@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b5cad">
+  <meta name="theme-color" content="#101317">
   <title>{{ t("app.title") }}</title>
   {# Cached alone by sw.js and shown when the Asus can't be reached: everything it
-     needs is in this file. Change it → bump CACHE in sw.js. #}
+     needs is in this file, so the system font and the dark tokens are inline (no
+     cookie, no theme: it is cached once). Change it → bump CACHE in sw.js. #}
   <style>
     body {
       margin: 0;
@@ -16,22 +17,23 @@
       justify-content: center;
       padding: 1.5rem;
       box-sizing: border-box;
-      background: #f4f4f1;
-      color: #111111;
+      background: #101317;
+      color: #e4e8ee;
+      color-scheme: dark;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      font-size: 17px;
-      line-height: 1.4;
+      font-size: 15px;
+      line-height: 22px;
     }
-    h1 { font-size: 1.4rem; margin: 0 0 1rem; }
-    ul { margin: 0 0 1.5rem; padding-left: 1.2rem; color: #555555; }
+    h1 { font-size: 22px; line-height: 28px; font-weight: 600; margin: 0 0 1rem; }
+    ul { margin: 0 0 1.5rem; padding-left: 1.2rem; color: #a9b2be; }
     button {
       font: inherit;
       font-weight: 600;
-      min-height: 3rem;
+      min-height: 48px;
       border: 0;
-      border-radius: 12px;
-      background: #0b5cad;
-      color: #ffffff;
+      border-radius: 999px;
+      background: #8fcbeb;
+      color: #00344a;
     }
   </style>
 </head>

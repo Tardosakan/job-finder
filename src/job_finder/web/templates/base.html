@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ theme }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ t("app.title") }}</title>
-  <meta name="theme-color" content="#0b5cad">
+  <meta name="theme-color" content="{{ theme_color }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
   <link rel="stylesheet" href="{{ static_url("app.css") }}">
@@ -17,24 +17,40 @@
   <script src="{{ static_url("strings.js") }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
-  <header class="status">
-    {% if last_run %}
-    <p class="run run-{{ last_run.status }}">{{ t("status.last_run", started=last_run.started, status=last_run.status) }}</p>
-    {% for problem in last_run.problems %}
-    <p class="problem">{{ problem }}</p>
-    {% endfor %}
-    {% else %}
-    <p class="run">{{ t("status.no_run") }}</p>
-    {% endif %}
+<body class="jf">
+  <header class="jf-topbar">
+    <h1 class="jf-topbar__title">{% block title %}{% endblock %}</h1>
   </header>
+  {% block status %}
+  {# In the flow above the content: a banner pushes the cards down, never covers them. #}
+  <div class="run-status">
+    {% if status is none %}
+    <p class="jf-status">{{ icon("schedule") }}{{ t("status.no_run") }}</p>
+    {% elif status.level == "ok" %}
+    <p class="jf-status">{{ icon("check_circle") }}{% if status.new %}{{ tn("status.ok", status.new, when=status.when) }}{% else %}{{ t("status.none_new", when=status.when) }}{% endif %}</p>
+    {% elif status.level == "going" %}
+    <div class="jf-banner" role="status">{{ icon("schedule") }}<p><strong>{{ t("status.going") }}</strong>{{ t("status.going_next") }}</p></div>
+    {% else %}
+    {% set warning = status.level == "warning" %}
+    <div class="jf-banner {{ "jf-banner--warning" if warning else "jf-banner--error" }}" {% if not warning %}role="alert"{% endif %}>
+      {% if warning %}{{ icon("warning") }}{% else %}{{ icon("error") }}{% endif %}
+      <div>
+        <p><strong>{% if warning %}{{ tn("status.warning", status.new, when=status.when) }}{% elif status.level == "stuck" %}{{ t("status.stuck", when=status.when) }}{% else %}{{ t("status.failed", when=status.when) }}{% endif %}</strong></p>
+        {% for problem in status.problems %}<p class="problem">{{ problem }}</p>{% endfor %}
+        <p>{{ t("status.details", command="<code>job-finder runs</code>" | safe) }}</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endblock %}
   <main>
     {% block content %}{% endblock %}
   </main>
-  <nav class="tabs" aria-label="{{ t("nav.label") }}">
-    <a href="/" {% if tab == "feed.html" %}aria-current="page"{% endif %}>{{ t("nav.feed") }}</a>
-    <a href="/saved" {% if tab == "saved.html" %}aria-current="page"{% endif %}>{{ t("nav.saved") }}</a>
-    <a href="/hidden" {% if tab == "hidden.html" %}aria-current="page"{% endif %}>{{ t("nav.hidden") }}</a>
+  <nav class="jf-nav" aria-label="{{ t("nav.label") }}">
+    <a href="/" {% if tab == "feed.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("work") }}</span>{{ t("nav.feed") }}</a>
+    <a href="/saved" {% if tab == "saved.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("bookmark") }}</span>{{ t("nav.saved") }}</a>
+    <a href="/hidden" {% if tab == "hidden.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("visibility_off") }}</span>{{ t("nav.hidden") }}</a>
+    <a href="/me" {% if tab == "me.html" %}aria-current="page"{% endif %}><span class="jf-nav__pill">{{ icon("person") }}</span>{{ t("nav.me") }}</a>
   </nav>
 </body>
 </html>
