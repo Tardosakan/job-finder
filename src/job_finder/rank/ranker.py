@@ -1,8 +1,9 @@
 """Preferences × facts → score, hidden flag and a reason for every point."""
 
+import functools
 import json
 import sqlite3
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
@@ -322,27 +323,30 @@ def _role_family(
 
 
 def _text(job: JobView, field: str) -> str:
+    """One field's text; only that one is built (the ad text is the costly one)."""
     facts = job.facts
-    texts: dict[str, str | None] = {
-        "title": job.title,
-        "company": job.company,
-        "categories": "\n".join(job.categories),
-        "tags": "\n".join(job.tags),
-        "card": job.card_text,
-        "description": _description(job.description),
-        "skills_required": "\n".join(facts.skills_required),
-        "skills_preferred": "\n".join(facts.skills_preferred),
-        "key_tasks": "\n".join(facts.key_tasks),
-        "job_type": facts.job_type,
+    texts: dict[str, Callable[[], str | None]] = {
+        "title": lambda: job.title,
+        "company": lambda: job.company,
+        "categories": lambda: "\n".join(job.categories),
+        "tags": lambda: "\n".join(job.tags),
+        "card": lambda: job.card_text,
+        "description": lambda: _description(job.description),
+        "skills_required": lambda: "\n".join(facts.skills_required),
+        "skills_preferred": lambda: "\n".join(facts.skills_preferred),
+        "key_tasks": lambda: "\n".join(facts.key_tasks),
+        "job_type": lambda: facts.job_type,
     }
-    return texts[field] or ""
+    return texts[field]() or ""
 
 
+@functools.lru_cache(maxsize=1024)
 def _description(text: str | None) -> str | None:
     """The ad text as stored plus, if different, with glued list items split apart.
 
     Both views: splitting also breaks "PowerShell", which the stored text still has.
-    find_terms reports each term once, so per-term counts do not double.
+    find_terms reports each term once, so per-term counts do not double. Cached: every
+    rule that reads the ad text asks again, and the split scans the whole ad.
     """
     if not text:
         return text

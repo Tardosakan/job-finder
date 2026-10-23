@@ -579,3 +579,28 @@ def test_ad_page_date_reaches_the_age():
 def test_age_not_looked_at_without_today():
     view = job_view(posting(first_seen="2023-04-21"), None, None)
     assert rank(view, [OLD_AD]).reasons == ()
+
+
+def test_the_ad_text_is_unglued_once_per_job_however_many_rules(monkeypatch):
+    # Speed (R5 phone check: the Feed took 1.6 s on the Asus): splitting glued list
+    # items scans the whole ad, so it runs once per ad, never once per rule, and
+    # never for a rule that doesn't read the ad text.
+    from job_finder.rank import ranker
+
+    calls: list[str] = []
+    real = ranker.unglue
+
+    def counting(text: str) -> str:
+        calls.append(text)
+        return real(text)
+
+    monkeypatch.setattr(ranker, "unglue", counting)
+    ranker._description.cache_clear()
+    view = job(description="Feladatok: hálózatüzemeltetésFirst level support")
+    on_title = [pref(f"t{n}", Keywords((f"x{n}",), ("title",))) for n in range(5)]
+    on_ad = [pref(f"d{n}", Keywords((f"y{n}",), ("description",))) for n in range(5)]
+    rank(view, on_title)
+    assert calls == []
+    rank(view, on_ad)
+    rank(view, on_ad)
+    assert len(calls) == 1

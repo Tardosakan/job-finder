@@ -51,10 +51,22 @@ def find_terms(
     """
     text = text.casefold()
     for term in unless:
-        text = term_pattern(term).sub(" ", text)
+        if _needle(term) in text:
+            text = term_pattern(term).sub(" ", text)
     found: list[str] = []
     for term in terms:
         name = term.removesuffix("*")
-        if name not in found and term_pattern(term).search(text):
+        if (
+            name not in found
+            and _needle(term) in text
+            and term_pattern(term).search(text)
+        ):
             found.append(name)
     return found
+
+
+def _needle(term: str) -> str:
+    """A piece every match of the term contains: its longest word, casefolded like the
+    text. A plain substring test with it is ~17x cheaper than the regex, and most terms
+    aren't in most ads (the R5 phone check: the Feed took 1.6 s on the Asus)."""
+    return max(term.removesuffix("*").casefold().split(), key=len, default="")

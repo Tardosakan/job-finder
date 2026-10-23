@@ -81,3 +81,24 @@ def test_unglue_leaves_clean_text_alone():
     assert unglue("Feladatok\nLinux szerverek üzemeltetése") == (
         "Feladatok\nLinux szerverek üzemeltetése"
     )
+
+
+def test_the_regex_runs_only_when_the_word_is_there(monkeypatch):
+    # Speed (R5 phone check: the Feed took 1.6 s on the Asus): most terms aren't in
+    # most ads, and a plain substring test is ~17x cheaper than the regex.
+    from job_finder.rank import match
+
+    def no_regex(term: str):
+        raise AssertionError(f"regex built for {term!r}")
+
+    monkeypatch.setattr(match, "term_pattern", no_regex)
+    text = "Rendszergazda munkatárs, hálózat üzemeltetés"
+    assert (
+        find_terms(text, ["python", "help desk", "c++"], unless=["biztonsági őr*"])
+        == []
+    )
+
+
+def test_the_quick_check_keeps_multi_word_and_cased_terms():
+    assert find_terms("HELP\n  DESK support", ["help desk"]) == ["help desk"]
+    assert find_terms("Rendszergazdai munka", ["RENDSZERGAZDA*"]) == ["RENDSZERGAZDA"]
