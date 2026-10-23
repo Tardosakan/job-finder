@@ -11,17 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-23, after R4)
+## Where we are (2026-10-23, after R5)
 
-- Restyle (`docs/plan-restyle.md`, R0–R6, each web-only: no migration, deploy = pull +
-  restart `job-finder-web`): R0–R4 done and deployed on the Asus (`docs/history.md`).
-- After R4's phone check: no tab bar (the decision bar owns the bottom; Saved, Filters
-  and a round Me button in the top bar; run problems as a dot on Me, the banner on Me),
-  the card shows Requirements, no "Details" hint (`docs/design/README.md`).
-- **Next: R5** (List mode). First decide where the Cards | List switch goes: the Feed's
-  top bar is full (Saved, Filters, Me).
+- Restyle (`docs/plan-restyle.md`, R0–R6, web-only, deploy = pull + restart
+  `job-finder-web`): R0–R5 done and deployed (`docs/history.md`). R5 = List mode (sorts,
+  salary box and bars, tags) plus speed fixes (ranking ~6x faster, static files cached,
+  page transitions) and the Cards page no longer scrolls.
+- **Decided: a native Android app** (Kotlin + Jetpack Compose), built together so I learn
+  it. The web app stays the prototype; no web-only polish beyond phone checks.
+  Order (`docs/roadmap.md` §8, priority 5): **next R6** (Saved as a list), then a JSON
+  API on the Asus (its own plan), then the app screen by screen.
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
-  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot (now possible).
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
 
 ## Setup and commands
