@@ -55,16 +55,16 @@ ktlint, Tailscale for Windows.
 
 New idea: the IDE (≈ Visual Studio) and the Android SDK (≈ the .NET SDK + targeting packs).
 
-- [ ] **Step 1 (PowerShell):** `winget install Google.AndroidStudio`. Explain winget
+- [x] **Step 1 (PowerShell):** `winget install Google.AndroidStudio`. Explain winget
   (Windows' package manager, like `apt` in WSL).
-- [ ] **Step 2 (Android Studio):** first start, setup wizard "Standard". It downloads the
+- [x] **Step 2 (Android Studio):** first start, setup wizard "Standard". It downloads the
   SDK, platform tools (`adb`) and an emulator image. Check: Settings → Languages &
   Frameworks → Android SDK shows the newest stable API level installed.
-- [ ] **Step 3 (PowerShell):** set `JAVA_HOME` for the user to Android Studio's bundled
+- [x] **Step 3 (PowerShell):** set `JAVA_HOME` for the user to Android Studio's bundled
   JDK, so `gradlew.bat` finds Java outside the IDE:
   `[Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Android\Android Studio\jbr", "User")`.
   Check (new PowerShell): `& "$env:JAVA_HOME\bin\java" -version` prints a version.
-- [ ] **Step 4:** write the Android Studio version into this plan's Log (below).
+- [x] **Step 4:** write the Android Studio version into this plan's Log (below).
 
 ### Task 2: Tailscale on Windows, and the login check
 
@@ -72,9 +72,9 @@ Why: decision 7 lets the emulator reach the Asus through the Windows host. That 
 if Windows is on the tailnet **with the same login as the phone** (`tailscale serve` sets
 `Tailscale-User-Login` from it, and the web app checks it).
 
-- [ ] **Step 1 (PowerShell):** `winget install tailscale.tailscale`, then log in from the
+- [x] **Step 1 (PowerShell):** `winget install tailscale.tailscale`, then log in from the
   tray icon with the same account as the phone.
-- [ ] **Step 2 (PowerShell):** `tailscale status`: the Asus is listed. Explain the columns.
+- [x] **Step 2 (PowerShell):** `tailscale status`: the Asus is listed. Explain the columns.
 - [ ] **Step 3 (PowerShell):** `tailscale whois <this PC's tailnet IP>` (from step 2's
   first line): the user shown must be `ALLOWED_TAILSCALE_LOGIN`.
 - [ ] **Step 4 (browser on Windows):** open `https://asus.<tailnet>.ts.net`. Outcome **A**:
@@ -210,7 +210,8 @@ bodies, `String?` (≈ C# nullable reference types, but an error, not a warning)
 
 ## Log (filled in while doing the step)
 
-- Android Studio version:
+- Android Studio version: 2026.2.1 (SDK platform API 37)
+- Java (bundled JBR): 25.0.3
 - AGP / Kotlin / Gradle / Compose BOM / Spotless / ktlint:
 - `minSdk` / `targetSdk`:
 - Tailnet login check (Task 2): A / B
