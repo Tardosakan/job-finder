@@ -208,12 +208,12 @@ method), a fake in tests (≈ a hand-written test double instead of Moq).
 - Consumes: `FeedApi`, `FeedRowDto` (Task 4), `Job` (step 2)
 - Produces: `fun FeedRowDto.toJob(): Job`; `class FeedRepository(private val api: FeedApi) { suspend fun feed(sort: String = "score"): List<Job> }`
 
-- [ ] **Step 1 (Claude Code): tests** with a `FakeFeedApi` (returns a set `FeedDto`,
+- [x] **Step 1 (Claude Code): tests** with a `FakeFeedApi` (returns a set `FeedDto`,
   records the sort asked for): rows map field by field, order kept, `salary` null
   stays null; the sort is passed on; an exception from the API reaches the caller (the
   repository doesn't hide errors; Task 6 shows them).
-- [ ] **Step 2:** FAIL. **Step 3 (Claude Code):** write it. **Step 4:** PASS.
-- [ ] **Step 5:** the checks; commit `feat: FeedRepository`.
+- [x] **Step 2:** FAIL. **Step 3 (Claude Code):** write it. **Step 4:** PASS.
+- [x] **Step 5:** the checks; commit `feat: FeedRepository`.
 
 ### Task 6 (app): the Feed from the Asus, on the phone
 
