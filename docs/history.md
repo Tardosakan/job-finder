@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 7 done: Saved and Mark applied
+
+`docs/plan-android-step-7.md` (its Log has the findings). Server: `GET /api/saved`
+(`SavedOut`, rows from `display.saved_row()`) and `POST /api/decisions/{id}/applied` (the
+PWA's handler, now answering `AppliedOut` with the display text "Applied 26 Oct"),
+deployed web-only `ddb984a`, rollback target `f1df829`. App: a bottom tab bar (Feed,
+Saved) on one back stack (`openTab()`: `[Feed]` or `[Feed, Saved]`); `SavedViewModel`
+per visit; Mark applied is not optimistic (`marking` disables the button until the server
+answers); `ScoreText` shared by both lists; a row opens its ad in the browser. Final
+review: a tap on the disabled button fell through to the row and opened the ad; fixed.
+The author wants the web's layout in the app: step 10.
+
 ## 2026-10-26 — Android step 6 done: Interested / Pass, and Undo
 
 `docs/plan-android-step-6.md` (its Log has the findings). Server: the PWA's `decide()` and

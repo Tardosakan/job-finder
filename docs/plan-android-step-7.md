@@ -96,7 +96,7 @@ reusing components"), decision 6 (the API's shape: display texts from the server
 - In `app.py`: `@app.get("/api/saved") def api_saved() -> SavedOut`; `applied()` gains
   `@app.post("/api/decisions/{decision_id}/applied")` and returns `AppliedOut`.
 
-- [ ] **Step 1 (Claude Code): tests** in `test_api.py` (the `client` fixture; `api_decide`
+- [x] **Step 1 (Claude Code): tests** in `test_api.py` (the `client` fixture; `api_decide`
   from step 6 to like jobs):
   - `test_api_saved_needs_the_login`: no header → 403.
   - `test_api_saved_is_empty_at_first`: → 200, `{"jobs": []}`.
@@ -112,16 +112,16 @@ reusing components"), decision 6 (the API's shape: display texts from the server
     short_date(today)`; `/api/saved` now shows `stage == "applied"`.
   - `test_api_applied_twice_keeps_the_first_date`, `test_api_applied_unknown_is_404`
     (decision `999999`), `test_api_applied_on_a_pass_is_409`.
-- [ ] **Step 2:** FAIL (404s on the new paths).
-- [ ] **Step 3 (Claude Code): the models, `saved_out()`, the route and the second
+- [x] **Step 2:** FAIL (404s on the new paths).
+- [x] **Step 3 (Claude Code): the models, `saved_out()`, the route and the second
   decorator.** `test_web.py`'s Saved tests stay green; `test_mark_applied_sets_date`
   expects the extra `applied` key.
-- [ ] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/saved and Mark
+- [x] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/saved and Mark
   applied`, push.
-- [ ] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
+- [x] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
   `job-finder-web`. Claude gives the commands one at a time. Rollback target: the commit
   before Task 1.
-- [ ] **Step 6 (WSL, dev PC on the tailnet): a harmless try.** `curl -s
+- [x] **Step 6 (WSL, dev PC on the tailnet): a harmless try.** `curl -s
   https://asus.<tailnet>.ts.net/api/saved` → the Saved tab's jobs as JSON (read only).
 
 ### Task 2 (app): Saved over the wire — model, DTOs, API, repository
@@ -153,15 +153,15 @@ app doesn't know); a nullable field in JSON (`String?` ↔ `null`).
   Exception? = null`, `var markGate: CompletableDeferred<Unit>? = null`, and records `val
   marked: MutableList<Long>`.
 
-- [ ] **Step 1 (Claude Code): tests.** `FeedApiTest` (MockWebServer): `parsesSaved` (a
+- [x] **Step 1 (Claude Code): tests.** `FeedApiTest` (MockWebServer): `parsesSaved` (a
   row with `applied: null` and one with a text; path `/api/saved`);
   `markAppliedSendsJsonWithNoBody` (path `/api/decisions/7/applied`, POST, `Content-Type`
   starts with `application/json`, body size 0; the answer's `applied` comes back).
   `FeedRepositoryTest`: `"open"` / `"closed"` / `"applied"` map to their `Stage`, `"later"`
   → `CLOSED`; `markApplied(7)` returns the fake's text and the fake got 7.
-- [ ] **Step 2:** FAIL (doesn't compile).
-- [ ] **Step 3 (Claude Code): the model, the DTOs, the API, the repository.**
-- [ ] **Step 4:** PASS; the checks; commit `feat: reading Saved and marking applied`.
+- [x] **Step 2:** FAIL (doesn't compile).
+- [x] **Step 3 (Claude Code): the model, the DTOs, the API, the repository.**
+- [x] **Step 4:** PASS; the checks; commit `feat: reading Saved and marking applied`.
 
 ### Task 3 (app): `SavedViewModel` and `markedApplied()` (your function)
 
@@ -197,22 +197,22 @@ element of a read-only list.
   companion object { fun factory(repository, logError): ViewModelProvider.Factory }
   ```
 
-- [ ] **Step 1 (Claude Code): `markedApplied()` as a `TODO()` stub, and its tests**
+- [x] **Step 1 (Claude Code): `markedApplied()` as a `TODO()` stub, and its tests**
   (made-up `SavedJob`s `a`, `b`, `c` with decision ids 1–3, all `OPEN`, `applied` null):
   - `marksTheOneRow`: `[a, b, c].markedApplied(2, "Applied 26 Oct")` → `b` is `APPLIED`
     with that text; `a` and `c` unchanged (`==` the old ones); same order.
   - `anUnknownIdChangesNothing`: `[a, b].markedApplied(9, …) == [a, b]` (a refresh took
     it away).
   - `anEmptyListStaysEmpty`.
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes `markedApplied()`'s body** (1–3 lines). Hints for a
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes `markedApplied()`'s body** (1–3 lines). Hints for a
   beginner: `map { … }` makes a new list, running the `{ … }` once per element (`it` is the
   element) and keeping what it gives back: `listOf(1, 2, 3).map { it * 10 } == [10, 20,
   30]`. `copy(…)` makes a new `SavedJob` with only the named fields changed:
   `a.copy(title = "X")` is `a` with another title. Kotlin's `if` gives a value, so the
   `{ … }` can be `if (it.decisionId == decisionId) it.copy(…) else it`.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5 (Claude Code): ViewModel tests** (the fake from Task 2, a Saved list of `a,
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5 (Claude Code): ViewModel tests** (the fake from Task 2, a Saved list of `a,
   b, c`, `advanceUntilIdle()`):
   - `loadsOnStart` (Ready with the three), `noServerIsNoServer`, `aFailedFirstLoadIsAnError`
     (logged once), `aFailedRefreshKeepsTheRows` (`refreshFailed`).
@@ -228,11 +228,11 @@ element of a read-only list.
   - `aRefreshDuringTheMarkKeepsIt` (Review focus 4): `markGate` holds the save,
     `refresh()` with a new list `[b, c]`, release → `[b (APPLIED), c]`.
   - `noticeShownClearsOnlyThatNotice`.
-- [ ] **Step 6:** FAIL; **Step 7 (Claude Code):** the ViewModel, shaped as
+- [x] **Step 6:** FAIL; **Step 7 (Claude Code):** the ViewModel, shaped as
   `FeedViewModel` (its own small started/failed states; a refresh keeps `marking` and a
   notice not shown yet). `markApplied()` does nothing unless `Ready` and not already
   marking that id. PASS.
-- [ ] **Step 8:** the checks; commit `feat: SavedViewModel and markedApplied() (written by
+- [x] **Step 8:** the checks; commit `feat: SavedViewModel and markedApplied() (written by
   the author)`.
 
 ### Task 4 (app): the tabs and the Saved screen, on the phone
@@ -262,16 +262,16 @@ browser; plurals in `strings.xml`; Android Studio's Vector Asset tool.
   contentPadding)`; `@StringRes fun savedMessageRes(state: SavedUiState): Int?` and
   `@StringRes fun savedNoticeRes(notice: SavedNotice): Int`.
 
-- [ ] **Step 1 (Claude Code): keys and texts, test first.** `KeysTest`: `[Feed]
+- [x] **Step 1 (Claude Code): keys and texts, test first.** `KeysTest`: `[Feed]
   .openTab(Saved)` → `[Feed, Saved]`; again → still `[Feed, Saved]`; `[Feed, Saved]
   .openTab(Feed)` → `[Feed]`; `[Feed, JobKey(7)].currentTab()` → `null`; `[Feed,
   Saved].currentTab()` → `SavedKey` (Review focus 1). `SavedMessageTest`: Loading →
   `saved_loading`; Ready empty → `null` (the empty state is its own block); each
   `SavedNotice` → a string. FAIL, write, PASS.
-- [ ] **Step 2 (Android Studio, the author): two icons.** Right-click `res/drawable` →
+- [x] **Step 2 (Android Studio, the author): two icons.** Right-click `res/drawable` →
   New → Vector Asset → Clip art: "list" saved as `ic_feed`, "bookmark" as `ic_saved`. Claude
   checks the files and the build.
-- [ ] **Step 3 (Claude Code): `ScoreText`** out of `JobRow` (no look changes; the Feed's
+- [x] **Step 3 (Claude Code): `ScoreText`** out of `JobRow` (no look changes; the Feed's
   previews still match), then the Saved screen: a header ("Saved", the count with
   `pluralStringResource`), the empty block (`saved_empty_title`, `saved_empty`), one
   `SavedRow` per job (`ScoreText`, title, meta, then the stage: `APPLIED` → its text in
@@ -279,14 +279,14 @@ browser; plurals in `strings.xml`; Android Studio's Vector Asset tool.
   `saved_mark_applied`, disabled while in `marking`), pull to refresh, the snackbar as on
   the Feed (no action, `Short`). A row tap: `onOpen(job.url)`. Previews: Ready (all three
   stages), Dark, Empty, fontScale 2.
-- [ ] **Step 4 (Claude Code): the tabs.** `MainActivity`'s `Scaffold` moves into
+- [x] **Step 4 (Claude Code): the tabs.** `MainActivity`'s `Scaffold` moves into
   `AppNav`, with `bottomBar = { backStack.currentTab()?.let { TabBar(it) {
   backStack.openTab(it) } } }`. `entry<SavedKey>` makes its `SavedViewModel` there (the
   entry's store: a fresh load each visit) and passes `onOpen` to
   `LocalUriHandler.current.openUri`, inside a `try` that catches
   `IllegalArgumentException` (Review focus 5) and logs it through `logError`.
-- [ ] **Step 5:** the checks.
-- [ ] **Step 6 (Android Studio, phone over USB, Tailscale on): Run ▶.** Mark applied is a
+- [x] **Step 5:** the checks.
+- [x] **Step 6 (Android Studio, phone over USB, Tailscale on): Run ▶.** Mark applied is a
   real save (decision 8); a test mark is cleared on the Asus with `sqlite3`, Claude gives
   the command. Check:
   1. The bar shows Feed and Saved; Saved lists what the web's Saved tab lists, same order,
@@ -298,16 +298,16 @@ browser; plurals in `strings.xml`; Android Studio's Vector Asset tool.
   5. Mark applied on it: "Applied 26 Oct" (today); the web's Saved tab shows the same.
   6. Tailscale off, Mark applied on another: "Couldn't save. Is Tailscale on?", the
      button is back. Tailscale on.
-- [ ] **Step 7:** the checks; `git grep -n "ts\.net"`; commit `feat: Saved tab with Mark
+- [x] **Step 7:** the checks; `git grep -n "ts\.net"`; commit `feat: Saved tab with Mark
   applied`, push.
 
 ### Task 5: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
   target); in `docs/plan-android-app.md` mark step 7 done; add `markedApplied()` to
   "Written by me" in `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 7 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 7 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step
@@ -318,6 +318,27 @@ browser; plurals in `strings.xml`; Android Studio's Vector Asset tool.
 
 ## Log (filled in while doing the step)
 
-- Deploy (Task 1 Step 5):
-- Phone check (Task 4 Step 6):
+- Deploy (Task 1 Step 5): 2026-10-26, web-only, `ddb984a`; 997 tests passed on the Asus;
+  `job-finder-web` active after the restart. Rollback target: `f1df829`. Step 6's curl
+  (WSL): `GET /api/saved` → 200 with the live Saved rows. As in step 6, the deploy came
+  just before the phone check (the app's tests never touch the server).
+- Phone check (Task 4 Step 6): 2026-10-26, over USB: checks 1–6 pass. The author asked
+  for the web's layout on the app; their choice: leave it for step 10 (its plan should
+  bring the web's top bars, stage chips, colours and fonts, not only the theme).
 - Other findings:
+  - Task 3: the author asked Claude to write `markedApplied()`, so it is not in "Written
+    by me".
+  - Task 4: Claude wrote the tab icons (`ic_feed`, `ic_saved`: Material "list" and
+    "bookmark") by hand, like `ic_arrow_back`, instead of the Vector Asset step.
+  - Final review (a fresh reviewer): one important finding, fixed in `a32ad45`: a tap on
+    a disabled "Mark applied" (a fast double tap) or on the "Applied" text it turned into
+    fell through to the row and opened the ad. Now only the score, title and meta open
+    the ad; checked on the phone (no automated test: Compose UI tests come in step 11).
+    Minors left for later: a refresh started before a mark but answered after it can show
+    "Mark applied" again (a second tap is harmless); no feedback when a link can't be
+    opened; the Feed's Undo snackbar shows again after a tab trip (step 6's minor, more
+    likely with tabs; Undo of an applied job then says "Only the last decision…"); the tab
+    bar appears and goes at once during screen changes; a Like still saving can be missing
+    from Saved until a pull to refresh; any 404 on Mark applied counts as "no longer
+    saved".
+  - App commits `24fcd85`..`a32ad45`; 122 unit tests. Server commit `ddb984a`.
