@@ -75,9 +75,9 @@ if Windows is on the tailnet **with the same login as the phone** (`tailscale se
 - [x] **Step 1 (PowerShell):** `winget install tailscale.tailscale`, then log in from the
   tray icon with the same account as the phone.
 - [x] **Step 2 (PowerShell):** `tailscale status`: the Asus is listed. Explain the columns.
-- [ ] **Step 3 (PowerShell):** `tailscale whois <this PC's tailnet IP>` (from step 2's
+- [x] **Step 3 (PowerShell):** `tailscale whois <this PC's tailnet IP>` (from step 2's
   first line): the user shown must be `ALLOWED_TAILSCALE_LOGIN`.
-- [ ] **Step 4 (browser on Windows):** open `https://asus.<tailnet>.ts.net`. Outcome **A**:
+- [x] **Step 4 (browser on Windows):** open `https://asus.<tailnet>.ts.net`. Outcome **A**:
   the Feed appears → the emulator can be used from step 3 on. Outcome **B**: 403 or no
   answer → the phone over USB/Wi-Fi only. Write the outcome into the Log. (No swiping here:
   decisions are real.)
@@ -87,21 +87,21 @@ if Windows is on the tailnet **with the same login as the phone** (`tailscale se
 New ideas: Gradle (≈ MSBuild + NuGet), the version catalog (≈ `Directory.Packages.props`),
 the Activity (≈ the app's `Main`), a composable (≈ a Razor/Blazor component, but a function).
 
-- [ ] **Step 1 (PowerShell):** `mkdir C:\Users\laube\projects`.
-- [ ] **Step 2 (Android Studio):** New Project → "Empty Activity" (the Compose one). Name
+- [x] **Step 1 (PowerShell):** `mkdir C:\Users\laube\projects`.
+- [x] **Step 2 (Android Studio):** New Project → "Empty Activity" (the Compose one). Name
   `Job Finder`, package `io.github.tardosakan.jobfinder`, save location
   `C:\Users\laube\projects\job-finder-android`, build language Kotlin DSL, minSdk default.
   Wait for the first Gradle sync.
-- [ ] **Step 3 (Claude Code):** read the project from WSL and walk through it with the
+- [x] **Step 3 (Claude Code):** read the project from WSL and walk through it with the
   author: `settings.gradle.kts`, `build.gradle.kts` (root and `app/`),
   `gradle/libs.versions.toml`, `AndroidManifest.xml`, `MainActivity.kt`. Check the
   constraints: `.kts` files, a catalog, no `kapt`, Compose BOM ≥ 2026.09.00 (if older, bump
   it in the catalog to the current stable and sync).
-- [ ] **Step 4 (Android Studio):** Device Manager → create a virtual device (a Pixel, the
+- [x] **Step 4 (Android Studio):** Device Manager → create a virtual device (a Pixel, the
   newest stable image) → Run ▶. Check: the template's "Hello Android!" appears.
-- [ ] **Step 5 (Android Studio):** change the text to "Hello" in `MainActivity.kt`, Run
+- [x] **Step 5 (Android Studio):** change the text to "Hello" in `MainActivity.kt`, Run
   again (and try Apply Changes, ≈ Hot Reload). Check: "Hello" on the emulator.
-- [ ] **Step 6 (optional, outcome A only):** in the emulator's Chrome, open
+- [x] **Step 6 (optional, outcome A only):** in the emulator's Chrome, open
   `https://asus.<tailnet>.ts.net`. Write into the Log whether it loads (it tells us now
   whether step 3 can test on the emulator).
 
@@ -110,38 +110,38 @@ the Activity (≈ the app's `Main`), a composable (≈ a Razor/Blazor component,
 New ideas: developer options, `adb` (the bridge between PC and phone), Logcat (≈ the
 Output → Debug window).
 
-- [ ] **Step 1 (phone):** Settings → About phone → tap "Build number" 7 times → Developer
+- [x] **Step 1 (phone):** Settings → About phone → tap "Build number" 7 times → Developer
   options → USB debugging on.
-- [ ] **Step 2 (phone + Android Studio):** USB cable, phone in "File transfer" mode, accept
+- [x] **Step 2 (phone + Android Studio):** USB cable, phone in "File transfer" mode, accept
   "Allow USB debugging?" (tick "Always allow"). Check (PowerShell):
   `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices` lists the phone as
   `device`, not `unauthorized`.
-- [ ] **Step 3 (fallback, if step 2 fails):** Developer options → Wireless debugging →
+- [x] **Step 3 (fallback, if step 2 fails):** *(not needed: USB worked)* Developer options → Wireless debugging →
   "Pair device with pairing code"; Android Studio → Device Manager → Pair Devices Using
   Wi-Fi. (PC and phone on the same Wi-Fi.) Write which way worked into the Log.
-- [ ] **Step 4 (Android Studio):** pick the phone in the device list → Run ▶. Check:
+- [x] **Step 4 (Android Studio):** pick the phone in the device list → Run ▶. Check:
   "Hello" on the phone; the app stays installed after unplugging.
-- [ ] **Step 5:** in `MainActivity.onCreate`, `Log.d("JobFinder", "started")`. Run, open
+- [x] **Step 5:** in `MainActivity.onCreate`, `Log.d("JobFinder", "started")`. Run, open
   Logcat, filter `tag:JobFinder`. Check: the line appears once per start.
 
 ### Task 5: the repo, GitHub, and building from WSL
 
 **Files (app repo):** Create `.gitattributes`; check `.gitignore` (template).
 
-- [ ] **Step 1 (Claude Code):** `.gitattributes`: `* text=auto eol=lf`, `*.bat text
+- [x] **Step 1 (Claude Code):** `.gitattributes`: `* text=auto eol=lf`, `*.bat text
   eol=crlf`, `*.jar binary`. Explain line endings (Windows CRLF vs LF).
 - [ ] **Step 2 (WSL):** in `/mnt/c/Users/laube/projects/job-finder-android`: `git init -b
   main`, `git config core.fileMode false` (`/mnt/c` reports every file as executable).
   One git: always the WSL one for this repo (written into the app's `CLAUDE.md`, Task 6).
-- [ ] **Step 3 (Claude Code):** build from WSL: `cmd.exe /c gradlew.bat assembleDebug`
+- [x] **Step 3 (Claude Code):** build from WSL: `cmd.exe /c gradlew.bat assembleDebug`
   run in the repo folder. Expected: `BUILD SUCCESSFUL`. (If Java is not found, `JAVA_HOME`
   from Task 1 Step 3 is missing: restart WSL with `wsl --shutdown` in PowerShell.)
-- [ ] **Step 4 (WSL):** `git add -A && git status`. Check: no `local.properties`, no
+- [x] **Step 4 (WSL):** `git add -A && git status`. Check: no `local.properties`, no
   `build/`, `.gradle/`, `.idea/workspace.xml`. `git ls-files | grep local.properties`
   prints nothing.
-- [ ] **Step 5:** first commit `chore: new Android project (Empty Activity)`. Then build
+- [x] **Step 5:** first commit `chore: new Android project (Empty Activity)`. Then build
   once in Android Studio and once from WSL; check `git status` is clean after both.
-- [ ] **Step 6 (WSL):** `gh repo create Tardosakan/job-finder-android --private --source .
+- [x] **Step 6 (WSL):** `gh repo create Tardosakan/job-finder-android --private --source .
   --push`. Check: the repo on GitHub shows the commit.
 
 ### Task 6: the app's checks, README and `CLAUDE.md`
@@ -214,6 +214,6 @@ bodies, `String?` (≈ C# nullable reference types, but an error, not a warning)
 - Java (bundled JBR): 25.0.3
 - AGP / Kotlin / Gradle / Compose BOM / Spotless / ktlint:
 - `minSdk` / `targetSdk`:
-- Tailnet login check (Task 2): A / B
-- Emulator reaches the Asus (Task 3 Step 6): yes / no / not tried
-- Phone connected by: USB / Wireless debugging
+- Tailnet login check (Task 2): A (2026-10-26, the Feed opens in the Windows browser)
+- Emulator reaches the Asus (Task 3 Step 6): no (2026-10-26, `DNS_PROBE_FINISHED_NXDOMAIN`: the emulator's DNS does not know MagicDNS names; fix in plan step 3, e.g. start the emulator with `-dns-server 100.100.100.100`)
+- Phone connected by: USB (2026-10-26, `adb devices` lists it as `device`)
