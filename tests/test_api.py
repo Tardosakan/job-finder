@@ -6,7 +6,7 @@ from typing import get_args
 import pytest
 from fastapi.testclient import TestClient
 from test_display import jobs_of, monthly
-from test_web import ME, feed_soup, make_db, pay, row_titles, web_settings
+from test_web import JSON, ME, feed_soup, make_db, pay, row_titles, web_settings
 
 from job_finder.rank.feed import FeedResult
 from job_finder.rank.prefs import Keywords, Preference
@@ -205,3 +205,70 @@ def test_api_job_hidden_or_unknown_is_404(client, db_path):
 
 def test_api_job_bad_id_is_422(client):
     assert client.get("/api/jobs/abc", headers=ME).status_code == 422
+
+
+# --- POST /api/decisions and its undo --------------------------------------------
+
+
+def feed_ids(client: TestClient) -> list[int]:
+    return [
+        row["posting_id"] for row in client.get("/api/feed", headers=ME).json()["jobs"]
+    ]
+
+
+def api_decide(client: TestClient, posting_id: int, swipe: str = "pass"):
+    return client.post(
+        "/api/decisions", json={"posting_id": posting_id, "swipe": swipe}, headers=ME
+    )
+
+
+def api_undo(client: TestClient, decision_id: int):
+    # As the app sends it: JSON content type, no body.
+    return client.post(f"/api/decisions/{decision_id}/undo", headers=JSON)
+
+
+def test_api_decide_answers_the_id(client):
+    first = feed_ids(client)[0]
+    response = api_decide(client, first)
+    assert response.status_code == 200
+    body = response.json()
+    assert list(body) == ["decision_id"]
+    assert isinstance(body["decision_id"], int)
+    assert first not in feed_ids(client)
+
+
+def test_api_decide_twice_is_409(client):
+    first = feed_ids(client)[0]
+    assert api_decide(client, first, "like").status_code == 200
+    response = api_decide(client, first)
+    assert response.status_code == 409
+    assert "detail" in response.json()
+
+
+def test_api_decide_unknown_job_is_404(client):
+    assert api_decide(client, 999999).status_code == 404
+
+
+def test_api_decide_needs_json(client):
+    first = feed_ids(client)[0]
+    response = client.post(
+        "/api/decisions", data={"posting_id": first, "swipe": "pass"}, headers=ME
+    )
+    assert response.status_code == 415
+    assert first in feed_ids(client)
+
+
+def test_api_undo_brings_the_job_back(client):
+    first = feed_ids(client)[0]
+    decision_id = api_decide(client, first).json()["decision_id"]
+    response = api_undo(client, decision_id)
+    assert response.status_code == 200
+    assert response.json() == {"undone": decision_id}
+    assert first in feed_ids(client)
+
+
+def test_api_undo_not_the_last_is_409(client):
+    one, two = feed_ids(client)
+    older = api_decide(client, one).json()["decision_id"]
+    api_decide(client, two)
+    assert api_undo(client, older).status_code == 409

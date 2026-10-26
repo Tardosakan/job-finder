@@ -47,7 +47,15 @@ from job_finder.rank.feed import (
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Preference
-from job_finder.web.api import FeedOut, JobOut, Sort, feed_out, job_out
+from job_finder.web.api import (
+    DecisionOut,
+    FeedOut,
+    JobOut,
+    Sort,
+    UndoneOut,
+    feed_out,
+    job_out,
+)
 from job_finder.web.display import (
     FEED_LIST,
     SORT_LABELS,
@@ -267,8 +275,10 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             return page(request, "me.html", conn)
 
+    # The PWA posts to /decisions, the Android app to /api/decisions: one handler.
     @app.post("/decisions")
-    def decide(choice: SwipeIn) -> dict[str, int]:
+    @app.post("/api/decisions")
+    def decide(choice: SwipeIn) -> DecisionOut:
         now = datetime.now().astimezone()
         with writing() as conn:
             profile_id = profile_of(conn)
@@ -292,14 +302,15 @@ def create_app(settings: Settings) -> FastAPI:
                 )
             except AlreadyDecided:
                 raise HTTPException(409, t("error.already_decided")) from None
-        return {"decision_id": decision_id}
+        return DecisionOut(decision_id=decision_id)
 
     @app.post("/decisions/{decision_id}/undo")
-    def undo(decision_id: int) -> dict[str, int]:
+    @app.post("/api/decisions/{decision_id}/undo")
+    def undo(decision_id: int) -> UndoneOut:
         with writing() as conn:
             if not undo_last(conn, profile_of(conn), decision_id):
                 raise HTTPException(409, t("error.undo_not_last"))
-        return {"undone": decision_id}
+        return UndoneOut(undone=decision_id)
 
     @app.post("/decisions/{decision_id}/applied")
     def applied(decision_id: int) -> dict[str, int | str]:

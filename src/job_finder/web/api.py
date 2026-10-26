@@ -132,3 +132,11 @@ def salary_lines(salary: SalaryView) -> list[str]:
     if salary.estimate:
         figure += f" {salary.estimate}"
     return [figure, salary.basis] if salary.basis else [figure]
+
+
+class DecisionOut(BaseModel):
+    decision_id: int  # what Undo sends back
+
+
+class UndoneOut(BaseModel):
+    undone: int  # the decision's id
