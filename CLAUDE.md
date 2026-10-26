@@ -62,7 +62,8 @@ stops at the first error.
 - After each finished phase, run /graphify . --update so the graph stays current.
 - Plans mark some functions as mine ("your function"): prepare the signature, docstring and
   tests, and I write the body. Written by me so far: `place_verdict()`, `_block_fields()`,
-  `mismatches()`, `_role_family()`, `ad_age()`, `parse_card_salary()`; in Kotlin `greeting()`.
+  `mismatches()`, `_role_family()`, `ad_age()`, `parse_card_salary()`; in Kotlin `greeting()`,
+  `signOf()`, `signed()`.
 - Link the plan docs instead of repeating them.
 - Answer in plain, simple words, short. Result first.
 - When I need to do something: one step at a time, say which window

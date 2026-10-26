@@ -4,6 +4,17 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 2 done: a screen of made-up jobs
+
+`docs/plan-android-step-2.md` (its Log has the findings). In the app repo: a `Job` data class
+and 8 made-up `sampleJobs` (tests: unique ids, the edge cases), `JobRow` (score, title,
+company · place, salary) with four previews, and `FeedScreen` (a `LazyColumn` keyed by id,
+the greeting on top, an empty message from `strings.xml`) as the start screen, checked on
+the phone. The author wrote `signOf()` and `signed()` (scores with a real minus, 5 tests).
+Decided: the API (step 3) sends the score as a number; the app signs it. Found and fixed
+step 1's flaky `spotlessCheck` (its `**` targets walked `app/build/` while lint wrote there).
+App commits `1b87ecd`..`29b3e6a`.
+
 ## 2026-10-26 — Where we were during Android step 1 (from CLAUDE.md, written 2026-10-23)
 
 - **Restyle finished:** R0–R6 deployed (R6 = Saved as a list, `748dcd1`; `docs/history.md`).
