@@ -121,9 +121,9 @@ New ideas (Python, compared to C#): a Pydantic model as a response type (≈ a C
   reading() as conn:` and `feed_now(conn)`.
 - [x] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/feed`, push. This
   push also carries `d865169` (the Me page's run time).
-- [ ] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
+- [x] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
   `job-finder-web`. Claude gives the commands one at a time.
-- [ ] **Step 6 (phone, browser): open `https://asus.<tailnet>.ts.net/api/feed`:** JSON
+- [x] **Step 6 (phone, browser): open `https://asus.<tailnet>.ts.net/api/feed`:** JSON
   with today's jobs. Also check the Me page's run time (the `d865169` fix).
 
 ### Task 3 (app): the libraries, the server address, `baseUrl()` — your function
@@ -257,7 +257,10 @@ in a coroutine.
 
 ## Log (filled in while doing the step)
 
-- Deploy (Task 2 Step 5):
+- Deploy (Task 2 Step 5): 2026-10-26, web-only, `c3ef345` (with `d865169`); 975 tests
+  passed on the Asus; `job-finder-web` active after the restart. Rollback target: `748dcd1`.
+  Phone browser: `/api/feed` shows the JSON. The run-time fix (`d865169`) could not be
+  seen: it only touches runs from before the switch to winter time (its test covers it).
 - Phone check (Task 6 Step 3):
 - Emulator (Task 6 Step 4):
 - Other findings:
