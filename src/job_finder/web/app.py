@@ -47,7 +47,7 @@ from job_finder.rank.feed import (
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Preference
-from job_finder.web.api import FeedOut, Sort, feed_out
+from job_finder.web.api import FeedOut, JobOut, Sort, feed_out, job_out
 from job_finder.web.display import (
     FEED_LIST,
     SORT_LABELS,
@@ -220,6 +220,21 @@ def create_app(settings: Settings) -> FastAPI:
             ranked = feed_now(conn)
             result, prefs = ranked if ranked else (None, [])
             return feed_out(result, prefs, sort)
+
+    @app.get("/api/jobs/{posting_id}")
+    def api_job(posting_id: int) -> JobOut:
+        # One feed job's detail, ranked now as the feed would rank it; a job already
+        # decided still answers (Saved will open details too).
+        with reading() as conn:
+            profile_id = default_profile_id(conn)
+            job = None
+            if profile_id is not None:
+                prefs = list_preferences(conn, profile_id, enabled_only=True)
+                now = datetime.now().astimezone()
+                job = active_job(conn, posting_id, prefs, now=now)
+            if job is None or job.ranking.hidden:
+                raise HTTPException(404, t("error.job_gone"))
+            return job_out(job)
 
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:

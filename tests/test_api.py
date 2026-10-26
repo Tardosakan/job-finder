@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import get_args
@@ -10,9 +11,10 @@ from test_web import ME, feed_soup, make_db, pay, row_titles, web_settings
 from job_finder.rank.feed import FeedResult
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.web import display
-from job_finder.web.api import Sort, feed_out
+from job_finder.web.api import ReasonOut, Sort, feed_out, job_out
 from job_finder.web.app import create_app
-from job_finder.web.display import SORTS
+from job_finder.web.display import SORTS, card_info
+from job_finder.web.strings import t
 
 SHIFTS = [
     Preference("shifts", "other", Keywords(("shift",), ("title",)), "push_down", 3),
@@ -83,6 +85,36 @@ def test_run_in_progress_is_passed_on(db):
     assert out.run_in_progress is True
 
 
+def test_job_out_has_the_detail_fields(db):
+    (job,) = jobs_of(
+        db,
+        {"title": "Tester", "company": "Minta Kft.", "salary": "Br. 650e Ft havi bér"},
+    )
+    out = job_out(job)
+    assert (out.posting_id, out.title, out.company) == (
+        job.row["id"],
+        "Tester",
+        "Minta Kft.",
+    )
+    assert (out.score, out.key_tasks, out.reasons) == (0, [], [])
+    assert out.salary == ["650\u00a0000 Ft", t("salary.basis.gross_month")]
+    assert [f.text for f in out.facts] == [f.text for f in card_info(job).facts]
+    assert (out.url, out.site) == (job.row["url"], "profession.hu")
+
+
+def test_job_out_no_salary_is_one_line(db):
+    (job,) = jobs_of(db, {"title": "A"})
+    assert job_out(job).salary == [t("salary.not_posted")]
+
+
+def test_job_out_reasons_are_signed(db):
+    (job,) = jobs_of(db, {"title": "Night shift"}, prefs=SHIFTS)
+    out = job_out(job)
+    assert out.score == -3
+    assert [(r.weight, r.sign) for r in out.reasons] == [("\u22123", "down")]
+    assert isinstance(out.reasons[0], ReasonOut)
+
+
 # --- GET /api/feed ---------------------------------------------------------------
 
 
@@ -143,3 +175,33 @@ def test_api_feed_during_a_run(tmp_path):
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     body = client.get("/api/feed", headers=ME).json()
     assert body == {"jobs": [], "capped": False, "run_in_progress": True}
+
+
+# --- GET /api/jobs/{id} -----------------------------------------------------------
+
+
+def test_api_job_needs_the_login(client):
+    assert client.get("/api/jobs/1").status_code == 403
+
+
+def test_api_job_is_the_feeds_job(client):
+    row = client.get("/api/feed", headers=ME).json()["jobs"][0]
+    response = client.get(f"/api/jobs/{row['posting_id']}", headers=ME)
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["title"], body["score"]) == (row["title"], row["score"])
+
+
+def test_api_job_hidden_or_unknown_is_404(client, db_path):
+    with sqlite3.connect(db_path) as conn:
+        (hidden,) = conn.execute(
+            "SELECT id FROM postings WHERE title = 'Senior Linux mérnök'"
+        ).fetchone()
+    for posting_id in (hidden, 999999):
+        response = client.get(f"/api/jobs/{posting_id}", headers=ME)
+        assert response.status_code == 404, posting_id
+        assert "detail" in response.json()
+
+
+def test_api_job_bad_id_is_422(client):
+    assert client.get("/api/jobs/abc", headers=ME).status_code == 422

@@ -10,9 +10,16 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from job_finder.rank.feed import FeedResult
+from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.prefs import Preference
-from job_finder.web.display import list_rows, row_info
+from job_finder.web.display import (
+    SalaryView,
+    Sign,
+    card_info,
+    detail_info,
+    list_rows,
+    row_info,
+)
 
 # List's sorts, display.SORTS (a test keeps the two the same).
 Sort = Literal["score", "salary", "newest", "experience"]
@@ -55,3 +62,73 @@ def feed_out(
             )
         )
     return FeedOut(jobs=rows, capped=capped, run_in_progress=result.run_in_progress)
+
+
+class FactOut(BaseModel):
+    text: str  # "Budaörs", "Hybrid", "Full-time"
+    warn: bool  # remote with no region: the one fact to check before saying yes
+
+
+class RequirementOut(BaseModel):
+    label: str  # "Experience"
+    text: str
+
+
+class ReasonOut(BaseModel):
+    text: str
+    weight: str  # "+3", "−2", or "Hides"
+    sign: Sign  # the weight's colour
+
+
+class JobOut(BaseModel):
+    """One job's detail, as the web's detail view shows it."""
+
+    posting_id: int
+    title: str
+    company: str | None
+    score: int
+    score_label: str  # "Match score, posted 2 days ago"
+    facts: list[FactOut]
+    salary: list[str]  # the salary block's lines: the figure, then its basis
+    key_tasks: list[str]  # empty before the AI read
+    requirements: list[RequirementOut]
+    reasons: list[ReasonOut]  # every one; they sum to the score
+    url: str
+    site: str  # the ad link's host, e.g. "profession.hu"
+
+
+def job_out(job: FeedJob) -> JobOut:
+    card, detail = card_info(job), detail_info(job)
+    return JobOut(
+        posting_id=card.posting_id,
+        title=card.title,
+        company=card.company,
+        score=job.ranking.score,
+        score_label=detail.score_label,
+        facts=[FactOut(text=f.text, warn=f.warn) for f in card.facts],
+        salary=salary_lines(card.salary),
+        key_tasks=list(detail.key_tasks),
+        requirements=[
+            RequirementOut(label=label, text=text)
+            for label, text in detail.requirements
+        ],
+        reasons=[
+            ReasonOut(text=r.text, weight=r.weight, sign=r.sign) for r in detail.reasons
+        ],
+        url=detail.url,
+        site=detail.site,
+    )
+
+
+def salary_lines(salary: SalaryView) -> list[str]:
+    """The lines the web's salary_block macro shows (_job.html)."""
+    if salary.amount is None:
+        return [salary.basis]
+    figure = salary.amount
+    if salary.unit:
+        figure += f" {salary.unit}"
+    if salary.per_hour:
+        figure += f" · {salary.per_hour}"
+    if salary.estimate:
+        figure += f" {salary.estimate}"
+    return [figure, salary.basis] if salary.basis else [figure]
