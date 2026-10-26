@@ -1,11 +1,17 @@
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import get_args
 
+import pytest
+from fastapi.testclient import TestClient
 from test_display import jobs_of, monthly
+from test_web import ME, feed_soup, make_db, pay, row_titles, web_settings
 
 from job_finder.rank.feed import FeedResult
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.web import display
 from job_finder.web.api import Sort, feed_out
+from job_finder.web.app import create_app
 from job_finder.web.display import SORTS
 
 SHIFTS = [
@@ -75,3 +81,65 @@ def test_capped_after_the_cap(db, monkeypatch):
 def test_run_in_progress_is_passed_on(db):
     out = feed_out(result_of([], run_in_progress=True), [], "score")
     assert out.run_in_progress is True
+
+
+# --- GET /api/feed ---------------------------------------------------------------
+
+
+@pytest.fixture
+def db_path(tmp_path: Path) -> Path:
+    path = tmp_path / "jobs.db"
+    make_db(path, "Rendszergazda", "Linux rendszergazda", "Senior Linux mérnök")
+    return path
+
+
+@pytest.fixture
+def client(db_path: Path) -> TestClient:
+    return TestClient(create_app(web_settings(db_path)))
+
+
+def api_titles(client: TestClient, query: str = "") -> list[str]:
+    response = client.get(f"/api/feed{query}", headers=ME)
+    assert response.status_code == 200
+    return [row["title"] for row in response.json()["jobs"]]
+
+
+def test_api_needs_the_login(client):
+    assert client.get("/api/feed").status_code == 403
+    other = {"Tailscale-User-Login": "someone@else.com"}
+    assert client.get("/api/feed", headers=other).status_code == 403
+
+
+def test_api_feed_is_json_in_rank_order(client):
+    response = client.get("/api/feed", headers=ME)
+    assert response.headers["content-type"] == "application/json"
+    body = response.json()
+    assert [row["title"] for row in body["jobs"]] == [
+        "Linux rendszergazda",  # +2; the senior job is hidden
+        "Rendszergazda",
+    ]
+    assert body["jobs"][0]["score"] == 2
+    assert (body["capped"], body["run_in_progress"]) == (False, False)
+
+
+def test_api_feed_has_lists_rows_per_sort(db_path):
+    pay(db_path, 1, 900_000)
+    client = TestClient(create_app(web_settings(db_path)))
+    for sort in display.SORTS:
+        page = row_titles(feed_soup(client, f"?view=list&sort={sort}"))
+        assert api_titles(client, f"?sort={sort}") == page, sort
+    assert api_titles(client, "?sort=salary")[0] == "Rendszergazda"
+
+
+def test_api_feed_refuses_an_unknown_sort(client):
+    response = client.get("/api/feed?sort=bogus", headers=ME)
+    assert response.status_code == 422
+    assert "detail" in response.json()
+
+
+def test_api_feed_during_a_run(tmp_path):
+    started = datetime.now().astimezone() - timedelta(minutes=10)
+    make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    body = client.get("/api/feed", headers=ME).json()
+    assert body == {"jobs": [], "capped": False, "run_in_progress": True}

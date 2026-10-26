@@ -111,15 +111,15 @@ New ideas (Python, compared to C#): a Pydantic model as a response type (≈ a C
 - Modify: `src/job_finder/web/app.py`
 - Test: `tests/test_api.py`
 
-- [ ] **Step 1 (Claude Code): tests** through `TestClient`: no login header → 403;
+- [x] **Step 1 (Claude Code): tests** through `TestClient`: no login header → 403;
   `/api/feed` → 200 JSON, rows in rank order; `?sort=salary` gives the same titles, in the
   same order, as List's `?view=list&sort=salary` (Review focus 5); `?sort=<x>` → 422;
   `run_in_progress` true during a run (as `test_feed_notes_run_in_progress`).
-- [ ] **Step 2:** FAIL (404).
-- [ ] **Step 3 (Claude Code): the route**, in `create_app` after `feed()`:
+- [x] **Step 2:** FAIL (404).
+- [x] **Step 3 (Claude Code): the route**, in `create_app` after `feed()`:
   `@app.get("/api/feed") def api_feed(sort: Sort = "score") -> FeedOut`, inside `with
   reading() as conn:` and `feed_now(conn)`.
-- [ ] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/feed`, push. This
+- [x] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/feed`, push. This
   push also carries `d865169` (the Me page's run time).
 - [ ] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
   `job-finder-web`. Claude gives the commands one at a time.

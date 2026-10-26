@@ -47,6 +47,7 @@ from job_finder.rank.feed import (
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Preference
+from job_finder.web.api import FeedOut, Sort, feed_out
 from job_finder.web.display import (
     FEED_LIST,
     SORT_LABELS,
@@ -211,6 +212,14 @@ def create_app(settings: Settings) -> FastAPI:
                 feed_list=FEED_LIST,
                 next_run=next_run(datetime.now().astimezone()),
             )
+
+    @app.get("/api/feed")
+    def api_feed(sort: Sort = "score") -> FeedOut:
+        # List's rows as JSON for the Android app; an unknown sort is FastAPI's 422.
+        with reading() as conn:
+            ranked = feed_now(conn)
+            result, prefs = ranked if ranked else (None, [])
+            return feed_out(result, prefs, sort)
 
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:
