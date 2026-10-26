@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 4 done: loading, errors and pull to refresh
+
+`docs/plan-android-step-4.md` (its Log has the findings). App only, no API change, no
+deploy. `FeedUiState` (sealed: `Loading` / `Ready(jobs, refreshing, refreshFailed)` /
+`Error(NoServer | LoadFailed)`) with the pure rules `startedState()` / `failedState()`;
+`FeedViewModel` (one `StateFlow`, loads in `init`, ignores a refresh while loading, catches
+only the three network/JSON exceptions, a factory for manual DI); `FeedRoute` collects the
+state with `collectAsStateWithLifecycle`, `FeedScreen` draws a state inside Material 3's
+`PullToRefreshBox`. A failed refresh keeps the jobs. New: lifecycle-viewmodel-compose and
+lifecycle-runtime-compose 2.11.0. Checked on the phone (pull, rotation, Tailscale off).
+App commits `e4bc06d`..`aa2bc86`.
+
 ## 2026-10-26 — Where we were during Android step 3 (from CLAUDE.md, written 2026-10-26)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.

@@ -136,7 +136,7 @@ both sides, a deploy, a phone check. The order follows the roadmap (§8 priority
 | 1 ✅ (2026-10-26) | A new project that shows "Hello" on the phone; check that the Windows PC is on the tailnet with the same login as the phone (else: test on the phone over USB only) | — | Android Studio, Gradle, the emulator, running on the phone (USB debugging, the author's own phone), Logcat; Kotlin basics (val/var, functions, null safety) |
 | 2 ✅ (2026-10-26) | A screen of made-up jobs (no network yet) | — | Compose: composables, `LazyColumn`, previews; data classes |
 | 3 ✅ (2026-10-26) | The real Feed list from the Asus | `GET /api/feed` (List's rows, with its sorts) | Coroutines, Retrofit, kotlinx.serialization, the repository |
-| 4 | Loading and error states; pull to refresh | — | ViewModel, `StateFlow`, a sealed `UiState` (Loading / Ready / Error) |
+| 4 ✅ (2026-10-26) | Loading and error states; pull to refresh | — | ViewModel, `StateFlow`, a sealed `UiState` (Loading / Ready / Error) |
 | 5 | Tap a row: the job's detail | `GET /api/jobs/{id}` | Navigation 3: routes, the back stack, passing an id |
 | 6 | Interested / Pass, and Undo | `POST /api/decisions`, `POST /api/decisions/{id}/undo` | Sending data, optimistic updates, a snackbar |
 | 7 | Saved and Mark applied | `GET /api/saved`, `POST /api/decisions/{id}/applied` | A second list with its own ViewModel; reusing components |
