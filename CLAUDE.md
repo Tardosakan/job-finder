@@ -11,21 +11,21 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-26, after Android step 2)
+## Where we are (2026-10-26, after Android step 3)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
   Design: `docs/plan-android-app.md` (11 steps). App repo `Tardosakan/job-finder-android`
   at `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
   its checks and rules are in its own `CLAUDE.md`.
-- **Steps 1–2 done** (`docs/plan-android-step-1.md`, `-step-2.md`; their Logs have the
-  findings): the app shows 8 made-up jobs as a scrolling list on my phone (`Job`,
-  `sampleJobs`, `JobRow`, `FeedScreen`); I wrote `greeting()`, `signOf()`, `signed()`.
-- **Next: step 3**, the real Feed from the Asus: `GET /api/feed` in the web package
-  (deployed first), then Retrofit + kotlinx.serialization in the app; the score comes as a
-  number (the app signs it). The emulator can't resolve `*.ts.net` yet (fix in step 3).
-  Write its task plan first.
-- Not deployed: `d865169` fix(web), the Me page's run time after the end of summer time
-  (web-only: pull + restart `job-finder-web` on the Asus; or with step 3's deploy).
+- **Steps 1–3 done** (`docs/plan-android-step-1.md` … `-step-3.md`; their Logs have the
+  findings): the app shows the real ranked jobs from the Asus on my phone (`GET /api/feed`
+  in `web/api.py`, deployed `c3ef345`; in the app `FeedApi` (Retrofit) → `FeedRepository`
+  → `MainActivity` with `produceState`). The server address is in the app's git-ignored
+  `local.properties`. I wrote `greeting()`, `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 4**, loading and error states and pull to refresh: a `ViewModel` with one
+  `StateFlow` and a sealed `UiState` (Loading / Ready / Error) replaces `produceState`;
+  no API change. Write its task plan first. The emulator still can't resolve `*.ts.net`
+  (untried fix: start it with `-dns-server 100.100.100.100`); the phone covers it.
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
@@ -71,7 +71,8 @@ stops at the first error.
 - Answer in plain, simple words, short. Result first.
 - When I need to do something: one step at a time, say which window
   (Claude Code / WSL / VS Code / Asus / PowerShell), and explain each command.
-- Compare new Python things to C#.
+- Compare new Python things to C#, except in the code I write myself ("your function"):
+  there, explain it for a beginner (each building block, a small example), no C#.
 - No Insight boxes unless I ask.
 
 ## Rules
