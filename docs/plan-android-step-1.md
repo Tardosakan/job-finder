@@ -154,14 +154,14 @@ Decision 5 leaves the formatter open; **choice: Spotless with ktlint** (≈ `ruf
 `ktlint_function_naming_ignore_when_annotated_with = Composable` line, since composables
 start with a capital letter).
 
-- [ ] **Step 1:** add the Spotless plugin (current stable) through the catalog and apply it
+- [x] **Step 1:** add the Spotless plugin (current stable) through the catalog and apply it
   in the root `build.gradle.kts` for `**/*.kt` and `**/*.kts` with ktlint.
-- [ ] **Step 2:** `cmd.exe /c gradlew.bat spotlessApply`, then commit the reformatting
+- [x] **Step 2:** `cmd.exe /c gradlew.bat spotlessApply`, then commit the reformatting
   alone (`style: format with ktlint`), so later diffs stay readable.
-- [ ] **Step 3:** the four checks, one command:
+- [x] **Step 3:** the four checks, one command:
   `cmd.exe /c gradlew.bat spotlessCheck lintDebug testDebugUnitTest assembleDebug`.
   Expected: `BUILD SUCCESSFUL`. Fix lint warnings the template brings, or note why not.
-- [ ] **Step 4:** `CLAUDE.md` (short): what the app is, link to
+- [x] **Step 4:** `CLAUDE.md` (short): what the app is, link to
   `job-finder/docs/plan-android-app.md`, the checks command, the rules (WSL git only, no
   tailnet name, no real ads in tests, `local.properties` ignored, current ways only).
   `README.md`: what it is, how to build and run. Commit `docs: README and CLAUDE.md`
@@ -178,12 +178,13 @@ bodies, `String?` (≈ C# nullable reference types, but an error, not a warning)
 - Create: `app/src/main/java/io/github/tardosakan/jobfinder/Greeting.kt`
 - Modify: `app/src/main/java/io/github/tardosakan/jobfinder/MainActivity.kt`
 - Test: `app/src/test/java/io/github/tardosakan/jobfinder/GreetingTest.kt`
-  (the template's `ExampleUnitTest.kt` and `ExampleInstrumentedTest.kt` are deleted)
+  (the template's `ExampleUnitTest.kt` and `ExampleInstrumentedTest.kt` were already deleted
+  in Task 6: ktlint rejects their wildcard imports)
 
 **Interfaces:**
 - Produces: `fun greeting(name: String?, hour: Int): String` (top-level, no class).
 
-- [ ] **Step 1: Write the tests** (JUnit, the template's version), `GreetingTest`:
+- [x] **Step 1: Write the tests** (JUnit, the template's version), `GreetingTest`:
   - `greeting("Anna", 9) == "Good morning, Anna"`;
   - `greeting("Anna", 12) == "Good afternoon, Anna"`, and hour 17 the same;
   - `greeting("Anna", 18) == "Good evening, Anna"`, and hours 23 and 4 the same;
@@ -191,29 +192,40 @@ bodies, `String?` (≈ C# nullable reference types, but an error, not a warning)
   - `greeting(null, 9)`, `greeting("", 9)`, `greeting("   ", 9)` all `== "Good morning"`;
   - `greeting("  Anna ", 9) == "Good morning, Anna"` (trimmed);
   - hours −1 and 24: `assertThrows(IllegalArgumentException::class.java) { ... }`.
-- [ ] **Step 2: The stub**: signature, KDoc (≈ XML doc comments), body `TODO()`. Run
+- [x] **Step 2: The stub**: signature, KDoc (≈ XML doc comments), body `TODO()`. Run
   `cmd.exe /c gradlew.bat testDebugUnitTest`: expected FAIL (`NotImplementedError`).
-- [ ] **Step 3: The author writes the body** (5–10 lines): `require(hour in 0..23)`, a
+- [x] **Step 3: The author writes the body** (5–10 lines): `require(hour in 0..23)`, a
   `when` over ranges for the time of day, the name trimmed and blank treated as missing.
-- [ ] **Step 4:** run the tests: PASS. Then show it: `MainActivity` calls
+- [x] **Step 4:** run the tests: PASS. Then show it: `MainActivity` calls
   `greeting(null, LocalTime.now().hour)` for the screen's text and logs it with
   `Log.d("JobFinder", ...)`. Run on the phone: the greeting and the Logcat line match.
-- [ ] **Step 5:** the four checks; commit `feat: greeting() (written by the author)`, push.
+- [x] **Step 5:** the four checks; commit `feat: greeting() (written by the author)`, push.
 
 ### Task 8: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below (versions from `libs.versions.toml`, outcomes).
-- [ ] **Step 2:** `docs/history.md` entry (newest first): step 1 done, the app repo's link,
+- [x] **Step 1:** fill in the Log below (versions from `libs.versions.toml`, outcomes).
+- [x] **Step 2:** `docs/history.md` entry (newest first): step 1 done, the app repo's link,
   outcome A or B. In `docs/plan-android-app.md`, mark step 1 done.
-- [ ] **Step 3:** this repo's five checks (docs only, but they must stay clean); commit
+- [x] **Step 3:** this repo's five checks (docs only, but they must stay clean); commit
   `docs: Android step 1 done`, push. Offer the "where we are" note, then remind `/clear`.
 
 ## Log (filled in while doing the step)
 
 - Android Studio version: 2026.2.1 (SDK platform API 37)
 - Java (bundled JBR): 25.0.3
-- AGP / Kotlin / Gradle / Compose BOM / Spotless / ktlint:
-- `minSdk` / `targetSdk`:
+- AGP / Kotlin / Gradle / Compose BOM / Spotless / ktlint: 9.4.1 / 2.4.21 / 9.6.0 / 2026.09.00 / 8.10.4 / 1.8.0
+- `minSdk` / `targetSdk`: 26 / 37 (the template's 24 raised to 26 for `java.time.LocalTime` in Task 7 Step 4; lint then asked to merge `mipmap-anydpi-v26` into `mipmap-anydpi`)
 - Tailnet login check (Task 2): A (2026-10-26, the Feed opens in the Windows browser)
 - Emulator reaches the Asus (Task 3 Step 6): no (2026-10-26, `DNS_PROBE_FINISHED_NXDOMAIN`: the emulator's DNS does not know MagicDNS names; fix in plan step 3, e.g. start the emulator with `-dns-server 100.100.100.100`)
 - Phone connected by: USB (2026-10-26, `adb devices` lists it as `device`)
+- Other findings (2026-10-26):
+  - The project was first named "Job FInder" (typo); fixed in 6 files, then `.idea/` deleted
+    so Android Studio re-imported the module. `.idea/` is git-ignored as a whole.
+  - The template's example tests were deleted in Task 6 (ktlint: wildcard imports); lint's
+    14 template warnings fixed (libraries bumped, unused `colors.xml`, redundant label).
+  - Logcat: `tag:` matches substrings (`VRI[jobfinder]`, `sakan.jobfinder`); `tag=:` and
+    `tag~:` gave nothing here. `package:mine` is the usable filter for now.
+  - Run ▶ runs the selected run configuration: `app` installs on the phone; `GreetingTest`
+    and preview configurations do not (device box greyed out).
+  - **Open:** `spotlessCheck` failed twice without a message right after files changed,
+    then passed unchanged on the rerun. Watch it; check the real exit code, not grep.

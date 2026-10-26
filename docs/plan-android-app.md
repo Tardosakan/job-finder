@@ -133,7 +133,7 @@ both sides, a deploy, a phone check. The order follows the roadmap (§8 priority
 
 | Step | The app gains | The API gains | New idea for the author |
 |---|---|---|---|
-| 1 | A new project that shows "Hello" on the phone; check that the Windows PC is on the tailnet with the same login as the phone (else: test on the phone over USB only) | — | Android Studio, Gradle, the emulator, running on the phone (USB debugging, the author's own phone), Logcat; Kotlin basics (val/var, functions, null safety) |
+| 1 ✅ (2026-10-26) | A new project that shows "Hello" on the phone; check that the Windows PC is on the tailnet with the same login as the phone (else: test on the phone over USB only) | — | Android Studio, Gradle, the emulator, running on the phone (USB debugging, the author's own phone), Logcat; Kotlin basics (val/var, functions, null safety) |
 | 2 | A screen of made-up jobs (no network yet) | — | Compose: composables, `LazyColumn`, previews; data classes |
 | 3 | The real Feed list from the Asus | `GET /api/feed` (List's rows, with its sorts) | Coroutines, Retrofit, kotlinx.serialization, the repository |
 | 4 | Loading and error states; pull to refresh | — | ViewModel, `StateFlow`, a sealed `UiState` (Loading / Ready / Error) |

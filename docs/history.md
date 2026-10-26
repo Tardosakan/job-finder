@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 1 done: the app runs on the phone
+
+`docs/plan-android-step-1.md` (its Log has the versions and findings). The app repo:
+[Tardosakan/job-finder-android](https://github.com/Tardosakan/job-finder-android) (private),
+at `C:\Users\laube\projects\job-finder-android`, git from WSL only. Empty Activity
+(Compose) project, Compose BOM 2026.09.00, `minSdk` 26; checks `spotlessCheck lintDebug
+testDebugUnitTest assembleDebug` (ktlint through Spotless), README and `CLAUDE.md`. The
+author's first Kotlin function `greeting()` greets by the time of day on the start screen
+(7 JUnit tests). Tailnet login check: **outcome A** (the Windows browser opens the Feed);
+the emulator does not resolve MagicDNS names yet (fix in step 3). Phone over USB.
+
+Also: `fix(web)`: the Me page's run time used today's fixed UTC offset, so after the end of
+summer time (25 Oct) older runs showed an hour early. Fixed and tested; **not deployed yet**
+(web-only: pull + restart `job-finder-web`).
+
 ## 2026-10-23 — Where we were after R5 (from CLAUDE.md)
 
 - Restyle (`docs/plan-restyle.md`, R0–R6, web-only, deploy = pull + restart
