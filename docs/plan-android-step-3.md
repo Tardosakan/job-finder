@@ -229,21 +229,21 @@ in a coroutine.
 - Modify: `…/ui/feed/FeedScreen.kt` (an optional `message: String?` under the header,
   shown instead of the empty text)
 
-- [ ] **Step 1 (Claude Code): wire it.** In `MainActivity`: `baseUrl(BuildConfig.SERVER_URL)`;
+- [x] **Step 1 (Claude Code): wire it.** In `MainActivity`: `baseUrl(BuildConfig.SERVER_URL)`;
   `null` → `feed_no_server`. Else `FeedRepository(createFeedApi(url))` (in `remember`, so
   it's built once), and `produceState<List<Job>?>(null)` that calls `feed()`, catching
   only `IOException`, `HttpException`, `SerializationException` (Review focus 3) and
   logging them (`Log.w`, visible in Logcat). `null` → `feed_loading`; error →
   `feed_error`. `sampleJobs` stays for the previews only.
-- [ ] **Step 2:** a preview with a message; the checks.
-- [ ] **Step 3 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check: the same
+- [x] **Step 2:** a preview with a message; the checks.
+- [x] **Step 3 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check: the same
   jobs, in the same order, as the web app's List; a job without salary has no salary
   line; negative scores in orange-ish `tertiary`. Then Tailscale off → `feed_error`, and
   Logcat shows why.
 - [ ] **Step 4 (optional, PowerShell): the emulator.** Start it with
   `emulator -avd <name> -dns-server 100.100.100.100` (Tailscale's MagicDNS, step 1's
   Log), Run ▶ on it; write the outcome in the Log.
-- [ ] **Step 5:** the checks; `git grep -n "ts\.net"`; commit `feat: the Feed from the
+- [x] **Step 5:** the checks; `git grep -n "ts\.net"`; commit `feat: the Feed from the
   Asus`, push.
 
 ### Task 7: wrap up in this repo
@@ -261,8 +261,9 @@ in a coroutine.
   passed on the Asus; `job-finder-web` active after the restart. Rollback target: `748dcd1`.
   Phone browser: `/api/feed` shows the JSON. The run-time fix (`d865169`) could not be
   seen: it only touches runs from before the switch to winter time (its test covers it).
-- Phone check (Task 6 Step 3):
-- Emulator (Task 6 Step 4):
+- Phone check (Task 6 Step 3): 2026-10-26, over USB: "Loading jobs…", then the real jobs
+  from the Asus. Tailscale off: the error line, and the reason in Logcat (`JobFinder`).
+- Emulator (Task 6 Step 4): skipped (optional; the phone covers it).
 - Other findings:
   - 2026-10-26, Task 3: the author asked for beginner-level hints for "your function"
     parts, without C# comparisons (saved to memory). `baseUrl()`: one slip
