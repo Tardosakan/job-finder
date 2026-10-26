@@ -4,6 +4,16 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 8 done: Hilt replaces the manual wiring
+
+`docs/plan-android-step-8.md` (its Log has the findings). App only, no API change, no
+deploy: Hilt 2.60.1 through KSP 2.3.12 (`JobFinderApp`, `@AndroidEntryPoint`);
+`AppModule` provides the repository (`repositoryFor()`, `null` with no usable address,
+`@Singleton`) and an `ErrorLog` (Logcat); the three ViewModels are `@HiltViewModel`, the
+detail's by assisted injection (the job id); `AppNav` asks with `hiltViewModel()` in the
+same stores as before. The tests still build the ViewModels by hand. Final review: no
+Critical or Important findings; four minors in the Log. App commits `ef3e67a`..`f5722cc`.
+
 ## 2026-10-26 — Android step 7 done: Saved and Mark applied
 
 `docs/plan-android-step-7.md` (its Log has the findings). Server: `GET /api/saved`

@@ -85,12 +85,12 @@ Activity).
   `hilt-android-compiler`, `androidx-hilt-lifecycle-viewmodel-compose`; plugins
   `hilt-android`, `ksp` (both `apply false` in the root build file, applied in `app`).
 
-- [ ] **Step 1 (Claude Code):** look up the versions (Tech stack above), add them to the
+- [x] **Step 1 (Claude Code):** look up the versions (Tech stack above), add them to the
   catalog, the plugins and dependencies (`ksp(libs.hilt.android.compiler)`), the app class
   and the two annotations.
-- [ ] **Step 2:** the checks → `BUILD SUCCESSFUL` (an AGP / KSP mismatch shows here).
-- [ ] **Step 3 (Android Studio, phone over USB): Run ▶.** The Feed loads as before.
-- [ ] **Step 4:** commit `build: add Hilt and KSP`.
+- [x] **Step 2:** the checks → `BUILD SUCCESSFUL` (an AGP / KSP mismatch shows here).
+- [x] **Step 3 (Android Studio, phone over USB): Run ▶.** The Feed loads as before.
+- [x] **Step 4:** commit `build: add Hilt and KSP`.
 
 ### Task 2 (app): `ErrorLog`, `AppModule` and `repositoryFor()` (your function)
 
@@ -121,19 +121,19 @@ New ideas: a `fun interface` (≈ a C# delegate type with a name); a Hilt `@Modu
   }
   ```
 
-- [ ] **Step 1 (Claude Code): `repositoryFor()` as a `TODO()` stub, and its tests** in
+- [x] **Step 1 (Claude Code): `repositoryFor()` as a `TODO()` stub, and its tests** in
   `ServerAddressTest`: `repositoryForEmptyIsNull` (`""`), `repositoryForHttpIsNull`
   (`"http://asus.example.ts.net"`), `repositoryForHttpsIsARepository`
   (`"https://asus.example.ts.net"` → not null).
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes `repositoryFor()`'s body** (one line). Hints for a
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes `repositoryFor()`'s body** (one line). Hints for a
   beginner: `baseUrl(raw)` gives a `String?`: the address, or `null`. `x?.let { … }` runs
   the `{ … }` only when `x` isn't null, with `it` = `x`, and gives what the `{ … }` gives;
   when `x` is null it gives `null` without running it: `"ab"?.let { it.length } == 2`,
   `null?.let { it.length } == null`. The repository is made as `MainActivity` makes it
   today: `FeedRepository(createFeedApi(address))`.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5 (Claude Code): `ErrorLog` and `AppModule`.** The checks; commit `feat:
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5 (Claude Code): `ErrorLog` and `AppModule`.** The checks; commit `feat:
   ErrorLog, AppModule and repositoryFor() (written by the author)`.
 
 ### Task 3 (app): Hilt makes the ViewModels; the manual wiring goes
@@ -172,20 +172,20 @@ which store it uses; a lambda for a `fun interface` (`{ _, e -> errors += e }`).
   open $url" from `MainActivity` (`@Inject lateinit var errorLog: ErrorLog`), passed as a
   parameter: `AppNav(header, errorLog)`.
 
-- [ ] **Step 1 (Claude Code): the tests first.** In the four test files, the lambdas
+- [x] **Step 1 (Claude Code): the tests first.** In the four test files, the lambdas
   become `ErrorLog`s: `{ errors += it }` → `{ _, e -> errors += e }`. In
   `FeedViewModelTest`, `SavedViewModelTest` and `JobDetailViewModelTest`, the test that
   checks "logged once" also checks the message (the Global constraints' text).
-- [ ] **Step 2:** FAIL (doesn't compile: the constructors still take a function).
-- [ ] **Step 3 (Claude Code): the ViewModels** as in Interfaces, each calling
+- [x] **Step 2:** FAIL (doesn't compile: the constructors still take a function).
+- [x] **Step 3 (Claude Code): the ViewModels** as in Interfaces, each calling
   `errorLog.log(<its message>, e)` where it called `logError(e)`; the `factory()`
   companions go. PASS.
-- [ ] **Step 4 (Claude Code): `AppNav` and `MainActivity`** as in Interfaces;
+- [x] **Step 4 (Claude Code): `AppNav` and `MainActivity`** as in Interfaces;
   `MainActivity` no longer builds the repository (the "step 8 moves this into Hilt"
   comment goes). `AppNav`'s KDoc loses `@param repository` / `@param logError`.
-- [ ] **Step 5:** the checks (Dagger checks the whole graph here: a missing or non-null
+- [x] **Step 5:** the checks (Dagger checks the whole graph here: a missing or non-null
   binding fails the build).
-- [ ] **Step 6 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
+- [x] **Step 6 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
   1. The Feed loads; pull to refresh works.
   2. Open a job, Back, open another: each detail shows its own job.
   3. "Not for me" on a job from its detail: it leaves the Feed, Undo brings it back.
@@ -196,16 +196,16 @@ which store it uses; a lambda for a `fun interface` (`{ _, e -> errors += e }`).
      shows "Couldn't load or save the feed". Tailscale on.
   6. In `local.properties`, comment out `jobfinder.serverUrl`, Run ▶: the no-server message,
      no crash. Put it back, Run ▶ again.
-- [ ] **Step 7:** the checks; `git grep -n "ts\.net"`; commit `feat: Hilt builds the
+- [x] **Step 7:** the checks; `git grep -n "ts\.net"`; commit `feat: Hilt builds the
   ViewModels and the repository`, push.
 
 ### Task 4: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
   `docs/plan-android-app.md` mark step 8 done; add `repositoryFor()` to "Written by me" in
   `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 8 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 8 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step
@@ -216,6 +216,20 @@ which store it uses; a lambda for a `fun interface` (`{ _, e -> errors += e }`).
 
 ## Log (filled in while doing the step)
 
-- Versions pinned (Task 1):
-- Phone check (Task 3 Step 6):
+- Versions pinned (Task 1): Dagger/Hilt 2.60.1, androidx.hilt 1.4.0, KSP 2.3.12 (newest
+  stable on 2026-10-26; AGP 9.4.1, Kotlin 2.4.21). No warnings; the app started as before.
+- Phone check (Task 3 Step 6): 2026-10-26, over USB: checks 1–6 pass (6: no server
+  address shows the no-server message, no crash).
 - Other findings:
+  - Task 2: the author asked Claude to write `repositoryFor()`, so it is not in "Written
+    by me".
+  - Task 3: the tests that check "logged" now also check the message (125 unit tests).
+  - Final review (a fresh reviewer): no Critical or Important findings. It checked that
+    Dagger (KSP) treats the Kotlin `FeedRepository?` as nullable (no null check in the
+    generated code; the `@Singleton` keeps a null too) and ran `assembleRelease` (R8):
+    builds. Minors left for later: the ViewModels' silent default `ErrorLog { _, _ -> }`
+    (only tests use it); `TAG` "JobFinder" in both `MainActivity` and `AppModule`; the
+    Feed logs one message for load, save and undo failures; the `ErrorLog` binding has no
+    scope (a new lambda per injection, harmless). Not judged: the release APK on a phone;
+    Hilt graph tests (step 11).
+  - App commits `ef3e67a`..`f5722cc`. No server change, no deploy.
