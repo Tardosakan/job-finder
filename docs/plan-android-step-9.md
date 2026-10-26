@@ -122,14 +122,14 @@ one cell); `LazyItemScope.fillParentMaxSize()`.
   translationY = … }`), so it peeks out under the top one. With no jobs, `CardStack` draws
   nothing (the message line already says "No jobs yet").
 
-- [ ] **Step 1 (Claude Code):** `FeedView`, `JobCard`, `CardStack` with the buttons
+- [x] **Step 1 (Claude Code):** `FeedView`, `JobCard`, `CardStack` with the buttons
   deciding straight away (no animation yet), the switch and the new layout in
   `FeedScreen`; previews (cards, list, dark, a long title at font scale 2, the last card).
-- [ ] **Step 2:** the checks → `BUILD SUCCESSFUL`.
-- [ ] **Step 3 (Android Studio, phone over USB): Run ▶.** Cards show; the buttons decide
+- [x] **Step 2:** the checks → `BUILD SUCCESSFUL`.
+- [x] **Step 3 (Android Studio, phone over USB): Run ▶.** Cards show; the buttons decide
   (snackbar, Undo brings the card back); a tap opens the detail; List shows the list;
   pull to refresh works in both; turn the phone: the chosen view stays.
-- [ ] **Step 4:** commit `feat: Cards | List switch with a card stack`.
+- [x] **Step 4:** commit `feat: Cards | List switch with a card stack`.
 
 ### Task 2 (app): `swipeOnRelease()` (your function)
 
@@ -160,12 +160,12 @@ gesture code only asks it (the same split as `putBack()` and the ViewModel).
   fun intentFor(offsetX: Float): Swipe?        // Claude writes this one
   ```
 
-- [ ] **Step 1 (Claude Code):** `swipeOnRelease()` as a `TODO()` stub, `tiltFor()` and
+- [x] **Step 1 (Claude Code):** `swipeOnRelease()` as a `TODO()` stub, `tiltFor()` and
   `intentFor()` written, and their tests: `swipeOnRelease` at 0, just under and just over
   30 % both ways, exactly 30 % (`null`), and a card of width 0 (`null`, never a decision);
   `tiltFor` at 0, 40, −40, 200 (3) and −200 (−3); `intentFor` at 39, 40, −40.
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes `swipeOnRelease()`'s body** (3–5 lines). Hints for a
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes `swipeOnRelease()`'s body** (3–5 lines). Hints for a
   beginner:
   - `when { … }` with no value after `when` is a list of conditions, checked top to
     bottom; the first true one gives the result, `else` catches the rest:
@@ -174,8 +174,8 @@ gesture code only asks it (the same split as `putBack()` and the ViewModel).
     offset, so the left test compares with minus the limit: `offsetX < -limit`.
   - "Past" means strictly greater (`>`), so exactly at the limit is `null`. With
     `width = 0f` the limit is 0, and an offset of 0 is not past it.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5:** the checks; commit `feat: swipeOnRelease() (written by the author)`.
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5:** the checks; commit `feat: swipeOnRelease() (written by the author)`.
 
 ### Task 3 (app): the drag, the fly-out, the spring back
 
@@ -211,10 +211,10 @@ moves and turns what is drawn without re-measuring the layout); `key()` (tells C
 - TalkBack: the card gets two custom accessibility actions, "Interested" and "Not for
   me" (`semantics { customActions = … }`), so it can be decided without dragging.
 
-- [ ] **Step 1 (Claude Code):** the drag, the fly-out and the spring back, the intent
+- [x] **Step 1 (Claude Code):** the drag, the fly-out and the spring back, the intent
   label, the buttons through `fly()`, the accessibility actions.
-- [ ] **Step 2:** the checks.
-- [ ] **Step 3 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
+- [x] **Step 2:** the checks.
+- [x] **Step 3 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
   1. Drag a card a little and let go: it springs back. While dragged it tilts, and from a
      short way on it says "Interested" or "Not for me".
   2. A tap opens the detail; a drag never does. A slow drag past a third of the width
@@ -229,16 +229,16 @@ moves and turns what is drawn without re-measuring the layout); `key()` (tells C
      animations): swiping still decides (no fly-out to see). Turn it back.
   8. Turn the phone mid-stack: the same top card, the Cards view kept.
   (Swipes here are real decisions: Undo them, or `job-finder swipes --clear` on the Asus.)
-- [ ] **Step 4:** the checks; `git grep -n "ts\.net"`; commit `feat: swipe the Feed's
+- [x] **Step 4:** the checks; `git grep -n "ts\.net"`; commit `feat: swipe the Feed's
   cards`, push.
 
 ### Task 4: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
   `docs/plan-android-app.md` mark step 9 done; add `swipeOnRelease()` to "Written by me"
   in `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 9 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 9 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step
@@ -253,5 +253,12 @@ moves and turns what is drawn without re-measuring the layout); `key()` (tells C
 
 ## Log (filled in while doing the step)
 
-- Phone check (Task 3 Step 3):
+- Phone check (Task 3 Step 3): 2026-10-27, over USB: passed ("looks good"); no problems
+  noted for later.
 - Other findings:
+  - Task 1: phone check passed (2026-10-27). App commit `4bc0870`.
+  - Task 2: the author asked Claude to write `swipeOnRelease()`, so it is not in "Written
+    by me". 134 unit tests. App commit `98f89ec`.
+  - Task 3: `pointerInput` sits before `graphicsLayer` in the card's modifier chain, so the
+    finger is measured on the still card, not the moved one. App commit `adfa5ac`.
+  - No separate final review in this step (the plan has none). No server change, no deploy.

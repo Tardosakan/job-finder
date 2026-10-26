@@ -141,7 +141,7 @@ both sides, a deploy, a phone check. The order follows the roadmap (§8 priority
 | 6 ✅ (2026-10-26) | Interested / Pass, and Undo | `POST /api/decisions`, `POST /api/decisions/{id}/undo` | Sending data, optimistic updates, a snackbar |
 | 7 ✅ (2026-10-26) | Saved and Mark applied | `GET /api/saved`, `POST /api/decisions/{id}/applied` | A second list with its own ViewModel; reusing components |
 | 8 ✅ (2026-10-26) | Hilt replaces the manual wiring | — | Dependency injection with Hilt |
-| 9 | Swiping cards (drag gestures) | — (step 6's endpoints) | Gestures and animation in Compose |
+| 9 ✅ (2026-10-27) | Swiping cards (drag gestures) | — (step 6's endpoints) | Gestures and animation in Compose |
 | 10 | Filters (read-only), Me (theme), run status | `GET /api/filters`, `GET /api/status` | Settings with DataStore; theming (light/dark) |
 | 11 | UI tests for the main screens | — | Compose UI testing |
 

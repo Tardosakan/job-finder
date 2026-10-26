@@ -4,6 +4,19 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Android step 9 done: swipe cards
+
+`docs/plan-android-step-9.md` (its Log has the findings). App only, no API change, no
+deploy, no new library. The Feed tab has a Cards | List switch (Material 3 segmented
+button, styled like the web's; `rememberSaveable`, Cards by default) on one page: the
+header and switch stay, only the part below changes. `CardStack` shows the top card and
+the next one peeking behind; the top card drags sideways (`pointerInput` +
+`detectHorizontalDragGestures`, an `Animatable` offset drawn with `graphicsLayer`), tilts
+up to 3°, shows its intent from 40 dp, and past 30 % of its width flies out and calls
+`FeedViewModel.decide()`; the buttons fly it out too. `swipeOnRelease()` holds the rule
+(written by Claude at the author's request). The card shows the Feed row's fields; the
+web's richer front comes with step 10. App commits `4bc0870`..`adfa5ac`.
+
 ## 2026-10-26 — Where we were after Android step 7 (from CLAUDE.md, written 2026-10-26)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
