@@ -147,19 +147,19 @@ generated settings class, filled at build time); a top-level function that retur
 - Produces: `fun baseUrl(raw: String): String?`: the address Retrofit can use, or `null`
   when it can't be used (the app then says so, Task 6).
 
-- [ ] **Step 1 (Claude Code): the build changes**; `assembleDebug` still passes.
-- [ ] **Step 2 (Claude Code): tests and a stub** (`TODO()`):
+- [x] **Step 1 (Claude Code): the build changes**; `assembleDebug` still passes.
+- [x] **Step 2 (Claude Code): tests and a stub** (`TODO()`):
   `baseUrl("https://asus.example.ts.net") == "https://asus.example.ts.net/"`;
   with the slash already there: unchanged; spaces around it trimmed;
   `baseUrl("") == null`; `baseUrl("   ") == null`;
   `baseUrl("http://asus.example.ts.net") == null` (Android blocks plain http);
   `baseUrl("asus.example.ts.net") == null`. FAIL.
-- [ ] **Step 3: the author writes the body** (4–7 lines). Hints: `trim()`,
+- [x] **Step 3: the author writes the body** (4–7 lines). Hints: `trim()`,
   `startsWith()`, `endsWith()`, `takeIf { }` or an early `return null`.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5 (VS Code or Android Studio):** the author adds `jobfinder.serverUrl=https://asus.<tailnet>.ts.net`
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5 (VS Code or Android Studio):** the author adds `jobfinder.serverUrl=https://asus.<tailnet>.ts.net`
   (the real name) to `local.properties`. Check `git status`: the file is not listed.
-- [ ] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: server address and
+- [x] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: server address and
   baseUrl() (written by the author)`.
 
 ### Task 4 (app): the JSON and Retrofit
@@ -264,3 +264,8 @@ in a coroutine.
 - Phone check (Task 6 Step 3):
 - Emulator (Task 6 Step 4):
 - Other findings:
+  - 2026-10-26, Task 3: the author asked for beginner-level hints for "your function"
+    parts, without C# comparisons (saved to memory). `baseUrl()`: one slip
+    (`endsWith("https://")`), caught by `keepsAFinalSlash`. Also tested: `"https://"`
+    alone is `null`. Claude wrote `jobfinder.serverUrl` into `local.properties` from
+    `tailscale status --json` (the name is never printed).
