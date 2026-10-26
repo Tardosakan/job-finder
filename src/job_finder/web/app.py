@@ -395,7 +395,8 @@ def next_run(now: datetime) -> NextRun:
 
 def run_time(started: datetime, now: datetime) -> str:
     """Absolute, 24-hour: "Today 07:00", "Yesterday 07:00", "Tue 21 Oct 07:00"."""
-    started = started.astimezone(now.tzinfo)
+    # Local time with that day's offset: now.tzinfo is a fixed offset (today's DST or not).
+    started = started.astimezone()
     clock = f"{started:%H:%M}"
     days = (now.date() - started.date()).days
     if days == 0:

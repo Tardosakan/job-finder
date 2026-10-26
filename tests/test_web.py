@@ -305,8 +305,15 @@ def test_run_time_words():
     assert run_time(at, NOW) == "Today 07:00"
     assert run_time(at - timedelta(days=1), NOW) == "Yesterday 07:00"
     assert run_time(at - timedelta(days=2), NOW) == "Wed 21 Oct 07:00"
-    last_year = at.replace(year=2025, month=12, day=30)
+    last_year = datetime(2025, 12, 30, 7, 0).astimezone()  # winter time: its own offset
     assert run_time(last_year, NOW) == "Tue 30 Dec 2025 07:00"
+
+
+def test_run_time_keeps_the_runs_own_dst_offset():
+    # Europe/Budapest: summer time ended on 25 Oct 2026; a run from before still says 07:00.
+    summer_run = datetime(2026, 10, 24, 7, 0).astimezone()
+    winter_now = datetime(2026, 10, 26, 9, 30).astimezone()
+    assert run_time(summer_run, winter_now) == "Sat 24 Oct 07:00"
 
 
 def test_run_status_ok_today(tmp_path):
