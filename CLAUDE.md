@@ -11,22 +11,23 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-26, after Android step 4)
+## Where we are (2026-10-26, after Android step 5)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
   Design: `docs/plan-android-app.md` (11 steps). App repo `Tardosakan/job-finder-android`
   at `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
   its checks and rules are in its own `CLAUDE.md`.
-- **Steps 1–4 done** (`docs/plan-android-step-1.md` … `-step-4.md`; their Logs have the
-  findings): the app shows the real ranked jobs from the Asus (`GET /api/feed`), with
-  loading and error states and pull to refresh: `FeedViewModel` (one `StateFlow` of the
-  sealed `FeedUiState`) → `FeedRoute` → `FeedScreen`; the jobs survive a turn of the phone.
-  Wiring is still manual (`MainActivity`). I wrote `greeting()`, `signOf()`, `signed()`,
-  `baseUrl()`.
-- **Next: step 5**, tap a row for the job's detail: `GET /api/jobs/{id}` on the server
-  (deployed first), then Navigation 3 in the app (routes, the back stack, passing an id).
-  Write its task plan first. Step 4's small leftovers are in its Log. The emulator still
-  can't resolve `*.ts.net` (untried fix: `-dns-server 100.100.100.100`); the phone covers it.
+- **Steps 1–5 done** (`docs/plan-android-step-1.md` … `-step-5.md`; their Logs have the
+  findings): the app shows the real ranked jobs from the Asus (`GET /api/feed`) with
+  loading, error and pull to refresh (`FeedViewModel` → `FeedRoute` → `FeedScreen`), and a
+  tap opens the job's detail (`GET /api/jobs/{id}`, `JobDetailViewModel`) through
+  Navigation 3 (`FeedKey` / `JobKey(id)` on the back stack). Wiring is still manual
+  (`MainActivity`). I wrote `greeting()`, `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 6**, Interested / Pass and Undo: `POST /api/decisions` and
+  `POST /api/decisions/{id}/undo` on the server (deployed first), then sending data,
+  optimistic updates and a snackbar in the app. Write its task plan first. Step 5's small
+  leftovers are in its Log. The emulator still can't resolve `*.ts.net` (untried fix:
+  `-dns-server 100.100.100.100`); the phone covers it.
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
