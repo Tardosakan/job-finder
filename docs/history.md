@@ -4,6 +4,25 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Where we were during Android step 4 (from CLAUDE.md, written 2026-10-26)
+
+- **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
+  Design: `docs/plan-android-app.md` (11 steps). App repo `Tardosakan/job-finder-android`
+  at `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
+  its checks and rules are in its own `CLAUDE.md`.
+- **Steps 1–3 done** (`docs/plan-android-step-1.md` … `-step-3.md`; their Logs have the
+  findings): the app shows the real ranked jobs from the Asus on my phone (`GET /api/feed`
+  in `web/api.py`, deployed `c3ef345`; in the app `FeedApi` (Retrofit) → `FeedRepository`
+  → `MainActivity` with `produceState`). The server address is in the app's git-ignored
+  `local.properties`. I wrote `greeting()`, `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 4**, loading and error states and pull to refresh: a `ViewModel` with one
+  `StateFlow` and a sealed `UiState` (Loading / Ready / Error) replaces `produceState`;
+  no API change. Write its task plan first. The emulator still can't resolve `*.ts.net`
+  (untried fix: start it with `-dns-server 100.100.100.100`); the phone covers it.
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-26 — Android step 4 done: loading, errors and pull to refresh
 
 `docs/plan-android-step-4.md` (its Log has the findings). App only, no API change, no
