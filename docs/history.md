@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 6 done: Interested / Pass, and Undo
+
+`docs/plan-android-step-6.md` (its Log has the findings). Server: the PWA's `decide()` and
+`undo()` also answer at `POST /api/decisions` and `/api/decisions/{id}/undo`
+(`DecisionOut` / `UndoneOut`, same JSON), deployed web-only `5c3f100`, rollback target
+`93edf8d`. App: the detail's "Not for me" / "Interested" bar; the Feed's ViewModel
+(moved up to `AppNav`, the Activity's scope) removes the row at once and puts it back
+(`putBack()`) if the save fails; `Ready.notice` drives a snackbar with Undo. Undo's POST
+needs `@Headers("Content-Type: application/json")` (the CSRF check's 415). Final review:
+a late Undo wiped a newer decision, and a decision before the Feed loaded (after Android
+restarted the app on a detail) was dropped; both fixed.
+
 ## 2026-10-26 — Android step 5 done: tap a row for the job's detail
 
 `docs/plan-android-step-5.md` (its Log has the findings). Server: `GET /api/jobs/{id}`

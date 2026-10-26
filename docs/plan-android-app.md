@@ -138,7 +138,7 @@ both sides, a deploy, a phone check. The order follows the roadmap (§8 priority
 | 3 ✅ (2026-10-26) | The real Feed list from the Asus | `GET /api/feed` (List's rows, with its sorts) | Coroutines, Retrofit, kotlinx.serialization, the repository |
 | 4 ✅ (2026-10-26) | Loading and error states; pull to refresh | — | ViewModel, `StateFlow`, a sealed `UiState` (Loading / Ready / Error) |
 | 5 ✅ (2026-10-26) | Tap a row: the job's detail | `GET /api/jobs/{id}` | Navigation 3: routes, the back stack, passing an id |
-| 6 | Interested / Pass, and Undo | `POST /api/decisions`, `POST /api/decisions/{id}/undo` | Sending data, optimistic updates, a snackbar |
+| 6 ✅ (2026-10-26) | Interested / Pass, and Undo | `POST /api/decisions`, `POST /api/decisions/{id}/undo` | Sending data, optimistic updates, a snackbar |
 | 7 | Saved and Mark applied | `GET /api/saved`, `POST /api/decisions/{id}/applied` | A second list with its own ViewModel; reusing components |
 | 8 | Hilt replaces the manual wiring | — | Dependency injection with Hilt |
 | 9 | Swiping cards (drag gestures) | — (step 6's endpoints) | Gestures and animation in Compose |
