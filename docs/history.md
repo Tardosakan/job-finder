@@ -4,6 +4,27 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after Android step 8 (from CLAUDE.md, written 2026-10-27)
+
+- **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
+  Design: `docs/plan-android-app.md` (11 steps, done in order). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android` (WSL:
+  `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+- **Steps 1–8 done** (`docs/plan-android-step-1.md` … `-step-8.md`; their Logs have the
+  findings): the Feed list from the Asus (`GET /api/feed`) with loading, errors and pull to
+  refresh; a tap opens the detail (`GET /api/jobs/{id}`, Navigation 3), whose "Not for me"
+  / "Interested" decide the job with Undo (`POST /api/decisions`); a bottom tab bar (Feed,
+  Saved) on one back stack; Saved opens ads in the browser and marks them applied. Hilt
+  (KSP) builds everything now: `AppModule` (repository, `ErrorLog`), `@HiltViewModel`s
+  (the detail's by assisted injection), `hiltViewModel()` in `AppNav`. I wrote
+  `greeting()`, `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 9, the swipe cards** (what I want most). Write its task plan first.
+  Steps 6–8's small leftovers are in their Logs. Step 10 should bring the web's layout
+  (top bars, stage chips, colours, fonts), not only the theme.
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-27 — Android step 9 done: swipe cards
 
 `docs/plan-android-step-9.md` (its Log has the findings). App only, no API change, no

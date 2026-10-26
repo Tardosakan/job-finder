@@ -11,23 +11,24 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after Android step 8)
+## Where we are (2026-10-27, after Android step 9)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
   Design: `docs/plan-android-app.md` (11 steps, done in order). App repo
   `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android` (WSL:
   `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
-- **Steps 1–8 done** (`docs/plan-android-step-1.md` … `-step-8.md`; their Logs have the
-  findings): the Feed list from the Asus (`GET /api/feed`) with loading, errors and pull to
-  refresh; a tap opens the detail (`GET /api/jobs/{id}`, Navigation 3), whose "Not for me"
-  / "Interested" decide the job with Undo (`POST /api/decisions`); a bottom tab bar (Feed,
-  Saved) on one back stack; Saved opens ads in the browser and marks them applied. Hilt
-  (KSP) builds everything now: `AppModule` (repository, `ErrorLog`), `@HiltViewModel`s
-  (the detail's by assisted injection), `hiltViewModel()` in `AppNav`. I wrote
-  `greeting()`, `signOf()`, `signed()`, `baseUrl()`.
-- **Next: step 9, the swipe cards** (what I want most). Write its task plan first.
-  Steps 6–8's small leftovers are in their Logs. Step 10 should bring the web's layout
-  (top bars, stage chips, colours, fonts), not only the theme.
+- **Steps 1–9 done** (`docs/plan-android-step-1.md` … `-step-9.md`; their Logs have the
+  findings): the Feed from the Asus (`GET /api/feed`) as swipe cards or a list (a Cards |
+  List switch on one page), with loading, errors and pull to refresh; drag a card or use
+  its buttons to decide, with Undo (`POST /api/decisions`); a tap opens the detail
+  (`GET /api/jobs/{id}`, Navigation 3); a bottom tab bar (Feed, Saved); Saved opens ads in
+  the browser and marks them applied. Hilt (KSP) builds everything. I wrote `greeting()`,
+  `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 10**, Filters (read-only), Me (theme, DataStore) and the run status
+  (`GET /api/filters`, `GET /api/status`). Write its task plan first. It should also bring
+  the web's layout: top bars, stage chips, colours, fonts, the web card's richer front
+  (facts, tasks, requirements, posted date: needs more fields in `/api/feed`), and remember
+  Cards | List. Steps 6–8's small leftovers are in their Logs.
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
