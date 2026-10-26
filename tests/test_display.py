@@ -24,6 +24,7 @@ from job_finder.web.display import (
     comparable_salary,
     detail_info,
     huf,
+    list_rows,
     parse_card_salary,
     posted_age,
     row_info,
@@ -426,6 +427,25 @@ def test_sort_score_or_unknown_is_rank_order(db, sort):
         {"title": "B", "facts": monthly(900_000)},
     )
     assert titles(sort_jobs(jobs, sort)) == ["A", "B"]
+
+
+def test_list_rows_sorts_before_the_cap(db, monkeypatch):
+    monkeypatch.setattr(display, "FEED_LIST", 2)
+    jobs = jobs_of(
+        db,
+        {"title": "A", "facts": monthly(400_000)},
+        {"title": "B"},
+        {"title": "C", "facts": monthly(900_000)},
+    )
+    shown, capped = list_rows(jobs, "salary")
+    assert (titles(shown), capped) == (["C", "A"], True)
+
+
+def test_list_rows_under_the_cap(db):
+    jobs = jobs_of(db, {"title": "A"}, {"title": "B"})
+    shown, capped = list_rows(jobs, "score")
+    assert (titles(shown), capped) == (["A", "B"], False)
+    assert list_rows([], "score") == ([], False)
 
 
 def box_of(db, *amounts: int):

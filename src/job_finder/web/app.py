@@ -48,20 +48,20 @@ from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
+    FEED_LIST,
     SORT_LABELS,
     SORTS,
     card_info,
     detail_info,
     filter_lines,
+    list_rows,
     row_info,
     salary_summary,
     saved_row,
-    sort_jobs,
 )
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 
 FEED_CARDS = 30
-FEED_LIST = 100  # List's rows, after its sort
 KEEP_FOR_GOOD = "public, max-age=31536000, immutable"  # a year, never re-checked
 # When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
 COLLECT_AT = "07:00"
@@ -194,8 +194,7 @@ def create_app(settings: Settings) -> FastAPI:
             ranked = feed_now(conn)
             result, prefs = ranked if ranked else (None, [])
             visible = result.visible if result else []
-            ordered = sort_jobs(visible, sort) if view == "list" else []
-            shown = ordered[:FEED_LIST]
+            shown, capped = list_rows(visible, sort) if view == "list" else ([], False)
             summary = salary_summary(shown)
             return page(
                 request,
@@ -208,7 +207,7 @@ def create_app(settings: Settings) -> FastAPI:
                 summary=summary,
                 sorts=[(s, SORT_LABELS[s]) for s in SORTS],
                 sort=sort,
-                capped=len(ordered) > FEED_LIST,
+                capped=capped,
                 feed_list=FEED_LIST,
                 next_run=next_run(datetime.now().astimezone()),
             )

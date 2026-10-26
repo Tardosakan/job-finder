@@ -92,18 +92,18 @@ New ideas (Python, compared to C#): a Pydantic model as a response type (≈ a C
   `Sort = Literal["score", "salary", "newest", "experience"]`,
   `feed_out(result: FeedResult | None, prefs: Sequence[Preference], sort: Sort) -> FeedOut`.
 
-- [ ] **Step 1 (Claude Code): tests.** `test_display.py`: `list_rows` keeps the sort's
+- [x] **Step 1 (Claude Code): tests.** `test_display.py`: `list_rows` keeps the sort's
   order, caps at `FEED_LIST` with `True`, under it `False`. `test_api.py` (built on the
   `test_web.py` helpers, made-up cards from `factories`): `feed_out(None, [], "score")` is
   empty; a row's keys are exactly the five above; a negative score stays a number; a
   job with no salary has `salary is None`; the order follows `sort`; `Sort`'s values ==
   `display.SORTS` (so the two can't drift).
-- [ ] **Step 2:** run them: FAIL (no `api.py`, no `list_rows`).
-- [ ] **Step 3 (Claude Code): write `list_rows()`, `api.py`;** `feed()` in `app.py` uses
+- [x] **Step 2:** run them: FAIL (no `api.py`, no `list_rows`).
+- [x] **Step 3 (Claude Code): write `list_rows()`, `api.py`;** `feed()` in `app.py` uses
   `list_rows()`. `feed_out` builds each row from `row_info(job, None, prefs)` (its `meta`,
   its card's title and salary) and `job.ranking.score`.
-- [ ] **Step 4:** PASS, plus all existing web tests. Walk through `api.py` with the author.
-- [ ] **Step 5:** the five checks; commit `feat(api): the feed's JSON shape`.
+- [x] **Step 4:** PASS, plus all existing web tests. Walk through `api.py` with the author.
+- [x] **Step 5:** the five checks; commit `feat(api): the feed's JSON shape`.
 
 ### Task 2 (server): `GET /api/feed`, deployed
 

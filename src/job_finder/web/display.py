@@ -75,6 +75,7 @@ SORT_LABELS = {
     "experience": "list.sort.experience",
 }
 BAR_MIN = 3.0  # % of the track: one figure still shows as a mark
+FEED_LIST = 100  # List's rows (and /api/feed's), after its sort
 
 Sign = Literal["up", "down", "zero"]
 
@@ -494,6 +495,13 @@ def sort_jobs(jobs: Sequence[FeedJob], sort: str) -> list[FeedJob]:
     keyed = [(key(job), job) for job in jobs]
     placed = sorted((k, n, job) for n, (k, job) in enumerate(keyed) if k is not None)
     return [job for _, _, job in placed] + [job for k, job in keyed if k is None]
+
+
+def list_rows(jobs: Sequence[FeedJob], sort: str) -> tuple[list[FeedJob], bool]:
+    """List's rows: sorted first, then the first FEED_LIST; True when some were cut.
+    The page and /api/feed both use it, so they show the same rows."""
+    ordered = sort_jobs(jobs, sort)
+    return ordered[:FEED_LIST], len(ordered) > FEED_LIST
 
 
 def _salary_key(job: FeedJob) -> float | None:
