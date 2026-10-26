@@ -5,6 +5,7 @@ rule makes them (meta, salary), raw values where the app needs them (ids, the sc
 as a number, which the app signs itself).
 """
 
+import sqlite3
 from collections.abc import Sequence
 from typing import Literal
 
@@ -19,7 +20,10 @@ from job_finder.web.display import (
     detail_info,
     list_rows,
     row_info,
+    saved_row,
+    short_date,
 )
+from job_finder.web.strings import t
 
 # List's sorts, display.SORTS (a test keeps the two the same).
 Sort = Literal["score", "salary", "newest", "experience"]
@@ -140,3 +144,54 @@ class DecisionOut(BaseModel):
 
 class UndoneOut(BaseModel):
     undone: int  # the decision's id
+
+
+class SavedRowOut(BaseModel):
+    """One row of the app's Saved list, as the web's Saved tab shows it."""
+
+    decision_id: int  # what Mark applied sends
+    posting_id: int
+    title: str
+    meta: str  # "Minta Kft. · Saved 21 Oct"
+    score: int  # the score swiped on, not today's ranking
+    stage: Literal["applied", "closed", "open"]  # only "open" offers Mark applied
+    applied: str | None  # "Applied 21 Oct"
+    url: str  # the ad on its site
+
+
+class SavedOut(BaseModel):
+    jobs: list[SavedRowOut]  # newest decision first
+
+
+def saved_out(rows: Sequence[sqlite3.Row]) -> SavedOut:
+    """rows: db.decisions.saved_jobs()."""
+    jobs = []
+    for row in rows:
+        view = saved_row(row)
+        jobs.append(
+            SavedRowOut(
+                decision_id=row["decision_id"],
+                posting_id=row["posting_id"],
+                title=row["title"],
+                meta=view.meta,
+                score=row["score"],
+                stage=view.stage,
+                applied=view.applied,
+                url=row["url"],
+            )
+        )
+    return SavedOut(jobs=jobs)
+
+
+class AppliedOut(BaseModel):
+    decision_id: int
+    applied_at: str  # ISO timestamp; a second tap answers the first one
+    applied: str  # "Applied 26 Oct", so the app formats no date
+
+
+def applied_out(decision_id: int, applied_at: str) -> AppliedOut:
+    return AppliedOut(
+        decision_id=decision_id,
+        applied_at=applied_at,
+        applied=t("saved.applied_on", date=short_date(applied_at)),
+    )

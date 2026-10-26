@@ -1,19 +1,27 @@
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
 from test_display import jobs_of, monthly
-from test_web import JSON, ME, feed_soup, make_db, pay, row_titles, web_settings
+from test_web import (
+    JSON,
+    ME,
+    feed_soup,
+    make_db,
+    pay,
+    row_titles,
+    web_settings,
+)
 
 from job_finder.rank.feed import FeedResult
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.web import display
 from job_finder.web.api import ReasonOut, Sort, feed_out, job_out
 from job_finder.web.app import create_app
-from job_finder.web.display import SORTS, card_info
+from job_finder.web.display import SORTS, card_info, short_date
 from job_finder.web.strings import t
 
 SHIFTS = [
@@ -272,3 +280,107 @@ def test_api_undo_not_the_last_is_409(client):
     older = api_decide(client, one).json()["decision_id"]
     api_decide(client, two)
     assert api_undo(client, older).status_code == 409
+
+
+# --- GET /api/saved and POST /api/decisions/{id}/applied ---------------------------
+
+
+def api_saved(client: TestClient) -> list[dict]:
+    response = client.get("/api/saved", headers=ME)
+    assert response.status_code == 200
+    return response.json()["jobs"]
+
+
+def api_applied(client: TestClient, decision_id: int):
+    # As the app sends it: JSON content type, no body.
+    return client.post(f"/api/decisions/{decision_id}/applied", headers=JSON)
+
+
+def test_api_saved_needs_the_login(client):
+    assert client.get("/api/saved").status_code == 403
+
+
+def test_api_saved_is_empty_at_first(client):
+    assert client.get("/api/saved", headers=ME).json() == {"jobs": []}
+
+
+def test_api_saved_rows_have_exactly_the_apps_fields(client):
+    first = feed_ids(client)[0]
+    decision_id = api_decide(client, first, "like").json()["decision_id"]
+    (row,) = api_saved(client)
+    assert set(row) == {
+        "decision_id",
+        "posting_id",
+        "title",
+        "meta",
+        "score",
+        "stage",
+        "applied",
+        "url",
+    }
+    assert (row["decision_id"], row["posting_id"]) == (decision_id, first)
+    assert (row["stage"], row["applied"]) == ("open", None)
+    assert isinstance(row["score"], int)
+    assert row["meta"].endswith(f"Saved {short_date(date.today().isoformat())}")
+    assert row["url"].startswith("https://")
+
+
+def test_api_saved_is_likes_newest_first(client):
+    one, two = feed_ids(client)
+    api_decide(client, one, "like")
+    api_decide(client, two, "pass")
+    assert api_decide(client, 3, "like").status_code == 200  # hidden, still a choice
+    assert [row["posting_id"] for row in api_saved(client)] == [3, one]
+
+
+def test_api_saved_stages(tmp_path):
+    db_path = tmp_path / "four.db"
+    make_db(db_path, "Open", "Closed", "Applied", "Applied then closed")
+    client = TestClient(create_app(web_settings(db_path)))
+    for posting_id in (1, 2, 3, 4):
+        assert api_decide(client, posting_id, "like").status_code == 200
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-21T10:00:00+02:00'"
+        " WHERE posting_id IN (3, 4)"
+    )
+    conn.execute("UPDATE postings SET closed_at = '2026-10-22' WHERE id IN (2, 4)")
+    conn.commit()
+    conn.close()
+    stages = [(row["title"], row["stage"], row["applied"]) for row in api_saved(client)]
+    assert stages == [
+        ("Applied then closed", "applied", "Applied 21 Oct"),
+        ("Applied", "applied", "Applied 21 Oct"),
+        ("Closed", "closed", None),
+        ("Open", "open", None),
+    ]
+
+
+def test_api_applied_answers_the_text(client):
+    decision_id = api_decide(client, feed_ids(client)[0], "like").json()["decision_id"]
+    response = api_applied(client, decision_id)
+    assert response.status_code == 200
+    body = response.json()
+    assert list(body) == ["decision_id", "applied_at", "applied"]
+    assert body["decision_id"] == decision_id
+    assert body["applied_at"].startswith(date.today().isoformat())
+    assert body["applied"] == f"Applied {short_date(date.today().isoformat())}"
+    (row,) = api_saved(client)
+    assert (row["stage"], row["applied"]) == ("applied", body["applied"])
+
+
+def test_api_applied_twice_keeps_the_first_date(client):
+    decision_id = api_decide(client, feed_ids(client)[0], "like").json()["decision_id"]
+    first = api_applied(client, decision_id).json()
+    assert api_applied(client, decision_id).json() == first
+
+
+def test_api_applied_unknown_is_404(client):
+    response = api_applied(client, 999999)
+    assert response.status_code == 404
+    assert "detail" in response.json()
+
+
+def test_api_applied_on_a_pass_is_409(client):
+    decision_id = api_decide(client, feed_ids(client)[0], "pass").json()["decision_id"]
+    assert api_applied(client, decision_id).status_code == 409

@@ -48,13 +48,17 @@ from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import Preference
 from job_finder.web.api import (
+    AppliedOut,
     DecisionOut,
     FeedOut,
     JobOut,
+    SavedOut,
     Sort,
     UndoneOut,
+    applied_out,
     feed_out,
     job_out,
+    saved_out,
 )
 from job_finder.web.display import (
     FEED_LIST,
@@ -251,6 +255,14 @@ def create_app(settings: Settings) -> FastAPI:
             jobs = saved_jobs(conn, profile_id) if profile_id is not None else []
             return page(request, "saved.html", conn, jobs=jobs)
 
+    @app.get("/api/saved")
+    def api_saved() -> SavedOut:
+        with reading() as conn:
+            profile_id = default_profile_id(conn)
+            return saved_out(
+                saved_jobs(conn, profile_id) if profile_id is not None else []
+            )
+
     @app.get("/filters", response_class=HTMLResponse)
     def filters(request: Request) -> Response:
         # Read-only: every rule with what it does, and for a hide rule how many of
@@ -313,7 +325,8 @@ def create_app(settings: Settings) -> FastAPI:
         return UndoneOut(undone=decision_id)
 
     @app.post("/decisions/{decision_id}/applied")
-    def applied(decision_id: int) -> dict[str, int | str]:
+    @app.post("/api/decisions/{decision_id}/applied")
+    def applied(decision_id: int) -> AppliedOut:
         with writing() as conn:
             try:
                 applied_at = mark_applied(
@@ -326,7 +339,7 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(409, t("error.applied_not_like")) from None
             if applied_at is None:
                 raise HTTPException(404, t("error.no_saved_job"))
-        return {"decision_id": decision_id, "applied_at": applied_at}
+        return applied_out(decision_id, applied_at)
 
     @app.get("/sw.js")
     def service_worker() -> FileResponse:

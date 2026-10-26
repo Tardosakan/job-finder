@@ -861,6 +861,7 @@ def test_mark_applied_sets_date(client, db_path):
     assert response.json() == {
         "decision_id": decision_id,
         "applied_at": row["applied_at"],
+        "applied": f"Applied {short_date(row['applied_at'])}",  # for the Android app
     }
     assert row["applied_at"].startswith(date.today().isoformat())
     page = client.get("/saved", headers=ME).text
