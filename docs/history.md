@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Where we were during Android step 1 (from CLAUDE.md, written 2026-10-23)
+
+- **Restyle finished:** R0–R6 deployed (R6 = Saved as a list, `748dcd1`; `docs/history.md`).
+- **Now: the native Android app** (Kotlin + Jetpack Compose), built together so I learn
+  it; all new to me (no Kotlin/Android before). Design approved: `docs/plan-android-app.md`
+  (11 steps, each one app feature + its `/api/...` endpoint + one new idea; separate repo
+  `C:\Users\laube\projects\job-finder-android`, reachable from WSL under `/mnt/c/...`).
+- **Now: step 1** (`docs/plan-android-step-1.md`, ticked boxes = done). Done 2026-10-24:
+  Task 1 (Android Studio 2026.2.1, `JAVA_HOME`), Task 2 Steps 1–2 (Tailscale on Windows,
+  the Asus is listed). **Resume at Task 2 Step 3/4:** open the web app in the Windows
+  browser → outcome A (Feed) or B (403).
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-26 — Android step 1 done: the app runs on the phone
 
 `docs/plan-android-step-1.md` (its Log has the versions and findings). The app repo:

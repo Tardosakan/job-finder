@@ -11,17 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-23, after R6)
+## Where we are (2026-10-26, after Android step 1)
 
-- **Restyle finished:** R0–R6 deployed (R6 = Saved as a list, `748dcd1`; `docs/history.md`).
-- **Now: the native Android app** (Kotlin + Jetpack Compose), built together so I learn
-  it; all new to me (no Kotlin/Android before). Design approved: `docs/plan-android-app.md`
-  (11 steps, each one app feature + its `/api/...` endpoint + one new idea; separate repo
-  `C:\Users\laube\projects\job-finder-android`, reachable from WSL under `/mnt/c/...`).
-- **Now: step 1** (`docs/plan-android-step-1.md`, ticked boxes = done). Done 2026-10-24:
-  Task 1 (Android Studio 2026.2.1, `JAVA_HOME`), Task 2 Steps 1–2 (Tailscale on Windows,
-  the Asus is listed). **Resume at Task 2 Step 3/4:** open the web app in the Windows
-  browser → outcome A (Feed) or B (403).
+- **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
+  Design: `docs/plan-android-app.md` (11 steps). App repo `Tardosakan/job-finder-android`
+  at `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
+  its checks and rules are in its own `CLAUDE.md`.
+- **Step 1 done** (`docs/plan-android-step-1.md`, its Log has versions and findings): the app
+  runs on my phone (USB) and the emulator, my first Kotlin function `greeting()`.
+  The emulator can't resolve `*.ts.net` yet (fix in step 3).
+- **Next: step 2**, a screen of made-up jobs (no network): write its task plan first.
+- Not deployed: `d865169` fix(web), the Me page's run time after the end of summer time
+  (web-only: pull + restart `job-finder-web` on the Asus).
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
