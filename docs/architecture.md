@@ -82,6 +82,10 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `_detail_view.html`'s dialog on a tap; `_job.html` holds the shared macros). `detail.js`
   decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
   `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
+  `api.py`: the JSON API for the Android app under `/api/` (same login and CSRF checks;
+  routes in `create_app`): `feed_out()` builds `GET /api/feed` (List's rows; Pydantic
+  models `FeedOut`/`FeedRowOut`, `Sort` = `display.SORTS`). `display.list_rows()` is the
+  sort-then-cap (`FEED_LIST`) that the List page and the API share.
 - `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
   backup | web`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old

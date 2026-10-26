@@ -248,11 +248,11 @@ in a coroutine.
 
 ### Task 7: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its
   rollback target); `docs/architecture.md`: `web/api.py`; in `docs/plan-android-app.md`
   mark step 3 done; add `baseUrl()` to "Written by me" in `CLAUDE.md`.
-- [ ] **Step 3:** the five checks; commit `docs: Android step 3 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 3 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Log (filled in while doing the step)

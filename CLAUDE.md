@@ -66,7 +66,7 @@ stops at the first error.
 - Plans mark some functions as mine ("your function"): prepare the signature, docstring and
   tests, and I write the body. Written by me so far: `place_verdict()`, `_block_fields()`,
   `mismatches()`, `_role_family()`, `ad_age()`, `parse_card_salary()`; in Kotlin `greeting()`,
-  `signOf()`, `signed()`.
+  `signOf()`, `signed()`, `baseUrl()`.
 - Link the plan docs instead of repeating them.
 - Answer in plain, simple words, short. Result first.
 - When I need to do something: one step at a time, say which window

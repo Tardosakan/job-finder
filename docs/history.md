@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 3 done: the real Feed from the Asus
+
+`docs/plan-android-step-3.md` (its Log has the findings). Server: `GET /api/feed` (List's
+rows as JSON: `posting_id`, `title`, `meta`, `score` as a number, `salary` or null;
+`capped`, `run_in_progress`; `?sort=` takes List's sorts, an unknown one is a 422) in the
+new `web/api.py`; `display.list_rows()` is the sort-then-cap shared with the List page.
+**Deployed** 2026-10-26, web-only: `c3ef345` (with `d865169`, the run-time fix), 975 tests
+on the Asus. **Rollback target: `748dcd1`.** App: Retrofit 3.0.0 + OkHttp 5.5.1 +
+kotlinx.serialization 1.12.0; `FeedDto`/`FeedRowDto` and `FeedApi` (tested with
+MockWebServer), `FeedRepository` (maps to `Job`; a fake API in tests), and `MainActivity`
+loading with `produceState` (loading line, the jobs, or an error line + Logcat). The
+server address comes from the git-ignored `local.properties` into `BuildConfig`. The
+author wrote `baseUrl()`. Checked on the phone (real jobs; Tailscale off shows the error).
+App commits `25e4953`..`fcb58b5`.
+
 ## 2026-10-26 — Where we were during Android step 2 (from CLAUDE.md, written 2026-10-26)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
