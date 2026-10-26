@@ -11,18 +11,21 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-26, after Android step 1)
+## Where we are (2026-10-26, after Android step 2)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
   Design: `docs/plan-android-app.md` (11 steps). App repo `Tardosakan/job-finder-android`
   at `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
   its checks and rules are in its own `CLAUDE.md`.
-- **Step 1 done** (`docs/plan-android-step-1.md`, its Log has versions and findings): the app
-  runs on my phone (USB) and the emulator, my first Kotlin function `greeting()`.
-  The emulator can't resolve `*.ts.net` yet (fix in step 3).
-- **Next: step 2**, a screen of made-up jobs (no network): write its task plan first.
+- **Steps 1–2 done** (`docs/plan-android-step-1.md`, `-step-2.md`; their Logs have the
+  findings): the app shows 8 made-up jobs as a scrolling list on my phone (`Job`,
+  `sampleJobs`, `JobRow`, `FeedScreen`); I wrote `greeting()`, `signOf()`, `signed()`.
+- **Next: step 3**, the real Feed from the Asus: `GET /api/feed` in the web package
+  (deployed first), then Retrofit + kotlinx.serialization in the app; the score comes as a
+  number (the app signs it). The emulator can't resolve `*.ts.net` yet (fix in step 3).
+  Write its task plan first.
 - Not deployed: `d865169` fix(web), the Me page's run time after the end of summer time
-  (web-only: pull + restart `job-finder-web` on the Asus).
+  (web-only: pull + restart `job-finder-web` on the Asus; or with step 3's deploy).
 - Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
   `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
