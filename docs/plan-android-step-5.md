@@ -97,7 +97,7 @@ passing an id"), decision 6 (the API's shape: display texts from the server).
   `def job_out(job: FeedJob) -> JobOut` in `api.py`; the route
   `@app.get("/api/jobs/{posting_id}") def api_job(posting_id: int) -> JobOut`.
 
-- [ ] **Step 1 (Claude Code): tests.** `job_out()` with `jobs_of()`:
+- [x] **Step 1 (Claude Code): tests.** `job_out()` with `jobs_of()`:
   - `test_job_out_has_the_detail_fields`: a job with company "Minta Kft." and salary
     "Br. 650e Ft havi bér" → `title`, `company`, `score == 0`, `url`, `site` as given,
     `salary == ["650 000 Ft", t("salary.basis.gross_month")]`, `key_tasks == []`,
@@ -113,15 +113,15 @@ passing an id"), decision 6 (the API's shape: display texts from the server).
   - `test_api_job_hidden_or_unknown_is_404`: the hidden "Senior Linux mérnök" (its id
     from the DB) and `999999` → 404, `"detail"` in the body.
   - `test_api_job_bad_id_is_422`: `/api/jobs/abc` → 422.
-- [ ] **Step 2:** FAIL (`ImportError`, then 404s).
-- [ ] **Step 3 (Claude Code): `job_out()` and the route.** The route, after `api_feed()`:
+- [x] **Step 2:** FAIL (`ImportError`, then 404s).
+- [x] **Step 3 (Claude Code): `job_out()` and the route.** The route, after `api_feed()`:
   `with reading() as conn:`, the profile and enabled prefs as `feed_now()` gets them,
   `active_job(conn, posting_id, prefs, now=…)`; `None` or `job.ranking.hidden` →
   `HTTPException(404, t("error.job_gone"))`. No profile → the same 404.
-- [ ] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/jobs/{id}`, push.
-- [ ] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
+- [x] **Step 4:** PASS; the five checks; commit `feat(api): GET /api/jobs/{id}`, push.
+- [x] **Step 5 (Asus): deploy**, web-only (`docs/plan-deploy-asus.md`): pull, restart
   `job-finder-web`. Claude gives the commands one at a time.
-- [ ] **Step 6 (phone, browser):** open `https://asus.<tailnet>.ts.net/api/jobs/<id>`
+- [x] **Step 6 (phone, browser):** open `https://asus.<tailnet>.ts.net/api/jobs/<id>`
   with an id from `/api/feed`: JSON with that job; `/api/jobs/1` (long gone) → the 404.
 
 ### Task 2 (app): the detail's data — DTO, model, repository
@@ -151,13 +151,13 @@ New ideas: nested `@Serializable` classes; `@Path` in Retrofit (≈ a route para
 - Produces (tests): `FakeFeedApi` gains `var detail: JobDetailDto` and records the asked
   ids in `val jobIds: MutableList<Long>`; its `error` applies to `job()` too.
 
-- [ ] **Step 1 (Claude Code): tests.** `FeedApiTest` (MockWebServer): a made-up `JobOut`
+- [x] **Step 1 (Claude Code): tests.** `FeedApiTest` (MockWebServer): a made-up `JobOut`
   JSON parses into `JobDetailDto`, the request path is `/api/jobs/42`; an unknown extra
   field is ignored. `FeedRepositoryTest`: `job(42)` maps every field (a `"down"` reason
   → `ScoreSign.DOWN`), and an `IOException` from the API reaches the caller.
-- [ ] **Step 2:** FAIL (doesn't compile).
-- [ ] **Step 3 (Claude Code): the DTOs, the model, `job()`, the mapping.**
-- [ ] **Step 4:** PASS; the checks; commit `feat: the job detail's data`.
+- [x] **Step 2:** FAIL (doesn't compile).
+- [x] **Step 3 (Claude Code): the DTOs, the model, `job()`, the mapping.**
+- [x] **Step 4:** PASS; the checks; commit `feat: the job detail's data`.
 
 ### Task 3 (app): `JobDetailViewModel` and `problemOf()` — your function
 
@@ -190,26 +190,26 @@ New ideas: a ViewModel that gets an argument (the id) through its factory; reusi
   (Exception) -> Unit): ViewModelProvider.Factory }`. `repository == null` →
   `Error(LoadFailed)`, nothing loaded.
 
-- [ ] **Step 1 (Claude Code): the state file with a `TODO()` stub for `problemOf()`, and
+- [x] **Step 1 (Claude Code): the state file with a `TODO()` stub for `problemOf()`, and
   its tests:** `problemOf(IOException()) == LoadFailed`; an `HttpException` 404
   (`Response.error(404, "".toResponseBody())`) → `Gone`; a 500 → `LoadFailed`; a 403 →
   `LoadFailed`; a `SerializationException("x")` → `LoadFailed`.
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes `problemOf()`'s body** (3–5 lines). Hints for a
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes `problemOf()`'s body** (3–5 lines). Hints for a
   beginner: a `when` with no value in brackets (`when { … }`) checks each condition in
   turn; `e is HttpException && e.code() == 404` is one condition, and after `e is
   HttpException` Kotlin lets you call `e.code()`; `else ->` catches the rest.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5 (Claude Code): ViewModel tests** (with `advanceUntilIdle()`):
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5 (Claude Code): ViewModel tests** (with `advanceUntilIdle()`):
   `loadsTheJobById` (`Loading`, then `Ready`; the fake was asked for that id);
   `aMissingJobIsGone` (fake throws a 404 → `Error(Gone)`, `logError` not called: a gone
   job is no fault); `aFailedLoadIsAnErrorAndLogged` (`IOException` → `Error(LoadFailed)`,
   logged); `retryLoadsAgain` (error, then the fake answers, `retry()` → `Loading` →
   `Ready`); `retryWhileLoadingIsIgnored` (asked once); `noServerIsLoadFailed`.
-- [ ] **Step 6:** FAIL; **Step 7 (Claude Code):** write the ViewModel (step 4's shape:
+- [x] **Step 6:** FAIL; **Step 7 (Claude Code):** write the ViewModel (step 4's shape:
   keep the load's `Job`, catch only the three exceptions, `Error(problemOf(e))`, log
   unless `Gone`); PASS.
-- [ ] **Step 8:** the checks; commit `feat: JobDetailViewModel and problemOf() (written
+- [x] **Step 8:** the checks; commit `feat: JobDetailViewModel and problemOf() (written
   by the author)`.
 
 ### Task 4 (app): the screen and Navigation 3, on the phone
@@ -244,11 +244,11 @@ saved state and ViewModels); `Modifier.clickable`; a `Scaffold` with a `TopAppBa
   Modifier)`; `@Composable fun JobDetailRoute(viewModel: JobDetailViewModel, onBack: ()
   -> Unit)`.
 
-- [ ] **Step 1 (Claude Code): the libraries;** `assembleDebug` still passes.
-- [ ] **Step 2 (Claude Code): `Keys.kt` and its tests:** `openJob(7)` on `[FeedKey]` →
+- [x] **Step 1 (Claude Code): the libraries;** `assembleDebug` still passes.
+- [x] **Step 2 (Claude Code): `Keys.kt` and its tests:** `openJob(7)` on `[FeedKey]` →
   `[FeedKey, JobKey(7)]`; again `openJob(8)` → unchanged (Review focus 4). FAIL, then
   write it, PASS.
-- [ ] **Step 3 (Claude Code): `JobDetailScreen`.** A `Scaffold` whose `TopAppBar` has a
+- [x] **Step 3 (Claude Code): `JobDetailScreen`.** A `Scaffold` whose `TopAppBar` has a
   back arrow (`detail_back`), the site as title when `Ready`, an open-in-browser action.
   `Loading` → the spinner and `detail_loading`; `Error(Gone)` → `detail_gone`;
   `Error(LoadFailed)` → `detail_error` and a `detail_retry` button. `Ready` → a
@@ -260,10 +260,10 @@ saved state and ViewModels); `Modifier.clickable`; a `Scaffold` with a `TopAppBa
   ad links use `LocalUriHandler.current.openUri(job.url)`. No `maxLines` anywhere.
   Make `scoreColor` internal so both screens share it. Previews: Ready, Dark, Not read
   (no key tasks, no reasons), Loading, Gone, Error, Long + fontScale 2 (Review focus 5).
-- [ ] **Step 4 (Claude Code): rows you can tap.** `JobRow` gets `onClick` (a
+- [x] **Step 4 (Claude Code): rows you can tap.** `JobRow` gets `onClick` (a
   `clickable` before the padding, so the whole row reacts); `FeedScreen`/`FeedRoute` pass
   `onJobClick(job.id)` down.
-- [ ] **Step 5 (Claude Code): `AppNav` and `MainActivity`.** `AppNav`:
+- [x] **Step 5 (Claude Code): `AppNav` and `MainActivity`.** `AppNav`:
   `val backStack = rememberNavBackStack(FeedKey)`; `NavDisplay(backStack, onBack = {
   backStack.removeLastOrNull() }, entryDecorators =
   listOf(rememberSaveableStateHolderNavEntryDecorator(),
@@ -275,8 +275,8 @@ saved state and ViewModels); `Modifier.clickable`; a `Scaffold` with a `TopAppBa
   `JobDetailRoute(…, onBack = { backStack.removeLastOrNull() })`. The detail keeps the
   `Scaffold`'s padding through its own `Scaffold`; `MainActivity` keeps building the
   repository and calls `AppNav(…)` with `Log.w(TAG, msg, e)` as `logError`.
-- [ ] **Step 6:** the checks.
-- [ ] **Step 7 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
+- [x] **Step 6:** the checks.
+- [x] **Step 7 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
   1. Tap a row: the detail opens with the same title and score as the row.
   2. "Open on …" and the top-right icon open the ad in the browser; come back to the app.
   3. Back (gesture and the arrow): the Feed, at the same scroll spot, no "Loading jobs…"
@@ -287,20 +287,38 @@ saved state and ViewModels); `Modifier.clickable`; a `Scaffold` with a `TopAppBa
      job.
   7. Optional: a job gone since the feed loaded (decide it on the web app, then tap it in
      the app without refreshing): "no longer in the feed", no retry (Review focus 3).
-- [ ] **Step 8:** the checks; `git grep -n "ts\.net"`; commit `feat: the job detail with
+- [x] **Step 8:** the checks; `git grep -n "ts\.net"`; commit `feat: the job detail with
   Navigation 3`, push.
 
 ### Task 5: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
   target); in `docs/plan-android-app.md` mark step 5 done; add `problemOf()` to "Written
   by me" in `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 5 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 5 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Log (filled in while doing the step)
 
-- Deploy (Task 1 Step 5):
-- Phone check (Task 4 Step 7):
+- Deploy (Task 1 Step 5): 2026-10-26, web-only, `385d2c4`; 982 tests passed on the Asus;
+  `job-finder-web` active after the restart. Rollback target: `ff0789a`. Phone browser:
+  `/api/jobs/{id}` gives the job's JSON, `/api/jobs/1` the 404.
+- Phone check (Task 4 Step 7): 2026-10-26, over USB: checks 1–6 pass (the detail opens,
+  the ad opens in the browser, Back returns to the same Feed spot both ways, turning the
+  phone keeps the detail, a fast double tap needs one Back, Tailscale off shows the error
+  and Try again loads). Check 7 skipped; it can't work as written anyway: a decided job
+  still answers 200. The 404 comes from a hidden job or one unseen for 7 days.
 - Other findings:
+  - Task 1: the thousands in salaries use a no-break space (`650\u00a0000`); the test's
+    string was corrected.
+  - Task 3: the author asked Claude to write `problemOf()`, so it is not in "Written by me".
+  - Task 4: in 1.2.0, `rememberSaveableStateHolderNavEntryDecorator` is in
+    `androidx.navigation3.runtime`. The two icons are vector drawables (Material 3 no
+    longer brings the icon library). The top-bar ad icon was removed by the author's
+    choice: only the "Open on …" button stays.
+  - Final review (a fresh reviewer): one important finding, fixed: two fast taps on the
+    detail's ← arrow emptied the back stack and crashed the app (`closeJob()` now pops
+    only its own key; the system Back was already safe). Minors left for later: "Open on
+    …" crashes if no app can open the URL; a long KDoc line in `JobDetailScreen.kt`.
+  - App commits `090c130`..`9216f66`; 67 unit tests. Server commit `385d2c4`.

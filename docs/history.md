@@ -4,6 +4,16 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-26 — Android step 5 done: tap a row for the job's detail
+
+`docs/plan-android-step-5.md` (its Log has the findings). Server: `GET /api/jobs/{id}`
+(`JobOut` from `job_out()` in `web/api.py`: the web detail view's texts; 404 for a job not
+in the feed), deployed web-only `385d2c4`, rollback target `ff0789a`. App: Navigation 3
+1.2.0. The back stack holds `FeedKey` / `JobKey(id)`; `NavDisplay` gives each entry its
+own saved state and ViewModels; `JobDetailViewModel` follows step 4's pattern;
+`problemOf()` maps a 404 to "gone". `openJob()` / `closeJob()` guard double taps. Final
+review: a crash from a double tap on the ← arrow, fixed.
+
 ## 2026-10-26 — Where we were during Android step 4 (from CLAUDE.md, written 2026-10-26)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
