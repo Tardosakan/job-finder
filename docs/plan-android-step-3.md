@@ -183,16 +183,16 @@ method); MockWebServer (a real local HTTP server for tests).
   `fun createFeedApi(baseUrl: String): FeedApi` (Retrofit with
   `Json { ignoreUnknownKeys = true }`).
 
-- [ ] **Step 1 (Claude Code): tests** with MockWebServer: a made-up body like Global
+- [x] **Step 1 (Claude Code): tests** with MockWebServer: a made-up body like Global
   constraints' (one row with `"salary": null`, one negative score, one extra field the
   app doesn't know) parses into the expected `FeedDto`; the request's path is
   `/api/feed?sort=score`, and `feed("salary")` sends `sort=salary`; a 500 throws
   `HttpException`. Tests use `runTest` (coroutines-test) to call the `suspend fun`.
-- [ ] **Step 2:** FAIL (doesn't compile).
-- [ ] **Step 3 (Claude Code): write `FeedDto.kt` and `FeedApi.kt`.**
-- [ ] **Step 4:** PASS. Walk through with the author: what the plugin generates, why
+- [x] **Step 2:** FAIL (doesn't compile).
+- [x] **Step 3 (Claude Code): write `FeedDto.kt` and `FeedApi.kt`.**
+- [x] **Step 4:** PASS. Walk through with the author: what the plugin generates, why
   the DTO is not `Job`.
-- [ ] **Step 5:** the checks; commit `feat: FeedApi with Retrofit and kotlinx.serialization`.
+- [x] **Step 5:** the checks; commit `feat: FeedApi with Retrofit and kotlinx.serialization`.
 
 ### Task 5 (app): `FeedRepository`
 
