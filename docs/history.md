@@ -4,6 +4,22 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Android step 10a done: the web's look
+
+`docs/plan-android-step-10a.md` (its Log has the findings). Step 10 was split with the
+author: 10a the look, 10b the screens (Filters, Me, run status, DataStore). Server:
+`/api/feed` rows carry the card's fields (company, posted, facts with icons, tasks,
+requirements, salary lines) and `to_decide` (all jobs, past the 100 cap); deployed
+web-only `767a246`, rollback target `e6371fe`. App: the web's colours in a Material 3
+`ColorScheme` (dynamic colour off; light or dark follows the phone), the warning colour in
+`JobFinderColors` (a `CompositionLocal`), Instrument Sans (variable TTF, scores
+semi-condensed); the web's top bar instead of the bottom tab bar ("Feed · N to decide" with
+a Saved button; Saved with Back and its count; `openSaved()`/`closeSaved()`); Saved's
+stage chips; the card's richer front (fact tags, whole key tasks through `WholeItems` and
+`wholeItemsThatFit()`, requirements dropped under 480 dp, the salary foot). Final review:
+three important findings fixed (`05eecb5`), four minors in the Log. App commits
+`4b3cb38`..`05eecb5`.
+
 ## 2026-10-27 — Where we were after Android step 8 (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.

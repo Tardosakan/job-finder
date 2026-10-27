@@ -116,16 +116,16 @@ copy: `src/job_finder/web/static/app.css`, `templates/_card.html`, `base.html`,
   ```
   `row_info(job, …).card` is already a `CardInfo`, so `feed_out` reads it there.
 
-- [ ] **Step 1:** tests: `test_a_row_has_exactly_the_apps_fields` gains the six fields
+- [x] **Step 1:** tests: `test_a_row_has_exactly_the_apps_fields` gains the six fields
   (made-up job: no AI read, so `tasks == []`, `posted is None`, requirements' texts from
   the card); new `test_a_row_with_tasks_sends_at_most_three` (four key tasks → three);
   `test_to_decide_counts_past_the_cap` (cap monkeypatched to 1, two jobs → one row,
   `to_decide == 2`); `test_no_feed_is_empty` asserts `to_decide == 0`;
   `test_job_out_has_the_detail_fields` expects `icon` in each fact.
-- [ ] **Step 2:** `uv run pytest tests/test_api.py` → the new asserts FAIL.
-- [ ] **Step 3:** the fields in `api.py`.
-- [ ] **Step 4:** the five checks; commit `feat(api): the card's fields in /api/feed`, push.
-- [ ] **Step 5 (Asus): deploy, web-only** (`docs/plan-deploy-asus.md`: pull, tests,
+- [x] **Step 2:** `uv run pytest tests/test_api.py` → the new asserts FAIL.
+- [x] **Step 3:** the fields in `api.py`.
+- [x] **Step 4:** the five checks; commit `feat(api): the card's fields in /api/feed`, push.
+- [x] **Step 5 (Asus): deploy, web-only** (`docs/plan-deploy-asus.md`: pull, tests,
   restart `job-finder-web`); note the rollback target. Then (WSL) curl `/api/feed` over
   the tailnet and check a row has `facts` and the answer `to_decide`.
 
@@ -160,7 +160,7 @@ property: a value set high in the tree that every child can read without passing
   |---|---|
   | `surface` | `background`, `surface` |
   | `surface-card` | `surfaceContainerLow` (cards, list rows) |
-  | `surface-bar` | `surfaceContainer` (top bar, decision bar) |
+  | `surface-bar` | `surfaceContainer` (decision bar; the top bar is `surface`, as the web's) |
   | `surface-high` | `surfaceContainerHigh` (chips, the switch's chosen half) |
   | `ink` / `ink-muted` | `onBackground`, `onSurface` / `onSurfaceVariant` |
   | `outline` / `hairline` | `outline` / `outlineVariant` |
@@ -177,17 +177,17 @@ property: a value set high in the tree that every child can read without passing
   Scores: `JobFinderType.score(30.sp)` on the card, `22.sp` in List, `44.sp` in the
   detail; the salary figure 24/28 (`JobFinderType.salary`).
 
-- [ ] **Step 1 (Claude Code):** the font and licence, colours, `JobFinderColors`, type;
+- [x] **Step 1 (Claude Code):** the font and licence, colours, `JobFinderColors`, type;
   `dynamicColor` and the template's purple colours removed; the screens' hard-coded
   styles moved onto the theme (`ScoreText` uses the score style; cards and rows use
   `surfaceContainerLow` with a 1 dp `outlineVariant` border, no shadow: "nothing else
   casts a shadow" except the dragged card). Previews of Feed, Saved and detail in both
   themes.
-- [ ] **Step 2:** the checks → `BUILD SUCCESSFUL`.
-- [ ] **Step 3 (Android Studio, phone over USB): Run ▶.** The web's blue and orange,
+- [x] **Step 2:** the checks → `BUILD SUCCESSFUL`.
+- [x] **Step 3 (Android Studio, phone over USB): Run ▶.** The web's blue and orange,
   the font; switch the phone to light (Settings → Display → Dark theme off): readable
   everywhere, then back.
-- [ ] **Step 4:** commit `feat: the web's colours and font`.
+- [x] **Step 4:** commit `feat: the web's colours and font`.
 
 ### Task 3 (app): top bars, no bottom bar, the count, Saved's stage chips
 
@@ -221,15 +221,15 @@ language).
 - Saved's stage, as the web's `.saved-stage`: "Applied 21 Oct" in a chip (radius 8 dp,
   `surfaceContainerHigh`, `labelSmall`, a `check_circle` icon in `primary`); "Ad closed"
   in a chip on `JobFinderTheme.colors.warningContainer`.
-- [ ] **Step 1:** tests: `openSaved` from `[Feed]` → `[Feed, Saved]`; twice → still
+- [x] **Step 1:** tests: `openSaved` from `[Feed]` → `[Feed, Saved]`; twice → still
   `[Feed, Saved]`; from `[Feed, Job]` → `[Feed, Saved]`. `toDecide()`: a capped load
   (3 rows, `to_decide` 5) → 5; after a decision → 4; after its Undo → 5; a refresh takes
   the server's new number. The DTO parses `to_decide`, and its absence as 0.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; previews (Feed, Saved with each stage, both themes).
-- [ ] **Step 4:** the checks; phone check: the bars, the count drops on a decision and
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; previews (Feed, Saved with each stage, both themes).
+- [x] **Step 4:** the checks; phone check: the bars, the count drops on a decision and
   comes back on Undo, Saved and Back, the chips; system Back from Saved goes to the Feed.
-- [ ] **Step 5:** commit `feat: the web's top bars and Saved's stage chips`.
+- [x] **Step 5:** commit `feat: the web's top bars and Saved's stage chips`.
 
 ### Task 4 (app): `wholeItemsThatFit()` (your function)
 
@@ -250,12 +250,12 @@ layout (Task 5) only asks.
    */
   fun wholeItemsThatFit(heights: List<Int>, gap: Int, available: Int): Int
   ```
-- [ ] **Step 1 (Claude Code):** the stub (`TODO()`) and tests: no items → 0; all fit;
+- [x] **Step 1 (Claude Code):** the stub (`TODO()`) and tests: no items → 0; all fit;
   exactly fits (`[10, 10]`, gap 4, available 24 → 2); one pixel short (23 → 1); the first
   is too tall → 0, even if a later one is small (`[50, 5]`, available 20 → 0);
   `available` 0 → 0.
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes the body** (5–8 lines). Hints for a beginner:
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes the body** (5–8 lines). Hints for a beginner:
   - `var used = 0` makes a number you can change later (`val` can't change).
   - `for ((index, height) in heights.withIndex()) { … }` walks the list and gives each
     item's position too: index 0 is the first item.
@@ -264,8 +264,8 @@ layout (Task 5) only asks.
   - `if (used + needed > available) return index` stops at the first item that doesn't
     fit; `index` is then exactly how many fitted before it. After the loop, all fitted:
     `return heights.size`.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5:** the checks; commit `feat: wholeItemsThatFit() (written by the author)`.
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5:** the checks; commit `feat: wholeItemsThatFit() (written by the author)`.
 
 ### Task 5 (app): the card's richer front
 
@@ -304,29 +304,29 @@ were given, known while composing).
   ("REQUIREMENTS" label, then label/text rows, one line each, ellipsis), dropped whole
   when the card is under 480 dp tall; foot (a hairline on top, the salary lines: the
   first in the salary style, the rest `bodyMedium`). Gaps 16 dp, padding 24 dp.
-- [ ] **Step 1:** tests: the repository maps every new field; `FeedApiTest` parses a
+- [x] **Step 1:** tests: the repository maps every new field; `FeedApiTest` parses a
   row with facts, tasks and requirements.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; previews: a full card, one with no tasks (no AI read), a
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; previews: a full card, one with no tasks (no AI read), a
   long title at font scale 2, a short card (400 dp), both themes.
-- [ ] **Step 4:** the checks.
-- [ ] **Step 5 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
+- [x] **Step 4:** the checks.
+- [x] **Step 5 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
   1. Cards show the posted date, company, fact tags, tasks, requirements and the salary,
      as the web card does for the same job (open the web on the PC to compare).
   2. A job with a long title: the salary stays at the bottom; tasks show whole or not at
      all, never cut in half.
   3. Swiping, the buttons, a tap for the detail, Undo: as before.
   4. List view and the detail look right in both themes.
-- [ ] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: the card's richer
+- [x] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: the card's richer
   front`, push.
 
 ### Task 6: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
   target); in `docs/plan-android-app.md` mark 10a done; add `wholeItemsThatFit()` to
   "Written by me" in `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 10a done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 10a done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step (10b and later)
@@ -339,6 +339,35 @@ were given, known while composing).
 
 ## Log (filled in while doing the step)
 
-- Deploy (Task 1 Step 5):
-- Phone check (Task 5 Step 5):
+- Deploy (Task 1 Step 5): 2026-10-27, web-only, `767a246`; 999 tests passed on the Asus;
+  `job-finder-web` active after the restart. Rollback target: `e6371fe`. curl (WSL):
+  `/api/feed` → `to_decide` 76, rows with `facts` (with icons), `tasks`, `requirements`,
+  `posted`, `salary_lines`.
+- Phone check (Task 5 Step 5): 2026-10-27, over USB: checks 1–4 pass ("looks good");
+  Tasks 2 and 3 passed their own checks (colours and font in both themes; checks 1–6).
 - Other findings:
+  - Task 2: the screens already read colours and type from the theme, so the change sat
+    in `ui/theme/`. Variable font: `InstrumentSans[wdth,wght].ttf` (axes wdth 75–100, wght
+    400–700) from `google/fonts`; scores at weight 650, width 87.5. Row meta lines moved to
+    `bodyMedium` (the web's 14/20), detail headings to `titleSmall`. App commit `4b3cb38`.
+  - Task 3: `TopBar` shared in `ui/TopBar.kt`; `AppNav` lost its `Scaffold`, each screen
+    has its own (the detail already did). Added `closeSaved()` (Saved's Back pops only
+    Saved, as `closeJob()`), with a test. 138 unit tests. App commit `abb51fe`.
+  - Task 4: the author asked Claude to write `wholeItemsThatFit()`, so it is not in
+    "Written by me". App commit `2ea120c`.
+  - Task 5: `Fact` and `Requirement` already existed (the detail), so `Fact` and `FactDto`
+    gained `icon` (default `""`) instead of a new `model/Fact.kt`; the card's sample data
+    is in `JobCard`'s previews. Icons from Material Symbols Rounded (viewport 960, moved
+    down by a group). 146 unit tests. App commit `923f6b7`.
+  - Final review (a fresh reviewer): three important findings, fixed in `05eecb5` and
+    checked on the phone: (1) the tasks shared the free room 50/50 with the spacer, so
+    tasks dropped out with room left and the salary floated up (now the foot sits outside
+    the weighted body); (2) `WholeItems` measured each task inside the room left, so a
+    two-line task squeezed to one passed as fitting (now measured unbounded); (3) the
+    snackbar's Undo was Material purple (`inverse*` colours set). No UI test for these
+    (Compose UI tests come in step 11). Minors left for later: a second tap on Saved's
+    button reloads Saved (return early when on top); an old server with no salary leaves
+    the foot empty (moot: the server is deployed); the requirements' 480 dp test uses the
+    card's outer height (the web's uses the content box, ~48 dp less); a 16 dp gap stays
+    when tasks exist but none fit.
+  - App commits `4b3cb38`..`05eecb5`. Server commit `767a246`.
