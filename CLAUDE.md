@@ -62,7 +62,9 @@ stops at the first error.
 - When a task or plan is finished, committed and pushed, remind me to run `/clear`, and first
   offer to write a short 'where we are' note. The note replaces "Where we are" above; the
   old one moves to the top of `docs/history.md`.
-- After each finished phase, run /graphify . --update so the graph stays current.
+- After each finished phase, run /graphify . --update so the graph stays current. Its doc
+  reader subagents run on Haiku (`model: "haiku"`), and `docs/history.md` stays out of the
+  graph (excluded in `graphify-out/.graphify_build.json`): both keep the token cost down.
 - Plans mark some functions as mine ("your function"): prepare the signature, docstring and
   tests, and I write the body. Written by me so far: `place_verdict()`, `_block_fields()`,
   `mismatches()`, `_role_family()`, `ad_age()`, `parse_card_salary()`; in Kotlin `greeting()`,
