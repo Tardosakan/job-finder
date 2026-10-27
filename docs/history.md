@@ -4,6 +4,19 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Android step 10b done: Filters, Me, the run status
+
+`docs/plan-android-step-10b.md` (its Log has the findings). Server: `GET /api/status`
+(the latest run's level, time, new jobs, problems; the next run), `GET /api/filters` (the
+Filters page's lines and counts, through a shared `filters_now()`), `hidden` in
+`/api/feed`; deployed web-only `35c2618`, rollback target `767a246`. App: the Dark | Light
+choice kept in DataStore (Cards | List is not: Cards at every start, the author's choice);
+the run status line or "still going" banner under the Feed's bar (`statusLine()`, written
+by Claude at the author's request); Filters (read-only) and the Me button with its problem
+dot in the bar; Me (the greeting, the run's problems, Filters, Dark | Light); the empty
+Feed ("That's all for today", the hidden count, the next run, Check filters), not shown
+while the run is going. App commits `a45f2b1`..`fb640e5`.
+
 ## 2026-10-27 — Where we were after Android step 10a (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.

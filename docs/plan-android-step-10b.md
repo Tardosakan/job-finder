@@ -371,12 +371,12 @@ reused component (`ChoiceSwitch`).
   from the status (left out while the status is unknown); a tonal "Check filters" button
   (`tune`) → `openFilters()`. Replaces `feed_empty`. While the run is going: no empty text
   (the status banner says it).
-- [ ] **Step 1:** tests: `showsDone()` for empty, empty while the run is going, rows left;
+- [x] **Step 1:** tests: `showsDone()` for empty, empty while the run is going, rows left;
   the DTO's `hidden` and its absence.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; previews: empty with hidden jobs, with none, no status yet.
-- [ ] **Step 4:** the checks.
-- [ ] **Step 5 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; previews: empty with hidden jobs, with none, no status yet.
+- [x] **Step 4:** the checks.
+- [x] **Step 5 (Android Studio, phone over USB, Tailscale on): Run ▶.** Check:
   1. The Feed's bar: Saved, Filters, Me; the status line under it says what the web says
      (open the web on the PC to compare).
   2. Filters shows the same rules and counts as the web's Filters; Back goes to the Feed.
@@ -388,16 +388,16 @@ reused component (`ChoiceSwitch`).
      run's time, Check filters opens Filters. Undo your test decisions after.
   6. A problem run can't be made on purpose: its banner and the dot are checked in the
      previews (and the next real warning).
-- [ ] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: the empty Feed`,
+- [x] **Step 6:** the checks; `git grep -n "ts\.net"`; commit `feat: the empty Feed`,
   push.
 
 ### Task 7: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first, with the deploy and its rollback
   target); in `docs/plan-android-app.md` mark 10b done; add `statusLine()` to "Written by
   me" in `CLAUDE.md` (if the author wrote it).
-- [ ] **Step 3:** the five checks; commit `docs: Android step 10b done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 10b done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step (later)
@@ -417,7 +417,7 @@ reused component (`ChoiceSwitch`).
   `/api/status` → a `warning` run ("Yesterday 07:01", 9 new, one problem), `next_run`;
   `/api/filters` → `hidden_now` 257, 8 families, 2 job-type and 16 other rules;
   `/api/feed` → `to_decide` 73, `hidden` 257.
-- Phone check (Task 6 Step 5): not yet. Earlier checks, 2026-10-27, over USB: Task 4 (the
+- Phone check (Task 6 Step 5): 2026-10-27, over USB: "looks good". Earlier checks, 2026-10-27, over USB: Task 4 (the
   orange dot for the warning run, no status line); Task 5 (Filters with the web's counts,
   Me's warning box, Me → Filters → Back to Me, Light kept after closing, no flash): "all
   good".
@@ -437,3 +437,7 @@ reused component (`ChoiceSwitch`).
     replaces `FeedViewSwitch`; the family tags reuse `FactTags` (a new `"check"` icon).
     Filters shows the Me button too; Me refreshes the status when opened. `MainActivity`
     no longer logs the greeting. 182 unit tests. App commit `60c40d8`.
+  - Task 6: `hidden` and `runInProgress` go `FeedDto` → `Feed` → `FeedUiState.Ready`;
+    `showsDone()` decides the empty block, which sits as the first `LazyColumn` item (so
+    pull to refresh still works) in both views. `feed_empty` is gone: `messageRes()` says
+    nothing for an empty Ready. 188 unit tests. App commit `fb640e5`.
