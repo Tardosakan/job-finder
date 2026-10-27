@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Accounts (9a) deployed
+
+- `docs/plan-phase-9a-accounts.md`, commits `7e1a991..e4ad6c0`. One account = one
+  person: the phone's Tailscale login picks it (`profiles.login`, schema 8);
+  `ALLOWED_TAILSCALE_LOGIN` is gone. Collection is shared, ranking per account.
+- Deployed on the Asus: `e4ad6c0`. **Rollback target `b273413`**, together with the
+  schema-7 backup taken just before the migration:
+  `/srv/job-finder-backups/job-finder-2026-10-27.db` (rotation deletes it after 14 days;
+  copy it elsewhere to keep it). Rolling back also needs `ALLOWED_TAILSCALE_LOGIN` back
+  in `.env`.
+- Checked on the phone: same feed, swipe + undo, Saved.
+
 ## 2026-10-27 — Where we were after the alert-warning fix (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of

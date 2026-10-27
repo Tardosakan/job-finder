@@ -330,7 +330,7 @@ pytest.
   - Mark this plan's steps done and add a Log section with findings.
 - [x] **Step 2: Five checks, commit** — `git commit -m "docs: accounts (9a)"`, then push
   (with the author's go).
-- [ ] **Step 3: Deploy, the author on the Asus**, one step at a time:
+- [x] **Step 3: Deploy, the author on the Asus**, one step at a time:
   1. `cd /srv/job-finder && git pull` (as the deploy user, as in `plan-deploy-asus.md`).
   2. `uv run job-finder account login default <your Tailscale login>` — migrates to
      schema 8 and opens your account for your login.
@@ -352,3 +352,9 @@ pytest.
 - Task 4: a fresh database with no login answers 403 to everything, so the old "no
   profile yet" paths can no longer be reached from the phone; they stay as harmless
   branches. The offline page now needs the account table (the login check reads it).
+- Deployed 2026-10-27 (`docs/history.md`): the Asus ran `b273413` before; the migration
+  ran on `account login default …`; the phone works as before.
+- Final review (fresh reviewer): fixed another account's role family neutralising
+  `role_family_other`, and `search remove` crossing accounts. Deferred: an account
+  without enabled preferences makes enrich read every ad; a DB error in the login lookup
+  is a bare 500; `web` doesn't mention a leftover `ALLOWED_TAILSCALE_LOGIN`.
