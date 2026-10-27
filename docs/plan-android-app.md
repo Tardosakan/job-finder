@@ -2,7 +2,8 @@
 
 Date: 2026-10-23 · Status: approved by the author 2026-10-23 (Claude's calls included) · Priority 5 of `docs/roadmap.md` §8
 (after the restyle, finished with R6). This document covers the whole path: the JSON API on
-the Asus and the app. Each step later gets its own task plan (`docs/plan-android-step-N.md`).
+the Asus and the app. Each step later gets its own task plan (`docs/plan-android-step-N.md`). Step 10 was split into 10a and 10b with the author on
+2026-10-27 (`docs/plan-android-step-10a.md`).
 
 ## Why
 
@@ -142,7 +143,8 @@ both sides, a deploy, a phone check. The order follows the roadmap (§8 priority
 | 7 ✅ (2026-10-26) | Saved and Mark applied | `GET /api/saved`, `POST /api/decisions/{id}/applied` | A second list with its own ViewModel; reusing components |
 | 8 ✅ (2026-10-26) | Hilt replaces the manual wiring | — | Dependency injection with Hilt |
 | 9 ✅ (2026-10-27) | Swiping cards (drag gestures) | — (step 6's endpoints) | Gestures and animation in Compose |
-| 10 | Filters (read-only), Me (theme), run status | `GET /api/filters`, `GET /api/status` | Settings with DataStore; theming (light/dark) |
+| 10a | The web's look: colours, font, top bars (no bottom bar), Saved's stage chips, the card's richer front | `/api/feed` gains the card's fields and `to_decide` | Theming: `ColorScheme`, `CompositionLocal`, a bundled font; a custom `Layout` |
+| 10b | Filters (read-only), Me (Dark \| Light, Cards \| List kept), run status | `GET /api/filters`, `GET /api/status` | Settings with DataStore |
 | 11 | UI tests for the main screens | — | Compose UI testing |
 
 Then the app replaces the PWA on the phone for daily use (decision 9).
