@@ -484,12 +484,12 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
 
 - [x] **Step 1: Update the docs** as listed; history notes that backups taken before
   approval hold the uploaded PDF for up to 14 days.
-- [ ] **Step 2: Commit and push** — `git commit -m "docs: master CV and worker (9b)"`.
-- [ ] **Step 3: Deploy** (the author, on the Asus, one step at a time, following
+- [x] **Step 2: Commit and push** — `git commit -m "docs: master CV and worker (9b)"`.
+- [x] **Step 3: Deploy** (the author, on the Asus, one step at a time, following
   `docs/plan-deploy-asus.md`): backup (`job-finder backup`) → `git pull` → `uv sync --frozen`
   → `job-finder init` (migrates to 9) → copy and enable `job-finder-worker.service` →
   restart `job-finder-web` → `systemctl status job-finder-worker` is active.
-- [ ] **Step 4: First real run:** upload the real CV from the phone, review, approve,
+- [x] **Step 4: First real run:** upload the real CV from the phone, review, approve,
   check the English draft; `job-finder usage` shows the cost. Record the rollback target
   (`34924fe` + the schema-8 backup) and the result in `docs/history.md`.
 

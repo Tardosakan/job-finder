@@ -4,6 +4,46 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after the master CV (9b) was built (from CLAUDE.md)
+
+- **Master CV + worker (9b) is built and on `main` (`e6df0f7`), not deployed yet.**
+  Plan + Log: `docs/plan-phase-9b-master-cv.md`. Schema 9 (`ai_requests`, `master_cvs`),
+  `job-finder worker` with its own unit `job-finder-worker.service`, the phone page
+  Me → Master CV. Tried on the dev PC with a made-up CV against the real API ($0.08).
+- **Next: deploy 9b on the Asus**, plan Task 6 steps 3–4: maintenance window (stop the
+  timers, `job-finder-web`), backup with the old code, `git pull`, `uv sync --frozen`,
+  `uv run job-finder init` (→ schema 9), install and enable the worker unit
+  (`docs/plan-deploy-asus.md` B12), start everything, then upload the real CV from the
+  phone, check, approve, check the English draft. Rollback target `34924fe` plus that
+  day's schema-8 backup; record it in `docs/history.md`. Then `/graphify . --update`.
+- **After that: part 3** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
+  (tailored CV + cover letter), with its own plan. Open choices from the 9b review: Opus
+  vs a cheaper model for CV reading, and the deferred minors in the plan's Log.
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b.
+
+## 2026-10-27 — Master CV (9b) deployed on the Asus
+
+- Deployed `c70c801` at ~22:30 in a maintenance window (timers and `job-finder-web`
+  stopped; backup with the old code by starting `job-finder-backup.service` by hand →
+  `job-finder-2026-10-27.db`, schema 8; `git pull`, `uv sync --frozen` (adds `pypdf`),
+  `init` → schema 9; worker unit installed and enabled per `docs/plan-deploy-asus.md`
+  B12; all four units active).
+- **Rollback target:** `34924fe` plus `/srv/job-finder-backups/job-finder-2026-10-27.db`
+  (taken 22:29, before the migration; the 06:30 backup of 2026-10-28 is schema 9).
+- First real run: the real CV uploaded from the phone (web app; the Android app has no CV
+  screens until part 4), read (request #1), approved, translated to English (request #2;
+  the first translation failed a check and the retry passed). Cost on
+  `claude-opus-5-5`: 2 logged calls (a translation and its retry log as one row),
+  ≈ $0.14.
+- Found: the file picker shows only PDFs (`accept="application/pdf"`), so a CV still in
+  Word or only on the PC shows "no files".
+
 ## 2026-10-27 — Where we were after accounts (9a) (from CLAUDE.md)
 
 - **Accounts (9a) are live on the Asus** (`e4ad6c0`; rollback target `b273413` plus the
