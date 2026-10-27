@@ -306,12 +306,28 @@ $ systemctl is-active tailscaled job-finder-web && tailscale serve status    # q
 $ journalctl -u job-finder-web -n 20 --no-pager                              # the app's log (it can't write logs/)
 ```
 
+### B12. The AI worker (phase 9b)
+`job-finder-worker.service`: always on, runs `job-finder worker` (reads the uploaded CV
+and translates it). Outbound network only to Anthropic's published API addresses
+(`160.79.104.0/23`, `2607:6bc0::/48`, checked against the docs on 2026-10-27); writes
+only to `/srv/job-finder/data`. It reads `ANTHROPIC_API_KEY` from `/srv/job-finder/.env`
+like the collector. First install (after the 9b migration, `docs/plan-phase-9b-master-cv.md`
+Task 6):
+```bash
+$ sudo cp deploy/systemd/job-finder-worker.service /etc/systemd/system/ && sudo systemctl daemon-reload
+$ sudo systemctl enable --now job-finder-worker
+$ systemctl status job-finder-worker --no-pager | head -5      # active (running)
+$ journalctl -u job-finder-worker -n 20 --no-pager             # its log
+```
+If Anthropic ever changes its addresses, the worker's requests fail with "The AI service
+couldn't be reached": update `IPAddressAllow` in the unit.
+
 ### Restore drill (only when needed)
 ```bash
-$ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web
+$ sudo systemctl stop job-finder.timer job-finder-backup.timer job-finder-web job-finder-worker
 $ cd /srv/job-finder/data && mv job-finder.db job-finder.db.broken && rm -f job-finder.db-wal job-finder.db-shm
 $ cp /srv/job-finder-backups/job-finder-YYYY-MM-DD.db job-finder.db && chmod 600 job-finder.db && uv run job-finder runs --limit 1
-$ sudo systemctl start job-finder.timer job-finder-backup.timer job-finder-web
+$ sudo systemctl start job-finder.timer job-finder-backup.timer job-finder-web job-finder-worker
 ```
 A backup from before 2026-10-19 is schema 3: run `uv run job-finder init` before starting the units again, or the web unit refuses to start.
 
@@ -320,7 +336,7 @@ Log in first: `git pull` uses the deploy key in `~/.ssh`.
 ```bash
 $ cd /srv/job-finder && git pull && uv sync --frozen && uv run pytest -q | tail -1
 $ sudo cp deploy/systemd/job-finder*.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload   # only if unit files changed
-$ sudo systemctl restart job-finder-web                                     # the app keeps running the old code until restarted
+$ sudo systemctl restart job-finder-web job-finder-worker                   # both keep running the old code until restarted
 ```
 **An update with a new migration** goes through a maintenance window like phase 7's D3, outside 06:25–07:40: stop the timers and `job-finder-web`, take a backup with the **old** code, then `git pull`, `uv sync --frozen`, `uv run job-finder init`, and start everything again. Only the CLI migrates; the web unit refuses to start on an old schema.
 

@@ -45,6 +45,11 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   columns), `runs.py` (`run_sources`: which adapters ran under which terms);
   `decisions.py`: swipes (`like`/`pass`) with their ranking snapshot, undo, Saved,
   `applied_at`; `decided_posting_ids()` covers a whole duplicate group.
+  `requests.py` (9b, schema 9): `ai_requests` (the web app queues, the worker claims;
+  the uploaded PDF in `input` until `drop_pdfs()`, under `secure_delete`, at approval,
+  a failed import or a new upload), `worker_spend_usd()`; `cv.py`: `master_cvs`, one
+  draft and one approved per account and language (`save_draft`, `edit_field`,
+  `remove_item`, `approve`).
   `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
   without legal forms, same folded title, overlapping place, both seen in 7 days; the
   posting with `feed_text` is canonical; another site's copy takes over only after the
@@ -54,6 +59,23 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `run_searches.cards_outside`, an index on `postings.duplicate_of`.
 - `extract/` — `facts.py`: the `Facts` model (pydantic, strict JSON schema) and
   `card_facts()` fallback; `ai.py`: `ClaudeExtractor`, `PROMPT_VERSION` (bump on prompt change).
+- `cv/` (9b) — the master CV, the facts every tailored CV is checked against. `model.py`
+  (web-safe, pydantic only): `MasterCV` (goal, experience, education, skills with level,
+  languages, projects, qualifications), `Contact` (stored apart, so no later AI call gets
+  it), `ImportAnswer`; `IMPORT_SCHEMA`/`CV_SCHEMA` carry no nullable unions (with them the
+  API refuses the import schema as "grammar too large"): `""` stands for none and the
+  models turn it into `None`. `paths.py`: read/set/remove a field by path
+  (`experience[1].end`). `checks.py`: `cv_flags()` (`date_flags()`, empty sections),
+  `translation_problems()` (a translation must keep every item, date, level and name;
+  only skill names may change, and `renamed_skills()` highlights those). Worker only:
+  `pdf.py` (`pdf_text()` with `pypdf`: ≤ 10 pages, no password, ≥ 300 characters of text
+  or it is a scan) and `ai.py` (`CvReader.read_cv()`/`translate_cv()`, `CV_MODEL` =
+  Opus 5.5, structured outputs, server-side refusal fallback, `CV_*_VERSION`).
+- `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
+  `cv_translate`) oldest first, refuses them above the month's cap
+  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; only `cv_*` calls count), logs every call
+  in `ai_calls`, stores drafts in `master_cvs`; a row left `running` by a crash is failed
+  on the next start. Never migrates; refuses an old schema.
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
   the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses
@@ -98,15 +120,22 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   routes in `create_app`): `feed_out()` builds `GET /api/feed` (List's rows; Pydantic
   models `FeedOut`/`FeedRowOut`, `Sort` = `display.SORTS`). `display.list_rows()` is the
   sort-then-cap (`FEED_LIST`) that the List page and the API share.
-- `cli.py` — `job-finder init | search add/list/remove | collect | enrich | runs | jobs |
+  `cv.py` (9b): the Master CV page `/cv` (Me → Master CV; `cv.js`) and `/api/cv*`:
+  upload (base64 PDF inside JSON, ≤ 5 MB, `%PDF-`; 409 while one is being read), every
+  field editable, highlights (the AI's unsure paths + `cv_flags()`), remove an item,
+  approve (an approved import queues the other language when there is none; tapping
+  approve again retries a failed translation). It never reads a PDF or calls the AI.
+- `cli.py` — `job-finder init | account | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
-  backup | web`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old
+  backup | web | worker`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old
   schema and a non-loopback `--host`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
   rotated; default folder `~/job-finder-backups`.
 - `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
-  06:30, `collect` at 07:00, and `web` (always on, `127.0.0.1:8765`, one worker, no outbound
-  network, writes only to `/srv/job-finder/data/`, which holds the DB). All three alert on
+  06:30, `collect` at 07:00, `web` (always on, `127.0.0.1:8765`, one worker, no outbound
+  network, writes only to `/srv/job-finder/data/`, which holds the DB) and `worker` (9b,
+  always on, outbound only to Anthropic's published API addresses, writes only to
+  `/srv/job-finder/data/`). All four alert on
   failure via `job-finder-alert@.service`. Deployment to the Asus home server:
   `docs/plan-deploy-asus.md` (read-only deploy key; everything outside the
   eCryptfs-encrypted home; Tailscale and `tailscale serve` for the phone).

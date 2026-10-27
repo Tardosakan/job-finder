@@ -76,6 +76,28 @@ uv run job-finder --account anna ranked                 # anna's feed
 
 Without `--account`, commands use `default`. `--account` goes before the command.
 
+## Master CV
+
+The master CV is the set of facts every tailored CV is checked against (phase 9b). On
+the phone: **Me → Master CV → Upload CV (PDF)**. The PDF must have a text layer (the one
+your word processor saves; a scan is refused), at most 10 pages and 5 MB.
+
+The worker reads it (about a minute) into a draft: check the highlighted fields (the
+reader was unsure, or a date doesn't add up), correct anything wrong, then **Approve**.
+Approving deletes the uploaded PDF and starts the other language (Hungarian ↔ English);
+check that draft once and approve it too. A renamed skill in the translation is
+highlighted: tool names should stay as they are.
+
+```bash
+uv run job-finder worker          # runs the queue; on the Asus the worker unit does this
+uv run job-finder worker --once   # until the queue is empty (testing)
+uv run job-finder usage           # what the AI cost, CV calls included
+```
+
+The worker needs `ANTHROPIC_API_KEY`. Its spending is capped per calendar month
+(`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5): above it, requests are refused and the page
+says so. Reading a CV once costs about $0.05–0.20.
+
 ## Reading the ads
 
 After the searches, `collect` reads the new ads (skip with `--no-enrich`):

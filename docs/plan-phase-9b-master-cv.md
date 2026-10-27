@@ -165,7 +165,7 @@ on the worker's spend refuses requests above it. The review screen is a PWA page
   `Settings.cv_model`, `Settings.ai_monthly_cap_usd = 5.0`, `Settings.worker_poll_seconds = 3.0`
   with their env names (Global Constraints).
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_requests.py`:
+- [x] **Step 1: Write the failing tests** in `tests/test_requests.py`:
   - `test_queue_claim_finish`: queue two → `claim_next` returns the first, status `running`,
     `started_at` set; a second `claim_next` returns the second; a third returns `None`.
   - `test_open_request_ignores_finished`.
@@ -178,12 +178,12 @@ on the worker's spend refuses requests above it. The review screen is a PWA page
     `pytest.approx(6.00)`.
   - `test_unknown_model_priced_at_highest`: `price_of("claude-new") == (4.00, 20.00)`.
   - In `tests/test_db.py`, the existing latest-version assertion becomes 9.
-- [ ] **Step 2: Run** `uv run pytest tests/test_requests.py tests/test_db.py -v` — FAIL
+- [x] **Step 2: Run** `uv run pytest tests/test_requests.py tests/test_db.py -v` — FAIL
   (no module / version 8).
-- [ ] **Step 3: Implement** the migration, `db/requests.py` and the `config.py` additions;
+- [x] **Step 3: Implement** the migration, `db/requests.py` and the `config.py` additions;
   `cli._usage` uses `config.PRICES_PER_MTOK`.
-- [ ] **Step 4: Run** `uv run pytest -v` — PASS.
-- [ ] **Step 5: Five checks, commit** — `git commit -m "feat(db): AI request rows, master CV table, worker cost cap"`
+- [x] **Step 4: Run** `uv run pytest -v` — PASS.
+- [x] **Step 5: Five checks, commit** — `git commit -m "feat(db): AI request rows, master CV table, worker cost cap"`
 
 ### Task 2: The master CV model, its checks, and the store
 
@@ -262,7 +262,7 @@ The rules the tests pin: `end` before `start` → `Flag("<section>[i].end", "cv.
 (`School` and `Project` have no `current`: use `getattr(item, "current", False)`);
 missing dates give no flag here (`cv_flags` handles `no_end`).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `tests/test_cv_model.py`: `test_import_schema_is_strict` (every object in
     `IMPORT_SCHEMA` has `additionalProperties: false` and all its properties required);
     `test_bad_date_rejected` (`"05/2021"` → `ValidationError`); `test_sample_cv_round_trips`.
@@ -281,12 +281,12 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
     `test_edit_clears_unsure_path`; `test_remove_shifts_unsure_indexes`
     (`unsure = ["projects[2].name"]`, remove `projects[0]` → `["projects[1].name"]`);
     `test_contact_edit`; `test_approve_replaces_old_and_drops_pdfs`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_cv_model.py tests/test_cv_checks.py tests/test_cv_store.py -v` — FAIL.
-- [ ] **Step 3: Implement** `cv/model.py`, `cv/paths.py`, `cv/checks.py` (with
+- [x] **Step 2: Run** `uv run pytest tests/test_cv_model.py tests/test_cv_checks.py tests/test_cv_store.py -v` — FAIL.
+- [x] **Step 3: Implement** `cv/model.py`, `cv/paths.py`, `cv/checks.py` (with
   `date_flags` as a stub: `raise NotImplementedError  # your function`), `db/cv.py`.
-- [ ] **Step 4: Hand `date_flags()` to the author**; wait for the body. Then run
+- [x] **Step 4: Hand `date_flags()` to the author**; wait for the body. Then run
   `uv run pytest -v` — PASS.
-- [ ] **Step 5: Five checks, commit** — `git commit -m "feat(cv): master CV model, checks and store"`
+- [x] **Step 5: Five checks, commit** — `git commit -m "feat(cv): master CV model, checks and store"`
 
 ### Task 3: Reading the PDF and the AI calls
 
@@ -329,11 +329,11 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
     employers, schools, tools, skills, certificates and projects exactly; keep every item,
     date, level and year; add and drop nothing.
 
-- [ ] **Step 1: `uv add pypdf`**, then in `tests/factories.py` write
+- [x] **Step 1: `uv add pypdf`**, then in `tests/factories.py` write
   `make_pdf(lines: Sequence[str]) -> bytes` (a minimal one-page PDF with a Helvetica text
   stream, written by hand: catalog, pages, page, font, content, xref) and use
   `pypdf.PdfWriter` for a blank page and an encrypted copy in the tests.
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 2: Write the failing tests:**
   - `tests/test_cv_pdf.py`: `test_text_pdf_read` (lines from `make_pdf` come back),
     `test_blank_page_is_scanned`, `test_encrypted_refused`, `test_garbage_unreadable`
     (`b"%PDF-1.4 nonsense"`), `test_eleven_pages_refused`.
@@ -345,10 +345,10 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
     extra job → `CvInvalid`, two calls, usage summed); `test_translate_never_sees_contact`
     (the recorded request JSON contains none of "Teszt Elek", "teszt@example.com",
     "+36 1 234 5678").
-- [ ] **Step 3: Run** `uv run pytest tests/test_cv_pdf.py tests/test_cv_ai.py -v` — FAIL.
-- [ ] **Step 4: Implement** `cv/pdf.py` and `cv/ai.py`.
-- [ ] **Step 5: Run** `uv run pytest -v` — PASS.
-- [ ] **Step 6: Five checks, commit** (with `uv.lock`) — `git commit -m "feat(cv): read the CV PDF and the import/translate calls"`
+- [x] **Step 3: Run** `uv run pytest tests/test_cv_pdf.py tests/test_cv_ai.py -v` — FAIL.
+- [x] **Step 4: Implement** `cv/pdf.py` and `cv/ai.py`.
+- [x] **Step 5: Run** `uv run pytest -v` — PASS.
+- [x] **Step 6: Five checks, commit** (with `uv.lock`) — `git commit -m "feat(cv): read the CV PDF and the import/translate calls"`
 
 ### Task 4: The worker, its CLI command and systemd unit
 
@@ -390,7 +390,7 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
     (Anthropic's published API addresses; DNS goes to the local resolver). Step 5 checks
     the ranges against the Anthropic docs page before it is committed.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_worker.py` (a fake `CvReader`
+- [x] **Step 1: Write the failing tests** in `tests/test_worker.py` (a fake `CvReader`
   that counts calls; `make_pdf` from factories):
   - `test_import_makes_draft`: queued import → `done`, a `draft` `master_cvs` row,
     contact stored apart, one `ai_calls` row `purpose="cv_import"`; the PDF is still there
@@ -407,12 +407,12 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
   - In `tests/test_deploy.py`: the worker unit exists, has `IPAddressDeny=any`, no
     `ReadWritePaths` other than `/srv/job-finder/data`, and `ExecStart` ends in `job-finder worker`
     (follow the file's existing checks for the web unit).
-- [ ] **Step 2: Run** `uv run pytest tests/test_worker.py tests/test_deploy.py -v` — FAIL.
-- [ ] **Step 3: Implement** `worker.py`, the `worker` command, the unit.
-- [ ] **Step 4: Run** `uv run pytest -v` — PASS.
-- [ ] **Step 5: Check the IP ranges** in the unit against Anthropic's "IP addresses" docs
+- [x] **Step 2: Run** `uv run pytest tests/test_worker.py tests/test_deploy.py -v` — FAIL.
+- [x] **Step 3: Implement** `worker.py`, the `worker` command, the unit.
+- [x] **Step 4: Run** `uv run pytest -v` — PASS.
+- [x] **Step 5: Check the IP ranges** in the unit against Anthropic's "IP addresses" docs
   page (outbound/API ranges); fix them if they differ.
-- [ ] **Step 6: Five checks, commit** — `git commit -m "feat(worker): the AI request worker and its unit"`
+- [x] **Step 6: Five checks, commit** — `git commit -m "feat(worker): the AI request worker and its unit"`
 
 ### Task 5: The web app: upload, review, edit, approve
 
@@ -450,7 +450,7 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
   - `me.html`: a "Master CV" item above Filters, linking `/cv`, its sub-line the state
     ("Not uploaded" / "Draft to check" / "Approved: HU, EN").
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_cv_web.py` (the `TestClient`
+- [x] **Step 1: Write the failing tests** in `tests/test_cv_web.py` (the `TestClient`
   setup of `tests/test_web.py`, two accounts `a@example.com` and `b@example.com`):
   - `test_upload_queues_import`: 200, a `queued` row with the bytes and file name.
   - `test_upload_not_pdf_400`, `test_upload_too_big_413`, `test_second_upload_while_open_409` (Review Focus 5).
@@ -465,13 +465,13 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
   - `test_approve_translation_queues_nothing`.
   - `test_cv_page_renders` (upload button when empty; a highlighted field and an Approve
     button with a draft) and `test_me_links_cv`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_cv_web.py tests/test_web.py -v` — FAIL.
-- [ ] **Step 3: Implement** routes, models, template, `cv.js`, strings, CSS.
-- [ ] **Step 4: Run** `uv run pytest -v` and the `node --check` loop — PASS.
-- [ ] **Step 5: Try it on the dev PC:** `uv run job-finder web` in one terminal and
+- [x] **Step 2: Run** `uv run pytest tests/test_cv_web.py tests/test_web.py -v` — FAIL.
+- [x] **Step 3: Implement** routes, models, template, `cv.js`, strings, CSS.
+- [x] **Step 4: Run** `uv run pytest -v` and the `node --check` loop — PASS.
+- [x] **Step 5: Try it on the dev PC:** `uv run job-finder web` in one terminal and
   `uv run job-finder worker` in another, upload a made-up CV PDF, review, approve, wait
   for the English draft. (The real CV only on the Asus, Task 6.)
-- [ ] **Step 6: Five checks, commit** — `git commit -m "feat(web): master CV upload, review and approval"`
+- [x] **Step 6: Five checks, commit** — `git commit -m "feat(web): master CV upload, review and approval"`
 
 ### Task 6: Docs and the deploy on the Asus
 
@@ -482,7 +482,7 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
   rules: the web app writes request rows, only the worker calls the AI for CVs),
   `docs/history.md`, this plan's Log.
 
-- [ ] **Step 1: Update the docs** as listed; history notes that backups taken before
+- [x] **Step 1: Update the docs** as listed; history notes that backups taken before
   approval hold the uploaded PDF for up to 14 days.
 - [ ] **Step 2: Commit and push** — `git commit -m "docs: master CV and worker (9b)"`.
 - [ ] **Step 3: Deploy** (the author, on the Asus, one step at a time, following
@@ -504,4 +504,21 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
 
 ## Log
 
-(Filled in during execution: deviations, review findings, deferred minors.)
+- **Task 2:** `date_flags()` was written by Claude at the author's request, not by the
+  author (so it is not in `CLAUDE.md`'s list).
+- **Task 3:** the translation retry is a fresh one-turn request with the problems
+  appended, not a reply in a conversation.
+- **Task 4:** the worker never migrates and refuses an old schema (like `web`); it gets
+  the CLI's connection. A missing `ANTHROPIC_API_KEY` exits 2 (the CLI's usage-error
+  code). The unit's IP ranges matched Anthropic's docs page on 2026-10-27.
+- **Task 5:** the API models and the page's view model are in `web/cv.py`. Approving an
+  approved import again queues the translation when it failed (there was no way to retry).
+- **Task 5, the real run on the dev PC** (made-up CV, real API, $0.08) found two things
+  the tests could not:
+  - the API refused `IMPORT_SCHEMA`: "The compiled grammar is too large". The AI schemas
+    now carry no nullable unions (`""` = none; an optional enum gets `""`), and the models
+    turn `""` into `None`. Both schemas checked against the API.
+  - Hungarian soft skills ("pontossag") stayed Hungarian in the English CV, because a
+    translation had to keep every skill name. Skill names may now be translated; each
+    renamed one is highlighted on the English draft (`renamed_skills()`), and the prompt
+    keeps tool names. `CV_TRANSLATE_VERSION` is `cv-translate-v2`.

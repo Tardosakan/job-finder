@@ -4,6 +4,17 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Master CV and the worker (9b) built
+
+- `docs/plan-phase-9b-master-cv.md`, branch `phase-9b-master-cv`. Schema 9
+  (`ai_requests`, `master_cvs`), `job-finder worker` + `job-finder-worker.service`, the
+  Master CV page (Me → Master CV). The uploaded PDF lives in the DB until the CV is
+  approved: **backups taken in between hold it for up to 14 days** (rotation).
+- Tried on the dev PC with a made-up CV against the real API: import, approval,
+  translation; $0.08. That run found the API refusing the first import schema ("compiled
+  grammar is too large": nullable unions) and Hungarian soft skills left untranslated;
+  both fixed (plan Log).
+
 ## 2026-10-27 — Accounts (9a) deployed
 
 - `docs/plan-phase-9a-accounts.md`, commits `7e1a991..e4ad6c0`. One account = one
