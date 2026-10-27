@@ -143,7 +143,6 @@ GOOD_AUTH = "mx.google.com; dkim=pass header.i=@profession.hu header.s=default"
 @pytest.mark.parametrize(
     "mail",
     [
-        _mail(sender="Someone <jobs@example.com>"),
         _mail(auth=["mx.google.com; dkim=fail header.i=@profession.hu"]),
         _mail(auth=["mx.google.com; dkim=pass header.i=@example.com"]),
         _mail(auth=["mx.google.com; dkim=pass header.i=@notprofession.hu"]),
@@ -153,7 +152,6 @@ GOOD_AUTH = "mx.google.com; dkim=pass header.i=@profession.hu header.s=default"
         _mail(auth=[]),
     ],
     ids=[
-        "sender",
         "dkim-fail",
         "other-domain",
         "lookalike",
@@ -169,6 +167,30 @@ def test_unverified_email_stays_in_inbox_with_one_warning(mail: bytes) -> None:
     assert [o.keyword for o in outcomes] == ["inbox"]
     assert outcomes[0].cards == []
     assert outcomes[0].error is not None and "2 email(s)" in outcomes[0].error
+    assert "allasertesito@profession.hu" in outcomes[0].error
+
+
+def test_non_alert_senders_are_skipped_quietly() -> None:
+    # The alerts account's own Google notices, an employer's reply: not alerts, and
+    # nothing to fix, so no daily warning. They stay in the inbox, unread.
+    others = [
+        _mail(sender="Google <no-reply@accounts.google.com>"),
+        _mail(sender="Profession.hu <info@profession.hu>"),
+    ]
+    mailbox = FakeMailbox({"INBOX": [*others, _mail("top5.eml")]})
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert [o.keyword[:5] for o in outcomes] == ["TOP 5"]
+    assert mailbox.moved == ["3"]
+
+
+def test_only_non_alert_emails_still_count_as_silence() -> None:
+    mailbox = FakeMailbox(
+        {"INBOX": [_mail(sender="Google <no-reply@accounts.google.com>")]}
+    )
+    outcomes = list(_adapter(mailbox, quiet_days=3).collect([]))
+    assert [o.error for o in outcomes] == [
+        "no alert email for 3 days - check the Gmail forward"
+    ]
 
 
 def test_unverified_note_survives_a_missing_done_label() -> None:

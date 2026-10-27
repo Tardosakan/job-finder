@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 SOURCE_NAME = "email"
 TERMS = Terms(status="own inbox", forbidden=False)
 PASSWORD_ENV = "JOB_FINDER_IMAP_PASSWORD"
-INBOX_KEYWORD = "inbox"  # the outcome for the mailbox itself: login, silence, rejects
+INBOX_KEYWORD = "inbox"  # the mailbox itself: login, silence, failed DKIM
 # The alerts account's own Gmail writes the topmost Authentication-Results header.
 _AUTH_SERVER = "mx.google.com"
 _DKIM_PASS = re.compile(r"\bdkim=pass\b[^;]*?\bheader\.[id]=@?([\w.-]+)", re.IGNORECASE)
@@ -116,8 +116,13 @@ class EmailAlerts:
                 assert isinstance(message, EmailMessage)
                 sender = parseaddr(str(message.get("From", "")))[1].lower()
                 parser = self._parsers.get(sender)
-                if parser is None or not _dkim_passed(message, parser.dkim_domain):
-                    rejected.append(sender or "?")
+                if parser is None:
+                    # Not an alert (the account's own notices, an employer's reply):
+                    # nothing to fix, so no warning. It stays in the inbox.
+                    log.info("skipped email %s from %s: no alert parser", uid, sender)
+                    continue
+                if not _dkim_passed(message, parser.dkim_domain):
+                    rejected.append(sender)
                     continue
                 sent = _sent_at(message)
                 outcome = _outcome(message, parser, sent)
@@ -139,7 +144,7 @@ class EmailAlerts:
         if rejected:
             notes.append(
                 f"left {len(rejected)} email(s) in the inbox: could not verify"
-                f" sender or DKIM ({', '.join(sorted(set(rejected)))})"
+                f" DKIM ({', '.join(sorted(set(rejected)))})"
             )
         if unmoved:
             notes.append(

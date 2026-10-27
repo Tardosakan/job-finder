@@ -19,9 +19,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
   It does what the web app does; since step 11, 28 Compose UI tests run on the PC with
   Robolectric inside its checks. Rollback target on the Asus: `767a246`.
-- **Next: the forwarded email alerts.** The last run (2026-10-26) left 7 emails in the inbox
-  (sender or DKIM not verified: info@profession.hu, Google), so they still aren't read
-  (`docs/plan-phase-8a-2.md`). Then 8a step 3; the README phone screenshot.
+- **The forwarded email alerts work** (runs #18–#21 read 5 alerts, 45 jobs); non-alert
+  emails are now skipped without a warning (`docs/plan-phase-8a-2.md`, not deployed yet).
+  Next: 8a step 3 (does the profession.hu adapter stay on?); the README phone screenshot.
 - Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
   Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.

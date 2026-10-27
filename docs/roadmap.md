@@ -550,9 +550,11 @@ Each is too small for its own phase; fix one when it is next to other work.
   education, work mode, place, posted), for when two applications both lead to an
   interview; mocked up while planning R5 (`docs/plan-restyle.md`, decision 7). An idea to
   check first: reading employers' replies from email ("the employer viewed your
-  application", a reply from `info@`) to move a job's stage. It touches private mail, so it
-  needs its own plan; today the alerts inbox refuses those emails on purpose
-  (`docs/plan-phase-8a-2.md`, decision 5 check).
+  application", a reply from `info@`) to move a job's stage, and a single job offer from
+  `profession@` as a feed card. The hard part is matching a reply to an Applied posting
+  (it often names only the company). It touches private mail, so it needs its own plan;
+  since 2026-10-27 the alerts inbox skips those emails quietly and leaves them there
+  (`docs/plan-phase-8a-2.md`).
 - **12.** README / portfolio polish: architecture, the sources and their terms status, the
   limitations, a stage C summary pointing to this document, and no real ad data.
   Before going public, also replace the author's real alert names and topics in

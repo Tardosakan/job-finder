@@ -381,7 +381,10 @@ forwarded `allasertesito@profession.hu` alert ("TOP 5", after the 07:06 run) wit
 topmost header `mx.google.com; dkim=pass header.i=@profession.hu`: DKIM survives the Gmail
 forward (SPF names the forwarder, which the check ignores). The author narrowed the
 forwarding filter to `from:allasertesito@profession.hu` and archived the 9 emails.
-Still to see: run #18 reads that alert (cards from `email`, no `inbox` warning).
+Run #18 (2026-10-24) read the first forwarded alert (20 jobs); by run #21, 5 alerts and
+45 postings with email text. The daily `inbox` warning about 7 non-alerts (info@profession.hu,
+Google notices) was noise: since 2026-10-27 an email from a sender no parser claims is
+skipped with only a log line; a claimed sender that fails DKIM still warns.
 
 ## Not in this step
 
@@ -392,10 +395,8 @@ Still to see: run #18 reads that alert (cards from `email`, no `inbox` warning).
 - **Later (author's list, 2026-10-21):**
   - `ImapMailbox.__init__`: close the SSL socket when `login()` fails (it stays open until
     the process ends; harmless for one daily run).
-  - The "could not verify sender or DKIM" note: say which check failed (unknown sender vs.
-    DKIM failed); the 2026-10-23 warning listed only unknown senders.
-  - Maybe skip `no-reply@accounts.google.com` without a warning (the alerts account's own
-    notices).
+  - ~~Say which check failed; skip Google's notices quietly.~~ Done 2026-10-27: unknown
+    senders are skipped without a warning, so the note is only about failed DKIM.
   - Before the repo ever goes public: replace the real alert names and topics left in the
     fixtures and this plan ("Sales, IT support, Helpdesk", `keyword=Sales`) with invented
     ones (`local/anonymise_alert.py` + its specs rebuild the fixtures).
