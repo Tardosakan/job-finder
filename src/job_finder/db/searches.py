@@ -105,9 +105,13 @@ def list_searches(
     ]
 
 
-def remove_search(conn: sqlite3.Connection, search_id: int) -> bool:
+def remove_search(conn: sqlite3.Connection, profile_id: int, search_id: int) -> bool:
+    """False when the account has no saved search with that id."""
     return (
-        conn.execute("DELETE FROM saved_searches WHERE id = ?", (search_id,)).rowcount
+        conn.execute(
+            "DELETE FROM saved_searches WHERE id = ? AND profile_id = ?",
+            (search_id, profile_id),
+        ).rowcount
         > 0
     )
 

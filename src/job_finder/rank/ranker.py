@@ -4,7 +4,7 @@ import functools
 import json
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any, Literal
 
@@ -46,6 +46,9 @@ class JobView:
     page_posted_on: date | None = None  # the ad page's own date
     first_seen: date | None = None
     today: date | None = None  # the day to rank as of
+    # Every account's role families, the list the AI reads each ad against (9a): a
+    # family in it but not in this account's own list is "other" for this account.
+    families_read: tuple[str, ...] = ()
 
 
 def job_view(
@@ -56,12 +59,14 @@ def job_view(
     *,
     today: date | None = None,
     page_posted_on: str | None = None,
+    families_read: Sequence[str] = (),
 ) -> JobView:
     """posting is a postings row: its list columns are JSON text.
 
     address is the ad page's structured fields (posting_details.structured), if read.
     today: the day to rank as of; without it an age rule is unknown (card checks).
     page_posted_on: the ad page's date (posting_details.posted_on), if read.
+    families_read: `union_role_families()` of all accounts' enabled preferences.
     """
     requirements = json.loads(posting["requirements"])
     employment = json.loads(posting["employment"])
@@ -84,6 +89,7 @@ def job_view(
         page_posted_on=_day(page_posted_on),
         first_seen=_day(_column(posting, "first_seen")),
         today=today,
+        families_read=tuple(families_read),
     )
 
 
@@ -227,10 +233,12 @@ def _evaluate(
         )
         return bool(names), tuple(names)
     if isinstance(match, RoleFamilies):
-        return _role_family(match, job, match.families)
+        return _role_family(match, _seen_by(job, match.families), match.families)
     if isinstance(match, RoleFamilyOther):
         # Without an enabled list there is nothing to be "other" than.
-        return _role_family(match, job, wanted) if wanted else (None, ())
+        if not wanted:
+            return (None, ())
+        return _role_family(match, _seen_by(job, wanted), wanted)
     if isinstance(match, AdAge):
         age = _age(job)
         if age is None:
@@ -296,6 +304,16 @@ def _age_words(days: int) -> str:
     if days < 730:
         return f"{days // 30} months"
     return f"{days // 365} years"
+
+
+def _seen_by(job: JobView, own: Sequence[str]) -> JobView:
+    """The job as an account with the families `own` sees it: another account's
+    family is "other" for it. A family in no current list stays as it is (an old
+    read, neutral in _role_family)."""
+    family = job.facts.role_family
+    if family in (None, "other") or family in own or family not in job.families_read:
+        return job
+    return replace(job, facts=job.facts.model_copy(update={"role_family": "other"}))
 
 
 def _role_family(

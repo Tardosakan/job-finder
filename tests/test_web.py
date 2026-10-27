@@ -997,6 +997,24 @@ def test_swipes_go_to_the_login_s_account(client, db_path):
     assert row["profile_id"] == anna_id
 
 
+def test_another_accounts_job_type_is_other_for_me(tmp_path):
+    # The AI read the ad against both lists and answered Anna's "nursing": for me
+    # (no nursing in my list) it is "other", so my push-down applies.
+    mine = [
+        Preference("my job type", "job_type", RoleFamilies(("helpdesk",)), "boost", 3),
+        Preference("other job type", "job_type", RoleFamilyOther(), "push_down", 8),
+    ]
+    path = tmp_path / "x.db"
+    one_job_db(path, mine, title="Ápoló")
+    extracted(path, ai_facts(role_family="nursing", job_type="ápoló"))
+    nursing = Preference("nursing", "job_type", RoleFamilies(("nursing",)), "boost", 3)
+    add_anna(path, [nursing])
+    client = TestClient(create_app(web_settings(path)))
+    [my_row] = client.get("/api/feed", headers=ME).json()["jobs"]
+    [annas_row] = client.get("/api/feed", headers=ANNA).json()["jobs"]
+    assert (my_row["score"], annas_row["score"]) == (-8, 3)
+
+
 # --- Filters (read-only) -------------------------------------------------------------
 
 

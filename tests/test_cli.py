@@ -68,6 +68,21 @@ def test_search_remove_unknown_id(tmp_path):
     assert cli.main(["search", "remove", "99"], settings=settings(tmp_path)) == 2
 
 
+def test_search_remove_stays_in_the_account(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    cli.main(["account", "add", "anna"], settings=s)
+    capsys.readouterr()
+    cli.main(["search", "list"], settings=s)
+    search_id = capsys.readouterr().out.split("\n")[1].split()[0]
+    assert (
+        cli.main(["--account", "anna", "search", "remove", search_id], settings=s) == 2
+    )
+    assert "anna" in capsys.readouterr().err
+    cli.main(["search", "list"], settings=s)
+    assert "helpdesk" in capsys.readouterr().out  # the default account keeps it
+
+
 def test_collect_exit_code_follows_status(tmp_path):
     s = settings(tmp_path)
     cli.main(["search", "add", "helpdesk"], settings=s)

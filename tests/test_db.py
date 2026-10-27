@@ -125,9 +125,11 @@ def test_add_search_rejects_duplicates_and_bad_pages(db):
 
 
 def test_remove_search(db):
-    sid = add_search(db, ensure_default_profile(db), "helpdesk")
-    assert remove_search(db, sid) is True
-    assert remove_search(db, sid) is False
+    pid = ensure_default_profile(db)
+    sid = add_search(db, pid, "helpdesk")
+    assert remove_search(db, pid + 1, sid) is False  # another account's id
+    assert remove_search(db, pid, sid) is True
+    assert remove_search(db, pid, sid) is False
     assert list_searches(db) == []
 
 

@@ -55,7 +55,7 @@ from job_finder.http import PoliteFetcher, make_client
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
-from job_finder.rank.feed import current_rankings, ranked_jobs
+from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import (
     PreferenceError,
@@ -356,8 +356,8 @@ def _search_list(args, conn: sqlite3.Connection, settings: Settings, sources) ->
 
 
 def _search_remove(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    if not remove_search(conn, args.id):
-        raise UsageError(f"no saved search with id {args.id}")
+    if not remove_search(conn, _profile_id(args, conn), args.id):
+        raise UsageError(f"no saved search #{args.id} in account {args.account!r}")
     conn.commit()
     print(f"Removed search #{args.id}.")
     return 0
@@ -627,6 +627,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             address,
             today=_now().date(),
             page_posted_on=page_posted_on,
+            families_read=families_read(conn),
         )
         ranking = rank(view, prefs)
         state = "hidden, " if ranking.hidden else ""

@@ -475,6 +475,27 @@ def test_family_no_longer_in_the_list_is_unknown():
     assert rank(job(ai=ai), JOB_TYPES).reasons == ()
 
 
+def test_another_accounts_family_is_other_for_me():
+    # Anna's "nursing" is in the list the AI read against (the union of all
+    # accounts' lists), but not in mine: for me the job is "other".
+    view = job_view(
+        posting(title="Ápoló"),
+        None,
+        facts(role_family="nursing", job_type="ápoló"),
+        families_read=(*FAMILIES, "nursing"),
+    )
+    ranking = rank(view, JOB_TYPES)
+    assert reasons(ranking) == ["-8 other job type: ápoló"]
+
+
+def test_family_read_by_no_list_stays_unknown():
+    # Not in any account's current list: read before a list was edited.
+    view = job_view(
+        posting(), None, facts(role_family="network"), families_read=FAMILIES
+    )
+    assert rank(view, JOB_TYPES).reasons == ()
+
+
 def test_other_needs_an_enabled_family_list():
     ai = facts(role_family="other", job_type="bérszámfejtő")
     disabled = pref("my job type", RoleFamilies(FAMILIES), "boost", 3, enabled=False)

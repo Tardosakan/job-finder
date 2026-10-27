@@ -10,8 +10,9 @@ from typing import NamedTuple
 from job_finder.db.decisions import decided_posting_ids
 from job_finder.db.extractions import latest_facts
 from job_finder.db.postings import active_postings, postings_with_ad
+from job_finder.db.preferences import enabled_preference_sets
 from job_finder.db.runs import running_runs
-from job_finder.rank.prefs import Preference
+from job_finder.rank.prefs import Preference, union_role_families
 from job_finder.rank.ranker import JobView, Ranking, job_view, rank
 
 # A run still "running" after this long has crashed: it must not hide jobs forever.
@@ -46,11 +47,12 @@ def ranked_jobs(
     rows = active_postings(
         conn, seen_since=now.date() - timedelta(days=seen_days), today=now.date()
     )
+    read = families_read(conn)
     for row in rows:  # newest first; the stable sort below keeps that within a score
         # A card-only score that changes minutes later would be a wrong swipe snapshot.
         if row["id"] in decided or row["first_run_id"] in in_progress:
             continue
-        jobs.append(_feed_job(conn, row, prefs, today=now.date()))
+        jobs.append(_feed_job(conn, row, prefs, today=now.date(), families=read))
     jobs.sort(key=lambda j: -j.ranking.score)
     return FeedResult(
         visible=[j for j in jobs if not j.ranking.hidden],
@@ -77,7 +79,11 @@ def active_job(
         today=now.date(),
         posting_id=posting_id,
     )
-    return _feed_job(conn, rows[0], prefs, today=now.date()) if rows else None
+    if not rows:
+        return None
+    return _feed_job(
+        conn, rows[0], prefs, today=now.date(), families=families_read(conn)
+    )
 
 
 def current_rankings(
@@ -88,10 +94,18 @@ def current_rankings(
     as_of: posting id -> the day to rank it as of (its swipe day), so an ad that has
     aged since the swipe doesn't look like a mismatch.
     """
+    read = families_read(conn)
     return {
-        row["id"]: _feed_job(conn, row, prefs, today=as_of[row["id"]]).ranking
+        row["id"]: _feed_job(
+            conn, row, prefs, today=as_of[row["id"]], families=read
+        ).ranking
         for row in postings_with_ad(conn, list(as_of))
     }
+
+
+def families_read(conn: sqlite3.Connection) -> tuple[str, ...]:
+    """The role families the AI reads ads against: every account's, as enrich uses."""
+    return union_role_families(enabled_preference_sets(conn))
 
 
 def runs_in_progress(conn: sqlite3.Connection, *, now: datetime) -> set[int]:
@@ -110,6 +124,7 @@ def _feed_job(
     prefs: Sequence[Preference],
     *,
     today: date,
+    families: Sequence[str],
 ) -> FeedJob:
     address = json.loads(row["detail_structured"] or "{}")
     view = job_view(
@@ -119,5 +134,6 @@ def _feed_job(
         address,
         today=today,
         page_posted_on=row["detail_posted_on"],
+        families_read=families,
     )
     return FeedJob(row, view, rank(view, prefs))

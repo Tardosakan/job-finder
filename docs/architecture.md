@@ -63,7 +63,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (`health.evaluate_enrich()`). It judges for every account at once:
   `pref_sets = enabled_preference_sets(conn)`; an ad is skipped only when
   `hidden_for_everyone()` (every account's `card_hidden()` hides it), and the AI's
-  role-family list is `union_role_families(pref_sets)`.
+  role-family list is `union_role_families(pref_sets)`. The feed passes that union to
+  `job_view(families_read=…)` (`feed.families_read()`), so another account's family
+  counts as "other" for an account that doesn't list it.
 - `rank/` — `match.py`: Hungarian-aware keyword matching (`term_pattern`, `find_terms`);
   `prefs.py`: `Preference` model, TOML parsing/validation; `ranker.py`: `job_view()`,
   `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch);
