@@ -31,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 8  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 9  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 

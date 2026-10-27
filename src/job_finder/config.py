@@ -9,7 +9,21 @@ from dotenv import load_dotenv
 
 # Here, not in extract.ai: loading settings must not import the AI client (web app).
 EXTRACT_MODEL = "claude-haiku-5-5"
+# The worker reads the CV once and translates it once; every later check rests on it.
+CV_MODEL = "claude-opus-5-5"
 MIN_REQUEST_INTERVAL = 5.0
+
+# USD per million tokens (input, output), for estimates and the worker's cost cap.
+PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
+
+
+def price_of(model: str) -> tuple[float, float]:
+    """The model's prices; an unknown model counts at the highest, so the cap holds."""
+    return PRICES_PER_MTOK.get(model) or max(PRICES_PER_MTOK.values())
 
 
 @dataclass(frozen=True)
@@ -29,6 +43,9 @@ class Settings:
     web_port: int = 8765
     # Which adapters run (git-ignored; see sources.example.toml). Missing: none run.
     sources_path: Path = Path("sources.toml")
+    cv_model: str = CV_MODEL
+    ai_monthly_cap_usd: float = 5.0  # the worker refuses requests above this
+    worker_poll_seconds: float = 3.0
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -56,4 +73,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         backup_keep=int(env.get("JOB_FINDER_BACKUP_KEEP") or 14),
         web_port=int(env.get("JOB_FINDER_WEB_PORT") or 8765),
         sources_path=Path(env.get("JOB_FINDER_SOURCES") or "sources.toml"),
+        cv_model=env.get("JOB_FINDER_CV_MODEL") or CV_MODEL,
+        ai_monthly_cap_usd=float(env.get("JOB_FINDER_AI_MONTHLY_CAP_USD") or 5.0),
     )

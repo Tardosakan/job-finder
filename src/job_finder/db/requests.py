@@ -1,0 +1,159 @@
+"""AI request rows: the web app queues them, the worker claims and finishes them."""
+
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal, cast
+
+from job_finder.config import price_of
+
+Kind = Literal["cv_import", "cv_translate"]
+Status = Literal["queued", "running", "done", "failed", "refused"]
+
+_COLUMNS = (
+    "id, profile_id, kind, status, input_name, source_cv_id, result_cv_id, error,"
+    " created_at"
+)
+
+
+@dataclass(frozen=True)
+class AiRequest:
+    """One request, without its input bytes (`request_input()` reads those)."""
+
+    id: int
+    profile_id: int
+    kind: Kind
+    status: Status
+    input_name: str | None
+    source_cv_id: int | None
+    result_cv_id: int | None
+    error: str | None
+    created_at: str
+
+
+def queue_request(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    kind: Kind,
+    *,
+    at: datetime,
+    input: bytes | None = None,
+    input_name: str | None = None,
+    source_cv_id: int | None = None,
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO ai_requests (profile_id, kind, input, input_name, source_cv_id,"
+        " created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (profile_id, kind, input, input_name, source_cv_id, _stamp(at)),
+    )
+    assert cursor.lastrowid is not None
+    return cursor.lastrowid
+
+
+def open_request(
+    conn: sqlite3.Connection, profile_id: int, kind: Kind
+) -> AiRequest | None:
+    """The account's queued or running request of this kind, if any."""
+    row = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests WHERE profile_id = ? AND kind = ?"
+        " AND status IN ('queued', 'running') ORDER BY id DESC LIMIT 1",
+        (profile_id, kind),
+    ).fetchone()
+    return _request(row) if row else None
+
+
+def latest_request(
+    conn: sqlite3.Connection, profile_id: int, kind: Kind
+) -> AiRequest | None:
+    row = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests WHERE profile_id = ? AND kind = ?"
+        " ORDER BY id DESC LIMIT 1",
+        (profile_id, kind),
+    ).fetchone()
+    return _request(row) if row else None
+
+
+def claim_next(conn: sqlite3.Connection, *, at: datetime) -> AiRequest | None:
+    """The oldest queued request, now marked running."""
+    row = conn.execute(
+        "UPDATE ai_requests SET status = 'running', started_at = ?"
+        " WHERE id = (SELECT id FROM ai_requests WHERE status = 'queued'"
+        " ORDER BY id LIMIT 1)"
+        f" RETURNING {_COLUMNS}",
+        (_stamp(at),),
+    ).fetchone()
+    return _request(row) if row else None
+
+
+def request_input(conn: sqlite3.Connection, request_id: int) -> bytes | None:
+    row = conn.execute(
+        "SELECT input FROM ai_requests WHERE id = ?", (request_id,)
+    ).fetchone()
+    return row[0] if row else None
+
+
+def finish_request(
+    conn: sqlite3.Connection,
+    request_id: int,
+    status: Status,
+    *,
+    at: datetime,
+    error: str | None = None,
+    result_cv_id: int | None = None,
+) -> None:
+    conn.execute(
+        "UPDATE ai_requests SET status = ?, error = ?, result_cv_id = ?,"
+        " finished_at = ? WHERE id = ?",
+        (status, error, result_cv_id, _stamp(at), request_id),
+    )
+
+
+def fail_stale(conn: sqlite3.Connection, *, at: datetime) -> int:
+    """Requests left running by a worker that stopped: failed, so nobody waits."""
+    return conn.execute(
+        "UPDATE ai_requests SET status = 'failed', error = 'cv.error.restarted',"
+        " finished_at = ? WHERE status = 'running'",
+        (_stamp(at),),
+    ).rowcount
+
+
+def drop_pdfs(conn: sqlite3.Connection, profile_id: int) -> None:
+    """Delete the account's uploaded PDFs; secure_delete zeroes the freed pages."""
+    conn.execute("PRAGMA secure_delete = ON")
+    conn.execute(
+        "UPDATE ai_requests SET input = NULL WHERE profile_id = ? AND input IS NOT NULL",
+        (profile_id,),
+    )
+
+
+def worker_spend_usd(conn: sqlite3.Connection, *, now: datetime) -> float:
+    """What the worker's AI calls (purpose cv_*) cost this calendar month, estimated."""
+    rows = conn.execute(
+        "SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_calls"
+        " WHERE purpose LIKE 'cv\\_%' ESCAPE '\\' AND substr(at, 1, 7) = ?"
+        " GROUP BY model",
+        (now.strftime("%Y-%m"),),
+    ).fetchall()
+    total = 0.0
+    for model, input_tokens, output_tokens in rows:
+        per_in, per_out = price_of(model)
+        total += (input_tokens * per_in + output_tokens * per_out) / 1e6
+    return total
+
+
+def _request(row: sqlite3.Row) -> AiRequest:
+    return AiRequest(
+        id=row["id"],
+        profile_id=row["profile_id"],
+        kind=cast(Kind, row["kind"]),
+        status=cast(Status, row["status"]),
+        input_name=row["input_name"],
+        source_cv_id=row["source_cv_id"],
+        result_cv_id=row["result_cv_id"],
+        error=row["error"],
+        created_at=row["created_at"],
+    )
+
+
+def _stamp(at: datetime) -> str:
+    return at.isoformat(timespec="seconds")

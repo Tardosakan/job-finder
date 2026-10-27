@@ -13,7 +13,7 @@ import anthropic
 import httpx
 
 from job_finder.backup import BackupError, backup_database
-from job_finder.config import Settings, load_settings
+from job_finder.config import PRICES_PER_MTOK, Settings, load_settings
 from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
@@ -806,10 +806,6 @@ def _web(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         proxy_headers=False,
     )
     return 0
-
-
-# USD per million input / output tokens, for the estimate in `job-finder usage`.
-PRICES_PER_MTOK = {"claude-haiku-5-5": (0.10, 0.50)}
 
 
 def _backup(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:

@@ -16,7 +16,7 @@ from job_finder.db.searches import ensure_default_profile
 def test_migration_adds_login_column(db):
     columns = {r["name"] for r in db.execute("PRAGMA table_info(profiles)")}
     assert "login" in columns
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 8
+    assert db.execute("PRAGMA user_version").fetchone()[0] >= 8
 
 
 def test_login_is_unique_when_set(db):
