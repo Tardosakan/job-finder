@@ -298,14 +298,14 @@ by several screens (the Activity's store, as the Feed's since step 6).
   bars: `StatusBar(statusLine(run))` (nothing for `Problem`, nothing while `status` is null).
   The Feed's `onRefresh` and its first load also refresh the status; Saved's entry refreshes
   it when shown.
-- [ ] **Step 1:** tests: the DTO parses a run, `"run": null`, and an unknown level;
+- [x] **Step 1:** tests: the DTO parses a run, `"run": null`, and an unknown level;
   `StatusViewModel` null → status; a failed refresh keeps the old one; a failed first load
   stays null. Keys: `openMe` from `[Feed, Saved]` → `[Feed, Me]`, twice → one Me;
   `openFilters` from `[Feed, Me]` → `[Feed, Me, Filters]`, twice → one; `close` only the top.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; previews of the line, the going banner, the Me button with
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; previews of the line, the going banner, the Me button with
   each dot, both themes.
-- [ ] **Step 4:** the checks; commit `feat: the run status and the Me button`.
+- [x] **Step 4:** the checks; commit `feat: the run status and the Me button`.
 
 ### Task 5 (app): Filters and Me
 
@@ -425,3 +425,8 @@ reused component (`ChoiceSwitch`).
   - Task 3: the author asked Claude to write `statusLine()`, so it is not in "Written by
     me". ktlint wraps a long `if … else` inside a `when` branch badly: put it on its own
     line after `->`. App commits `b6429bb`, `7f3dac0`.
+  - Task 4: the dot is a plain `Box` over the circle, not `BadgedBox` (its place and ring
+    copy `.jf-avatar__dot`: 12 dp, a 2 dp ring in the surface colour; warning = `tertiary`,
+    the web's `--pass`). `MeButton` takes the run and asks `statusLine()` whether to show
+    the dot. Filters and Me open empty screens (bar and Back) until Task 5. 174 unit
+    tests. App commit `0238610`.
