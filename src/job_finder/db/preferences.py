@@ -72,10 +72,14 @@ def list_preferences(
     ]
 
 
-def set_enabled(conn: sqlite3.Connection, pref_id: int, enabled: bool) -> bool:
+def set_enabled(
+    conn: sqlite3.Connection, profile_id: int, pref_id: int, enabled: bool
+) -> bool:
+    """False when the account has no preference with that id."""
     return (
         conn.execute(
-            "UPDATE preferences SET enabled = ? WHERE id = ?", (int(enabled), pref_id)
+            "UPDATE preferences SET enabled = ? WHERE id = ? AND profile_id = ?",
+            (int(enabled), pref_id, profile_id),
         ).rowcount
         > 0
     )

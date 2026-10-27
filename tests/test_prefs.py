@@ -286,9 +286,10 @@ def test_set_enabled(db):
     replace_preferences(db, pid, parse(SENIOR))
     (pref,) = list_preferences(db, pid)
     assert pref.id is not None
-    assert set_enabled(db, pref.id, False)
+    assert set_enabled(db, pid, pref.id, False)
     assert list_preferences(db, pid, enabled_only=True) == []
-    assert not set_enabled(db, 999, True)
+    assert not set_enabled(db, pid, 999, True)
+    assert not set_enabled(db, pid + 1, pref.id, True)  # another account's id
 
 
 def test_area_counties_suffix_removed():

@@ -737,3 +737,102 @@ def test_retry_failed_uses_the_family_prompt_version(tmp_path, capsys):
     argv = ["enrich", "--retry-failed"]
     cli.main(argv, settings=s, sources={"profession": FakeAdSource(0)})
     assert "Failed AI extractions cleared for retry: 1" in capsys.readouterr().out
+
+
+# Phase 9a: accounts.
+
+
+def test_account_add_list_login(tmp_path, capsys):
+    s = settings(tmp_path)
+    assert (
+        cli.main(["account", "add", "anna", "--login", "Anna@Example.com"], settings=s)
+        == 0
+    )
+    assert cli.main(["account", "login", "default", "me@example.com"], settings=s) == 0
+    capsys.readouterr()
+    assert cli.main(["account", "list"], settings=s) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any("anna" in line and "anna@example.com" in line for line in lines)
+    assert any("default" in line and "me@example.com" in line for line in lines)
+
+
+def test_account_list_shows_a_dash_without_login(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    capsys.readouterr()
+    cli.main(["account", "list"], settings=s)
+    assert any(
+        "anna" in line and "—" in line for line in capsys.readouterr().out.splitlines()
+    )
+
+
+def test_account_login_taken_is_a_usage_error(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna", "--login", "anna@example.com"], settings=s)
+    assert (
+        cli.main(["account", "login", "default", "ANNA@example.com"], settings=s) == 2
+    )
+    assert "anna" in capsys.readouterr().err
+
+
+def test_account_add_taken_name_is_a_usage_error(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    assert cli.main(["account", "add", "anna"], settings=s) == 2
+    assert "anna" in capsys.readouterr().err
+
+
+def test_prefs_import_into_other_account(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    path = str(tmp_path / "prefs.toml")
+    assert cli.main(["--account", "anna", "prefs", "import", path], settings=s) == 0
+    capsys.readouterr()
+    cli.main(["--account", "anna", "prefs", "list"], settings=s)
+    assert "linux" in capsys.readouterr().out
+    cli.main(["prefs", "list"], settings=s)
+    assert "linux" not in capsys.readouterr().out
+
+
+def test_ranked_uses_the_accounts_preferences(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    cli.main(
+        ["--account", "anna", "prefs", "import", str(tmp_path / "prefs.toml")],
+        settings=s,
+    )
+    capsys.readouterr()
+    cli.main(["--account", "anna", "ranked"], settings=s)
+    assert "+2 linux: linux" in capsys.readouterr().out
+    cli.main(["ranked"], settings=s)
+    assert "No preferences yet" in capsys.readouterr().out
+
+
+def test_search_add_into_other_account_and_list(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    assert cli.main(["--account", "anna", "search", "add", "orvos"], settings=s) == 0
+    assert cli.main(["search", "add", "helpdesk"], settings=s) == 0
+    capsys.readouterr()
+    cli.main(["search", "list"], settings=s)
+    lines = capsys.readouterr().out.splitlines()
+    assert any("orvos" in line and "anna" in line for line in lines)
+    assert any("helpdesk" in line and "default" in line for line in lines)
+
+
+def test_unknown_account_is_a_usage_error(tmp_path, capsys):
+    assert cli.main(["--account", "nobody", "ranked"], settings=settings(tmp_path)) == 2
+    err = capsys.readouterr().err
+    assert "nobody" in err and "job-finder account add nobody" in err
+
+
+def test_prefs_enable_other_accounts_id_refused(tmp_path, capsys):
+    s = ranked_db(tmp_path)
+    cli.main(["prefs", "import", str(tmp_path / "prefs.toml")], settings=s)
+    cli.main(["account", "add", "anna"], settings=s)
+    capsys.readouterr()
+    cli.main(["prefs", "list"], settings=s)
+    pref_id = capsys.readouterr().out.splitlines()[1].split()[0]
+    assert cli.main(["--account", "anna", "prefs", "disable", pref_id], settings=s) == 2
+    assert "anna" in capsys.readouterr().err
+    assert cli.main(["prefs", "disable", pref_id], settings=s) == 0

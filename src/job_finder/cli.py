@@ -15,6 +15,12 @@ import httpx
 from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
 from job_finder.db import open_db
+from job_finder.db.accounts import (
+    account_by_name,
+    add_account,
+    list_accounts,
+    set_login,
+)
 from job_finder.db.connection import connect, schema_version
 from job_finder.db.decisions import all_decisions, clear_decisions, swipe_counts
 from job_finder.db.details import forget_ad_texts, get_detail, refetchable_postings
@@ -34,6 +40,7 @@ from job_finder.db.preferences import (
 )
 from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
+    DEFAULT_PROFILE,
     EXAMPLE_KEYWORDS,
     add_search,
     ensure_default_profile,
@@ -109,7 +116,28 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="job-finder", description="Collect job ads you search for."
     )
+    parser.add_argument(
+        "--account",
+        default=DEFAULT_PROFILE,
+        help="whose searches, preferences and swipes (default: %(default)s)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
+
+    account = commands.add_parser("account", help="manage accounts (one per person)")
+    account_commands = account.add_subparsers(dest="account_command", required=True)
+    account_commands.add_parser("list", help="list accounts").set_defaults(
+        handler=_account_list
+    )
+    account_add = account_commands.add_parser("add", help="add an account")
+    account_add.add_argument("name")
+    account_add.add_argument("--login", help="the Tailscale login that opens it")
+    account_add.set_defaults(handler=_account_add)
+    account_login = account_commands.add_parser(
+        "login", help="set the Tailscale login that opens an account"
+    )
+    account_login.add_argument("name")
+    account_login.add_argument("login")
+    account_login.set_defaults(handler=_account_login)
 
     init = commands.add_parser("init", help="create the database")
     init.add_argument(
@@ -233,8 +261,53 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _profile_id(args, conn: sqlite3.Connection) -> int:
+    """The --account's profile id; the default account is made on first use."""
+    if args.account == DEFAULT_PROFILE:
+        return ensure_default_profile(conn)
+    account = account_by_name(conn, args.account)
+    if account is None:
+        known = sorted(a.name for a in list_accounts(conn))
+        raise UsageError(
+            f"no account named {args.account!r} (known: {known});"
+            f" add it with: job-finder account add {args.account}"
+        )
+    return account.id
+
+
+def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    ensure_default_profile(conn)
+    conn.commit()
+    print(f"{'id':>4}  {'name':<12}  login")
+    for a in list_accounts(conn):
+        print(f"{a.id:>4}  {a.name:<12}  {a.login or '—'}")
+    return 0
+
+
+def _account_add(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    ensure_default_profile(conn)  # ids stay in order: the default account comes first
+    try:
+        account = add_account(conn, args.name, login=args.login)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+    conn.commit()
+    print(f"Added account #{account.id} {account.name!r}.")
+    return 0
+
+
+def _account_login(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    ensure_default_profile(conn)
+    try:
+        account = set_login(conn, args.name, args.login)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+    conn.commit()
+    print(f"Account {account.name!r} opens for {account.login}.")
+    return 0
+
+
 def _init(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    profile_id = ensure_default_profile(conn)
+    profile_id = _profile_id(args, conn)
     added = 0
     if args.example:
         existing = {s.keyword for s in list_searches(conn, profile_id)}
@@ -261,7 +334,7 @@ def _init(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 def _search_add(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     try:
         search_id = add_search(
-            conn, ensure_default_profile(conn), args.keyword, max_pages=args.pages
+            conn, _profile_id(args, conn), args.keyword, max_pages=args.pages
         )
     except ValueError as exc:
         raise UsageError(str(exc)) from exc
@@ -271,10 +344,12 @@ def _search_add(args, conn: sqlite3.Connection, settings: Settings, sources) -> 
 
 
 def _search_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    print(f"{'id':>4}  {'pages':>5}  {'enabled':<7}  keyword")
+    names = {a.id: a.name for a in list_accounts(conn)}
+    print(f"{'id':>4}  {'pages':>5}  {'enabled':<7}  {'account':<12}  keyword")
     for s in list_searches(conn):
         print(
-            f"{s.id:>4}  {s.max_pages:>5}  {'yes' if s.enabled else 'no':<7}  {s.keyword}"
+            f"{s.id:>4}  {s.max_pages:>5}  {'yes' if s.enabled else 'no':<7}"
+            f"  {names[s.profile_id]:<12}  {s.keyword}"
         )
     return 0
 
@@ -389,7 +464,8 @@ def _default_sources(
         if name not in known:
             raise UsageError(
                 f"{settings.sources_path.name}: no profile named {name!r}"
-                f" (known: {sorted(known)}); more profiles come in phase 9a"
+                f" (known: {sorted(known)});"
+                f" add it with: job-finder account add {name}"
             )
     enabled = config.sources
     # One fetcher for searches and ad pages: the spacing between requests holds across both.
@@ -538,7 +614,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             f"\nfacts ({extraction['model']}, {extraction['prompt_version']}):\n{facts}"
         )
 
-    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
+    prefs = list_preferences(conn, _profile_id(args, conn), enabled_only=True)
     if prefs:
         ad_text, address, page_posted_on = None, None, None
         if detail is not None and detail["status"] == "ok":
@@ -561,7 +637,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 
 def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    profile_id = ensure_default_profile(conn)
+    profile_id = _profile_id(args, conn)
     prefs = list_preferences(conn, profile_id, enabled_only=True)
     if not prefs:
         print(
@@ -620,7 +696,7 @@ ROUGH_BELOW = 10
 
 
 def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    profile_id = ensure_default_profile(conn)
+    profile_id = _profile_id(args, conn)
     rows = all_decisions(conn, profile_id)
     decisions = [snapshot_from_row(row) for row in rows]
     if not decisions:
@@ -661,7 +737,7 @@ def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _prefs_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     print(f"{'id':>4}  {'on':<3}  {'action':<9}  {'weight':>6}  {'group':<10}  label")
-    for p in list_preferences(conn, ensure_default_profile(conn)):
+    for p in list_preferences(conn, _profile_id(args, conn)):
         weight = "-" if p.action == "hide" else str(p.weight)
         print(
             f"{p.id:>4}  {'yes' if p.enabled else 'no':<3}  {p.action:<9}  "
@@ -678,15 +754,15 @@ def _prefs_import(args, conn: sqlite3.Connection, settings: Settings, sources) -
     except PreferenceError as exc:
         raise UsageError(str(exc)) from exc
     # The file is the whole list: preferences missing from it are removed.
-    replaced = replace_preferences(conn, ensure_default_profile(conn), prefs)
+    replaced = replace_preferences(conn, _profile_id(args, conn), prefs)
     conn.commit()
     print(f"Imported {len(prefs)} preferences (replaced {replaced}).")
     return 0
 
 
 def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    if not set_enabled(conn, args.id, args.enabled):
-        raise UsageError(f"no preference with id {args.id}")
+    if not set_enabled(conn, _profile_id(args, conn), args.id, args.enabled):
+        raise UsageError(f"no preference #{args.id} in account {args.account!r}")
     conn.commit()
     state = "enabled" if args.enabled else "disabled (until the next prefs import)"
     print(f"Preference #{args.id} {state}.")

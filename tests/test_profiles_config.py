@@ -142,7 +142,7 @@ def test_unknown_profile_is_an_error(tmp_path, capsys, requested):  # noqa: F811
     )
     assert cli.main(["collect", "--no-enrich"], settings=s) == 2
     err = capsys.readouterr().err
-    assert "no profile named 'grc'" in err and "phase 9a" in err
+    assert "no profile named 'grc'" in err and "job-finder account add grc" in err
     assert requested == []
 
 
