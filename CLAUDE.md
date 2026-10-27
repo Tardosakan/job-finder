@@ -11,23 +11,19 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after Android step 10b)
+## Where we are (2026-10-27, after Android step 11)
 
-- **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
-  Design: `docs/plan-android-app.md` (steps 1–11, step 10 split into 10a and 10b, done in
-  order). App repo `Tardosakan/job-finder-android` at
-  `C:\Users\laube\projects\job-finder-android` (WSL: `/mnt/c/...`); git from WSL only;
-  its checks and rules are in its own `CLAUDE.md`.
-- **Steps 1–10b done**, their plans' Logs have the findings: the Feed (swipe cards or a
-  list), decide with Undo, the detail, Saved and Mark applied, Hilt, the web's look; since
-  10b the run status line, Filters (read-only), Me (greeting, the run's problems, Dark |
-  Light kept in DataStore) and the empty Feed. Server `/api/status`, `/api/filters` and
-  `hidden` deployed (rollback target `767a246`).
-- **Next: step 11**, UI tests for the main screens (Compose UI testing). Write its task
-  plan first. Steps 6–8's and 10a's small leftovers are in their Logs.
-- Open: the last run (2026-10-26) warned that 7 emails were left in the inbox (sender or
-  DKIM not verified: info@profession.hu, Google), so the forwarded alerts still aren't
-  read (`docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
+  `docs/plan-android-app.md`, each plan's Log has the findings). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
+  (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+  It does what the web app does; since step 11, 28 Compose UI tests run on the PC with
+  Robolectric inside its checks. Rollback target on the Asus: `767a246`.
+- **Next: the forwarded email alerts.** The last run (2026-10-26) left 7 emails in the inbox
+  (sender or DKIM not verified: info@profession.hu, Google), so they still aren't read
+  (`docs/plan-phase-8a-2.md`). Then 8a step 3; the README phone screenshot.
+- Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
+  Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
 
 ## Setup and commands
