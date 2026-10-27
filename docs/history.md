@@ -4,6 +4,31 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after Android step 11 (from CLAUDE.md, written 2026-10-27)
+
+- **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
+  `docs/plan-android-app.md`, each plan's Log has the findings). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
+  (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+  It does what the web app does; since step 11, 28 Compose UI tests run on the PC with
+  Robolectric inside its checks. Rollback target on the Asus: `767a246`.
+- **Next: the forwarded email alerts.** The last run (2026-10-26) left 7 emails in the inbox
+  (sender or DKIM not verified: info@profession.hu, Google), so they still aren't read
+  (`docs/plan-phase-8a-2.md`). Then 8a step 3; the README phone screenshot.
+- Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
+  Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
+## 2026-10-27 — Alert emails confirmed; non-alerts skipped quietly (deployed)
+
+The "7 emails left in the inbox" warning (runs #18–#21) was noise: those runs read every
+forwarded alert (5 alerts, 45 postings with email text). The 7 were Google account notices
+and an employer's reply from `info@profession.hu`. `b273413`: an email from a sender no
+alert parser claims is skipped with a log line and left in the inbox; a claimed sender
+that fails DKIM still warns. Deployed on the Asus the same day (1008 tests passed there;
+code only, no migration); rollback target `e2702bf`. Roadmap 11 now notes reading those
+replies and single offers for application status (`docs/plan-phase-8a-2.md`).
+
 ## 2026-10-27 — Where we were after Android step 10b (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.

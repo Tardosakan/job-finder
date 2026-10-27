@@ -11,17 +11,16 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after Android step 11)
+## Where we are (2026-10-27, after the alert-warning fix)
 
 - **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
   `docs/plan-android-app.md`, each plan's Log has the findings). App repo
   `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
   (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
-  It does what the web app does; since step 11, 28 Compose UI tests run on the PC with
-  Robolectric inside its checks. Rollback target on the Asus: `767a246`.
-- **The forwarded email alerts work** (runs #18–#21 read 5 alerts, 45 jobs); non-alert
-  emails are now skipped without a warning (`docs/plan-phase-8a-2.md`, not deployed yet).
-  Next: 8a step 3 (does the profession.hu adapter stay on?); the README phone screenshot.
+- **The forwarded email alerts work** (runs #18–#21 read 5 alerts, 45 jobs). Since
+  `b273413` (deployed 2026-10-27, rollback target `e2702bf`) non-alert emails are skipped
+  without a warning; run #22 should be `ok` (check with `runs --limit 1`).
+- **Next:** 8a step 3 (does the profession.hu adapter stay on?); the README phone screenshot.
 - Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
   Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
