@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
+    Fact,
     SalaryView,
     Sign,
     card_info,
@@ -29,6 +30,19 @@ from job_finder.web.strings import t
 Sort = Literal["score", "salary", "newest", "experience"]
 
 
+class FactOut(BaseModel):
+    icon: (
+        str  # a Material Symbols name: "location_on", "home_work", "schedule", "public"
+    )
+    text: str  # "Budaörs", "Hybrid", "Full-time"
+    warn: bool  # remote with no region: the one fact to check before saying yes
+
+
+class RequirementOut(BaseModel):
+    label: str  # "Experience"
+    text: str
+
+
 class FeedRowOut(BaseModel):
     """One row of the app's Feed list."""
 
@@ -37,12 +51,20 @@ class FeedRowOut(BaseModel):
     meta: str  # "Minta Kft. · Budaörs · Hybrid"; "" when there is nothing to say
     score: int
     salary: str | None  # "650 000 Ft gross"; None when the ad posts none
+    # The card's front (_card.html), so the app's card matches the web's:
+    company: str | None
+    posted: str | None  # "Today", "2 days ago"; None when the ad's date is unknown
+    facts: list[FactOut]
+    tasks: list[str]  # the first display.TASKS_ON_CARD key tasks; [] before the AI read
+    requirements: list[RequirementOut]  # the same rows on every card
+    salary_lines: list[str]  # the card foot's salary block, as salary_lines()
 
 
 class FeedOut(BaseModel):
     jobs: list[FeedRowOut]  # in the sort's order, at most display.FEED_LIST
     capped: bool  # more rows than FEED_LIST after the sort
     run_in_progress: bool  # its new postings are left out until it finishes
+    to_decide: int  # every job in the feed, also those past the cap
 
 
 def feed_out(
@@ -50,7 +72,7 @@ def feed_out(
 ) -> FeedOut:
     """result None: no profile yet, an empty feed."""
     if result is None:
-        return FeedOut(jobs=[], capped=False, run_in_progress=False)
+        return FeedOut(jobs=[], capped=False, run_in_progress=False, to_decide=0)
     shown, capped = list_rows(result.visible, sort)
     rows = []
     for job in shown:
@@ -63,19 +85,28 @@ def feed_out(
                 meta=info.meta,
                 score=job.ranking.score,
                 salary=card.salary.short if card.salary.amount is not None else None,
+                company=card.company,
+                posted=card.posted,
+                facts=facts_out(card.facts),
+                tasks=list(card.tasks),
+                requirements=requirements_out(card.requirements),
+                salary_lines=salary_lines(card.salary),
             )
         )
-    return FeedOut(jobs=rows, capped=capped, run_in_progress=result.run_in_progress)
+    return FeedOut(
+        jobs=rows,
+        capped=capped,
+        run_in_progress=result.run_in_progress,
+        to_decide=len(result.visible),
+    )
 
 
-class FactOut(BaseModel):
-    text: str  # "Budaörs", "Hybrid", "Full-time"
-    warn: bool  # remote with no region: the one fact to check before saying yes
+def facts_out(facts: Sequence[Fact]) -> list[FactOut]:
+    return [FactOut(icon=f.icon, text=f.text, warn=f.warn) for f in facts]
 
 
-class RequirementOut(BaseModel):
-    label: str  # "Experience"
-    text: str
+def requirements_out(rows: Sequence[tuple[str, str]]) -> list[RequirementOut]:
+    return [RequirementOut(label=label, text=text) for label, text in rows]
 
 
 class ReasonOut(BaseModel):
@@ -109,13 +140,10 @@ def job_out(job: FeedJob) -> JobOut:
         company=card.company,
         score=job.ranking.score,
         score_label=detail.score_label,
-        facts=[FactOut(text=f.text, warn=f.warn) for f in card.facts],
+        facts=facts_out(card.facts),
         salary=salary_lines(card.salary),
         key_tasks=list(detail.key_tasks),
-        requirements=[
-            RequirementOut(label=label, text=text)
-            for label, text in detail.requirements
-        ],
+        requirements=requirements_out(detail.requirements),
         reasons=[
             ReasonOut(text=r.text, weight=r.weight, sign=r.sign) for r in detail.reasons
         ],

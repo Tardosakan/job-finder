@@ -5,7 +5,7 @@ from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
-from test_display import jobs_of, monthly
+from test_display import ai_facts, jobs_of, monthly
 from test_web import (
     JSON,
     ME,
@@ -39,7 +39,12 @@ def test_sort_is_lists_sorts():
 
 def test_no_feed_is_empty():
     out = feed_out(None, [], "score")
-    assert out.model_dump() == {"jobs": [], "capped": False, "run_in_progress": False}
+    assert out.model_dump() == {
+        "jobs": [],
+        "capped": False,
+        "run_in_progress": False,
+        "to_decide": 0,
+    }
 
 
 def test_a_row_has_exactly_the_apps_fields(db):
@@ -48,6 +53,7 @@ def test_a_row_has_exactly_the_apps_fields(db):
         {"title": "Tester", "company": "Minta Kft.", "salary": "Br. 650e Ft havi bér"},
     )
     out = feed_out(result_of([job]), [], "score")
+    card = card_info(job)
     assert out.model_dump()["jobs"] == [
         {
             "posting_id": job.row["id"],
@@ -55,8 +61,32 @@ def test_a_row_has_exactly_the_apps_fields(db):
             "meta": "Minta Kft. · Place not given · Work mode not stated",
             "score": 0,
             "salary": "650 000 Ft gross",
+            "company": "Minta Kft.",
+            "posted": card.posted,
+            "facts": [
+                {"icon": f.icon, "text": f.text, "warn": f.warn} for f in card.facts
+            ],
+            "tasks": [],
+            "requirements": [
+                {"label": label, "text": text} for label, text in card.requirements
+            ],
+            "salary_lines": ["650\u00a0000 Ft", t("salary.basis.gross_month")],
         }
     ]
+
+
+def test_a_row_with_tasks_sends_at_most_three(db):
+    tasks = ["Egy", "Kettő", "Három", "Négy"]
+    (job,) = jobs_of(db, {"title": "A", "facts": ai_facts(key_tasks=tasks)})
+    (row,) = feed_out(result_of([job]), [], "score").jobs
+    assert row.tasks == ["Egy", "Kettő", "Három"]
+
+
+def test_to_decide_counts_past_the_cap(db, monkeypatch):
+    monkeypatch.setattr(display, "FEED_LIST", 1)
+    jobs = jobs_of(db, {"title": "A"}, {"title": "B"})
+    out = feed_out(result_of(jobs), [], "score")
+    assert (len(out.jobs), out.to_decide) == (1, 2)
 
 
 def test_a_negative_score_stays_a_number(db):
@@ -106,7 +136,9 @@ def test_job_out_has_the_detail_fields(db):
     )
     assert (out.score, out.key_tasks, out.reasons) == (0, [], [])
     assert out.salary == ["650\u00a0000 Ft", t("salary.basis.gross_month")]
-    assert [f.text for f in out.facts] == [f.text for f in card_info(job).facts]
+    assert [(f.icon, f.text) for f in out.facts] == [
+        (f.icon, f.text) for f in card_info(job).facts
+    ]
     assert (out.url, out.site) == (job.row["url"], "profession.hu")
 
 
@@ -182,7 +214,12 @@ def test_api_feed_during_a_run(tmp_path):
     make_db(tmp_path / "x.db", "Helpdesk", run_id_started=started)
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     body = client.get("/api/feed", headers=ME).json()
-    assert body == {"jobs": [], "capped": False, "run_in_progress": True}
+    assert body == {
+        "jobs": [],
+        "capped": False,
+        "run_in_progress": True,
+        "to_decide": 0,
+    }
 
 
 # --- GET /api/jobs/{id} -----------------------------------------------------------
