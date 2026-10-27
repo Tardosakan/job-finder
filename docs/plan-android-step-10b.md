@@ -417,7 +417,10 @@ reused component (`ChoiceSwitch`).
   `/api/status` → a `warning` run ("Yesterday 07:01", 9 new, one problem), `next_run`;
   `/api/filters` → `hidden_now` 257, 8 families, 2 job-type and 16 other rules;
   `/api/feed` → `to_decide` 73, `hidden` 257.
-- Phone check (Task 6 Step 5):
+- Phone check (Task 6 Step 5): not yet. Earlier checks, 2026-10-27, over USB: Task 4 (the
+  orange dot for the warning run, no status line); Task 5 (Filters with the web's counts,
+  Me's warning box, Me → Filters → Back to Me, Light kept after closing, no flash): "all
+  good".
 - Other findings:
   - Task 2: DataStore 1.3.0; `Settings` keeps only the theme (decision 2a), so `AppNav` and
     `FeedRoute` are unchanged. `cmd.exe` expands `--tests "*Settings*"` to
