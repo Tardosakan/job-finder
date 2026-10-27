@@ -295,3 +295,78 @@ def test_me_links_cv(client, db_path):
     _draft(db_path)
     response = client.get("/me", headers={LOGIN_HEADER: "a@example.com"})
     assert "Draft to check" in response.text
+
+
+def test_refused_translation_offers_retry(client, db_path):
+    cv_id = _draft(db_path)
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+    conn = _db(db_path)
+    request = latest_request(conn, 1, "cv_translate")
+    assert request is not None
+    finish_request(conn, request.id, "refused", at=NOW, error="cv.error.cap")
+    conn.commit()
+    retry = _page(client).select_one(".jf-banner [data-approve]")
+    assert retry is not None and retry["data-approve"] == str(cv_id)
+
+
+def test_new_import_remakes_a_translated_other_language(client, db_path):
+    conn = _db(db_path)
+    hu = save_draft(
+        conn,
+        1,
+        language="hu",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(conn, 1, hu, at=NOW)
+    en = save_draft(
+        conn,
+        1,
+        language="en",
+        origin="translation",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(conn, 1, en, at=NOW)
+    conn.commit()
+    newer = _draft(db_path)  # a newer Hungarian CV, read from a new upload
+
+    client.post(f"/api/cv/{newer}/approve", json={}, headers=A)
+
+    request = latest_request(conn, 1, "cv_translate")
+    assert request is not None
+    assert (request.status, request.source_cv_id) == ("queued", newer)
+
+
+def test_new_import_keeps_an_imported_other_language(client, db_path):
+    conn = _db(db_path)
+    en = save_draft(
+        conn,
+        1,
+        language="en",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(conn, 1, en, at=NOW)
+    conn.commit()
+    hu = _draft(db_path)
+    client.post(f"/api/cv/{hu}/approve", json={}, headers=A)
+    assert latest_request(conn, 1, "cv_translate") is None
+
+
+def test_contact_in_body_is_highlighted(client, db_path):
+    _draft(
+        db_path, cv=sample_cv().model_copy(update={"goal": "Teszt Elek, rendszergazda"})
+    )
+    [shown] = client.get("/api/cv", headers=A).json()["cvs"]
+    assert {"path": "goal", "reason": "cv.flag.contact_in_body"} in [
+        {"path": h["path"], "reason": h["reason"]} for h in shown["highlights"]
+    ]

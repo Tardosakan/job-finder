@@ -57,3 +57,13 @@ def test_eleven_pages_refused():
     data = _rewritten(make_pdf(CV_LINES), pages=11)
     assert _refusal(data) == "cv.error.too_many_pages"
     assert "Teszt Elek" in pdf_text(_rewritten(make_pdf(CV_LINES), pages=10))
+
+
+def test_any_parser_error_is_unreadable(monkeypatch):
+    # pypdf can raise more than its own errors on a broken file (AttributeError,
+    # IndexError, zlib.error…): each must end as "unreadable", never crash the worker.
+    def broken(*args, **kwargs):
+        raise AttributeError("'NoneType' object has no attribute 'get'")
+
+    monkeypatch.setattr("job_finder.cv.pdf.pypdf.PdfReader", broken)
+    assert _refusal(make_pdf(CV_LINES)) == "cv.error.unreadable"

@@ -314,6 +314,7 @@ current_with_end = "Marked current but has an end date"
 no_end = "No end date, and not marked current"
 empty = "Empty: most CVs have this"
 no_history = "No experience and no education"
+contact_in_body = "Contact details belong only in Contact details: remove them here"
 
 [cv.error]
 scanned = "This PDF has no text, only an image of it (a scan). Upload the PDF your word processor saved."
@@ -328,6 +329,8 @@ ai_invalid = "The AI's answer couldn't be used. Try again."
 ai_down = "The AI service couldn't be reached. Try again later."
 restarted = "The worker restarted while reading. Try again."
 source_gone = "The CV to translate is gone. Approve a CV again."
+contact_in_body = "Your name, email, phone or a link is in the CV's text. Remove it from the highlighted fields, then tap Approve to make the other language."
+unexpected = "Something went wrong while reading. Try again; if it happens again, see the worker's log on the Asus."
 no_cv = "No such CV"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).

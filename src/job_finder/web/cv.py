@@ -68,6 +68,7 @@ STORED_KEYS = (
     "cv.flag.no_end",
     "cv.flag.empty",
     "cv.flag.no_history",
+    "cv.flag.contact_in_body",
     "cv.error.scanned",
     "cv.error.encrypted",
     "cv.error.unreadable",
@@ -76,6 +77,8 @@ STORED_KEYS = (
     "cv.error.ai_down",
     "cv.error.restarted",
     "cv.error.source_gone",
+    "cv.error.contact_in_body",
+    "cv.error.unexpected",
 )
 
 
@@ -125,7 +128,8 @@ class CvStateOut(BaseModel):
 def highlights(stored: StoredCv, *, today: date) -> list[HighlightOut]:
     """The AI's unsure fields first, then what code finds odd."""
     found = [(path, "cv.flag.unsure") for path in stored.unsure]
-    found += [(f.path, f.reason) for f in cv_flags(stored.cv, today=today)]
+    flags = cv_flags(stored.cv, today=today, contact=stored.contact)
+    found += [(f.path, f.reason) for f in flags]
     return [HighlightOut(path=p, reason=r, text=t(r)) for p, r in found]
 
 

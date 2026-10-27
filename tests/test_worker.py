@@ -248,3 +248,57 @@ def test_worker_refuses_old_schema(tmp_path, capsys, v3_db_path):
     s = _settings(tmp_path, db_path=v3_db_path)
     assert cli.main(["worker", "--once"], settings=s) == 2
     assert "job-finder init" in capsys.readouterr().err
+
+
+def test_unexpected_error_fails_the_request_and_goes_on(db, tmp_path):
+    a, request_id = _import(db, make_pdf(CV_LINES))
+    queue_request(db, a, "cv_translate", at=NOW)  # no source: fails on its own
+    db.commit()
+    reader = FakeReader(RuntimeError("boom"))
+
+    assert process_next(db, reader, _settings(tmp_path), now=NOW) is True
+
+    request = latest_request(db, a, "cv_import")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.unexpected")
+    assert request_input(db, request_id) is None
+    assert process_next(db, reader, _settings(tmp_path), now=NOW) is True
+
+
+def test_every_failed_import_drops_the_pdf(db, tmp_path):
+    _a, request_id = _import(db, make_pdf(CV_LINES))
+    reader = FakeReader(ExtractorUnavailable("HTTP 529", fatal=False))
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+    assert request_input(db, request_id) is None
+
+
+def test_refused_import_drops_the_pdf(db, tmp_path):
+    _a, request_id = _import(db, make_pdf(CV_LINES))
+    process_next(db, FakeReader(), _settings(tmp_path, ai_monthly_cap_usd=0.0), now=NOW)
+    assert request_input(db, request_id) is None
+
+
+def test_contact_in_body_blocks_translation(db, tmp_path):
+    a = add_account(db, "a").id
+    cv = sample_cv().model_copy(update={"goal": "Teszt Elek vagyok, rendszergazda."})
+    source = save_draft(
+        db,
+        a,
+        language="hu",
+        origin="import",
+        cv=cv,
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(db, a, source, at=NOW)
+    queue_request(db, a, "cv_translate", at=NOW, source_cv_id=source)
+    db.commit()
+    reader = FakeReader()
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_translate")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.contact_in_body")
+    assert reader.calls == []

@@ -41,7 +41,12 @@ from job_finder.db.decisions import (
     undo_last,
 )
 from job_finder.db.preferences import list_preferences
-from job_finder.db.requests import drop_pdfs, open_request, queue_request
+from job_finder.db.requests import (
+    checkpoint_wal,
+    drop_pdfs,
+    open_request,
+    queue_request,
+)
 from job_finder.db.runs import recent_runs
 from job_finder.rank.feed import (
     RUN_GUARD,
@@ -390,7 +395,9 @@ def create_app(settings: Settings) -> FastAPI:
             )
             queued = open_request(conn, profile_id, "cv_import")
             assert queued is not None and queued.id == request_id
-            return request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)
+            out = request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)
+        empty_wal()  # the older PDF's bytes leave the WAL too
+        return out
 
     @app.post("/api/cv/{cv_id}/field")
     def cv_field(request: Request, cv_id: int, change: FieldIn) -> CvOut:
@@ -425,19 +432,46 @@ def create_app(settings: Settings) -> FastAPI:
             stored = approve(conn, profile_id, cv_id, at=now)
             if before is None or stored is None:
                 raise HTTPException(404, t("cv.error.no_cv"))
-            # An approved import starts the other language when there is none yet;
-            # approving again retries a translation that failed.
-            other = "en" if stored.language == "hu" else "hu"
-            has_other = conn.execute(
-                "SELECT 1 FROM master_cvs WHERE profile_id = ? AND language = ?",
-                (profile_id, other),
-            ).fetchone()
-            translating = open_request(conn, profile_id, "cv_translate")
-            if stored.origin == "import" and not has_other and translating is None:
+            if stored.origin == "import" and translation_due(
+                conn, profile_id, stored.language, newly=before.status == "draft"
+            ):
                 queue_request(
                     conn, profile_id, "cv_translate", at=now, source_cv_id=stored.id
                 )
-            return cv_out(stored, today=now.date())
+            out = cv_out(stored, today=now.date())
+        empty_wal()  # approving deleted the uploaded PDF
+        return out
+
+    def translation_due(
+        conn: sqlite3.Connection, profile_id: int, language: str, *, newly: bool
+    ) -> bool:
+        """Should an approved import start the other language?
+
+        Yes when that language has no CV yet (approving again retries a translation
+        that failed), and when a newly approved import replaces the facts a translation
+        was made from. Never over a CV the author imported in that language, and not
+        while a translation is under way.
+        """
+        if open_request(conn, profile_id, "cv_translate") is not None:
+            return False
+        other = "en" if language == "hu" else "hu"
+        origins = {
+            row[0]
+            for row in conn.execute(
+                "SELECT origin FROM master_cvs WHERE profile_id = ? AND language = ?",
+                (profile_id, other),
+            )
+        }
+        if "import" in origins:
+            return False
+        return not origins or newly
+
+    def empty_wal() -> None:
+        conn = connect(settings.db_path)
+        try:
+            checkpoint_wal(conn)
+        finally:
+            conn.close()
 
     # The PWA posts to /decisions, the Android app to /api/decisions: one handler.
     @app.post("/decisions")

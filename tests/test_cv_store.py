@@ -15,7 +15,13 @@ from job_finder.db.cv import (
     remove_item,
     save_draft,
 )
-from job_finder.db.requests import queue_request, request_input
+from job_finder.db.requests import (
+    checkpoint_wal,
+    claim_next,
+    drop_pdfs,
+    queue_request,
+    request_input,
+)
 
 NOW = datetime(2026, 10, 27, 9, 0).astimezone()
 
@@ -131,6 +137,7 @@ def test_contact_edit(db):
 def test_approve_replaces_old_and_drops_pdfs(db):
     a = add_account(db, "a").id
     pdf = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-1")
+    db.execute("UPDATE ai_requests SET status = 'done' WHERE id = ?", (pdf,))
     old = _draft(db, a)
     approve(db, a, old, at=NOW)
     new = _draft(db, a, unsure=["goal"])
@@ -157,3 +164,45 @@ def test_account_cvs_order(db):
     approve(db, a, hu, at=NOW)
     hu_draft = _draft(db, a)
     assert [c.id for c in account_cvs(db, a)] == [hu, hu_draft, en_draft]
+
+
+def test_approve_keeps_the_pdf_of_an_open_upload(db):
+    a = add_account(db, "a").id
+    old = _draft(db, a)
+    finished = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-old")
+    claim_next(db, at=NOW)
+    db.execute("UPDATE ai_requests SET status = 'done' WHERE id = ?", (finished,))
+    waiting = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-new")
+
+    approve(db, a, old, at=NOW)
+
+    assert request_input(db, finished) is None
+    assert request_input(db, waiting) == b"%PDF-new"
+
+
+def test_dropped_pdf_leaves_no_copy_in_the_wal(tmp_path):
+    from job_finder.db import open_db
+
+    path = tmp_path / "w.db"
+    worker = open_db(path)  # a long-lived connection, like the worker's
+    web = open_db(path)
+    marker = b"%PDF-" + b"SECRET-MARKER-" * 2000
+    with web:
+        request_id = queue_request(
+            web, _account(web), "cv_import", at=NOW, input=marker
+        )
+    with web:
+        web.execute(
+            "UPDATE ai_requests SET status = 'failed' WHERE id = ?", (request_id,)
+        )
+        drop_pdfs(web, 1)
+    checkpoint_wal(web)
+
+    for file in tmp_path.iterdir():
+        assert b"SECRET-MARKER" not in file.read_bytes(), file.name
+    worker.close()
+    web.close()
+
+
+def _account(conn) -> int:
+    return add_account(conn, "a").id

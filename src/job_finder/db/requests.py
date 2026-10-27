@@ -118,12 +118,26 @@ def fail_stale(conn: sqlite3.Connection, *, at: datetime) -> int:
 
 
 def drop_pdfs(conn: sqlite3.Connection, profile_id: int) -> None:
-    """Delete the account's uploaded PDFs; secure_delete zeroes the freed pages."""
+    """Delete the account's uploaded PDFs, except one still waiting to be read.
+
+    secure_delete zeroes the freed pages of the database file; the WAL still holds
+    copies until `checkpoint_wal()` runs after the commit.
+    """
     conn.execute("PRAGMA secure_delete = ON")
     conn.execute(
-        "UPDATE ai_requests SET input = NULL WHERE profile_id = ? AND input IS NOT NULL",
+        "UPDATE ai_requests SET input = NULL WHERE profile_id = ? AND input IS NOT NULL"
+        " AND status NOT IN ('queued', 'running')",
         (profile_id,),
     )
+
+
+def checkpoint_wal(conn: sqlite3.Connection) -> None:
+    """Copy the WAL into the database and empty it, so dropped PDFs leave no copy.
+
+    Outside a transaction only (after the commit). Best effort: a reader busy at that
+    moment leaves it for the next checkpoint.
+    """
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def worker_spend_usd(conn: sqlite3.Connection, *, now: datetime) -> float:

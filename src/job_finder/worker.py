@@ -15,13 +15,15 @@ from typing import Literal, Protocol
 
 from job_finder.config import Settings
 from job_finder.cv.ai import CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CvInvalid
-from job_finder.cv.checks import renamed_skills
+from job_finder.cv.checks import changed_words, contact_in_body
 from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.pdf import PdfRefused, pdf_text
 from job_finder.db.cv import get_cv, save_draft
 from job_finder.db.extractions import log_ai_call
 from job_finder.db.requests import (
     AiRequest,
+    Status,
+    checkpoint_wal,
     claim_next,
     drop_pdfs,
     fail_stale,
@@ -62,8 +64,7 @@ def process_next(
         "request #%d (%s) for account #%d", request.id, request.kind, request.profile_id
     )
     if worker_spend_usd(conn, now=now) >= settings.ai_monthly_cap_usd:
-        with conn:
-            finish_request(conn, request.id, "refused", at=now, error="cv.error.cap")
+        _end(conn, request, "refused", "cv.error.cap", now=now)
         return True
     try:
         if request.kind == "cv_import":
@@ -71,13 +72,36 @@ def process_next(
         else:
             result = _translate(conn, reader, request, now=now)
     except _Failed as failed:
-        with conn:
-            finish_request(conn, request.id, "failed", at=now, error=failed.key)
         log.warning("request #%d failed: %s", request.id, failed.key)
+        _end(conn, request, "failed", failed.key, now=now)
+        return True
+    except Exception:
+        # Whatever else goes wrong fails this request, not the worker and the queue.
+        log.exception("request #%d failed unexpectedly", request.id)
+        if conn.in_transaction:
+            conn.rollback()
+        _end(conn, request, "failed", "cv.error.unexpected", now=now)
         return True
     with conn:
         finish_request(conn, request.id, "done", at=now, result_cv_id=result)
     return True
+
+
+def _end(
+    conn: sqlite3.Connection,
+    request: AiRequest,
+    status: Status,
+    key: str,
+    *,
+    now: datetime,
+) -> None:
+    """Finish a request that made nothing; a failed import's PDF goes with it."""
+    with conn:
+        finish_request(conn, request.id, status, at=now, error=key)
+        if request.kind == "cv_import":
+            drop_pdfs(conn, request.profile_id)  # an upload starts again from scratch
+    if request.kind == "cv_import":
+        checkpoint_wal(conn)
 
 
 def _import(
@@ -89,8 +113,6 @@ def _import(
     try:
         text = pdf_text(data)
     except PdfRefused as refused:
-        with conn:
-            drop_pdfs(conn, request.profile_id)  # nothing will need it now
         raise _Failed(refused.key) from refused
     answer = _called(conn, reader, request, now=now, call=lambda: reader.read_cv(text))
     with conn:
@@ -117,7 +139,9 @@ def _translate(
     if source is None or source.status != "approved":
         raise _Failed("cv.error.source_gone")
     to: Literal["hu", "en"] = "en" if source.language == "hu" else "hu"
-    # Only the CV body goes to the AI: the contact details stay here.
+    # Only the CV body goes to the AI, so the contact details must not be in it.
+    if contact_in_body(source.cv, source.contact):
+        raise _Failed("cv.error.contact_in_body")
     cv = _called(
         conn,
         reader,
@@ -133,7 +157,7 @@ def _translate(
             origin="translation",
             cv=cv,
             contact=source.contact,
-            unsure=renamed_skills(source.cv, cv),
+            unsure=changed_words(source.cv, cv),
             at=now,
         )
 

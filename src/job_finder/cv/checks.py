@@ -1,10 +1,11 @@
 """Code checks on a master CV: they add to what the AI marked as unsure."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from job_finder.cv.model import Job, MasterCV, Project, School
+from job_finder.cv.model import Contact, Job, MasterCV, Project, School
 
 
 @dataclass(frozen=True)
@@ -56,8 +57,11 @@ def _before(a: str, b: str) -> bool:
     return a < b
 
 
-def cv_flags(cv: MasterCV, *, today: date) -> list[Flag]:
-    """Everything code finds odd in a CV: dates, and fields most CVs fill."""
+def cv_flags(
+    cv: MasterCV, *, today: date, contact: Contact | None = None
+) -> list[Flag]:
+    """Everything code finds odd in a CV: dates, fields most CVs fill, and contact
+    details in the body (they must stay in contact, which no later AI call gets)."""
     flags = [
         *date_flags("experience", cv.experience, today=today),
         *date_flags("education", cv.education, today=today),
@@ -74,18 +78,58 @@ def cv_flags(cv: MasterCV, *, today: date) -> list[Flag]:
             flags.append(Flag(f"experience[{i}].tasks", "cv.flag.empty"))
         if job.end is None and not job.current:
             flags.append(Flag(f"experience[{i}].end", "cv.flag.no_end"))
+    if contact is not None:
+        flags += [
+            Flag(p, "cv.flag.contact_in_body") for p in contact_in_body(cv, contact)
+        ]
     return flags
 
 
+def contact_in_body(cv: MasterCV, contact: Contact) -> list[str]:
+    """Paths of CV fields that hold the name, email, phone or a link."""
+    words = [w.casefold() for w in (contact.name, contact.email, *contact.links) if w]
+    phone = _digits(contact.phone or "")
+    found = []
+    for path, text in _texts(cv.model_dump()):
+        folded = text.casefold()
+        if any(w in folded for w in words) or (
+            len(phone) >= 7 and phone in _digits(text)
+        ):
+            found.append(path)
+    return found
+
+
+def _texts(data: object, path: str = "") -> list[tuple[str, str]]:
+    """(path, text) for every text field; a list of strings counts as one field."""
+    if isinstance(data, dict):
+        return [
+            pair
+            for key, value in data.items()
+            for pair in _texts(value, f"{path}.{key}" if path else key)
+        ]
+    if isinstance(data, list):
+        if all(isinstance(item, str) for item in data):
+            return [(path, "\n".join(data))] if data else []
+        return [
+            pair for i, item in enumerate(data) for pair in _texts(item, f"{path}[{i}]")
+        ]
+    return [(path, data)] if isinstance(data, str) else []
+
+
+def _digits(text: str) -> str:
+    return "".join(c for c in text if c.isdigit())
+
+
 # Fields a translation must keep exactly: dates, levels and names are facts. A skill's
-# name may be a word to translate (a soft skill), so renamed_skills() marks it instead.
+# name may be a word to translate (a soft skill), and so may a language level written
+# in words: changed_words() marks those instead. A CEFR level (B2) must stay.
 _KEPT = {
     "experience": ("employer", "start", "end", "current"),
     "education": ("school", "start", "end"),
     "skills": ("level",),
     "languages": (),
     "projects": ("name", "tools", "start", "end"),
-    "qualifications": ("name", "year"),
+    "qualifications": ("name", "issuer", "year"),
 }
 _COUNTED = {"experience": ("tasks", "achievements")}
 
@@ -105,6 +149,8 @@ def translation_problems(source: MasterCV, out: MasterCV) -> list[str]:
                         f"{section}[{i}].{name}: {getattr(b, name)!r},"
                         f" was {getattr(a, name)!r}"
                     )
+            if section == "languages" and _cefr(a.level) and a.level != b.level:
+                problems.append(f"languages[{i}].level: {b.level!r}, was {a.level!r}")
             for name in _COUNTED.get(section, ()):
                 if len(getattr(a, name)) != len(getattr(b, name)):
                     problems.append(
@@ -114,10 +160,24 @@ def translation_problems(source: MasterCV, out: MasterCV) -> list[str]:
     return problems
 
 
-def renamed_skills(source: MasterCV, out: MasterCV) -> list[str]:
-    """Paths of the skills a translation renamed: the draft highlights them."""
-    return [
+def changed_words(source: MasterCV, out: MasterCV) -> list[str]:
+    """Paths of the skill names and worded language levels a translation changed:
+    the draft highlights them for the author to confirm."""
+    paths = [
         f"skills[{i}].name"
         for i, (a, b) in enumerate(zip(source.skills, out.skills, strict=False))
         if a.name != b.name
     ]
+    paths += [
+        f"languages[{i}].level"
+        for i, (a, b) in enumerate(zip(source.languages, out.languages, strict=False))
+        if a.level != b.level and not _cefr(a.level)
+    ]
+    return paths
+
+
+_CEFR = re.compile(r"[ABC][12]")
+
+
+def _cefr(level: str | None) -> bool:
+    return level is not None and bool(_CEFR.fullmatch(level.strip().upper()))

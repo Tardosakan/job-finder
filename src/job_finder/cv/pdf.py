@@ -4,7 +4,6 @@ import io
 import logging
 
 import pypdf
-from pypdf.errors import PyPdfError
 
 MAX_PAGES = 10
 MIN_TEXT = 300  # non-space characters; less means a scan (an image of text)
@@ -32,8 +31,9 @@ def pdf_text(data: bytes) -> str:
         text = "\n\n".join(page.extract_text() for page in reader.pages)
     except PdfRefused:
         raise
-    except (PyPdfError, ValueError, KeyError, TypeError) as exc:
-        # A broken file can raise more than pypdf's own errors.
+    except Exception as exc:
+        # A broken file can raise nearly anything inside pypdf (AttributeError,
+        # IndexError, zlib.error…): all of it means "can't be read".
         raise PdfRefused("cv.error.unreadable") from exc
     if sum(not c.isspace() for c in text) < MIN_TEXT:
         raise PdfRefused("cv.error.scanned")

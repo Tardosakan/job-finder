@@ -1,15 +1,16 @@
 from datetime import date
 
-from factories import sample_cv
+from factories import sample_contact, sample_cv
 
 from job_finder.cv.checks import (
     Flag,
+    changed_words,
+    contact_in_body,
     cv_flags,
     date_flags,
-    renamed_skills,
     translation_problems,
 )
-from job_finder.cv.model import Job, Project, School, Skill
+from job_finder.cv.model import Job, Project, Qualification, School, Skill
 
 TODAY = date(2026, 10, 27)
 
@@ -138,5 +139,63 @@ def test_renamed_skill_is_not_a_problem_but_marked():
     skills = [out.skills[0], Skill(name="SIEM tools", level=None)]
     renamed = out.model_copy(update={"skills": skills})
     assert translation_problems(sample_cv(), renamed) == []
-    assert renamed_skills(sample_cv(), renamed) == ["skills[1].name"]
-    assert renamed_skills(sample_cv(), _translated()) == []
+    assert changed_words(sample_cv(), renamed) == ["skills[1].name"]
+    assert changed_words(sample_cv(), _translated()) == []
+
+
+def test_cefr_language_level_must_stay():
+    out = _translated()
+    languages = [
+        out.languages[0].model_copy(update={"language": "English", "level": "C1"})
+    ]
+    problems = translation_problems(
+        sample_cv(), out.model_copy(update={"languages": languages})
+    )
+    assert problems == ["languages[0].level: 'C1', was 'B2'"]
+
+
+def test_worded_language_level_is_marked():
+    cv = sample_cv()
+    cv = cv.model_copy(
+        update={"languages": [cv.languages[0].model_copy(update={"level": "középfok"})]}
+    )
+    out = cv.model_copy(
+        update={"languages": [cv.languages[0].model_copy(update={"level": "fluent"})]}
+    )
+    assert translation_problems(cv, out) == []
+    assert changed_words(cv, out) == ["languages[0].level"]
+
+
+def test_qualification_issuer_must_stay():
+    cv = sample_cv().model_copy(
+        update={
+            "qualifications": [Qualification(name="CCNA", issuer="Cisco", year="2024")]
+        }
+    )
+    out = cv.model_copy(
+        update={
+            "qualifications": [Qualification(name="CCNA", issuer="Oracle", year="2024")]
+        }
+    )
+    assert translation_problems(cv, out) == [
+        "qualifications[0].issuer: 'Oracle', was 'Cisco'"
+    ]
+
+
+def test_contact_in_body_found():
+    cv = sample_cv()
+    jobs = [cv.experience[0].model_copy(update={"tasks": ["Hívj: +36 (1) 234-5678"]})]
+    cv = cv.model_copy(
+        update={
+            "goal": "TESZT ELEK, rendszergazda",
+            "experience": [*jobs, cv.experience[1]],
+        }
+    )
+    assert contact_in_body(cv, sample_contact()) == ["goal", "experience[0].tasks"]
+    assert contact_in_body(sample_cv(), sample_contact()) == []
+
+
+def test_cv_flags_with_contact():
+    cv = sample_cv().model_copy(update={"goal": "teszt@example.com"})
+    flags = cv_flags(cv, today=TODAY, contact=sample_contact())
+    assert Flag("goal", "cv.flag.contact_in_body") in flags

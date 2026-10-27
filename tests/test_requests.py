@@ -76,8 +76,13 @@ def test_drop_pdfs_only_that_account(db):
     a, b = _account(db, "a"), _account(db, "b")
     of_a = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-a")
     of_b = queue_request(db, b, "cv_import", at=NOW, input=b"%PDF-b")
+    for request_id in (of_a, of_b):
+        finish_request(db, request_id, "failed", at=NOW, error="cv.error.ai_down")
+    waiting = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-new")
 
     drop_pdfs(db, a)
+
+    assert request_input(db, waiting) == b"%PDF-new"  # still to be read
 
     assert request_input(db, of_a) is None
     assert request_input(db, of_b) == b"%PDF-b"
