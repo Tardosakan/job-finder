@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block head %}<script src="{{ static_url("cv.js") }}" defer></script>{% endblock %}
+{% block title %}{{ t("cv.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% macro field_input(f) %}
+<label class="cv-field{% if f.flag %} cv-field--flag{% endif %}" data-field="{{ f.path }}">
+  {% if f.kind == "check" %}
+  <span class="cv-field__check"><input type="checkbox" data-path="{{ f.path }}" {% if f.value %}checked{% endif %}> {{ f.label }}</span>
+  {% else %}
+  <span class="cv-field__label">{{ f.label }}</span>
+  {% if f.kind == "lines" %}
+  <textarea rows="{{ [f.value | length + 1, 2] | max }}" data-path="{{ f.path }}" data-lines>{{ f.value | join("\n") }}</textarea>
+  {% elif f.kind == "choice" %}
+  <select data-path="{{ f.path }}">
+    {% for choice in f.choices %}<option value="{{ choice }}" {% if (f.value or "") == choice %}selected{% endif %}>{{ choice or "—" }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <input type="text" data-path="{{ f.path }}" value="{{ f.value or "" }}">
+  {% endif %}
+  {% endif %}
+  {% if f.flag %}<span class="cv-field__flag">{{ icon("warning") }}{{ f.flag }}</span>{% endif %}
+</label>
+{% endmacro %}
+{% block content %}
+{% set waiting = state.requests | selectattr("open") | list %}
+<p class="cv-error" role="alert" hidden></p>
+{% for r in state.requests %}
+{% if r.open %}
+<div class="jf-banner" role="status" data-waiting>{{ icon("schedule") }}<p><strong>{{ r.message }}</strong></p></div>
+{% elif r.status in ("failed", "refused") %}
+<div class="jf-banner jf-banner--error" role="alert">{{ icon("error") }}<div><p>{{ r.message }}</p>
+  {% if r.kind == "cv_translate" and r.status == "failed" %}{% set source = state.cvs | selectattr("status", "equalto", "approved") | selectattr("origin", "equalto", "import") | first %}{% if source %}<p><button type="button" class="jf-btn jf-btn--tonal" data-approve="{{ source.id }}">{{ t("cv.approve") }}</button></p>{% endif %}{% endif %}
+</div></div>
+{% endif %}
+{% endfor %}
+{% if not shown %}
+<p class="cv-intro">{{ t("cv.intro") }}</p>
+{% endif %}
+{% if not waiting %}
+<label class="jf-btn jf-btn--tonal cv-upload">{{ icon("upload_file") }}{{ t("cv.upload_again") if shown else t("cv.upload") }}
+  <input type="file" accept="application/pdf" data-upload hidden>
+</label>
+{% endif %}
+{% for out, sections in shown %}
+<section class="cv" data-cv="{{ out.id }}">
+  <header class="cv__head">
+    <h2>{{ icon("description") }}{{ languages[out.language] }}</h2>
+    <span class="cv__state">{{ t("cv.approved") if out.status == "approved" else t("cv.draft") }}</span>
+  </header>
+  {% if out.status == "draft" %}<p class="cv__hint">{{ t("cv.check") }}</p>{% endif %}
+  {% for section in sections %}
+  <div class="cv-section">
+    <h3>{{ section.title }}</h3>
+    {% if section.flag %}<p class="cv-field__flag cv-field--flag" data-field="{{ section.name }}">{{ icon("warning") }}{{ section.flag }}</p>{% endif %}
+    {% for item in section.items %}
+    <div class="cv-item">
+      {% for f in item.fields %}{{ field_input(f) }}{% endfor %}
+      {% if section.removable %}<button type="button" class="jf-btn jf-btn--outlined cv-remove" data-remove="{{ item.path }}">{{ icon("delete") }}{{ t("cv.remove") }}</button>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% if out.status == "draft" %}<button type="button" class="jf-btn jf-btn--filled cv-approve" data-approve="{{ out.id }}">{{ icon("check") }}{{ t("cv.approve") }}</button>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

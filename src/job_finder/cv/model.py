@@ -5,12 +5,40 @@ and are stored apart from the CV body, so no later AI call gets them.
 """
 
 import re
-from typing import Annotated, Any, Literal
+import types
+from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 # As in extract/facts.py: no extra keys and no defaults, so the JSON schema is strict.
 _STRICT = ConfigDict(extra="forbid")
+
+
+class _Record(BaseModel):
+    """A CV record: "" in an optional field means none (the AI's schema has no nulls)."""
+
+    model_config = _STRICT
+
+    @model_validator(mode="before")
+    @classmethod
+    def _blank_is_none(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {
+            key: None if value == "" and _optional(cls, key) else value
+            for key, value in data.items()
+        }
+
+
+def _optional(model: type[BaseModel], name: str) -> bool:
+    info = model.model_fields.get(name)
+    if info is None:
+        return False
+    annotation = info.annotation
+    return get_origin(annotation) in (Union, types.UnionType) and type(
+        None
+    ) in get_args(annotation)
+
 
 _DATE = re.compile(r"\d{4}(-(0[1-9]|1[0-2]))?")
 
@@ -25,14 +53,12 @@ def _cv_date(value: str | None) -> str | None:
 CvDate = Annotated[
     str | None,
     AfterValidator(_cv_date),
-    Field(description="YYYY or YYYY-MM; null when the CV gives none."),
+    Field(description="YYYY or YYYY-MM; empty when the CV gives none."),
 ]
 SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 
 
-class Contact(BaseModel):
-    model_config = _STRICT
-
+class Contact(_Record):
     name: str
     email: str | None
     phone: str | None
@@ -40,22 +66,18 @@ class Contact(BaseModel):
     links: list[str] = Field(description="LinkedIn, GitHub, portfolio URLs.")
 
 
-class Job(BaseModel):
-    model_config = _STRICT
-
+class Job(_Record):
     title: str
     employer: str
     place: str | None
     start: CvDate
     end: CvDate
-    current: bool = Field(description="True for a job held now; then end is null.")
+    current: bool = Field(description="True for a job held now; then end is empty.")
     tasks: list[str]
     achievements: list[str]
 
 
-class School(BaseModel):
-    model_config = _STRICT
-
+class School(_Record):
     school: str
     degree: str | None
     field: str | None
@@ -63,25 +85,19 @@ class School(BaseModel):
     end: CvDate
 
 
-class Skill(BaseModel):
-    model_config = _STRICT
-
+class Skill(_Record):
     name: str = Field(description="As written in the CV, e.g. Linux, Active Directory.")
     level: SkillLevel | None = Field(
-        description="Only when the CV states or clearly shows it; else null."
+        description="Only when the CV states or clearly shows it; else empty."
     )
 
 
-class Language(BaseModel):
-    model_config = _STRICT
-
+class Language(_Record):
     language: str
     level: str | None = Field(description="As written: C1, felsőfok, native.")
 
 
-class Project(BaseModel):
-    model_config = _STRICT
-
+class Project(_Record):
     name: str
     description: str | None
     tools: list[str]
@@ -89,17 +105,13 @@ class Project(BaseModel):
     end: CvDate
 
 
-class Qualification(BaseModel):
-    model_config = _STRICT
-
+class Qualification(_Record):
     name: str = Field(description="Certificate, licence, driving licence.")
     issuer: str | None
     year: str | None
 
 
-class MasterCV(BaseModel):
-    model_config = _STRICT
-
+class MasterCV(_Record):
     goal: str | None = Field(description="The CV's summary or objective.")
     experience: list[Job] = Field(description="Newest first.")
     education: list[School] = Field(description="Newest first.")
@@ -109,10 +121,8 @@ class MasterCV(BaseModel):
     qualifications: list[Qualification]
 
 
-class ImportAnswer(BaseModel):
+class ImportAnswer(_Record):
     """What the import call answers: the CV, its contact details apart."""
-
-    model_config = _STRICT
 
     language: Literal["hu", "en"]
     contact: Contact
@@ -122,5 +132,26 @@ class ImportAnswer(BaseModel):
     )
 
 
-IMPORT_SCHEMA: dict[str, Any] = ImportAnswer.model_json_schema()
-CV_SCHEMA: dict[str, Any] = MasterCV.model_json_schema()
+def _without_nulls(node: Any) -> Any:
+    """The schema with every "X or null" made plain X ("" stands for none).
+
+    With nullable unions the API refuses the import schema: "The compiled grammar is
+    too large". An optional enum gets "" as its first choice.
+    """
+    if isinstance(node, list):
+        return [_without_nulls(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    node = {key: _without_nulls(value) for key, value in node.items()}
+    choices = node.get("anyOf")
+    if choices and len(choices) == 2 and {"type": "null"} in choices:
+        other = next(c for c in choices if c != {"type": "null"})
+        rest = {k: v for k, v in node.items() if k not in ("anyOf", "default")}
+        if "enum" in other:
+            other = {**other, "enum": ["", *other["enum"]]}
+        return {**other, **rest}
+    return node
+
+
+IMPORT_SCHEMA: dict[str, Any] = _without_nulls(ImportAnswer.model_json_schema())
+CV_SCHEMA: dict[str, Any] = _without_nulls(MasterCV.model_json_schema())

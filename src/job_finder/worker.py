@@ -15,6 +15,7 @@ from typing import Literal, Protocol
 
 from job_finder.config import Settings
 from job_finder.cv.ai import CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CvInvalid
+from job_finder.cv.checks import renamed_skills
 from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.pdf import PdfRefused, pdf_text
 from job_finder.db.cv import get_cv, save_draft
@@ -132,7 +133,7 @@ def _translate(
             origin="translation",
             cv=cv,
             contact=source.contact,
-            unsure=[],
+            unsure=renamed_skills(source.cv, cv),
             at=now,
         )
 

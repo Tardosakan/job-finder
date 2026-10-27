@@ -4,13 +4,15 @@ Reads ranked jobs and records decisions, nothing else: it never collects, enrich
 or calls the AI, so nothing done from the phone can cost money.
 """
 
+import base64
+import binascii
 import hashlib
 import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -25,8 +27,10 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
 from job_finder.config import Settings
+from job_finder.cv.paths import BadPath
 from job_finder.db.accounts import account_for_login
 from job_finder.db.connection import connect
+from job_finder.db.cv import approve, edit_field, get_cv, remove_item
 from job_finder.db.decisions import (
     AlreadyDecided,
     NotALike,
@@ -37,6 +41,7 @@ from job_finder.db.decisions import (
     undo_last,
 )
 from job_finder.db.preferences import list_preferences
+from job_finder.db.requests import drop_pdfs, open_request, queue_request
 from job_finder.db.runs import recent_runs
 from job_finder.rank.feed import (
     RUN_GUARD,
@@ -65,6 +70,21 @@ from job_finder.web.api import (
     filters_out,
     job_out,
     saved_out,
+)
+from job_finder.web.cv import (
+    LANGUAGES,
+    MAX_PDF_BYTES,
+    CvOut,
+    CvStateOut,
+    FieldIn,
+    ImportIn,
+    PathIn,
+    RequestOut,
+    cv_out,
+    cv_sections,
+    cv_state,
+    me_line,
+    request_out,
 )
 from job_finder.web.display import (
     FEED_LIST,
@@ -312,7 +332,112 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/me", response_class=HTMLResponse)
     def me(request: Request) -> Response:
         with reading() as conn:
-            return page(request, "me.html", conn)
+            state = cv_state_now(conn, profile_of(request))
+            return page(request, "me.html", conn, cv_line=me_line(state))
+
+    # ---- The master CV: the page queues requests, the worker reads and translates.
+
+    def cv_state_now(conn: sqlite3.Connection, profile_id: int) -> CvStateOut:
+        now = datetime.now().astimezone()
+        return cv_state(conn, profile_id, cap=settings.ai_monthly_cap_usd, now=now)
+
+    def today() -> date:
+        return datetime.now().astimezone().date()
+
+    @app.get("/cv", response_class=HTMLResponse)
+    def cv_page(request: Request) -> Response:
+        profile_id = profile_of(request)
+        with reading() as conn:
+            state = cv_state_now(conn, profile_id)
+            shown = []
+            for out in state.cvs:
+                stored = get_cv(conn, profile_id, out.id)
+                assert stored is not None
+                shown.append((out, cv_sections(stored, out)))
+            languages = {code: t(key) for code, key in LANGUAGES.items()}
+            return page(
+                request, "cv.html", conn, state=state, shown=shown, languages=languages
+            )
+
+    @app.get("/api/cv")
+    def api_cv(request: Request) -> CvStateOut:
+        with reading() as conn:
+            return cv_state_now(conn, profile_of(request))
+
+    @app.post("/api/cv/import")
+    def cv_import(request: Request, upload: ImportIn) -> RequestOut:
+        try:
+            data = base64.b64decode(upload.pdf_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(400, t("cv.error.not_pdf")) from None
+        if len(data) > MAX_PDF_BYTES:
+            raise HTTPException(413, t("cv.error.too_big"))
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(400, t("cv.error.not_pdf"))
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            if open_request(conn, profile_id, "cv_import") is not None:
+                raise HTTPException(409, t("cv.error.busy"))
+            drop_pdfs(conn, profile_id)  # an older upload is replaced by this one
+            request_id = queue_request(
+                conn,
+                profile_id,
+                "cv_import",
+                at=now,
+                input=data,
+                input_name=upload.filename[:200],
+            )
+            queued = open_request(conn, profile_id, "cv_import")
+            assert queued is not None and queued.id == request_id
+            return request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)
+
+    @app.post("/api/cv/{cv_id}/field")
+    def cv_field(request: Request, cv_id: int, change: FieldIn) -> CvOut:
+        with writing() as conn:
+            try:
+                stored = edit_field(
+                    conn, profile_of(request), cv_id, change.path, change.value
+                )
+            except BadPath as exc:
+                raise HTTPException(422, str(exc)) from None
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            return cv_out(stored, today=today())
+
+    @app.post("/api/cv/{cv_id}/remove")
+    def cv_remove(request: Request, cv_id: int, item: PathIn) -> CvOut:
+        with writing() as conn:
+            try:
+                stored = remove_item(conn, profile_of(request), cv_id, item.path)
+            except BadPath as exc:
+                raise HTTPException(422, str(exc)) from None
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            return cv_out(stored, today=today())
+
+    @app.post("/api/cv/{cv_id}/approve")
+    def cv_approve(request: Request, cv_id: int) -> CvOut:
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            before = get_cv(conn, profile_id, cv_id)
+            stored = approve(conn, profile_id, cv_id, at=now)
+            if before is None or stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            # An approved import starts the other language when there is none yet;
+            # approving again retries a translation that failed.
+            other = "en" if stored.language == "hu" else "hu"
+            has_other = conn.execute(
+                "SELECT 1 FROM master_cvs WHERE profile_id = ? AND language = ?",
+                (profile_id, other),
+            ).fetchone()
+            translating = open_request(conn, profile_id, "cv_translate")
+            if stored.origin == "import" and not has_other and translating is None:
+                queue_request(
+                    conn, profile_id, "cv_translate", at=now, source_cv_id=stored.id
+                )
+            return cv_out(stored, today=now.date())
 
     # The PWA posts to /decisions, the Android app to /api/decisions: one handler.
     @app.post("/decisions")

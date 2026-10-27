@@ -1,0 +1,297 @@
+import base64
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from bs4 import BeautifulSoup
+from factories import sample_contact, sample_cv
+from fastapi.testclient import TestClient
+from test_web import web_settings
+
+from job_finder.db import open_db
+from job_finder.db.accounts import add_account
+from job_finder.db.cv import approve, get_cv, save_draft
+from job_finder.db.requests import (
+    finish_request,
+    latest_request,
+    queue_request,
+    request_input,
+)
+from job_finder.web.app import LOGIN_HEADER, create_app
+
+NOW = datetime(2026, 10, 27, 9, 0).astimezone()
+A = {LOGIN_HEADER: "a@example.com", "Content-Type": "application/json"}
+B = {LOGIN_HEADER: "b@example.com", "Content-Type": "application/json"}
+PDF = b"%PDF-1.4 a made-up CV"
+
+
+@pytest.fixture
+def db_path(tmp_path: Path) -> Path:
+    path = tmp_path / "jobs.db"
+    conn = open_db(path)
+    add_account(conn, "a", login="a@example.com")
+    add_account(conn, "b", login="b@example.com")
+    conn.commit()
+    conn.close()
+    return path
+
+
+@pytest.fixture
+def client(db_path: Path) -> TestClient:
+    return TestClient(create_app(web_settings(db_path)))
+
+
+def _db(db_path: Path):
+    return open_db(db_path)
+
+
+def _draft(db_path: Path, *, unsure=(), cv=None) -> int:
+    conn = _db(db_path)
+    cv_id = save_draft(
+        conn,
+        1,
+        language="hu",
+        origin="import",
+        cv=cv or sample_cv(),
+        contact=sample_contact(),
+        unsure=list(unsure),
+        at=NOW,
+    )
+    conn.commit()
+    conn.close()
+    return cv_id
+
+
+def _upload(client: TestClient, data: bytes = PDF, headers=A, name="cv.pdf"):
+    body = {"filename": name, "pdf_base64": base64.b64encode(data).decode()}
+    return client.post("/api/cv/import", json=body, headers=headers)
+
+
+def test_upload_queues_import(client, db_path):
+    response = _upload(client)
+    assert response.status_code == 200
+    assert response.json()["status"] == "queued"
+    conn = _db(db_path)
+    request = latest_request(conn, 1, "cv_import")
+    assert request is not None
+    assert request.input_name == "cv.pdf"
+    assert request_input(conn, request.id) == PDF
+
+
+def test_upload_not_pdf_400(client):
+    assert _upload(client, b"GIF89a").status_code == 400
+    bad = {"filename": "cv.pdf", "pdf_base64": "not base64!"}
+    assert client.post("/api/cv/import", json=bad, headers=A).status_code == 400
+
+
+def test_upload_too_big_413(client):
+    assert _upload(client, PDF + b"x" * (5 * 1024 * 1024)).status_code == 413
+
+
+def test_second_upload_while_open_409(client, db_path):
+    assert _upload(client).status_code == 200
+    assert _upload(client).status_code == 409
+    assert _upload(client, headers=B).status_code == 200  # another account's own
+
+
+def test_new_upload_drops_older_pdfs(client, db_path):
+    _upload(client)
+    conn = _db(db_path)
+    first = latest_request(conn, 1, "cv_import")
+    assert first is not None
+    finish_request(conn, first.id, "failed", at=NOW, error="cv.error.ai_down")
+    conn.commit()
+    _upload(client)
+    assert request_input(conn, first.id) is None
+
+
+def test_upload_must_be_json(client):
+    response = client.post(
+        "/api/cv/import",
+        files={"pdf": ("cv.pdf", PDF, "application/pdf")},
+        headers={LOGIN_HEADER: "a@example.com"},
+    )
+    assert response.status_code == 415
+
+
+def test_state_shows_highlights(client, db_path):
+    cv = sample_cv()
+    jobs = [cv.experience[0], cv.experience[1].model_copy(update={"end": "2021"})]
+    _draft(
+        db_path,
+        unsure=["skills[0].level"],
+        cv=cv.model_copy(update={"experience": jobs}),
+    )
+
+    state = client.get("/api/cv", headers=A).json()
+
+    [shown] = state["cvs"]
+    assert shown["status"] == "draft"
+    assert shown["contact"]["name"] == "Teszt Elek"
+    highlights = {(h["path"], h["reason"]) for h in shown["highlights"]}
+    assert highlights == {
+        ("skills[0].level", "cv.flag.unsure"),
+        ("experience[1].end", "cv.flag.end_before_start"),
+    }
+    assert client.get("/api/cv", headers=B).json()["cvs"] == []
+
+
+def test_edit_field_and_bad_value_422(client, db_path):
+    cv_id = _draft(db_path)
+    ok = client.post(
+        f"/api/cv/{cv_id}/field", json={"path": "goal", "value": "Új cél"}, headers=A
+    )
+    assert ok.status_code == 200
+    assert ok.json()["cv"]["goal"] == "Új cél"
+    lines = client.post(
+        f"/api/cv/{cv_id}/field",
+        json={"path": "experience[0].tasks", "value": ["Egy", "Kettő"]},
+        headers=A,
+    )
+    assert lines.json()["cv"]["experience"][0]["tasks"] == ["Egy", "Kettő"]
+    current = client.post(
+        f"/api/cv/{cv_id}/field",
+        json={"path": "experience[0].current", "value": "false"},
+        headers=A,
+    )
+    assert current.json()["cv"]["experience"][0]["current"] is False
+    bad = client.post(
+        f"/api/cv/{cv_id}/field",
+        json={"path": "experience[0].start", "value": "05/2021"},
+        headers=A,
+    )
+    assert bad.status_code == 422
+
+
+def test_other_account_404(client, db_path):
+    cv_id = _draft(db_path)
+    field = {"path": "goal", "value": "Hacked"}
+    assert (
+        client.post(f"/api/cv/{cv_id}/field", json=field, headers=B).status_code == 404
+    )
+    remove = {"path": "projects[0]"}
+    assert (
+        client.post(f"/api/cv/{cv_id}/remove", json=remove, headers=B).status_code
+        == 404
+    )
+    assert (
+        client.post(f"/api/cv/{cv_id}/approve", json={}, headers=B).status_code == 404
+    )
+    conn = _db(db_path)
+    stored = get_cv(conn, 1, cv_id)
+    assert stored is not None
+    assert (stored.status, stored.cv) == ("draft", sample_cv())
+
+
+def test_remove_item(client, db_path):
+    cv_id = _draft(db_path)
+    response = client.post(
+        f"/api/cv/{cv_id}/remove", json={"path": "projects[0]"}, headers=A
+    )
+    assert response.status_code == 200
+    assert response.json()["cv"]["projects"] == []
+
+
+def test_approve_queues_translation_once(client, db_path):
+    cv_id = _draft(db_path)
+    first = client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+    assert first.status_code == 200
+    assert first.json()["status"] == "approved"
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+
+    conn = _db(db_path)
+    rows = conn.execute(
+        "SELECT kind, source_cv_id FROM ai_requests WHERE kind = 'cv_translate'"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [("cv_translate", cv_id)]
+
+
+def test_approve_again_retries_failed_translation(client, db_path):
+    cv_id = _draft(db_path)
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+    conn = _db(db_path)
+    failed = latest_request(conn, 1, "cv_translate")
+    assert failed is not None
+    finish_request(conn, failed.id, "failed", at=NOW, error="cv.error.ai_down")
+    conn.commit()
+
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+
+    retried = latest_request(conn, 1, "cv_translate")
+    assert retried is not None
+    assert (retried.id != failed.id, retried.status) == (True, "queued")
+
+
+def test_approve_translation_queues_nothing(client, db_path):
+    conn = _db(db_path)
+    hu = save_draft(
+        conn,
+        1,
+        language="hu",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(conn, 1, hu, at=NOW)
+    en = save_draft(
+        conn,
+        1,
+        language="en",
+        origin="translation",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    conn.commit()
+    assert client.post(f"/api/cv/{en}/approve", json={}, headers=A).status_code == 200
+    count = conn.execute("SELECT count(*) FROM ai_requests").fetchone()[0]
+    assert count == 0
+
+
+def test_refused_request_shows_cap(client, db_path):
+    conn = _db(db_path)
+    request_id = queue_request(conn, 1, "cv_import", at=NOW, input=PDF)
+    finish_request(conn, request_id, "refused", at=NOW, error="cv.error.cap")
+    conn.commit()
+    [request] = client.get("/api/cv", headers=A).json()["requests"]
+    assert request["status"] == "refused"
+    assert "$5.00" in request["message"]
+
+
+def _page(client: TestClient) -> BeautifulSoup:
+    response = client.get("/cv", headers={LOGIN_HEADER: "a@example.com"})
+    assert response.status_code == 200
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def test_cv_page_renders(client, db_path):
+    empty = _page(client)
+    assert empty.select_one("input[type=file][accept='application/pdf']") is not None
+    assert empty.select_one("[data-approve]") is None
+
+    _draft(db_path, unsure=["skills[0].level"])
+    page = _page(client)
+    flagged = page.select(".cv-field--flag")
+    assert [f["data-field"] for f in flagged] == ["skills[0].level"]
+    assert page.select_one("[data-approve]") is not None
+    email = page.select_one("[data-path='contact.email']")
+    assert email is not None and email["value"] == "teszt@example.com"
+
+
+def test_cv_page_waits_for_open_request(client):
+    _upload(client)
+    assert _page(client).select_one("[data-waiting]") is not None
+
+
+def test_me_links_cv(client, db_path):
+    response = client.get("/me", headers={LOGIN_HEADER: "a@example.com"})
+    page = BeautifulSoup(response.text, "html.parser")
+    link = page.select_one("a[href='/cv']")
+    assert link is not None
+    assert "Not uploaded" in link.text
+    _draft(db_path)
+    response = client.get("/me", headers={LOGIN_HEADER: "a@example.com"})
+    assert "Draft to check" in response.text

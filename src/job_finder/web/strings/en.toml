@@ -245,6 +245,91 @@ undo_not_last = "Only the last swipe can be undone"
 applied_not_like = "Only a saved job can be marked applied"
 no_saved_job = "No such saved job"
 
+[cv]
+title = "Master CV"
+intro = "Upload your CV as a PDF. It is read once into the facts every tailored CV is checked against; you check it once, then the other language is made for one more check."
+upload = "Upload CV (PDF)"
+upload_again = "Upload a new PDF"
+check = "Check the highlighted fields, correct anything wrong, then approve."
+approve = "Approve"
+approved = "Approved"
+draft = "Draft to check"
+remove = "Remove"
+language_hu = "Hungarian"
+language_en = "English"
+
+[cv.working]
+import = "Reading your CV…"
+translate = "Making the other language…"
+
+[cv.done]
+import = "Your CV is read: check it below."
+translate = "The other language is ready: check it below."
+
+[cv.me]
+none = "Not uploaded"
+working = "Being read…"
+draft = "Draft to check"
+approved = "Approved: {languages}"
+
+[cv.section]
+contact = "Contact details"
+goal = "Summary"
+experience = "Experience"
+education = "Education"
+skills = "Skills"
+languages = "Languages"
+projects = "Projects"
+qualifications = "Certificates and licences"
+
+[cv.field]
+name = "Name"
+email = "Email"
+phone = "Phone"
+place = "Place"
+links = "Links (one per line)"
+goal = "Summary or goal"
+title = "Job title"
+employer = "Employer"
+start = "From (YYYY or YYYY-MM)"
+end = "To (YYYY or YYYY-MM)"
+current = "I work here now"
+tasks = "Tasks (one per line)"
+achievements = "Achievements (one per line)"
+school = "School"
+degree = "Degree"
+field = "Field of study"
+level = "Level"
+language = "Language"
+description = "Description"
+tools = "Tools (one per line)"
+issuer = "Issued by"
+year = "Year"
+
+[cv.flag]
+unsure = "Check this: the reader wasn't sure"
+end_before_start = "Ends before it starts"
+future = "This date is in the future"
+current_with_end = "Marked current but has an end date"
+no_end = "No end date, and not marked current"
+empty = "Empty: most CVs have this"
+no_history = "No experience and no education"
+
+[cv.error]
+scanned = "This PDF has no text, only an image of it (a scan). Upload the PDF your word processor saved."
+encrypted = "This PDF is password-protected. Upload one without a password."
+unreadable = "This file can't be read as a PDF."
+too_many_pages = "This PDF has more than 10 pages. Upload your CV only."
+not_pdf = "That's not a PDF."
+too_big = "The PDF is bigger than 5 MB."
+busy = "A CV is being read already. Wait until it's done."
+cap = "This month's AI budget ({cap}) is used up ({spent} spent). It resets on the 1st, or raise JOB_FINDER_AI_MONTHLY_CAP_USD."
+ai_invalid = "The AI's answer couldn't be used. Try again."
+ai_down = "The AI service couldn't be reached. Try again later."
+restarted = "The worker restarted while reading. Try again."
+source_gone = "The CV to translate is gone. Approve a CV again."
+no_cv = "No such CV"
+
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
 [js]
 offline = "Can't reach the Asus. Try again."

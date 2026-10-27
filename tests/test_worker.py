@@ -46,7 +46,11 @@ class FakeReader:
         self.calls.append(f"translate:{to}")
         if self.error:
             raise self.error
-        return cv.model_copy(update={"goal": "In English."}), USAGE
+        skills = [
+            cv.skills[0].model_copy(update={"name": "Linux (en)"}),
+            *cv.skills[1:],
+        ]
+        return cv.model_copy(update={"goal": "In English.", "skills": skills}), USAGE
 
 
 def _settings(tmp_path: Path, **changes) -> Settings:
@@ -180,6 +184,9 @@ def test_translate_makes_other_language_draft(db, tmp_path):
     )
     assert stored.contact == sample_contact()
     assert stored.cv.goal == "In English."
+    assert stored.unsure == [
+        "skills[0].name"
+    ]  # a renamed skill is for the author to confirm
     assert reader.calls == ["translate:en"]
     assert _calls(db) == [("cv_translate", "ok")]
 

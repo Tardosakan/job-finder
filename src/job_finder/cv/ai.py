@@ -13,7 +13,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v1"
-CV_TRANSLATE_VERSION = "cv-translate-v1"
+CV_TRANSLATE_VERSION = "cv-translate-v2"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -22,10 +22,10 @@ against, so it must hold exactly what the CV says.
 
 Rules:
 - Record only what the CV states. Never add, improve, summarise away or guess. A field \
-the CV doesn't fill is null or an empty list.
+the CV doesn't fill is an empty string or an empty list.
 - Experience, education and projects newest first.
-- Dates as YYYY or YYYY-MM. A job held now has current true and end null.
-- A skill's level only when the CV states it or clearly shows it; otherwise null.
+- Dates as YYYY or YYYY-MM. A job held now has current true and an empty end.
+- A skill's level only when the CV states it or clearly shows it; otherwise empty.
 - Names of tools, skills, employers, schools, certificates and projects exactly as \
 written.
 - Contact details (name, email, phone, home town, profile links) go only in contact, \
@@ -43,9 +43,11 @@ the same JSON schema.
 
 Rules:
 - Translate the wording only: goal, job titles, places, tasks, achievements, degrees, \
-fields of study, descriptions, language names and levels written as words.
-- Keep exactly as they are: employers, schools, skill and tool names, project names, \
-certificate names, issuers, every date, current, every skill level and year.
+fields of study, descriptions, language names and levels written as words, and skills \
+that are ordinary words (soft skills such as "pontosság" → "accuracy").
+- Keep exactly as they are: employers, schools, tool and technology names (Linux, \
+Splunk, Active Directory), project names, certificate names, issuers, every date, \
+current, every skill level and year.
 - Keep every item and its order. Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """

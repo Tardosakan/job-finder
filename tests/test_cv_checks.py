@@ -2,7 +2,13 @@ from datetime import date
 
 from factories import sample_cv
 
-from job_finder.cv.checks import Flag, cv_flags, date_flags, translation_problems
+from job_finder.cv.checks import (
+    Flag,
+    cv_flags,
+    date_flags,
+    renamed_skills,
+    translation_problems,
+)
 from job_finder.cv.model import Job, Project, School, Skill
 
 TODAY = date(2026, 10, 27)
@@ -125,10 +131,12 @@ def test_raised_level_found():
     assert problems == ["skills[0].level: 'expert', was 'intermediate'"]
 
 
-def test_renamed_skill_found():
+def test_renamed_skill_is_not_a_problem_but_marked():
+    # Soft skills are words to translate ("pontosság" → "accuracy"); the English
+    # draft highlights each renamed skill, so the author confirms it.
     out = _translated()
     skills = [out.skills[0], Skill(name="SIEM tools", level=None)]
-    problems = translation_problems(
-        sample_cv(), out.model_copy(update={"skills": skills})
-    )
-    assert problems == ["skills[1].name: 'SIEM tools', was 'Splunk'"]
+    renamed = out.model_copy(update={"skills": skills})
+    assert translation_problems(sample_cv(), renamed) == []
+    assert renamed_skills(sample_cv(), renamed) == ["skills[1].name"]
+    assert renamed_skills(sample_cv(), _translated()) == []

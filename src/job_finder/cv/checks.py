@@ -77,11 +77,12 @@ def cv_flags(cv: MasterCV, *, today: date) -> list[Flag]:
     return flags
 
 
-# Fields a translation must keep exactly: dates, levels and names are facts.
+# Fields a translation must keep exactly: dates, levels and names are facts. A skill's
+# name may be a word to translate (a soft skill), so renamed_skills() marks it instead.
 _KEPT = {
     "experience": ("employer", "start", "end", "current"),
     "education": ("school", "start", "end"),
-    "skills": ("name", "level"),
+    "skills": ("level",),
     "languages": (),
     "projects": ("name", "tools", "start", "end"),
     "qualifications": ("name", "year"),
@@ -111,3 +112,12 @@ def translation_problems(source: MasterCV, out: MasterCV) -> list[str]:
                         f" was {len(getattr(a, name))}"
                     )
     return problems
+
+
+def renamed_skills(source: MasterCV, out: MasterCV) -> list[str]:
+    """Paths of the skills a translation renamed: the draft highlights them."""
+    return [
+        f"skills[{i}].name"
+        for i, (a, b) in enumerate(zip(source.skills, out.skills, strict=False))
+        if a.name != b.name
+    ]
