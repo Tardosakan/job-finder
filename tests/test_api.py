@@ -9,15 +9,21 @@ from test_display import ai_facts, jobs_of, monthly
 from test_web import (
     JSON,
     ME,
+    PREFS,
     feed_soup,
+    filters_db,
     make_db,
     pay,
     row_titles,
+    rules_of,
+    run_db,
     web_settings,
 )
 
+from job_finder.db import open_db
+from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
-from job_finder.rank.prefs import Keywords, Preference
+from job_finder.rank.prefs import AdAge, Keywords, Preference
 from job_finder.web import display
 from job_finder.web.api import ReasonOut, Sort, feed_out, job_out
 from job_finder.web.app import create_app
@@ -44,6 +50,7 @@ def test_no_feed_is_empty():
         "capped": False,
         "run_in_progress": False,
         "to_decide": 0,
+        "hidden": 0,
     }
 
 
@@ -219,6 +226,7 @@ def test_api_feed_during_a_run(tmp_path):
         "capped": False,
         "run_in_progress": True,
         "to_decide": 0,
+        "hidden": 0,
     }
 
 
@@ -421,3 +429,102 @@ def test_api_applied_unknown_is_404(client):
 def test_api_applied_on_a_pass_is_409(client):
     decision_id = api_decide(client, feed_ids(client)[0], "pass").json()["decision_id"]
     assert api_applied(client, decision_id).status_code == 409
+
+
+# --- GET /api/feed: hidden -----------------------------------------------------------
+
+
+def test_api_feed_counts_the_hidden_jobs(client):
+    # The senior job is hidden by a rule: the empty Feed says "Your filters hide 1".
+    assert client.get("/api/feed", headers=ME).json()["hidden"] == 1
+
+
+# --- GET /api/status ------------------------------------------------------------------
+
+
+def api_status(client: TestClient) -> dict:
+    response = client.get("/api/status", headers=ME)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_api_status_needs_the_login(client):
+    assert client.get("/api/status").status_code == 403
+
+
+def test_api_status_before_the_first_run(client):
+    body = api_status(client)
+    assert list(body) == ["run", "next_run"]
+    assert body["run"] is None
+    assert list(body["next_run"]) == ["today", "time"]
+    assert body["next_run"]["time"] == "07:00"
+
+
+def test_api_status_sends_the_run(db_path):
+    started = datetime.now().astimezone().replace(hour=0, minute=1)
+    problem = Problem("warning", "left 9 email(s) in the inbox")
+    run_db(db_path, started, status="warning", new=2, problems=[problem]).close()
+    client = TestClient(create_app(web_settings(db_path)))
+    assert api_status(client)["run"] == {
+        "level": "warning",
+        "time": "Today 00:01",
+        "new": 2,
+        "problems": ["left 9 email(s) in the inbox"],
+    }
+
+
+def test_api_status_a_run_past_the_guard_is_stuck(db_path):
+    run_db(db_path, datetime.now().astimezone() - timedelta(days=1)).close()
+    client = TestClient(create_app(web_settings(db_path)))
+    assert api_status(client)["run"]["level"] == "stuck"
+
+
+# --- GET /api/filters -----------------------------------------------------------------
+
+
+def api_filters(client: TestClient) -> dict:
+    response = client.get("/api/filters", headers=ME)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_api_filters_needs_the_login(client):
+    assert client.get("/api/filters").status_code == 403
+
+
+def test_api_filters_has_the_pages_lines(tmp_path):
+    prefs = [
+        *PREFS,
+        Preference(
+            "old ads", "other", AdAge((30, 60, 90)), "push_down", 1, enabled=False
+        ),
+    ]
+    client = filters_db(
+        tmp_path / "x.db", prefs, "Rendszergazda", "Senior Linux mérnök"
+    )
+    body = api_filters(client)
+    assert list(body) == ["hidden_now", "families", "job_types", "rules", "off"]
+    assert body["hidden_now"] == 1
+    assert (body["families"], body["job_types"]) == ([], [])
+    assert body["rules"] == [
+        {"label": "senior", "effect": "Hides", "hides": "Hides 1 job"},
+        {"label": "linux", "effect": "+2", "hides": None},
+    ]
+    assert body["off"] == [
+        {"label": "old ads", "effect": "\u22121 per 30 days", "hides": None}
+    ]
+    # The same lines as the Filters page.
+    page = client.get("/filters", headers=ME).text
+    assert set(rules_of(page)) == {"senior", "linux", "old ads"}
+
+
+def test_api_filters_with_no_profile_is_empty(tmp_path):
+    open_db(tmp_path / "x.db").close()
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    assert api_filters(client) == {
+        "hidden_now": 0,
+        "families": [],
+        "job_types": [],
+        "rules": [],
+        "off": [],
+    }

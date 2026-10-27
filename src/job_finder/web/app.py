@@ -51,12 +51,17 @@ from job_finder.web.api import (
     AppliedOut,
     DecisionOut,
     FeedOut,
+    FiltersOut,
     JobOut,
+    NextRunOut,
+    RunOut,
     SavedOut,
     Sort,
+    StatusOut,
     UndoneOut,
     applied_out,
     feed_out,
+    filters_out,
     job_out,
     saved_out,
 )
@@ -64,6 +69,7 @@ from job_finder.web.display import (
     FEED_LIST,
     SORT_LABELS,
     SORTS,
+    FiltersView,
     card_info,
     detail_info,
     filter_lines,
@@ -263,24 +269,50 @@ def create_app(settings: Settings) -> FastAPI:
                 saved_jobs(conn, profile_id) if profile_id is not None else []
             )
 
+    def filters_now(conn: sqlite3.Connection) -> FiltersView | None:
+        """Read-only: every rule with what it does, and for a hide rule how many of
+        the feed's jobs it hides (counted as if on when it is switched off)."""
+        profile_id = default_profile_id(conn)
+        if profile_id is None:
+            return None
+        prefs = list_preferences(conn, profile_id)
+        result = ranked_jobs(
+            conn,
+            profile_id,
+            [p for p in prefs if p.enabled],
+            now=datetime.now().astimezone(),
+        )
+        counts = hide_counts(result.visible + result.hidden, prefs)
+        return filter_lines(prefs, counts, len(result.hidden))
+
     @app.get("/filters", response_class=HTMLResponse)
     def filters(request: Request) -> Response:
-        # Read-only: every rule with what it does, and for a hide rule how many of
-        # the feed's jobs it hides (counted as if on when it is switched off).
         with reading() as conn:
-            profile_id = default_profile_id(conn)
-            view = None
-            if profile_id is not None:
-                prefs = list_preferences(conn, profile_id)
-                result = ranked_jobs(
-                    conn,
-                    profile_id,
-                    [p for p in prefs if p.enabled],
-                    now=datetime.now().astimezone(),
-                )
-                counts = hide_counts(result.visible + result.hidden, prefs)
-                view = filter_lines(prefs, counts, len(result.hidden))
-            return page(request, "filters.html", conn, view=view)
+            return page(request, "filters.html", conn, view=filters_now(conn))
+
+    @app.get("/api/filters")
+    def api_filters() -> FiltersOut:
+        with reading() as conn:
+            return filters_out(filters_now(conn))
+
+    @app.get("/api/status")
+    def api_status() -> StatusOut:
+        # The same run the pages' status line and Me's banner show.
+        now = datetime.now().astimezone()
+        with reading() as conn:
+            status = run_status(conn, now=now)
+        upcoming = next_run(now)
+        return StatusOut(
+            run=None
+            if status is None
+            else RunOut(
+                level=status.level,
+                time=status.when,
+                new=status.new,
+                problems=status.problems,
+            ),
+            next_run=NextRunOut(today=upcoming.today, time=upcoming.time),
+        )
 
     @app.get("/me", response_class=HTMLResponse)
     def me(request: Request) -> Response:

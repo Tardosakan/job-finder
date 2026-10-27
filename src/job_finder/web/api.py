@@ -15,6 +15,8 @@ from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
     Fact,
+    FilterLine,
+    FiltersView,
     SalaryView,
     Sign,
     card_info,
@@ -65,6 +67,7 @@ class FeedOut(BaseModel):
     capped: bool  # more rows than FEED_LIST after the sort
     run_in_progress: bool  # its new postings are left out until it finishes
     to_decide: int  # every job in the feed, also those past the cap
+    hidden: int  # the feed's jobs a rule hides now: the empty Feed's "filters hide N"
 
 
 def feed_out(
@@ -72,7 +75,9 @@ def feed_out(
 ) -> FeedOut:
     """result None: no profile yet, an empty feed."""
     if result is None:
-        return FeedOut(jobs=[], capped=False, run_in_progress=False, to_decide=0)
+        return FeedOut(
+            jobs=[], capped=False, run_in_progress=False, to_decide=0, hidden=0
+        )
     shown, capped = list_rows(result.visible, sort)
     rows = []
     for job in shown:
@@ -98,6 +103,7 @@ def feed_out(
         capped=capped,
         run_in_progress=result.run_in_progress,
         to_decide=len(result.visible),
+        hidden=len(result.hidden),
     )
 
 
@@ -223,3 +229,55 @@ def applied_out(decision_id: int, applied_at: str) -> AppliedOut:
         applied_at=applied_at,
         applied=t("saved.applied_on", date=short_date(applied_at)),
     )
+
+
+class RunOut(BaseModel):
+    """The latest run; the app picks its line or banner (app.RunStatus)."""
+
+    level: Literal["ok", "going", "stuck", "warning", "failed"]
+    time: str  # "Today 07:00", "Tue 21 Oct 07:00"; not "when", a Kotlin keyword
+    new: int
+    problems: list[str]
+
+
+class NextRunOut(BaseModel):
+    today: bool  # False: tomorrow
+    time: str  # "07:00"
+
+
+class StatusOut(BaseModel):
+    run: RunOut | None  # None before the first run
+    next_run: NextRunOut
+
+
+class FilterLineOut(BaseModel):
+    label: str
+    effect: str  # "Hides", "+3", "−1 per 30 days"
+    hides: str | None  # "Hides 9 jobs", "Would hide 4 jobs"; None for a weight rule
+
+
+class FiltersOut(BaseModel):
+    """The read-only Filters screen; every list empty: no profile or no rules yet."""
+
+    hidden_now: int
+    families: list[str]
+    job_types: list[FilterLineOut]
+    rules: list[FilterLineOut]
+    off: list[FilterLineOut]
+
+
+def filters_out(view: FiltersView | None) -> FiltersOut:
+    """view None: no profile yet."""
+    if view is None:
+        return FiltersOut(hidden_now=0, families=[], job_types=[], rules=[], off=[])
+    return FiltersOut(
+        hidden_now=view.hidden_now,
+        families=list(view.families),
+        job_types=_lines_out(view.job_types),
+        rules=_lines_out(view.rules),
+        off=_lines_out(view.off),
+    )
+
+
+def _lines_out(lines: Sequence[FilterLine]) -> list[FilterLineOut]:
+    return [FilterLineOut(label=x.label, effect=x.effect, hides=x.hides) for x in lines]
