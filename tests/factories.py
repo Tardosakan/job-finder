@@ -11,7 +11,7 @@ from job_finder.sources.base import JobCard
 
 if TYPE_CHECKING:
     from job_finder.cv.model import Contact, MasterCV
-    from job_finder.cv.tailored import TailoredCV
+    from job_finder.cv.tailored import TailorAnswer, TailoredCV
 
 
 def card(n: int) -> JobCard:
@@ -120,6 +120,52 @@ def sample_cv() -> "MasterCV":
             )
         ],
         qualifications=[],
+    )
+
+
+def sample_master_for_tailoring() -> "MasterCV":
+    """sample_cv() with what the tailoring tests need: a "20 servers" achievement
+    worded "helped with the migration", and a third skill "Splunk basics" (basic)."""
+    from job_finder.cv.model import Skill
+
+    cv = sample_cv()
+    first = cv.experience[0].model_copy(
+        update={"achievements": ["Helped with the migration of 20 servers"]}
+    )
+    return cv.model_copy(
+        update={
+            "experience": [first, *cv.experience[1:]],
+            "skills": [*cv.skills, Skill(name="Splunk basics", level="basic")],
+        }
+    )
+
+
+def sample_tailor_answer() -> "TailorAnswer":
+    """A clean tailoring answer over sample_cv()'s indexes: no new claims, the jobs
+    in the wrong order (code sorts them)."""
+    from job_finder.cv.tailored import JobPick, ProjectPick, SkillPick, TailorAnswer
+
+    return TailorAnswer(
+        summary="Helpdesk munkatárs, aki rendszergazdai szerepre készül.",
+        experience=[
+            JobPick(
+                source=1, bullets=["Hálózati hibák keresése", "Leltár rendbetétele"]
+            ),
+            JobPick(source=0, bullets=["Felhasználók támogatása", "Gépek telepítése"]),
+        ],
+        projects=[
+            ProjectPick(
+                source=0, description="Csapdaszerver a támadások megfigyelésére."
+            )
+        ],
+        skills=[
+            SkillPick(name="Linux", sources=[0]),
+            SkillPick(name="Splunk", sources=[1]),
+        ],
+        education=[0],
+        languages=[0],
+        qualifications=[],
+        stretches=[],
     )
 
 

@@ -5,6 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from pydantic import BaseModel
+
 from job_finder.cv.model import Contact, Job, MasterCV, Project, School
 
 
@@ -85,8 +87,9 @@ def cv_flags(
     return flags
 
 
-def contact_in_body(cv: MasterCV, contact: Contact) -> list[str]:
-    """Paths of CV fields that hold the name, email, phone or a link."""
+def contact_in_body(cv: BaseModel, contact: Contact) -> list[str]:
+    """Paths of CV fields (master or tailored) that hold the name, email, phone or a
+    link."""
     words = [w.casefold() for w in (contact.name, contact.email, *contact.links) if w]
     phone = _digits(contact.phone or "")
     found = []

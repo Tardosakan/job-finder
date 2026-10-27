@@ -5,6 +5,7 @@ employers, dates, levels) is copied from the master CV in code.
 """
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from pydantic import Field
@@ -12,6 +13,7 @@ from pydantic import Field
 from job_finder.cv.model import (
     CvDate,
     Language,
+    MasterCV,
     Qualification,
     School,
     SkillLevel,
@@ -100,3 +102,153 @@ EDITABLE = re.compile(
 )
 
 TAILOR_SCHEMA: dict[str, Any] = _without_nulls(TailorAnswer.model_json_schema())
+
+
+_LEVELS: tuple[SkillLevel, ...] = ("basic", "intermediate", "advanced", "expert")
+_ITEM_PATH = re.compile(r"([a-z_]+)\[(\d+)\](.*)")
+
+
+def build_tailored(
+    answer: TailorAnswer, master: MasterCV
+) -> tuple[TailoredCV, list[str]]:
+    """The tailored CV, its facts copied from the master CV, and what was wrong with
+    the answer: an index that doesn't exist or appears twice is dropped and reported
+    ("experience: no item 7", "languages: item 0 twice").
+
+    Experience, projects and education are sorted newest first (current, then end,
+    then start, compared as strings); a declared stretch follows its item to its new
+    place, and one on a dropped item goes.
+    """
+    problems: list[str] = []
+    moves: dict[str, dict[int, int]] = {}
+
+    jobs = _picked(
+        "experience", [p.source for p in answer.experience], master.experience, problems
+    )
+    experience = [
+        (
+            pick,
+            TailoredJob(
+                source=job_index,
+                title=job.title,
+                employer=job.employer,
+                place=job.place,
+                start=job.start,
+                end=job.end,
+                current=job.current,
+                bullets=answer.experience[pick].bullets,
+            ),
+        )
+        for pick, job_index, job in jobs
+    ]
+    experience = _newest_first(experience)
+    moves["experience"] = {pick: i for i, (pick, _) in enumerate(experience)}
+
+    projects = [
+        (
+            pick,
+            TailoredProject(
+                source=index,
+                name=project.name,
+                tools=project.tools,
+                start=project.start,
+                end=project.end,
+                description=answer.projects[pick].description,
+            ),
+        )
+        for pick, index, project in _picked(
+            "projects", [p.source for p in answer.projects], master.projects, problems
+        )
+    ]
+    projects = _newest_first(projects)
+    moves["projects"] = {pick: i for i, (pick, _) in enumerate(projects)}
+
+    skills = []
+    for pick in answer.skills:
+        sources = [
+            i for _, i, _ in _picked("skills", pick.sources, master.skills, problems)
+        ]
+        levels: list[SkillLevel | None] = [master.skills[i].level for i in sources]
+        skills.append(
+            TailoredSkill(name=pick.name, level=_highest(levels), sources=sources)
+        )
+    moves["skills"] = {i: i for i in range(len(skills))}
+
+    education = _newest_first(
+        [
+            (pick, school)
+            for pick, _, school in _picked(
+                "education", answer.education, master.education, problems
+            )
+        ]
+    )
+    moves["education"] = {pick: i for i, (pick, _) in enumerate(education)}
+
+    languages = _picked("languages", answer.languages, master.languages, problems)
+    moves["languages"] = {pick: i for i, (pick, _, _) in enumerate(languages)}
+    qualifications = _picked(
+        "qualifications", answer.qualifications, master.qualifications, problems
+    )
+    moves["qualifications"] = {pick: i for i, (pick, _, _) in enumerate(qualifications)}
+
+    cv = TailoredCV(
+        summary=answer.summary,
+        experience=[job for _, job in experience],
+        projects=[project for _, project in projects],
+        skills=skills,
+        education=[school for _, school in education],
+        languages=[language for _, _, language in languages],
+        qualifications=[q for _, _, q in qualifications],
+        stretches=[
+            Stretch(path=path, before=s.before)
+            for s in answer.stretches
+            if (path := _moved(s.path, moves)) is not None
+        ],
+    )
+    return cv, problems
+
+
+def _picked[T](
+    section: str, indexes: Sequence[int], items: Sequence[T], problems: list[str]
+) -> list[tuple[int, int, T]]:
+    """(place in the answer, index in the master, item) for each good index."""
+    seen: set[int] = set()
+    kept = []
+    for pick, index in enumerate(indexes):
+        if not 0 <= index < len(items):
+            problems.append(f"{section}: no item {index}")
+        elif index in seen:
+            problems.append(f"{section}: item {index} twice")
+        else:
+            seen.add(index)
+            kept.append((pick, index, items[index]))
+    return kept
+
+
+def _newest_first[T: (TailoredJob, TailoredProject, School)](
+    items: list[tuple[int, T]],
+) -> list[tuple[int, T]]:
+    def key(pair: tuple[int, T]) -> tuple[bool, str, str]:
+        item = pair[1]
+        return (getattr(item, "current", False), item.end or "", item.start or "")
+
+    return sorted(items, key=key, reverse=True)
+
+
+def _highest(levels: Sequence[SkillLevel | None]) -> SkillLevel | None:
+    best: SkillLevel | None = None
+    for level in levels:
+        if level is not None and (
+            best is None or _LEVELS.index(level) > _LEVELS.index(best)
+        ):
+            best = level
+    return best
+
+
+def _moved(path: str, moves: dict[str, dict[int, int]]) -> str | None:
+    """A stretch path in the answer's numbering, in the CV's; None if its item went."""
+    match = _ITEM_PATH.fullmatch(path)
+    if match is None or match.group(1) not in moves:
+        return path
+    new = moves[match.group(1)].get(int(match.group(2)))
+    return None if new is None else f"{match.group(1)}[{new}]{match.group(3)}"

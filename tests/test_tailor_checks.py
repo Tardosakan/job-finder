@@ -1,0 +1,379 @@
+from pathlib import Path
+from typing import Literal
+
+from factories import (
+    sample_contact,
+    sample_cv,
+    sample_master_for_tailoring,
+    sample_tailor_answer,
+)
+
+from job_finder.cv.style import load_style
+from job_finder.cv.tailor_checks import (
+    Mark,
+    blocking,
+    new_claims,
+    rule_problems,
+    tailor_marks,
+    vocabulary,
+)
+from job_finder.cv.tailored import (
+    JobPick,
+    ProjectPick,
+    SkillPick,
+    Stretch,
+    TailorAnswer,
+    TailoredCV,
+    build_tailored,
+)
+
+STYLE = load_style(Path("/nonexistent/cv-style.toml"))
+
+
+def _answer(**update) -> TailorAnswer:
+    return sample_tailor_answer().model_copy(update=update)
+
+
+def _built(answer: TailorAnswer | None = None) -> TailoredCV:
+    cv, problems = build_tailored(
+        answer or sample_tailor_answer(), sample_master_for_tailoring()
+    )
+    assert problems == []
+    return cv
+
+
+# --- build_tailored -------------------------------------------------------------------
+
+
+def test_build_copies_facts():
+    cv, problems = build_tailored(sample_tailor_answer(), sample_cv())
+    assert problems == []
+    job = next(j for j in cv.experience if j.source == 1)
+    assert (job.title, job.employer, job.place) == ("Gyakornok", "Minta Zrt.", None)
+    assert (job.start, job.end, job.current) == ("2022", "2023-02", False)
+    assert job.bullets == ["Hálózati hibák keresése", "Leltár rendbetétele"]
+    project = cv.projects[0]
+    assert (project.name, project.tools, project.start) == (
+        "Honeypot",
+        ["Docker"],
+        "2024",
+    )
+    assert cv.education == sample_cv().education
+    assert cv.languages == sample_cv().languages
+    assert cv.summary == sample_tailor_answer().summary
+
+
+def test_build_sorts_newest_first():
+    master = sample_cv()
+    school = master.education[0]
+    older = school.model_copy(update={"school": "Régi Iskola", "end": "2018"})
+    master = master.model_copy(update={"education": [older, school]})
+    cv, _ = build_tailored(_answer(education=[0, 1]), master)
+    # The answer lists the internship first; the current job goes first.
+    assert [j.source for j in cv.experience] == [0, 1]
+    assert [s.school for s in cv.education] == ["Teszt Egyetem", "Régi Iskola"]
+
+
+def test_build_drops_bad_and_double_index():
+    answer = _answer(
+        experience=[
+            JobPick(source=0, bullets=["a"]),
+            JobPick(source=7, bullets=["b"]),
+            JobPick(source=0, bullets=["c"]),
+        ],
+        projects=[ProjectPick(source=3, description="x")],
+        skills=[SkillPick(name="Linux", sources=[0, 9])],
+        languages=[0, 0],
+    )
+    cv, problems = build_tailored(answer, sample_cv())
+    assert [j.bullets for j in cv.experience] == [["a"]]
+    assert cv.projects == []
+    assert cv.skills[0].sources == [0]
+    assert len(cv.languages) == 1
+    assert problems == [
+        "experience: no item 7",
+        "experience: item 0 twice",
+        "projects: no item 3",
+        "skills: no item 9",
+        "languages: item 0 twice",
+    ]
+
+
+def test_skill_level_from_master():
+    answer = _answer(skills=[SkillPick(name="Linux, Splunk basics", sources=[2, 0])])
+    cv, _ = build_tailored(answer, sample_master_for_tailoring())
+    assert cv.skills[0].level == "intermediate"
+
+
+def test_build_moves_stretch_paths_with_the_sort():
+    stretch = Stretch(path="experience[1].bullets[0]", before="Gépek kezelése")
+    gone = Stretch(path="experience[2].bullets[0]", before="x")
+    answer = _answer(stretches=[stretch, gone])
+    cv, _ = build_tailored(answer, sample_cv())
+    # Pick 1 (the current job) is drawn first after sorting.
+    assert cv.stretches == [
+        Stretch(path="experience[0].bullets[0]", before="Gépek kezelése")
+    ]
+
+
+# --- new_claims -----------------------------------------------------------------------
+
+
+def _known():
+    return vocabulary(sample_master_for_tailoring())
+
+
+def test_vocabulary_folds_and_takes_numbers():
+    known = _known()
+    assert {"linux", "példa", "kft", "20", "2023", "03", "splunk", "basics"} <= known
+
+
+def test_known_words_pass():
+    assert new_claims("Managed Linux servers at Példa Kft.", _known()) == []
+
+
+def test_new_tool_found():
+    assert new_claims("Built dashboards in Grafana", _known()) == ["Grafana"]
+
+
+def test_new_number_found():
+    assert new_claims("Cut costs by 40%", _known()) == ["40"]
+
+
+def test_known_number_passes():
+    assert new_claims("Moved 20 servers", _known()) == []
+
+
+def test_sentence_start_ignored():
+    assert new_claims("Improved logging. Wrote scripts.", _known()) == []
+    assert new_claims("- Improved logging\n• Wrote scripts: Fixed bugs", _known()) == []
+
+
+def test_camel_and_acronym():
+    assert new_claims("Wrote PowerShell scripts for the SIEM", _known()) == [
+        "PowerShell",
+        "SIEM",
+    ]
+    assert new_claims("PowerShell scripts", _known()) == ["PowerShell"]
+
+
+def test_symbols_kept():
+    assert new_claims("Used C# and Node.js, then C#.", _known()) == ["C#", "Node.js"]
+
+
+def test_lone_name_first_word_counts():
+    assert new_claims("Grafana", _known(), lone=True) == ["Grafana"]
+    assert new_claims("Linux", _known(), lone=True) == []
+
+
+# --- tailor_marks ---------------------------------------------------------------------
+
+
+def _with(cv: TailoredCV, **update) -> TailoredCV:
+    return cv.model_copy(update=update)
+
+
+def test_clean_cv_no_marks():
+    assert tailor_marks(_built(), sample_master_for_tailoring(), STYLE) == []
+
+
+def test_inline_edit_new_employer_is_red():
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[1] = jobs[1].model_copy(
+        update={"bullets": ["Hálózati hibák keresése az Acme Ltd. számára"]}
+    )
+    marks = tailor_marks(
+        _with(cv, experience=jobs), sample_master_for_tailoring(), STYLE
+    )
+    assert marks == [
+        Mark("experience[1].bullets", "red", "cv.mark.new_claim", "Acme, Ltd")
+    ]
+
+
+def test_new_claim_in_summary_and_description():
+    cv = _built()
+    projects = [cv.projects[0].model_copy(update={"description": "Saved 40% on it."})]
+    cv = _with(cv, summary="Expert in Kubernetes.", projects=projects)
+    marks = tailor_marks(cv, sample_master_for_tailoring(), STYLE)
+    assert marks == [
+        Mark("summary", "red", "cv.mark.new_claim", "Kubernetes"),
+        Mark("projects[0].description", "red", "cv.mark.new_claim", "40"),
+    ]
+
+
+def test_skill_without_source_red():
+    cv = _built()
+    skill = cv.skills[0].model_copy(update={"sources": []})
+    marks = tailor_marks(
+        _with(cv, skills=[skill, cv.skills[1]]), sample_master_for_tailoring(), STYLE
+    )
+    assert marks == [Mark("skills[0]", "red", "cv.mark.no_source", "")]
+
+
+def test_broader_name_yellow():
+    cv = _built()
+    skill = cv.skills[1].model_copy(update={"name": "SIEM tools", "sources": [2]})
+    marks = tailor_marks(
+        _with(cv, skills=[cv.skills[0], skill]), sample_master_for_tailoring(), STYLE
+    )
+    # "SIEM" is also a new name, so the line is red too: a broader name made of
+    # new words can't be confirmed, only one made of known words.
+    assert Mark("skills[1].name", "red", "cv.mark.new_claim", "SIEM") in marks
+    assert (
+        Mark("skills[1].name", "yellow", "cv.mark.broader_name", "Splunk basics")
+        in marks
+    )
+
+
+def test_same_name_other_case_is_not_broader():
+    cv = _built()
+    skill = cv.skills[0].model_copy(update={"name": "LINUX"})
+    marks = tailor_marks(
+        _with(cv, skills=[skill, cv.skills[1]]), sample_master_for_tailoring(), STYLE
+    )
+    assert marks == []
+
+
+def test_broader_name_of_known_words_only_yellow():
+    cv = _built()
+    skill = cv.skills[1].model_copy(update={"name": "Splunk", "sources": [2]})
+    marks = tailor_marks(
+        _with(cv, skills=[cv.skills[0], skill]), sample_master_for_tailoring(), STYLE
+    )
+    assert marks == [
+        Mark("skills[1].name", "yellow", "cv.mark.broader_name", "Splunk basics")
+    ]
+
+
+def test_raised_level_yellow():
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[0] = jobs[0].model_copy(
+        update={"bullets": ["Led the migration of 20 servers"]}
+    )
+    marks = tailor_marks(
+        _with(cv, experience=jobs), sample_master_for_tailoring(), STYLE
+    )
+    assert marks == [
+        Mark("experience[0].bullets", "yellow", "cv.mark.raised_level", "led")
+    ]
+
+
+def test_lead_word_in_master_job_is_not_raised():
+    master = sample_master_for_tailoring()
+    first = master.experience[0].model_copy(
+        update={"achievements": ["Managed the migration of 20 servers"]}
+    )
+    master = master.model_copy(update={"experience": [first, *master.experience[1:]]})
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[0] = jobs[0].model_copy(update={"bullets": ["Managing 20 servers"]})
+    assert tailor_marks(_with(cv, experience=jobs), master, STYLE) == []
+
+
+def test_declared_stretch_yellow():
+    cv = _with(
+        _built(),
+        stretches=[
+            Stretch(path="experience[0].bullets[1]", before="Gépek kezelése"),
+            Stretch(path="experience[5].bullets[0]", before="gone"),
+        ],
+    )
+    marks = tailor_marks(cv, sample_master_for_tailoring(), STYLE)
+    assert marks == [
+        Mark("experience[0].bullets[1]", "yellow", "cv.mark.stretch", "Gépek kezelése")
+    ]
+
+
+# --- rule_problems --------------------------------------------------------------------
+
+
+def _problems(cv: TailoredCV, language: Literal["hu", "en"] = "hu") -> list[str]:
+    return rule_problems(cv, language=language, style=STYLE, contact=sample_contact())
+
+
+def test_clean_cv_no_problems():
+    assert _problems(_built()) == []
+
+
+def test_banned_phrase():
+    cv = _with(_built(), summary="Megbízható és Team Player rendszergazda jelölt.")
+    assert _problems(cv) == ["cv.problem.banned: team player"]
+
+
+def test_wrong_language_text():
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[1] = jobs[1].model_copy(
+        update={
+            "bullets": ["Supported the users of the office", "Installed new laptops"]
+        }
+    )
+    assert _problems(_with(cv, experience=jobs)) == [
+        "cv.problem.language: experience[1].bullets"
+    ]
+
+
+def test_english_text_with_hungarian_name_is_english():
+    # "Példa" alone would make this short text 3 % Hungarian-only letters; names are
+    # left out of the language check.
+    cv = _with(_built(), summary="Helpdesk worker at Példa Kft. since 2023.")
+    assert _problems(cv, language="en") == []
+
+
+def test_short_text_language_not_checked():
+    cv = _built()
+    skills = [cv.skills[0].model_copy(update={"name": "Felhasználók támogatása"})]
+    cv = _with(
+        cv, skills=skills, summary="Helpdesk worker who wants to administer servers."
+    )
+    jobs = [
+        j.model_copy(update={"bullets": ["Supported users"]}) for j in cv.experience
+    ]
+    projects = [cv.projects[0].model_copy(update={"description": "A honeypot."})]
+    assert _problems(_with(cv, experience=jobs, projects=projects), language="en") == []
+
+
+def test_contact_found():
+    cv = _with(_built(), summary="Írjon nekem: teszt@example.com, köszönöm szépen.")
+    assert _problems(cv) == ["cv.problem.contact"]
+
+
+def test_contact_phone_found():
+    cv = _with(_built(), summary="Hívjon a +36 1 234 5678 számon, köszönöm szépen.")
+    assert _problems(cv) == ["cv.problem.contact"]
+
+
+def test_empty_summary():
+    assert _problems(_with(_built(), summary="  ")) == ["cv.problem.no_summary"]
+
+
+# --- blocking -------------------------------------------------------------------------
+
+YELLOW = Mark("skills[1].name", "yellow", "cv.mark.broader_name", "Splunk")
+RED = Mark("summary", "red", "cv.mark.new_claim", "Grafana")
+
+
+def test_unconfirmed_yellow_blocks():
+    assert blocking([YELLOW], set(), [])
+
+
+def test_confirmed_yellow_ok():
+    assert not blocking([YELLOW], {"skills[1].name"}, [])
+
+
+def test_red_and_problems_block():
+    assert blocking([RED], {"summary"}, [])
+    assert blocking([], set(), ["cv.problem.no_summary"])
+    assert not blocking([], set(), [])
+
+
+def test_hyphenated_suffix_checked_by_parts():
+    known = _known()
+    assert new_claims("A Példa Kft.-nél és az Acme-nél", known) == ["Acme-nél"]
+    assert new_claims("Linux-szerverek a 20-at", known) == []
+
+
+def test_symbol_name_at_sentence_start():
+    assert new_claims("C# scripts. C++ tools", _known()) == ["C#", "C++"]
