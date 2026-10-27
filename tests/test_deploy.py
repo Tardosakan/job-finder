@@ -44,3 +44,17 @@ def test_collect_at_matches_the_timer():
     # The empty Feed says "Next run tomorrow at 07:00": the timer must agree.
     on_calendar = unit("job-finder.timer")["Timer"]["OnCalendar"]
     assert on_calendar == f"*-*-* {COLLECT_AT}:00"
+
+
+def test_worker_unit_is_hardened():
+    parsed = unit("job-finder-worker.service")
+    service = parsed["Service"]
+    assert service["ExecStart"] == "/srv/job-finder/.venv/bin/job-finder worker"
+    assert service["User"] == "tardos"
+    assert service["ProtectSystem"] == "strict"
+    assert service["ProtectHome"] == "yes"
+    assert service["ReadWritePaths"] == "/srv/job-finder/data"
+    assert service["IPAddressDeny"] == "any"
+    assert service["IPAddressAllow"].split()[0] == "localhost"
+    assert service["Restart"] == "on-failure"
+    assert parsed["Unit"]["OnFailure"] == "job-finder-alert@%n.service"

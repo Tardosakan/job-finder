@@ -245,6 +245,14 @@ def _parser() -> argparse.ArgumentParser:
     web.add_argument("--port", type=int, help="default: JOB_FINDER_WEB_PORT or 8765")
     web.set_defaults(handler=_web, migrate=False)
 
+    worker = commands.add_parser(
+        "worker", help="run the AI requests the phone queues (CV import, translation)"
+    )
+    worker.add_argument(
+        "--once", action="store_true", help="stop when the queue is empty"
+    )
+    worker.set_defaults(handler=_worker, migrate=False)
+
     prefs = commands.add_parser("prefs", help="manage your preferences")
     prefs_commands = prefs.add_subparsers(dest="prefs_command", required=True)
     prefs_commands.add_parser("list", help="list preferences").set_defaults(
@@ -771,6 +779,27 @@ def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -
 
 
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    # Like web, the worker never migrates: `job-finder init` does, deliberately.
+    version = schema_version(conn)
+    if version != LATEST_VERSION:
+        raise UsageError(
+            f"the database is at schema version {version}, this code needs"
+            f" {LATEST_VERSION}: run `job-finder init` to migrate"
+        )
+    if not settings.anthropic_api_key:
+        raise UsageError("the worker needs ANTHROPIC_API_KEY (in .env)")
+    from job_finder.cv.ai import CvReader
+    from job_finder.worker import run_worker
+
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
+    )
+    client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    reader = CvReader(client, model=settings.cv_model)
+    return run_worker(conn, settings, once=args.once, reader=reader)
 
 
 def _web(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:

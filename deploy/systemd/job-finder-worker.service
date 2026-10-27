@@ -1,0 +1,35 @@
+[Unit]
+Description=job-finder: the AI request worker (CV import and translation)
+Documentation=https://github.com/Tardosakan/job-finder
+OnFailure=job-finder-alert@%n.service
+Wants=network-online.target
+After=network-online.target
+# Restart a few times, then give up: only then does the unit fail and alert.
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+# A system unit, not a user unit: the Asus home folder is encrypted (eCryptfs) and
+# unreadable until a password login, so nothing this needs may live under /home.
+[Service]
+Type=exec
+User=tardos
+Group=tardos
+WorkingDirectory=/srv/job-finder
+# The venv's own script, not `uv run` (see job-finder-web.service).
+ExecStart=/srv/job-finder/.venv/bin/job-finder worker
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+# Only the folder holding job-finder.db and its -wal/-shm.
+ReadWritePaths=/srv/job-finder/data
+PrivateTmp=yes
+# Outbound only to the Anthropic API (its published addresses); DNS goes to the local
+# resolver. Never profession.hu or anything else, even by mistake.
+IPAddressDeny=any
+IPAddressAllow=localhost 160.79.104.0/23 2607:6bc0::/48
+
+[Install]
+WantedBy=multi-user.target
