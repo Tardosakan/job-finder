@@ -1,12 +1,15 @@
 """Test data builders shared by several test files."""
 
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from job_finder.extract.facts import Facts
 from job_finder.sources.base import JobCard
+
+if TYPE_CHECKING:
+    from job_finder.cv.model import Contact, MasterCV
 
 
 def card(n: int) -> JobCard:
@@ -61,3 +64,70 @@ class FakeFetcher:
         self.requested.append(url)
         status, body = self.routes.get(url, (404, ""))
         return httpx.Response(status, text=body, request=httpx.Request("GET", url))
+
+
+def sample_cv() -> "MasterCV":
+    """A made-up person's master CV (never a real one)."""
+    from job_finder.cv.model import Job, Language, MasterCV, Project, School, Skill
+
+    return MasterCV(
+        goal="Rendszergazda szeretnék lenni.",
+        experience=[
+            Job(
+                title="Helpdesk munkatárs",
+                employer="Példa Kft.",
+                place="Budapest",
+                start="2023-03",
+                end=None,
+                current=True,
+                tasks=["Felhasználók támogatása", "Gépek telepítése"],
+                achievements=[],
+            ),
+            Job(
+                title="Gyakornok",
+                employer="Minta Zrt.",
+                place=None,
+                start="2022",
+                end="2023-02",
+                current=False,
+                tasks=["Hálózati hibák keresése"],
+                achievements=["Leltár rendbetétele"],
+            ),
+        ],
+        education=[
+            School(
+                school="Teszt Egyetem",
+                degree="BSc",
+                field="Mérnökinformatikus",
+                start="2018",
+                end="2022",
+            )
+        ],
+        skills=[
+            Skill(name="Linux", level="intermediate"),
+            Skill(name="Splunk", level=None),
+        ],
+        languages=[Language(language="angol", level="B2")],
+        projects=[
+            Project(
+                name="Honeypot",
+                description=None,
+                tools=["Docker"],
+                start="2024",
+                end=None,
+            )
+        ],
+        qualifications=[],
+    )
+
+
+def sample_contact() -> "Contact":
+    from job_finder.cv.model import Contact
+
+    return Contact(
+        name="Teszt Elek",
+        email="teszt@example.com",
+        phone="+36 1 234 5678",
+        place="Budapest",
+        links=[],
+    )
