@@ -239,11 +239,11 @@ branch its own condition).
    */
   fun statusLine(run: RunStatus?): StatusLine
   ```
-- [ ] **Step 1 (Claude Code):** the stub (`TODO()`) and tests: null → `NoRun`; OK with 3
+- [x] **Step 1 (Claude Code):** the stub (`TODO()`) and tests: null → `NoRun`; OK with 3
   new → `NewJobs("Today 07:00", 3)`; OK with 0 → `NoneNew`; GOING → `Going`; WARNING,
   STUCK and FAILED → `Problem` (also WARNING with new jobs).
-- [ ] **Step 2:** FAIL (`NotImplementedError`).
-- [ ] **Step 3: the author writes the body** (5–8 lines). Hints for a beginner:
+- [x] **Step 2:** FAIL (`NotImplementedError`).
+- [x] **Step 3: the author writes the body** (5–8 lines; the author asked Claude to write it). Hints for a beginner:
   - `run == null` is the first thing to check; `if (run == null) return StatusLine.NoRun`
     leaves the function early. After that line Kotlin knows `run` is not null.
   - `when (run.level) { … }` picks a branch by the level, one line per case:
@@ -253,8 +253,8 @@ branch its own condition).
     `RunLevel.OK -> if (run.new > 0) StatusLine.NewJobs(run.time, run.new) else …`.
   - `return when (…) { … }`: `when` gives a value, like `if`, so it can be returned whole.
     Kotlin checks that every level has a branch; a missing one doesn't compile.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
-- [ ] **Step 5:** the checks; commit `feat: statusLine() (written by the author)`.
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes.
+- [x] **Step 5:** the checks; commit `feat: statusLine()`.
 
 ### Task 4 (app): the status, the Me button, the new keys
 
@@ -422,3 +422,6 @@ reused component (`ChoiceSwitch`).
   - Task 2: DataStore 1.3.0; `Settings` keeps only the theme (decision 2a), so `AppNav` and
     `FeedRoute` are unchanged. `cmd.exe` expands `--tests "*Settings*"` to
     `settings.gradle.kts`: name test classes in full. App commit `a45f2b1`.
+  - Task 3: the author asked Claude to write `statusLine()`, so it is not in "Written by
+    me". ktlint wraps a long `if … else` inside a `when` branch badly: put it on its own
+    line after `->`. App commits `b6429bb`, `7f3dac0`.
