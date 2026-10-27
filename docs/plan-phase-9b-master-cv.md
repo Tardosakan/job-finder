@@ -522,3 +522,15 @@ missing dates give no flag here (`cv_flags` handles `no_end`).
     translation had to keep every skill name. Skill names may now be translated; each
     renamed one is highlighted on the English draft (`renamed_skills()`), and the prompt
     keeps tool names. `CV_TRANSLATE_VERSION` is `cv-translate-v2`.
+- **Final review** (fresh reviewer): 0 Critical, 6 Important, all fixed in `7f28ba2`
+  with tests that failed first: any PDF parser error is "unreadable" and any other error
+  fails the request, not the worker; every failed or refused import drops its PDF, and
+  the WAL is checkpointed after a drop (secure_delete alone left copies there); a
+  refused translation can be retried; a newly approved import remakes a *translated*
+  other language; CEFR levels and issuers must survive a translation, worded levels are
+  highlighted; contact details in the CV body are highlighted and block the translation.
+- **Deferred minors:** two uploads at the same instant both pass the busy check; the
+  same file can't be re-picked after an error; Remove has no confirm; clearing a
+  required field shows a raw 422; no body-size limit before the 5 MB check; editing an
+  approved CV doesn't reach the other language; a manual `worker --once` next to the
+  unit marks its running request "restarted"; no timeout on PDF parsing.
