@@ -137,15 +137,15 @@ actions, the empty Feed), `static/app.css`, `strings/en.toml` (`[status]`, `[me]
       hidden: int            # len(result.hidden); 0 with no profile
   ```
   `time`, not `when`: `when` is a Kotlin keyword.
-- [ ] **Step 1:** tests: `/api/status` with no run → `run is None` and a `next_run`; with
+- [x] **Step 1:** tests: `/api/status` with no run → `run is None` and a `next_run`; with
   an ok run → its level, time, new and problems; a running run past `RUN_GUARD` →
   `"stuck"`. `/api/filters` with the test profile → the same lines as the Filters page
   (labels, effects, hides), `hidden_now`; no profile → all empty and 0. `/api/feed` →
   `hidden` (one job hidden by a rule → 1). Both new GETs need the login (403 without).
-- [ ] **Step 2:** `uv run pytest tests/test_api.py` → FAIL.
-- [ ] **Step 3:** the code.
-- [ ] **Step 4:** the five checks; commit `feat(api): /api/status and /api/filters`, push.
-- [ ] **Step 5 (Asus): deploy, web-only** (`docs/plan-deploy-asus.md`: pull, tests,
+- [x] **Step 2:** `uv run pytest tests/test_api.py` → FAIL.
+- [x] **Step 3:** the code.
+- [x] **Step 4:** the five checks; commit `feat(api): /api/status and /api/filters`, push.
+- [x] **Step 5 (Asus): deploy, web-only** (`docs/plan-deploy-asus.md`: pull, tests,
   restart `job-finder-web`); note the rollback target. Then (WSL) curl both over the
   tailnet.
 
@@ -409,6 +409,10 @@ reused component (`ChoiceSwitch`).
 
 ## Log (filled in while doing the step)
 
-- Deploy (Task 1 Step 5):
+- Deploy (Task 1 Step 5): 2026-10-27, web-only, `35c2618`; 1007 tests passed on the Asus;
+  `job-finder-web` active after the restart. Rollback target: `767a246`. curl (WSL):
+  `/api/status` → a `warning` run ("Yesterday 07:01", 9 new, one problem), `next_run`;
+  `/api/filters` → `hidden_now` 257, 8 families, 2 job-type and 16 other rules;
+  `/api/feed` → `to_decide` 73, `hidden` 257.
 - Phone check (Task 6 Step 5):
 - Other findings:
