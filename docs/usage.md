@@ -59,6 +59,23 @@ JOB_FINDER_LOG_DIR=logs
 JOB_FINDER_REQUEST_INTERVAL=5        # seconds between requests; values below 5 are refused
 ```
 
+## Accounts
+
+One account is one person: their own preferences, saved searches, feed and swipes.
+Collecting is shared (each ad is collected and read once), ranking is per account. The
+phone's Tailscale login picks the account, so every person needs a login before the web
+app lets them in.
+
+```bash
+uv run job-finder account list                          # name, login
+uv run job-finder account login default you@example.com # the login that opens your account
+uv run job-finder account add anna --login anna@example.com
+uv run job-finder --account anna prefs import annas-preferences.toml
+uv run job-finder --account anna ranked                 # anna's feed
+```
+
+Without `--account`, commands use `default`. `--account` goes before the command.
+
 ## Reading the ads
 
 After the searches, `collect` reads the new ads (skip with `--no-enrich`):

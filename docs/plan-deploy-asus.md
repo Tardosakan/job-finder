@@ -294,7 +294,8 @@ Expect "job-finder: job-finder.service failed on <asus hostname>, check journalc
 ### B11. Phone app (phase 7, done 2026-10-19)
 The full steps are D1–D8 in `docs/plan-phase-7.md`, section 6b. What they left on the Asus:
 - **Code:** the Asus ran `fee805e` before the phase 7 pull. That is the rollback point for phase 7, together with the version-3 backup taken just before the pull (`/srv/job-finder-backups/job-finder-<that day>.db`). Rotation deletes it after 14 days: copy it elsewhere if you want to keep it.
-- **Database:** `/srv/job-finder/data/job-finder.db`, schema 4. `.env` sets `JOB_FINDER_DB` to that path and `ALLOWED_TAILSCALE_LOGIN` to the Tailscale login.
+- **Database:** `/srv/job-finder/data/job-finder.db`, schema 4. `.env` sets `JOB_FINDER_DB` to that path. (Until 9a it also set `ALLOWED_TAILSCALE_LOGIN`; since schema 8 the login lives on the account: `uv run job-finder account login default <login>`.)
+- **Another person** (9a): they join the tailnet (Tailscale admin console, share the `asus` machine or invite them), then on the Asus in `/srv/job-finder`: `uv run job-finder account add <name> --login <their Tailscale login>` and `uv run job-finder --account <name> prefs import <their file>.toml`. The web app needs no restart.
 - **Tailscale:** installed from Tailscale's apt repo, `tailscale up --accept-dns=false`. In the admin console the machine is named `asus`, key expiry is disabled, and MagicDNS and HTTPS certificates are on.
 - **Web unit:** `job-finder-web.service`, enabled, on `127.0.0.1:8765`. `sudo tailscale serve --bg 8765` maps `https://asus.<tailnet>.ts.net` to it. The mapping lives in tailscaled's state and survived the reboot test.
 - **Port 443:** `pihole-FTL` listens on `0.0.0.0:443`, and `tailscale serve` on 443 still works: tailscaled answers on the Tailscale address itself, so they don't clash.

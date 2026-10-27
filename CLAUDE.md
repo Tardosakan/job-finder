@@ -90,8 +90,8 @@ stops at the first error.
   DB). Add a check for every prompt fix.
 - Schema changes are new numbered migrations in `db/migrations/`. Only the CLI migrates;
   `web` and `backup` don't, and `web` refuses an old schema and a non-loopback `--host`.
-- The web app: every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
-  must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. It never imports
+- The web app: every request needs a `Tailscale-User-Login` that belongs to an account
+  (`job-finder account login`), and it sees only that account's data; POSTs must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. It never imports
   `enrich`, `pipeline` or `extract.ai`, and nothing but the registry imports adapter modules
   (tests enforce both). Bump `sw.js`'s `CACHE` when `offline.html` changes; CSS/JS links go
   through `static_url()`.

@@ -92,7 +92,7 @@ pytest.
     is fine.
   - Nobody commits inside these functions; callers commit (as in `db/searches.py`).
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_accounts.py`:
+- [x] **Step 1: Write the failing tests** in `tests/test_accounts.py`:
   - `test_migration_adds_login_column`: after `open_db`, `PRAGMA table_info(profiles)`
     has `login`; `PRAGMA user_version` is 8.
   - `test_login_is_unique_when_set`: two profiles with `login IS NULL` are fine; a second
@@ -112,26 +112,26 @@ pytest.
   - `test_add_account_taken_name`: `add_account(conn, "default")` after
     `ensure_default_profile` raises `ValueError`.
 
-- [ ] **Step 2: Run them, expect failures**
+- [x] **Step 2: Run them, expect failures**
 
   Run: `uv run pytest tests/test_accounts.py -v` — FAIL (no module `job_finder.db.accounts`).
 
-- [ ] **Step 3: Write `0008_accounts.sql`**: `ALTER TABLE profiles ADD COLUMN login TEXT;`
+- [x] **Step 3: Write `0008_accounts.sql`**: `ALTER TABLE profiles ADD COLUMN login TEXT;`
   and `CREATE UNIQUE INDEX profiles_login ON profiles (login) WHERE login IS NOT NULL;`
   (SQLite can't add a `UNIQUE` column; the partial index does the same). A header comment
   in the style of the other migrations: "Phase 9a: an account is a profile with the
   Tailscale login that opens it."
 
-- [ ] **Step 4: Write `db/accounts.py`** with the interfaces above. Turn the index's
+- [x] **Step 4: Write `db/accounts.py`** with the interfaces above. Turn the index's
   `IntegrityError` into the `ValueError` with the other account's name (look it up first,
   so the message can name it).
 
-- [ ] **Step 5: Run the tests and the schema test**
+- [x] **Step 5: Run the tests and the schema test**
 
   Run: `uv run pytest tests/test_accounts.py tests/test_db.py -v` — PASS (update
   `test_db.py`'s expected `user_version` to 8 if it asserts one).
 
-- [ ] **Step 6: Five checks, commit**
+- [x] **Step 6: Five checks, commit**
 
   `git commit -m "feat(db): accounts: a login column on profiles"`
 
@@ -162,7 +162,7 @@ pytest.
   - `prefs enable/disable ID` must refuse an id of another account's preference
     (`UsageError` "no preference #ID in account 'x'").
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_cli.py` (use the existing
+- [x] **Step 1: Write the failing tests** in `tests/test_cli.py` (use the existing
   `main([...])` test style):
   - `test_account_add_list_login`: `account add anna --login Anna@Example.com` → 0;
     `account list` prints a line with `anna` and `anna@example.com` and a line with
@@ -178,21 +178,21 @@ pytest.
   - `test_prefs_enable_other_accounts_id_refused`.
   - `test_sources_toml_unknown_profile_message`: the `[profiles.x]` error text contains
     `job-finder account add x`.
-- [ ] **Step 1b:** in `tests/test_pipeline.py`, `test_same_keyword_in_two_accounts_runs_once`
+- [x] **Step 1b:** in `tests/test_pipeline.py`, `test_same_keyword_in_two_accounts_runs_once`
   (Review Focus 3): two profiles each with enabled search `("profession", "helpdesk")`
   and different `max_pages` (1, 3); `planned_searches(conn) == [("profession",
   "helpdesk", 3)]` and a `run_collect` with a fake source sees the keyword once.
   (`planned_searches` already groups; this pins it.)
 
-- [ ] **Step 2: Run them, expect failures** — `uv run pytest tests/test_cli.py tests/test_pipeline.py -v`.
+- [x] **Step 2: Run them, expect failures** — `uv run pytest tests/test_cli.py tests/test_pipeline.py -v`.
 
-- [ ] **Step 3: Implement** in `cli.py` as in Interfaces. `account` follows the
+- [x] **Step 3: Implement** in `cli.py` as in Interfaces. `account` follows the
   `search`/`prefs` sub-parser pattern; the handlers commit.
 
-- [ ] **Step 4: Run** `uv run pytest -v` — PASS (existing CLI tests keep working, since
+- [x] **Step 4: Run** `uv run pytest -v` — PASS (existing CLI tests keep working, since
   `--account` defaults to `default`).
 
-- [ ] **Step 5: Five checks, commit** — `git commit -m "feat(cli): account commands and --account"`
+- [x] **Step 5: Five checks, commit** — `git commit -m "feat(cli): account commands and --account"`
 
 ### Task 3: `enrich` for several accounts
 
@@ -229,7 +229,7 @@ pytest.
     `prompt_version_for(union_role_families(pref_sets))`; `--refetch-ads` keeps texts of
     jobs `hidden_for_everyone`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `tests/test_prefs.py::test_union_role_families`: sets with `("it support", "soc")`,
     `()`, and `("nursing", "it support")` → `("it support", "nursing", "soc")`; an empty
     list of sets → `()`.
@@ -244,17 +244,17 @@ pytest.
     reads (extracts) it; with `pref_sets=[hiding]` it is skipped as today.
   - Existing `test_enrich*.py` calls with `prefs=[...]` become `pref_sets=[[...]]`.
 
-- [ ] **Step 2: Run them, expect failures** —
+- [x] **Step 2: Run them, expect failures** —
   `uv run pytest tests/test_prefs.py tests/test_ranker.py tests/test_enrich.py -v`.
 
-- [ ] **Step 3: Implement** `union_role_families`, `enabled_preference_sets`, the
+- [x] **Step 3: Implement** `union_role_families`, `enabled_preference_sets`, the
   `pref_sets` parameter and the CLI wiring. Leave `hidden_for_everyone`'s body as
   `raise NotImplementedError` with the docstring and tests in place, and hand it to the
   author (see `CLAUDE.md`, "your function"). Continue once their body passes.
 
-- [ ] **Step 4: Run** `uv run pytest -v` — PASS.
+- [x] **Step 4: Run** `uv run pytest -v` — PASS.
 
-- [ ] **Step 5: Five checks, commit** — `git commit -m "feat(enrich): read ads any account wants; role families from all accounts"`
+- [x] **Step 5: Five checks, commit** — `git commit -m "feat(enrich): read ads any account wants; role families from all accounts"`
 
 ### Task 4: The web app and API pick the account by login
 
@@ -282,14 +282,14 @@ pytest.
     `"no account has a login: run job-finder account login default <your Tailscale login>"`
     (replaces today's "ALLOWED_TAILSCALE_LOGIN is not set" message, `cli.py:709`).
 
-- [ ] **Step 1: Change the test setup first.** `tests/test_web.py`'s `web_settings` drops
+- [x] **Step 1: Change the test setup first.** `tests/test_web.py`'s `web_settings` drops
   `login=`; the `db_path`/`client` fixtures run `set_login(conn, "default", LOGIN)` and
   commit. Same in `tests/test_api.py`. Remove the `ALLOWED_TAILSCALE_LOGIN` cases from
   `tests/test_config.py` and the two `test_web.py` tests that expect that message
   (lines ~122 and ~140); replace the second with `test_web_refuses_without_any_login`
   (the new message).
 
-- [ ] **Step 2: Write the failing tests** (in `tests/test_web.py` unless noted):
+- [x] **Step 2: Write the failing tests** (in `tests/test_web.py` unless noted):
   - `test_login_case_and_spaces` (Review Focus 1): `" ME@example.COM "` gets 200 on `/`.
   - `test_unknown_login_403` and `test_missing_login_403` (keep the existing ones if
     they already cover this; with a DB lookup they must still pass).
@@ -303,22 +303,22 @@ pytest.
   - `tests/test_api.py::test_api_feed_per_account`: `GET /api/feed` as `anna` uses
     `anna`'s preferences (a preference only `anna` has changes the score).
 
-- [ ] **Step 3: Run them, expect failures** — `uv run pytest tests/test_web.py tests/test_api.py tests/test_config.py -v`.
+- [x] **Step 3: Run them, expect failures** — `uv run pytest tests/test_web.py tests/test_api.py tests/test_config.py -v`.
 
-- [ ] **Step 4: Implement** as in Interfaces. The import-ban test (web never imports
+- [x] **Step 4: Implement** as in Interfaces. The import-ban test (web never imports
   `enrich`, `pipeline`, `extract.ai`) must still pass; `db/accounts.py` imports nothing
   from those.
 
-- [ ] **Step 5: Run** `uv run pytest -v` — PASS.
+- [x] **Step 5: Run** `uv run pytest -v` — PASS.
 
-- [ ] **Step 6: Five checks, commit** — `git commit -m "feat(web): the Tailscale login picks the account"`
+- [x] **Step 6: Five checks, commit** — `git commit -m "feat(web): the Tailscale login picks the account"`
 
 ### Task 5: Docs and the deploy on the Asus
 
 **Files:** `CLAUDE.md`, `docs/architecture.md`, `docs/usage.md`,
 `docs/plan-deploy-asus.md`, `docs/roadmap.md`, `docs/history.md`
 
-- [ ] **Step 1: Update the docs.**
+- [x] **Step 1: Update the docs.**
   - `CLAUDE.md` Rules, the web line: "every request needs a `Tailscale-User-Login` that
     belongs to an account (`job-finder account login`)".
   - `docs/architecture.md`: `db/accounts.py`; `--account`; the web middleware's lookup;
@@ -328,7 +328,7 @@ pytest.
     add a person (their Tailscale login, `account add`, `--account x prefs import`).
   - `docs/roadmap.md` §8: priority 6 (Profiles, 9a) done as accounts; link the spec.
   - Mark this plan's steps done and add a Log section with findings.
-- [ ] **Step 2: Five checks, commit** — `git commit -m "docs: accounts (9a)"`, then push
+- [x] **Step 2: Five checks, commit** — `git commit -m "docs: accounts (9a)"`, then push
   (with the author's go).
 - [ ] **Step 3: Deploy, the author on the Asus**, one step at a time:
   1. `cd /srv/job-finder && git pull` (as the deploy user, as in `plan-deploy-asus.md`).
@@ -340,3 +340,15 @@ pytest.
   5. Record the deploy and the rollback target (the commit before Task 1) in
      `docs/history.md`. Rolling back past migration 0008 needs the backup from before
      step 2 (the 06:30 backup of that day).
+
+## Log
+
+- Tasks 1–4 built test-first on `feat/9a-accounts`; 1041 tests pass.
+- Task 3: `hidden_for_everyone()` was planned as the author's function; the author asked
+  Claude to write it.
+- Task 4: undo of another account's decision answers 409 (as for "not your latest"), not
+  404: `undo_last()` can't tell the two apart, and nothing changes either way. Marking it
+  applied answers 404.
+- Task 4: a fresh database with no login answers 403 to everything, so the old "no
+  profile yet" paths can no longer be reached from the phone; they stay as harmless
+  branches. The offline page now needs the account table (the login check reads it).

@@ -33,10 +33,14 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `sources.toml` also holds `[profiles.<name>]` (`countries`, `remote_regions`,
   `follow.<ats> = [boards]`; `registry.load_config()` → `SourceConfig(sources,
   profiles)`): following a board turns its ATS on, only `enabled = false` turns it off;
-  only profile names in the DB are allowed (just `default` until 9a).
+  only profile names in the DB are allowed (`job-finder account add` creates one).
 - `http.py` — honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing, one retry on 5xx/network).
 - `db/` — `open_db()` = connect (WAL, foreign keys) + `migrate()` (numbered SQL files in
-  `db/migrations/`, tracked with `PRAGMA user_version`); `searches.py`, `postings.py`
+  `db/migrations/`, tracked with `PRAGMA user_version`); `accounts.py` (9a): an account
+  is a `profiles` row plus its `login` (schema 8, unique when set, stored with
+  `normalise_login()`: trimmed and case-folded); `account_for_login()` is what the web
+  app asks; the CLI's global `--account NAME` (default `default`) picks whose
+  preferences, searches and swipes a command uses; `searches.py`, `postings.py`
   (upsert by `(source, source_id)`, sets `first_run_id`; an alert card only fills empty
   columns), `runs.py` (`run_sources`: which adapters ran under which terms);
   `decisions.py`: swipes (`like`/`pass`) with their ranking snapshot, undo, Saved,
@@ -56,7 +60,10 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   an alert email's text as the ad text (`origin = 'alert'`) for postings whose source
   fetches no pages (a page fetched later replaces it and its facts), extracts facts
   (`db/extractions.py`, token use in `ai_calls`) and adds its problems to the run
-  (`health.evaluate_enrich()`).
+  (`health.evaluate_enrich()`). It judges for every account at once:
+  `pref_sets = enabled_preference_sets(conn)`; an ad is skipped only when
+  `hidden_for_everyone()` (every account's `card_hidden()` hides it), and the AI's
+  role-family list is `union_role_families(pref_sets)`.
 - `rank/` — `match.py`: Hungarian-aware keyword matching (`term_pattern`, `find_terms`);
   `prefs.py`: `Preference` model, TOML parsing/validation; `ranker.py`: `job_view()`,
   `rank()` (computed on read, no ranking table), `card_hidden()` (skips ad fetch);
@@ -73,7 +80,10 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
 - `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): the Feed is home,
-  with Saved, a read-only Filters and Me in its top bar (no tab bar); every request needs `Tailscale-User-Login` = `ALLOWED_TAILSCALE_LOGIN`; POSTs
+  with Saved, a read-only Filters and Me in its top bar (no tab bar); every request needs a `Tailscale-User-Login` that some account has (the middleware
+  looks it up on a `query_only` connection and sets `request.state.account_id`; every
+  route reads and writes only that account's data; `job-finder web` refuses to start
+  while no account has a login); POSTs
   must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. Never imports
   `enrich`, `pipeline` or `extract.ai` (a test enforces it). `sw.js` caches only `/offline`
   ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes. `display.py`:

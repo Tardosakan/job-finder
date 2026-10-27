@@ -379,7 +379,8 @@ names.
       phone over Tailscale), the Feed list, the detail, swiping, Saved, Filters, Me.
       Share-to-app (8d) becomes the app's own share target.
    Its own plan before step 2.
-6. **Profiles** (9a).
+6. **Profiles** (9a): done as accounts (one person each, picked by the Tailscale login),
+   `docs/plan-phase-9a-accounts.md`; design `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`.
 7. **Master CV** (9b, 9c).
 8. **Tailored CV + cover letter** (10).
 9. **Application tracking** (11).
