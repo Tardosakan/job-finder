@@ -4,6 +4,16 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Android step 11 done: UI tests; the Android path is finished
+
+`docs/plan-android-step-11.md` (its Log has the findings). App only, no deploy. Robolectric
+4.17 runs Compose UI tests on the PC inside `testDebugUnitTest` (Android 17 / SDK 37; the
+`v2` `createComposeRule`; Espresso 3.7.0 and a JDK `--add-opens` to make it run). 28 tests
+draw each stateless screen (Feed cards and list, the detail, Saved, Filters, Me) with
+made-up jobs, tap and swipe, and check the texts (from `R.string`) and the reported
+actions; each was seen failing once. `swipeLeftPassesTheTopJob` written by Claude at the
+author's request. The unit tests went from 4 s to 23 s. App commits `2313678`..`dbaad08`.
+
 ## 2026-10-27 — Where we were during Android step 10b (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.

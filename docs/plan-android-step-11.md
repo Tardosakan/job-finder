@@ -101,16 +101,16 @@ class MeScreenTest {
     @Test fun showsTheGreeting()
 }
 ```
-- [ ] **Step 1:** the build changes; one test: `MeScreen(greeting = "Good evening", …)` →
+- [x] **Step 1:** the build changes; one test: `MeScreen(greeting = "Good evening", …)` →
   the node with that text is displayed.
-- [ ] **Step 2:** run `cmd.exe /c gradlew.bat testDebugUnitTest --tests
+- [x] **Step 2:** run `cmd.exe /c gradlew.bat testDebugUnitTest --tests
   "io.github.tardosakan.jobfinder.ui.me.MeScreenTest"` (full class name: `cmd.exe`
   expands `*` patterns, 10b's Log) → PASS; then change the expected text → FAIL (the
   test really looks).
-- [ ] **Step 3:** if Robolectric says it doesn't know SDK 37: `robolectric.properties`
+- [x] **Step 3:** if Robolectric says it doesn't know SDK 37: `robolectric.properties`
   with `sdk=36` (it tests against the newest Android it has; the app's code is the same).
   Note it in the Log.
-- [ ] **Step 4:** the checks (note `testDebugUnitTest`'s time before the change and now);
+- [x] **Step 4:** the checks (note `testDebugUnitTest`'s time before the change and now);
   commit `test: Robolectric and the first Compose UI test`.
 
 ### Task 2 (app): the Feed's cards: tap, swipe, and your test
@@ -132,11 +132,11 @@ class CardStackTest {
     @Test fun aShortDragDecidesNothing()     // a drag under the threshold: no onDecide
 }
 ```
-- [ ] **Step 1 (Claude Code):** the first three tests and `aShortDragDecidesNothing`;
+- [x] **Step 1 (Claude Code):** the first three tests and `aShortDragDecidesNothing`;
   `swipeLeftPassesTheTopJob` as an empty test with a `TODO()`.
-- [ ] **Step 2:** run → the four PASS, the TODO one FAILS. Break-check: swap LIKE and
+- [x] **Step 2:** run → the four PASS, the TODO one FAILS. Break-check: swap LIKE and
   PASS in `CardStack` locally (not committed) → the swipe test goes red; swap back.
-- [ ] **Step 3: the author writes `swipeLeftPassesTheTopJob`** (5–8 lines). Hints for a
+- [x] **Step 3: the author writes `swipeLeftPassesTheTopJob`** (5–8 lines; the author asked Claude to write it). Hints for a
   beginner:
   - A test has three parts: **set up** (draw the screen), **act** (do what a user does),
     **check** (look at the result). Copy the shape of `swipeRightLikesTheTopJob` above it.
@@ -147,9 +147,9 @@ class CardStackTest {
     by its title and drags it to the left.
   - `assertEquals(expected, actual)` fails the test when the two differ. Here the
     expected value is `sampleJobs.first().id to Swipe.PASS`.
-- [ ] **Step 4:** PASS; Claude reads it and suggests (not makes) changes. Run the class
+- [x] **Step 4:** PASS; Claude reads it and suggests (not makes) changes. Run the class
   3 times → green each time (Review focus 2).
-- [ ] **Step 5:** the checks; commit `test: the Feed's cards`.
+- [x] **Step 5:** the checks; commit `test: the Feed's cards`.
 
 ### Task 3 (app): the Feed screen: List, the empty Feed, Undo
 
@@ -169,9 +169,9 @@ class FeedScreenTest {
     @Test fun barOpensSavedFiltersAndMe()           // the three icons → their lambdas
 }
 ```
-- [ ] **Step 1:** the tests.
-- [ ] **Step 2:** run → PASS; break-check one (e.g. expect `hidden` 4) → FAIL.
-- [ ] **Step 3:** the checks; commit `test: the Feed screen`.
+- [x] **Step 1:** the tests.
+- [x] **Step 2:** run → PASS; break-check one (e.g. expect `hidden` 4) → FAIL.
+- [x] **Step 3:** the checks; commit `test: the Feed screen`.
 
 ### Task 4 (app): the detail and Saved
 
@@ -193,9 +193,9 @@ class SavedScreenTest {
     @Test fun emptySavedSaysSo()
 }
 ```
-- [ ] **Step 1:** the tests (made-up `SavedJob`s in the test file).
-- [ ] **Step 2:** run → PASS; break-check one → FAIL.
-- [ ] **Step 3:** the checks; commit `test: the detail and Saved`.
+- [x] **Step 1:** the tests (made-up `SavedJob`s in the test file).
+- [x] **Step 2:** run → PASS; break-check one → FAIL.
+- [x] **Step 3:** the checks; commit `test: the detail and Saved`.
 
 ### Task 5 (app): Filters and Me
 
@@ -215,18 +215,18 @@ class MeScreenTest {  // + showsTheGreeting from Task 1
     @Test fun aWarningRunShowsItsProblems()      // each problem line; an OK run: no banner
 }
 ```
-- [ ] **Step 1:** the tests.
-- [ ] **Step 2:** run → PASS; break-check one → FAIL.
-- [ ] **Step 3:** the checks; `git grep` for typed UI words in the `*ScreenTest.kt`
+- [x] **Step 1:** the tests.
+- [x] **Step 2:** run → PASS; break-check one → FAIL.
+- [x] **Step 3:** the checks; `git grep` for typed UI words in the `*ScreenTest.kt`
   files (Review focus 3); commit `test: Filters and Me`, push.
 
 ### Task 6: wrap up in this repo
 
-- [ ] **Step 1:** fill in the Log below.
-- [ ] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
+- [x] **Step 1:** fill in the Log below.
+- [x] **Step 2:** `docs/history.md` entry (newest first; no deploy in this step); in
   `docs/plan-android-app.md` mark 11 done (the Android path is finished); in the app
   repo's `CLAUDE.md`, one line on where the UI tests live and how to run one class.
-- [ ] **Step 3:** the five checks; commit `docs: Android step 11 done`, push. Offer the
+- [x] **Step 3:** the five checks; commit `docs: Android step 11 done`, push. Offer the
   "where we are" note, then remind `/clear`.
 
 ## Not in this step (later)
@@ -239,6 +239,30 @@ class MeScreenTest {  // + showsTheGreeting from Task 1
 
 ## Log (filled in while doing the step)
 
-- `testDebugUnitTest` time: before …, after ….
-- Robolectric SDK: …
-- Other findings: …
+- `testDebugUnitTest` time (`--rerun`): before 4 s (188 tests), after Task 1 15 s (189),
+  at the end 23 s (216: 28 UI tests); Robolectric's start is most of it.
+- Robolectric SDK: 4.17 runs Android 17 (SDK 37), no `robolectric.properties` needed.
+- Other findings:
+  - Task 1: `createComposeRule()` is deprecated; the current one is
+    `androidx.compose.ui.test.junit4.v2.createComposeRule` (a `StandardTestDispatcher`).
+    Two build fixes: the JDK must open `jdk.internal.access` to Robolectric
+    (`unitTests.all { jvmArgs(…) }`), and `ui-test-junit4` brings Espresso 3.5.0, which calls
+    `InputManager.getInstance()` (gone in new Android): Espresso 3.7.0 added to `test`.
+    App commit `2313678`.
+  - Task 2: the author asked Claude to write `swipeLeftPassesTheTopJob`. Finding a card by
+    its title finds the whole card (the merged tree), so swipes use the card's width. The
+    break-check (LIKE and PASS swapped in `swipeOnRelease`) turned the swipe test red; 3
+    runs green. ktlint wraps a `{}` default lambda over two lines: write `{ _ -> }`.
+    App commit `1d60a2f`.
+  - Task 3: all 7 green at once; a `calls` list records the lambdas in order. The Undo
+    snackbar is found and tapped under the test clock (no waiting needed). A `plural()`
+    helper beside `text()`. Break-check (expect 4 hidden, shown 3) → red. App commit
+    `2774133`.
+  - Task 4: 9 tests (the detail gained `goneOffersNoRetry`, Saved `tapOpensTheAd`). The
+    detail's reasons sit below the screen: `performScrollToNode(hasText(…))` on the list
+    first. Made-up `SavedJob`s with named arguments (ktlint puts each on its own line).
+    Break-check (LIKE and PASS swapped in the expected calls) → red. App commit `d84a3d9`.
+  - Task 5: 7 tests (Me gained `aGoodRunShowsNoBanner`). `plural()` takes extra values for
+    the warning headline (time and count). Filters scrolls to each line (`seen()`).
+    Break-check (8 new jobs expected, 9 shown) → red. No UI words typed in the tests, no
+    `testTag` added. App commit `dbaad08`, pushed.
