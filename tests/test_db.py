@@ -31,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 7  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 8  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -63,7 +63,7 @@ def test_migration_7_flags_stored_guessed_years(tmp_path):
     _schema_6_posting(conn, 5, "profession", "valami más", None)  # no date
     _schema_6_posting(conn, 6, "greenhouse", None, "2023-04-21")  # a board's own date
     conn.commit()
-    assert migrate(conn) == 7
+    assert migrate(conn, target=7) == 7
     flags = conn.execute("SELECT posted_on_guessed FROM postings ORDER BY id")
     assert [r[0] for r in flags] == [1, 0, 0, 1, 0, 0]
 

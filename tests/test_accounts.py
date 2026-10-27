@@ -1,0 +1,95 @@
+import sqlite3
+
+import pytest
+
+from job_finder.db.accounts import (
+    account_by_name,
+    account_for_login,
+    add_account,
+    list_accounts,
+    normalise_login,
+    set_login,
+)
+from job_finder.db.searches import ensure_default_profile
+
+
+def test_migration_adds_login_column(db):
+    columns = {r["name"] for r in db.execute("PRAGMA table_info(profiles)")}
+    assert "login" in columns
+    assert db.execute("PRAGMA user_version").fetchone()[0] == 8
+
+
+def test_login_is_unique_when_set(db):
+    insert = "INSERT INTO profiles (name, login, created_at) VALUES (?, ?, 'now')"
+    db.execute(insert, ("a", None))
+    db.execute(insert, ("b", None))  # several accounts without a login are fine
+    db.execute(insert, ("c", "me@example.com"))
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(insert, ("d", "me@example.com"))
+
+
+def test_normalise_login():
+    assert normalise_login(" Me@Example.COM ") == "me@example.com"
+    with pytest.raises(ValueError):
+        normalise_login("  ")
+
+
+def test_add_and_find_account(db):
+    add_account(db, "anna", login="Anna@Example.com")
+    found = account_for_login(db, "anna@example.com ")
+    assert found is not None and found.name == "anna"
+    by_name = account_by_name(db, "anna")
+    assert by_name is not None and by_name.login == "anna@example.com"
+
+
+def test_unknown_login_finds_nothing(db):
+    add_account(db, "anna", login="anna@example.com")
+    assert account_for_login(db, "x@example.com") is None
+    assert account_by_name(db, "nobody") is None
+
+
+def test_list_accounts_in_id_order(db):
+    ensure_default_profile(db)
+    add_account(db, "anna")
+    assert [(a.name, a.login) for a in list_accounts(db)] == [
+        ("default", None),
+        ("anna", None),
+    ]
+
+
+def test_set_login_on_default(db):
+    ensure_default_profile(db)
+    assert set_login(db, "default", "me@example.com").login == "me@example.com"
+    # Setting the same login again is fine.
+    assert set_login(db, "default", "ME@example.com").login == "me@example.com"
+
+
+def test_set_login_taken_by_other_account(db):
+    ensure_default_profile(db)
+    add_account(db, "anna", login="anna@example.com")
+    with pytest.raises(ValueError, match="anna"):
+        set_login(db, "default", "ANNA@example.com")
+    default = account_by_name(db, "default")
+    assert default is not None and default.login is None
+
+
+def test_set_login_unknown_account(db):
+    with pytest.raises(ValueError, match="nobody"):
+        set_login(db, "nobody", "me@example.com")
+
+
+def test_add_account_taken_name(db):
+    ensure_default_profile(db)
+    with pytest.raises(ValueError, match="default"):
+        add_account(db, "default")
+
+
+def test_add_account_taken_login(db):
+    add_account(db, "anna", login="anna@example.com")
+    with pytest.raises(ValueError, match="anna"):
+        add_account(db, "bob", login="Anna@example.com")
+
+
+def test_add_account_empty_name(db):
+    with pytest.raises(ValueError):
+        add_account(db, "  ")

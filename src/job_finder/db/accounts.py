@@ -1,0 +1,91 @@
+"""Accounts: one person each, a profile with the Tailscale login that opens it.
+
+Everything per person (preferences, saved searches, decisions) already hangs off
+`profiles.id`, so an account is that row plus its login (phase 9a).
+"""
+
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
+
+
+@dataclass(frozen=True)
+class Account:
+    id: int
+    name: str
+    login: str | None
+
+
+def normalise_login(raw: str) -> str:
+    """How logins are stored and compared: the web app's rule since phase 7."""
+    login = raw.strip().casefold()
+    if not login:
+        raise ValueError("login must not be empty")
+    return login
+
+
+def list_accounts(conn: sqlite3.Connection) -> list[Account]:
+    rows = conn.execute("SELECT id, name, login FROM profiles ORDER BY id")
+    return [Account(r[0], r[1], r[2]) for r in rows]
+
+
+def account_by_name(conn: sqlite3.Connection, name: str) -> Account | None:
+    row = conn.execute(
+        "SELECT id, name, login FROM profiles WHERE name = ?", (name.strip(),)
+    ).fetchone()
+    return Account(row[0], row[1], row[2]) if row else None
+
+
+def account_for_login(conn: sqlite3.Connection, raw_login: str) -> Account | None:
+    try:
+        login = normalise_login(raw_login)
+    except ValueError:
+        return None
+    row = conn.execute(
+        "SELECT id, name, login FROM profiles WHERE login = ?", (login,)
+    ).fetchone()
+    return Account(row[0], row[1], row[2]) if row else None
+
+
+def add_account(
+    conn: sqlite3.Connection, name: str, *, login: str | None = None
+) -> Account:
+    name = name.strip()
+    if not name:
+        raise ValueError("account name must not be empty")
+    if account_by_name(conn, name) is not None:
+        raise ValueError(f"an account named {name!r} already exists")
+    stored = None if login is None else normalise_login(login)
+    if stored is not None:
+        _refuse_taken(conn, stored, name)
+    cursor = conn.execute(
+        "INSERT INTO profiles (name, login, created_at) VALUES (?, ?, ?)",
+        (name, stored, _now()),
+    )
+    return Account(_last_id(cursor), name, stored)
+
+
+def set_login(conn: sqlite3.Connection, name: str, raw_login: str) -> Account:
+    account = account_by_name(conn, name)
+    if account is None:
+        raise ValueError(f"no account named {name.strip()!r}")
+    login = normalise_login(raw_login)
+    _refuse_taken(conn, login, account.name)
+    conn.execute("UPDATE profiles SET login = ? WHERE id = ?", (login, account.id))
+    return Account(account.id, account.name, login)
+
+
+def _refuse_taken(conn: sqlite3.Connection, login: str, name: str) -> None:
+    """Never move a login silently from one person to another."""
+    owner = account_for_login(conn, login)
+    if owner is not None and owner.name != name:
+        raise ValueError(f"login {login!r} already opens account {owner.name!r}")
+
+
+def _last_id(cursor: sqlite3.Cursor) -> int:
+    assert cursor.lastrowid is not None
+    return cursor.lastrowid
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
