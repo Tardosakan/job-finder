@@ -4,6 +4,20 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after the alert-warning fix (from CLAUDE.md, written 2026-10-27)
+
+- **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
+  `docs/plan-android-app.md`, each plan's Log has the findings). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
+  (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+- **The forwarded email alerts work** (runs #18–#21 read 5 alerts, 45 jobs). Since
+  `b273413` (deployed 2026-10-27, rollback target `e2702bf`) non-alert emails are skipped
+  without a warning; run #22 should be `ok` (check with `runs --limit 1`).
+- **Next:** 8a step 3 (does the profession.hu adapter stay on?); the README phone screenshot.
+- Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
+  Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-27 — Where we were after Android step 11 (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
