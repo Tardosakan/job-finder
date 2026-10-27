@@ -30,7 +30,7 @@ from job_finder.extract.ai import (
 from job_finder.extract.facts import Facts
 from job_finder.health import Problem, evaluate_enrich
 from job_finder.rank.prefs import Preference
-from job_finder.rank.ranker import card_hidden, job_view
+from job_finder.rank.ranker import hidden_for_everyone, job_view
 from job_finder.sources.base import AdDetail, AdGone, DetailSource, SourceBlocked
 
 log = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ def fetch_details(
     since: date,
     limit: int,
     skip_sources: Collection[str] = (),
-    prefs: Sequence[Preference] = (),
+    pref_sets: Sequence[Sequence[Preference]] = (),
 ) -> DetailStats:
     stats = DetailStats()
     tried = 0
@@ -75,7 +75,7 @@ def fetch_details(
             or source.name in stats.blocked
         ):
             continue
-        if card_hidden(job_view(posting, None, None), prefs):
+        if hidden_for_everyone(job_view(posting, None, None), pref_sets):
             stats.skipped_card += (
                 1  # nothing stored: disabling the rule makes it pending again
             )
@@ -111,7 +111,7 @@ def details_from_alerts(
     *,
     now: Callable[[], datetime],
     since: date,
-    prefs: Sequence[Preference] = (),
+    pref_sets: Sequence[Sequence[Preference]] = (),
 ) -> int:
     """The email's text as the ad text, for postings whose source fetches no ad pages.
 
@@ -122,7 +122,7 @@ def details_from_alerts(
     for posting in alert_detail_candidates(conn, since=since):
         if posting["source"] in sources:
             continue  # its page will be fetched
-        if card_hidden(job_view(posting, None, None), prefs):
+        if hidden_for_everyone(job_view(posting, None, None), pref_sets):
             continue  # same rule as pages: a hidden job is not read
         detail = AdDetail(posting["alert_text"], None, None, {})
         save_detail(conn, posting["id"], detail, fetched_at=now(), origin="alert")
@@ -136,12 +136,12 @@ def details_from_feeds(
     *,
     now: Callable[[], datetime],
     since: date,
-    prefs: Sequence[Preference] = (),
+    pref_sets: Sequence[Sequence[Preference]] = (),
 ) -> int:
     """A job board's feed text as the ad text: stored like a page, never requested."""
     used = 0
     for posting in feed_detail_candidates(conn, since=since):
-        if card_hidden(job_view(posting, None, None), prefs):
+        if hidden_for_everyone(job_view(posting, None, None), pref_sets):
             continue  # same rule as pages: a hidden job is not read
         # The card's fields under the page's JSON-LD names, for the AI's "Page data".
         structured = {
@@ -301,7 +301,7 @@ def run_enrich(
     since: date,
     max_details: int,
     skip_sources: Collection[str] = (),
-    prefs: Sequence[Preference] = (),
+    pref_sets: Sequence[Sequence[Preference]] = (),
 ) -> EnrichReport:
     # First, so a duplicate is never fetched or read by the AI.
     marked = mark_duplicates(conn, today=now().date())
@@ -315,11 +315,13 @@ def run_enrich(
         since=since,
         limit=max_details,
         skip_sources=skip_sources,
-        prefs=prefs,
+        pref_sets=pref_sets,
     )
-    details.from_feed = details_from_feeds(conn, now=now, since=since, prefs=prefs)
+    details.from_feed = details_from_feeds(
+        conn, now=now, since=since, pref_sets=pref_sets
+    )
     details.from_alert = details_from_alerts(
-        conn, sources, now=now, since=since, prefs=prefs
+        conn, sources, now=now, since=since, pref_sets=pref_sets
     )
     extraction = None
     if extractor is not None:

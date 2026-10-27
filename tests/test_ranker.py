@@ -19,7 +19,14 @@ from job_finder.rank.prefs import (
     RoleFamilyOther,
     parse_preferences,
 )
-from job_finder.rank.ranker import JobView, ad_age, card_hidden, job_view, rank
+from job_finder.rank.ranker import (
+    JobView,
+    ad_age,
+    card_hidden,
+    hidden_for_everyone,
+    job_view,
+    rank,
+)
 
 RECORDED = Path(__file__).parent / "fixtures" / "extract" / "facts_ok.json"
 
@@ -604,3 +611,13 @@ def test_the_ad_text_is_unglued_once_per_job_however_many_rules(monkeypatch):
     rank(view, on_ad)
     rank(view, on_ad)
     assert len(calls) == 1
+
+
+def test_hidden_for_everyone():
+    senior = job(title="Senior rendszergazda")
+    hides, keeps = [SENIOR], [ENTRY]
+    assert hidden_for_everyone(senior, [hides, keeps]) is False
+    assert hidden_for_everyone(senior, [hides, hides]) is True
+    assert hidden_for_everyone(senior, [hides]) is True
+    assert hidden_for_everyone(senior, []) is False  # nobody judged it yet: read it
+    assert hidden_for_everyone(job(title="Rendszergazda"), [hides]) is False

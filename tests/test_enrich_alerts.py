@@ -87,7 +87,7 @@ def test_blocked_source_keeps_waiting_for_its_page(db) -> None:
 def test_card_hidden_alert_posting_is_not_sent_to_the_ai(db) -> None:
     posting_id = _add_alert(db, 1, title="Senior helpdesk")
     extractor = ScriptedExtractor()
-    report = _enrich(db, {}, extractor, prefs=[SENIOR_ON_CARD])
+    report = _enrich(db, {}, extractor, pref_sets=[[SENIOR_ON_CARD]])
     assert get_detail(db, posting_id) is None
     assert extractor.calls == []
     assert report.details.from_alert == 0

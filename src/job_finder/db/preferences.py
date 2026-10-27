@@ -72,6 +72,12 @@ def list_preferences(
     ]
 
 
+def enabled_preference_sets(conn: sqlite3.Connection) -> list[list[Preference]]:
+    """Each account's enabled preferences, in account order: what enrich judges by."""
+    ids = [row[0] for row in conn.execute("SELECT id FROM profiles ORDER BY id")]
+    return [list_preferences(conn, pid, enabled_only=True) for pid in ids]
+
+
 def set_enabled(
     conn: sqlite3.Connection, profile_id: int, pref_id: int, enabled: bool
 ) -> bool:

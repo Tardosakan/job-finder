@@ -4,18 +4,21 @@ from typing import Any
 import pytest
 
 from job_finder.db.preferences import (
+    enabled_preference_sets,
     example_preferences,
     list_preferences,
     replace_preferences,
     set_enabled,
 )
 from job_finder.db.searches import ensure_default_profile
+from job_finder.extract.ai import prompt_version_for
 from job_finder.rank.prefs import (
     AdAge,
     Area,
     FieldCheck,
     Keywords,
     Languages,
+    Preference,
     PreferenceError,
     RoleFamilies,
     RoleFamilyOther,
@@ -23,6 +26,7 @@ from job_finder.rank.prefs import (
     match_to_json,
     parse_preferences,
     role_families,
+    union_role_families,
 )
 
 SENIOR = """
@@ -409,3 +413,47 @@ def test_ad_age_rejects_boost_and_negate(changes, message):
     entry = {**AGE_ENTRY, **changes}
     with pytest.raises(PreferenceError, match=message):
         parse_preferences({"preference": [entry]})
+
+
+# Phase 9a: several accounts, one AI list of role families.
+
+
+def _families(*names: str) -> list[Preference]:
+    return [
+        Preference(
+            label="job types",
+            group="job_type",
+            match=RoleFamilies(names),
+            action="boost",
+            weight=2,
+        )
+    ]
+
+
+def test_union_role_families():
+    sets = [
+        _families("it support", "soc"),
+        [],
+        _families("nursing", "it support"),
+    ]
+    assert union_role_families(sets) == ("it support", "nursing", "soc")
+    assert union_role_families([]) == ()
+
+
+def test_union_unchanged_by_account_without_families():
+    mine = [_families("it support", "soc")]
+    version = prompt_version_for(union_role_families(mine))
+    assert prompt_version_for(union_role_families([*mine, []])) == version
+    assert prompt_version_for(union_role_families([*mine, _families("nursing")])) != (
+        version
+    )
+
+
+def test_enabled_preference_sets_one_per_account(db):
+    from job_finder.db.accounts import add_account
+
+    mine = ensure_default_profile(db)
+    replace_preferences(db, mine, parse(SENIOR))
+    add_account(db, "anna")
+    sets = enabled_preference_sets(db)
+    assert [[p.label for p in s] for s in sets] == [["senior title"], []]

@@ -163,6 +163,15 @@ def card_hidden(job: JobView, prefs: Sequence[Preference]) -> Reason | None:
     return None
 
 
+def hidden_for_everyone(
+    job: JobView, pref_sets: Sequence[Sequence[Preference]]
+) -> bool:
+    """True when every account's card rules hide this job, so nobody would see it
+    and its ad is not worth fetching or reading. With no accounts (an empty
+    pref_sets), nothing is hidden: a job nobody has judged yet is still read."""
+    return bool(pref_sets) and all(bool(card_hidden(job, p)) for p in pref_sets)
+
+
 def rule_reason(
     pref: Preference, job: JobView, wanted: Sequence[str] = ()
 ) -> Reason | None:

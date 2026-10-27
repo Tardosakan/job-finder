@@ -33,6 +33,7 @@ from job_finder.db.extractions import (
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
+    enabled_preference_sets,
     example_preferences,
     list_preferences,
     replace_preferences,
@@ -59,9 +60,9 @@ from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.prefs import (
     PreferenceError,
     load_preferences_file,
-    role_families,
+    union_role_families,
 )
-from job_finder.rank.ranker import card_hidden, job_view, rank
+from job_finder.rank.ranker import hidden_for_everyone, job_view, rank
 from job_finder.rank.report import (
     default_thresholds,
     format_report,
@@ -414,23 +415,20 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             sources, _, _, _ = _default_sources(client, settings, conn)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
-            # Jobs hidden by card rules are not fetched again: keep their text.
-            prefs = list_preferences(
-                conn, ensure_default_profile(conn), enabled_only=True
-            )
+            # Jobs every account's card rules hide are not fetched again: keep
+            # their text.
+            pref_sets = enabled_preference_sets(conn)
             keep = {
                 row["id"]
                 for row in refetchable_postings(conn, since=since)
-                if card_hidden(job_view(row, None, None), prefs)
+                if hidden_for_everyone(job_view(row, None, None), pref_sets)
             }
             cleared = forget_ad_texts(conn, since=since, keep=keep)
             conn.commit()
             print(f"Ad texts cleared for re-fetch: {cleared}")
         if args.retry_failed:
-            prefs = list_preferences(
-                conn, ensure_default_profile(conn), enabled_only=True
-            )
-            version = prompt_version_for(role_families(prefs))
+            pref_sets = enabled_preference_sets(conn)
+            version = prompt_version_for(union_role_families(pref_sets))
             removed = delete_failed(conn, prompt_version=version)
             conn.commit()
             print(f"Failed AI extractions cleared for retry: {removed}")
@@ -502,12 +500,14 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
 ) -> EnrichReport:
-    prefs = list_preferences(conn, ensure_default_profile(conn), enabled_only=True)
+    pref_sets = enabled_preference_sets(conn)
     extractor = None
     if settings.anthropic_api_key:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         extractor = ClaudeExtractor(
-            client, model=settings.extract_model, families=role_families(prefs)
+            client,
+            model=settings.extract_model,
+            families=union_role_families(pref_sets),
         )
     return run_enrich(
         conn,
@@ -518,7 +518,7 @@ def _run_enrich(
         since=_now().date() - timedelta(days=settings.detail_days),
         max_details=limit or settings.max_details,
         skip_sources=skip,
-        prefs=prefs,
+        pref_sets=pref_sets,
     )
 
 

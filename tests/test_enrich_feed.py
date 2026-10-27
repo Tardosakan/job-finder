@@ -72,7 +72,7 @@ def test_feed_text_is_used_once(db) -> None:
 def test_card_hidden_feed_posting_is_not_read(db) -> None:
     posting_id = _add_feed(db, 1, title="Senior Account Manager")
     extractor = ScriptedExtractor()
-    report = _enrich(db, {}, extractor, prefs=[SENIOR_ON_CARD])
+    report = _enrich(db, {}, extractor, pref_sets=[[SENIOR_ON_CARD]])
     assert get_detail(db, posting_id) is None
     assert extractor.inputs == []
     assert report.details.from_feed == 0

@@ -187,6 +187,14 @@ def role_families(prefs: Sequence[Preference]) -> tuple[str, ...]:
     return ()
 
 
+def union_role_families(
+    pref_sets: Sequence[Sequence[Preference]],
+) -> tuple[str, ...]:
+    """Every account's role families, each once and sorted: the one list the AI reads
+    each ad against, since an ad is read once for all accounts."""
+    return tuple(sorted({f for prefs in pref_sets for f in role_families(prefs)}))
+
+
 def _parse_entry(entry: Mapping[str, Any]) -> Preference:
     for key in entry:
         if key not in _COMMON_KEYS and not any(key in k for k in _KIND_KEYS.values()):

@@ -193,7 +193,7 @@ def test_card_hidden_ad_not_fetched(db):
     add_titled(db, 1, "Senior rendszergazda")
     add_titled(db, 2, "Rendszergazda")
     source = FakeDetailSource({2: ad(2)})
-    stats = fetch(db, source, prefs=[SENIOR_ON_CARD])
+    stats = fetch(db, source, pref_sets=[[SENIOR_ON_CARD]])
     assert source.calls == [url(2)]
     assert (stats.fetched, stats.skipped_card) == (1, 1)
 
@@ -202,9 +202,9 @@ def test_disabling_pref_makes_ad_pending_again(db):
     from dataclasses import replace
 
     add_titled(db, 1, "Senior rendszergazda")
-    fetch(db, FakeDetailSource({}), prefs=[SENIOR_ON_CARD])
+    fetch(db, FakeDetailSource({}), pref_sets=[[SENIOR_ON_CARD]])
     source = FakeDetailSource({1: ad(1)})
-    stats = fetch(db, source, prefs=[replace(SENIOR_ON_CARD, enabled=False)])
+    stats = fetch(db, source, pref_sets=[[replace(SENIOR_ON_CARD, enabled=False)]])
     assert (source.calls, stats.fetched) == ([url(1)], 1)
 
 
@@ -218,12 +218,19 @@ def test_non_card_prefs_do_not_block_fetch(db):
         weight=1,
     )
     source = FakeDetailSource({1: ad(1)})
-    assert fetch(db, source, prefs=[in_ad]).fetched == 1
+    assert fetch(db, source, pref_sets=[[in_ad]]).fetched == 1
 
 
 def test_card_hidden_ads_do_not_use_up_limit(db):
     add_titled(db, 1, "Senior rendszergazda")  # newest-first order puts it first
     add_titled(db, 2, "Rendszergazda")
     source = FakeDetailSource({2: ad(2)})
-    stats = fetch(db, source, prefs=[SENIOR_ON_CARD], limit=1)
+    stats = fetch(db, source, pref_sets=[[SENIOR_ON_CARD]], limit=1)
     assert (source.calls, stats.fetched, stats.skipped_card) == ([url(2)], 1, 1)
+
+
+def test_ad_wanted_by_one_account_is_fetched(db):
+    add_titled(db, 1, "Senior rendszergazda")
+    source = FakeDetailSource({1: ad(1)})
+    stats = fetch(db, source, pref_sets=[[SENIOR_ON_CARD], []])
+    assert (source.calls, stats.fetched, stats.skipped_card) == ([url(1)], 1, 0)
