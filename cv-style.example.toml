@@ -1,0 +1,27 @@
+# How tailored CVs are shaped. Copy to cv-style.toml (git-ignored) and edit:
+#   cp cv-style.example.toml cv-style.toml
+# Everything here is optional: what is shown below are the built-in defaults, and a
+# file only adds to them. Without a cv-style.toml the defaults apply.
+
+# Phrases a tailored CV or letter may not contain, added to the built-in ones
+# (team player, hardworking, results-driven, csapatjátékos, szorgalmas, ...).
+banned_phrases = []
+
+# Stems that claim leadership ("led", "managed", "vezet", "felel", ...). A CV that uses
+# one for a job where the master CV shows no leading is flagged. Added to the built-ins.
+lead_words = []
+
+# A section set: which sections a CV has, in order, and how many pages it may take.
+# A set is picked by the job's role family. A table with a built-in name replaces only
+# the keys it gives; a new name starts from the default set.
+# Sections: summary, experience, projects, skills, education, languages, qualifications.
+[section_sets.default]
+families = []
+sections = ["summary", "experience", "projects", "skills", "education", "languages", "qualifications"]
+max_pages = 2
+
+# Gets no families until you add some, e.g. families = ["research"].
+[section_sets.academic]
+families = []
+sections = ["summary", "education", "experience", "projects", "qualifications", "languages", "skills"]
+max_pages = 3

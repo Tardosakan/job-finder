@@ -11,6 +11,7 @@ from job_finder.sources.base import JobCard
 
 if TYPE_CHECKING:
     from job_finder.cv.model import Contact, MasterCV
+    from job_finder.cv.tailored import TailoredCV
 
 
 def card(n: int) -> JobCard:
@@ -173,3 +174,58 @@ CV_LINES = [
     "Celom: rendszergazda munkakor egy stabil, fejlodo csapatban Budapesten",
     "Erossegeim: pontossag, turelem, gyors tanulas, dokumentacio irasa",
 ]
+
+
+def sample_tailored() -> "TailoredCV":
+    """A made-up tailored CV, picked from sample_cv()."""
+    from job_finder.cv.model import Language, School
+    from job_finder.cv.tailored import (
+        Stretch,
+        TailoredCV,
+        TailoredJob,
+        TailoredProject,
+        TailoredSkill,
+    )
+
+    return TailoredCV(
+        summary="Helpdesk munkatárs, aki rendszergazdai szerepre készül.",
+        experience=[
+            TailoredJob(
+                source=0,
+                title="Helpdesk munkatárs",
+                employer="Példa Kft.",
+                place="Budapest",
+                start="2023-03",
+                end=None,
+                current=True,
+                bullets=["Felhasználók támogatása", "Gépek telepítése"],
+            )
+        ],
+        projects=[
+            TailoredProject(
+                source=0,
+                name="Honeypot",
+                tools=["Docker"],
+                start="2024",
+                end=None,
+                description="Csapdaszerver a támadások megfigyelésére.",
+            )
+        ],
+        skills=[
+            TailoredSkill(name="Linux", level="intermediate", sources=[0]),
+            TailoredSkill(name="Splunk", level=None, sources=[1]),
+            TailoredSkill(name="Docker", level=None, sources=[]),
+        ],
+        education=[
+            School(
+                school="Teszt Egyetem",
+                degree="BSc",
+                field="Mérnökinformatikus",
+                start="2018",
+                end="2022",
+            )
+        ],
+        languages=[Language(language="angol", level="B2")],
+        qualifications=[],
+        stretches=[Stretch(path="experience[0].bullets[1]", before="Gépek kezelése")],
+    )

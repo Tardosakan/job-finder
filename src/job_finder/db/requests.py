@@ -7,12 +7,14 @@ from typing import Literal, cast
 
 from job_finder.config import price_of
 
-Kind = Literal["cv_import", "cv_translate"]
+Kind = Literal["cv_import", "cv_translate", "cv_tailor", "cv_render"]
+# The kinds that call the AI; cv_render only draws a PDF.
+AI_KINDS = frozenset({"cv_import", "cv_translate", "cv_tailor"})
 Status = Literal["queued", "running", "done", "failed", "refused"]
 
 _COLUMNS = (
     "id, profile_id, kind, status, input_name, source_cv_id, result_cv_id, error,"
-    " created_at"
+    " decision_id, tailored_id, created_at"
 )
 
 
@@ -27,6 +29,8 @@ class AiRequest:
     input_name: str | None
     source_cv_id: int | None
     result_cv_id: int | None
+    decision_id: int | None
+    tailored_id: int | None
     error: str | None
     created_at: str
 
@@ -40,11 +44,22 @@ def queue_request(
     input: bytes | None = None,
     input_name: str | None = None,
     source_cv_id: int | None = None,
+    decision_id: int | None = None,
+    tailored_id: int | None = None,
 ) -> int:
     cursor = conn.execute(
         "INSERT INTO ai_requests (profile_id, kind, input, input_name, source_cv_id,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (profile_id, kind, input, input_name, source_cv_id, _stamp(at)),
+        " decision_id, tailored_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            profile_id,
+            kind,
+            input,
+            input_name,
+            source_cv_id,
+            decision_id,
+            tailored_id,
+            _stamp(at),
+        ),
     )
     assert cursor.lastrowid is not None
     return cursor.lastrowid
@@ -60,6 +75,32 @@ def open_request(
         (profile_id, kind),
     ).fetchone()
     return _request(row) if row else None
+
+
+def open_request_for(
+    conn: sqlite3.Connection, profile_id: int, decision_id: int
+) -> AiRequest | None:
+    """The queued or running tailoring of this liked job, if any."""
+    row = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests WHERE profile_id = ? AND decision_id = ?"
+        " AND kind = 'cv_tailor' AND status IN ('queued', 'running')"
+        " ORDER BY id DESC LIMIT 1",
+        (profile_id, decision_id),
+    ).fetchone()
+    return _request(row) if row else None
+
+
+def latest_for_decisions(
+    conn: sqlite3.Connection, profile_id: int
+) -> dict[int, AiRequest]:
+    """The newest tailoring request per liked job (decision id), for the Saved page."""
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests WHERE profile_id = ?"
+        " AND kind = 'cv_tailor' AND decision_id IS NOT NULL ORDER BY id",
+        (profile_id,),
+    ).fetchall()
+    # Ascending ids, so a later request overwrites an earlier one.
+    return {row["decision_id"]: _request(row) for row in rows}
 
 
 def latest_request(
@@ -164,6 +205,8 @@ def _request(row: sqlite3.Row) -> AiRequest:
         input_name=row["input_name"],
         source_cv_id=row["source_cv_id"],
         result_cv_id=row["result_cv_id"],
+        decision_id=row["decision_id"],
+        tailored_id=row["tailored_id"],
         error=row["error"],
         created_at=row["created_at"],
     )

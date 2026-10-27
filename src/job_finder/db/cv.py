@@ -1,7 +1,6 @@
 """Master CVs: one draft and one approved per account and language."""
 
 import json
-import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,7 +9,7 @@ from typing import Literal, cast
 import pydantic
 
 from job_finder.cv.model import Contact, MasterCV
-from job_finder.cv.paths import BadPath, remove_at, set_at
+from job_finder.cv.paths import BadPath, remove_at, set_at, shifted_path
 from job_finder.db.requests import drop_pdfs
 
 CvLanguage = Literal["hu", "en"]
@@ -123,7 +122,9 @@ def remove_item(
     if stored is None:
         return None
     cv = remove_at(stored.cv, path)
-    unsure = [p for p in (_shifted(u, path) for u in stored.unsure) if p is not None]
+    unsure = [
+        p for p in (shifted_path(u, path) for u in stored.unsure) if p is not None
+    ]
     _update(conn, cv_id, cv=cv, contact=stored.contact, unsure=unsure)
     return get_cv(conn, profile_id, cv_id)
 
@@ -160,25 +161,6 @@ def _set_contact(
         return Contact.model_validate(data)
     except pydantic.ValidationError as exc:
         raise BadPath(f"contact.{field}: {exc.errors()[0]['msg']}") from exc
-
-
-_ITEM = re.compile(r"^(.*)\[(\d+)\]$")
-
-
-def _shifted(path: str, removed: str) -> str | None:
-    """`path` after the list item `removed` is gone; None if it was inside it."""
-    if path == removed or path.startswith((removed + ".", removed + "[")):
-        return None
-    match = _ITEM.match(removed)
-    assert match is not None  # remove_at accepted it, so it ends in [i]
-    prefix, index = match.group(1) + "[", int(match.group(2))
-    if not path.startswith(prefix):
-        return path
-    rest = path[len(prefix) :]
-    number, _, tail = rest.partition("]")
-    if not number.isdigit() or int(number) < index:
-        return path
-    return f"{prefix}{int(number) - 1}]{tail}"
 
 
 def _update(

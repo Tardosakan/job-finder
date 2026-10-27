@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 EXTRACT_MODEL = "claude-haiku-5-5"
 # The worker reads the CV once and translates it once; every later check rests on it.
 CV_MODEL = "claude-opus-5-5"
+# Writes one tailored CV per liked job, from the master CV and the ad.
+TAILOR_MODEL = "claude-sonnet-5-5"
 MIN_REQUEST_INTERVAL = 5.0
 
 # USD per million tokens (input, output), for estimates and the worker's cost cap.
@@ -44,6 +46,9 @@ class Settings:
     # Which adapters run (git-ignored; see sources.example.toml). Missing: none run.
     sources_path: Path = Path("sources.toml")
     cv_model: str = CV_MODEL
+    tailor_model: str = TAILOR_MODEL
+    # Section sets, banned phrases and lead words for tailored CVs (git-ignored).
+    cv_style_path: Path = Path("cv-style.toml")
     ai_monthly_cap_usd: float = 5.0  # the worker refuses requests above this
     worker_poll_seconds: float = 3.0
 
@@ -74,5 +79,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         web_port=int(env.get("JOB_FINDER_WEB_PORT") or 8765),
         sources_path=Path(env.get("JOB_FINDER_SOURCES") or "sources.toml"),
         cv_model=env.get("JOB_FINDER_CV_MODEL") or CV_MODEL,
+        tailor_model=env.get("JOB_FINDER_TAILOR_MODEL") or TAILOR_MODEL,
+        cv_style_path=Path(env.get("JOB_FINDER_CV_STYLE") or "cv-style.toml"),
         ai_monthly_cap_usd=float(env.get("JOB_FINDER_AI_MONTHLY_CAP_USD") or 5.0),
     )

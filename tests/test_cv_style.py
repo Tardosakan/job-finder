@@ -1,0 +1,71 @@
+from pathlib import Path
+
+import pytest
+
+from job_finder.cv.style import load_style, section_set_for
+
+
+def test_defaults_without_file(tmp_path):
+    style = load_style(tmp_path / "missing.toml")
+    names = [s.name for s in style.section_sets]
+    assert names == ["default", "academic"]
+    default = style.section_sets[0]
+    assert default.max_pages == 2
+    assert default.sections[0] == "summary"
+    assert "team player" in style.banned_phrases
+    assert "vezet" in style.lead_words
+
+
+def test_file_extends_banned_and_adds_set(tmp_path):
+    path = tmp_path / "cv-style.toml"
+    path.write_text(
+        'banned_phrases = ["synergy"]\n'
+        'lead_words = ["koordinál"]\n'
+        "[section_sets.academic]\n"
+        'families = ["research"]\n'
+        'sections = ["summary", "education"]\n'
+        "max_pages = 4\n"
+        "[section_sets.short]\n"
+        "families = []\n"
+        'sections = ["experience"]\n'
+        "max_pages = 1\n",
+        "utf-8",
+    )
+    style = load_style(path)
+    assert "synergy" in style.banned_phrases
+    assert "team player" in style.banned_phrases  # the defaults stay
+    assert "koordinál" in style.lead_words
+    by_name = {s.name: s for s in style.section_sets}
+    assert list(by_name) == ["default", "academic", "short"]  # replaced in place
+    assert by_name["academic"].max_pages == 4
+    assert by_name["academic"].families == ("research",)
+    assert by_name["short"].sections == ("experience",)
+
+
+def test_bad_file_names_key(tmp_path):
+    path = tmp_path / "cv-style.toml"
+    path.write_text('[section_sets.default]\nmax_pages = "two"\n', "utf-8")
+    with pytest.raises(ValueError, match="section_sets.default.max_pages"):
+        load_style(path)
+    path.write_text("banned_phrases = 3\n", "utf-8")
+    with pytest.raises(ValueError, match="banned_phrases"):
+        load_style(path)
+    path.write_text('[section_sets.x]\nsections = ["hobbies"]\n', "utf-8")
+    with pytest.raises(ValueError, match="section_sets.x.sections"):
+        load_style(path)
+
+
+def test_section_set_for_family(tmp_path):
+    path = tmp_path / "cv-style.toml"
+    path.write_text('[section_sets.academic]\nfamilies = ["research"]\n', "utf-8")
+    style = load_style(path)
+    assert section_set_for(style, "research").name == "academic"
+    assert section_set_for(style, "sysadmin").name == "default"
+    assert section_set_for(style, None).name == "default"
+    # the academic set keeps its default sections and pages when the file omits them
+    assert section_set_for(style, "research").max_pages == 3
+
+
+def test_example_file_is_the_defaults(tmp_path):
+    example = Path(__file__).parents[1] / "cv-style.example.toml"
+    assert load_style(example) == load_style(tmp_path / "missing.toml")

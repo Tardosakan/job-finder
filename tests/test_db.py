@@ -31,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 9  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 10  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -250,3 +250,33 @@ def test_active_postings_excludes_closed_duplicate_expired_and_old(db):
     assert detail_text == {ids["0"]: None, ids["4"]: "Feladatok"}
     structured = {r["id"]: r["detail_structured"] for r in rows}
     assert structured == {ids["0"]: None, ids["4"]: "{}"}
+
+
+def test_migration_10_keeps_requests(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=9) == 9
+    conn.execute(
+        "INSERT INTO profiles (id, name, created_at) VALUES (1, 'a', '2026-10-27')"
+    )
+    conn.execute(
+        "INSERT INTO ai_requests (id, profile_id, kind, status, input, input_name,"
+        " error, created_at) VALUES (7, 1, 'cv_import', 'done', ?, 'cv.pdf', NULL,"
+        " '2026-10-27T09:00:00')",
+        (b"%PDF-keep",),
+    )
+    conn.commit()
+    assert migrate(conn) == 10
+
+    row = conn.execute("SELECT * FROM ai_requests WHERE id = 7").fetchone()
+    assert (row["kind"], row["status"], row["input"], row["input_name"]) == (
+        "cv_import",
+        "done",
+        b"%PDF-keep",
+        "cv.pdf",
+    )
+    assert row["decision_id"] is None and row["tailored_id"] is None
+    names = {r["name"] for r in conn.execute("PRAGMA index_list(ai_requests)")}
+    assert "ai_requests_queue" in names
+    columns = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)")}
+    assert "cv_after_like" in columns
+    conn.close()

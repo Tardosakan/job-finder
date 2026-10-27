@@ -18,3 +18,4 @@ local/
 graphify-out/
 sources.toml
 .superpowers/
+cv-style.toml

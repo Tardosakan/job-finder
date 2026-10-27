@@ -1,22 +1,28 @@
 from datetime import datetime, timedelta
 
 import pytest
+from factories import card
 
 from job_finder.config import price_of
 from job_finder.db.accounts import add_account
+from job_finder.db.decisions import add_decision, undo_last
 from job_finder.db.extractions import log_ai_call
+from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import (
     claim_next,
     drop_pdfs,
     fail_stale,
     finish_request,
+    latest_for_decisions,
     latest_request,
     open_request,
+    open_request_for,
     queue_request,
     request_input,
     worker_spend_usd,
 )
 from job_finder.extract.ai import Usage
+from job_finder.rank.ranker import Ranking
 
 NOW = datetime(2026, 10, 27, 9, 0).astimezone()
 
@@ -113,3 +119,49 @@ def test_worker_spend_counts_cv_calls_this_month(db):
 def test_unknown_model_priced_at_highest():
     assert price_of("claude-new") == (4.00, 20.00)
     assert price_of("claude-haiku-5-5") == (0.10, 0.50)
+
+
+def _liked(db, profile_id: int, posting_id: int) -> int:
+    upsert_cards(db, [card(posting_id)], seen_on=NOW.date(), run_id=None)
+    row = db.execute("SELECT id FROM postings WHERE source_id = ?", (str(posting_id),))
+    return add_decision(
+        db,
+        profile_id,
+        row.fetchone()[0],
+        "like",
+        Ranking(score=1, hidden=False, reasons=()),
+        "ai",
+        "abc123",
+        at=NOW,
+    )
+
+
+def test_undo_like_deletes_its_request(db):
+    a = _account(db, "a")
+    decision = _liked(db, a, 1)
+    request_id = queue_request(db, a, "cv_tailor", at=NOW, decision_id=decision)
+    assert open_request_for(db, a, decision) is not None
+    assert undo_last(db, a, decision)
+    gone = db.execute("SELECT count(*) FROM ai_requests WHERE id = ?", (request_id,))
+    assert gone.fetchone()[0] == 0
+
+
+def test_latest_for_decisions(db):
+    a, b = _account(db, "a"), _account(db, "b")
+    first, second = _liked(db, a, 1), _liked(db, a, 2)
+    theirs = _liked(db, b, 1)
+    old = queue_request(db, a, "cv_tailor", at=NOW, decision_id=first)
+    finish_request(db, old, "failed", at=NOW, error="cv.error.ai_down")
+    new = queue_request(db, a, "cv_tailor", at=NOW, decision_id=first)
+    queue_request(db, a, "cv_translate", at=NOW)  # not a tailoring
+    queue_request(db, b, "cv_tailor", at=NOW, decision_id=theirs)
+
+    latest = latest_for_decisions(db, a)
+    assert set(latest) == {first}  # no request yet for `second`
+    assert latest[first].id == new
+    assert latest[first].decision_id == first
+    assert open_request_for(db, a, first) == latest[first]
+    assert open_request_for(db, a, second) is None
+    finish_request(db, new, "done", at=NOW)
+    assert open_request_for(db, a, first) is None
+    assert latest_for_decisions(db, a)[first].status == "done"
