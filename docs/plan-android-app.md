@@ -3,7 +3,7 @@
 Date: 2026-10-23 · Status: approved by the author 2026-10-23 (Claude's calls included) · Priority 5 of `docs/roadmap.md` §8
 (after the restyle, finished with R6). This document covers the whole path: the JSON API on
 the Asus and the app. Each step later gets its own task plan (`docs/plan-android-step-N.md`). Step 10 was split into 10a and 10b with the author on
-2026-10-27 (`docs/plan-android-step-10a.md`).
+2026-10-27 (`docs/plan-android-step-10a.md`, `docs/plan-android-step-10b.md`).
 
 ## Why
 
