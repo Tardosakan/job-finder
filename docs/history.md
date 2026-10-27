@@ -4,6 +4,28 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after Android step 9 (from CLAUDE.md, written 2026-10-27)
+
+- **The native Android app** (Kotlin + Jetpack Compose), built together so I learn it.
+  Design: `docs/plan-android-app.md` (11 steps, done in order). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android` (WSL:
+  `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+- **Steps 1–9 done** (`docs/plan-android-step-1.md` … `-step-9.md`; their Logs have the
+  findings): the Feed from the Asus (`GET /api/feed`) as swipe cards or a list (a Cards |
+  List switch on one page), with loading, errors and pull to refresh; drag a card or use
+  its buttons to decide, with Undo (`POST /api/decisions`); a tap opens the detail
+  (`GET /api/jobs/{id}`, Navigation 3); a bottom tab bar (Feed, Saved); Saved opens ads in
+  the browser and marks them applied. Hilt (KSP) builds everything. I wrote `greeting()`,
+  `signOf()`, `signed()`, `baseUrl()`.
+- **Next: step 10**, Filters (read-only), Me (theme, DataStore) and the run status
+  (`GET /api/filters`, `GET /api/status`). Write its task plan first. It should also bring
+  the web's layout: top bars, stage chips, colours, fonts, the web card's richer front
+  (facts, tasks, requirements, posted date: needs more fields in `/api/feed`), and remember
+  Cards | List. Steps 6–8's small leftovers are in their Logs.
+- Open: run #18 (2026-10-24) should read the first forwarded alert (DKIM passes,
+  `docs/plan-phase-8a-2.md`); then 8a step 3; the README phone screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-27 — Android step 10a done: the web's look
 
 `docs/plan-android-step-10a.md` (its Log has the findings). Step 10 was split with the
