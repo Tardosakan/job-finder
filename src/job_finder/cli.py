@@ -780,15 +780,17 @@ def _web(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             f"web only listens on 127.0.0.1, localhost or ::1, not {args.host}"
             " (tailscale serve publishes it on the tailnet)"
         )
-    if not settings.allowed_tailscale_login:
-        raise UsageError(
-            "ALLOWED_TAILSCALE_LOGIN is not set (.env): without it nobody is let in"
-        )
     version = schema_version(conn)
     if version != LATEST_VERSION:
         raise UsageError(
             f"the database is at schema version {version}, this code needs"
             f" {LATEST_VERSION}: run `job-finder init` to migrate"
+        )
+    # The login picks the account: with none set, nobody would be let in.
+    if not any(a.login for a in list_accounts(conn)):
+        raise UsageError(
+            "no account has a login:"
+            " run job-finder account login default <your Tailscale login>"
         )
     import uvicorn
 

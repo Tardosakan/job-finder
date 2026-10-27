@@ -85,11 +85,5 @@ def test_backup_values_from_env():
 
 
 def test_web_settings():
-    assert (load_settings({}).allowed_tailscale_login, load_settings({}).web_port) == (
-        None,
-        8765,
-    )
-    s = load_settings(
-        {"ALLOWED_TAILSCALE_LOGIN": "me@example.com", "JOB_FINDER_WEB_PORT": "9000"}
-    )
-    assert (s.allowed_tailscale_login, s.web_port) == ("me@example.com", 9000)
+    assert load_settings({}).web_port == 8765
+    assert load_settings({"JOB_FINDER_WEB_PORT": "9000"}).web_port == 9000

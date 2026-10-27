@@ -7,9 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 from test_display import ai_facts, jobs_of, monthly
 from test_web import (
+    ANNA,
     JSON,
     ME,
     PREFS,
+    add_anna,
     feed_soup,
     filters_db,
     make_db,
@@ -199,6 +201,18 @@ def test_api_feed_is_json_in_rank_order(client):
     ]
     assert body["jobs"][0]["score"] == 2
     assert (body["capped"], body["run_in_progress"]) == (False, False)
+
+
+def test_api_feed_per_account(client, db_path):
+    linux = Preference("linux", "skill", Keywords(("linux",), ("title",)), "boost", 5)
+    add_anna(db_path, [linux])
+    rows = client.get("/api/feed", headers=ANNA).json()["jobs"]
+    scores = {row["title"]: row["score"] for row in rows}
+    assert scores == {
+        "Linux rendszergazda": 5,
+        "Senior Linux mérnök": 5,  # her rules hide nothing
+        "Rendszergazda": 0,
+    }
 
 
 def test_api_feed_has_lists_rows_per_sort(db_path):
@@ -518,13 +532,8 @@ def test_api_filters_has_the_pages_lines(tmp_path):
     assert set(rules_of(page)) == {"senior", "linux", "old ads"}
 
 
-def test_api_filters_with_no_profile_is_empty(tmp_path):
+def test_api_filters_without_a_login_403(tmp_path):
+    # No account has a login yet (a fresh database): nobody gets in.
     open_db(tmp_path / "x.db").close()
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    assert api_filters(client) == {
-        "hidden_now": 0,
-        "families": [],
-        "job_types": [],
-        "rules": [],
-        "off": [],
-    }
+    assert client.get("/api/filters", headers=ME).status_code == 403

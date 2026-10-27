@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 import sys
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from fastapi.testclient import TestClient
 from job_finder import cli
 from job_finder.config import Settings
 from job_finder.db import open_db
+from job_finder.db.accounts import add_account, set_login
 from job_finder.db.extractions import save_extraction
 from job_finder.db.postings import upsert_cards
 from job_finder.db.preferences import replace_preferences
@@ -54,20 +56,26 @@ PREFS = [
 ]
 
 
-def web_settings(db_path: Path, login: str | None = LOGIN) -> Settings:
+def web_settings(db_path: Path) -> Settings:
     return Settings(
         db_path=db_path,
         log_dir=db_path.parent / "logs",
         request_interval=5.0,
         retry_wait=30.0,
         discord_webhook_url=None,
-        allowed_tailscale_login=login,
     )
+
+
+def my_account(conn: sqlite3.Connection) -> int:
+    """The default account, opened by LOGIN: what the phone's requests come as."""
+    profile_id = ensure_default_profile(conn)
+    set_login(conn, "default", LOGIN)
+    return profile_id
 
 
 def make_db(path: Path, *titles: str, run_id_started: datetime | None = None) -> None:
     conn = open_db(path)
-    replace_preferences(conn, ensure_default_profile(conn), PREFS)
+    replace_preferences(conn, my_account(conn), PREFS)
     run_id = None
     if run_id_started is not None:
         run_id = start_run(conn, started_at=run_id_started)
@@ -118,9 +126,19 @@ def test_auth_applies_to_static_and_sw(client):
         assert client.get(path).status_code == 403, path
 
 
-def test_create_app_refuses_without_login(db_path):
-    with pytest.raises(ValueError, match="ALLOWED_TAILSCALE_LOGIN"):
-        create_app(web_settings(db_path, login=None))
+def test_login_case_and_spaces(client):
+    assert (
+        client.get("/", headers={LOGIN_HEADER: " ME@example.COM "}).status_code == 200
+    )
+
+
+def test_login_of_no_account_403(db_path):
+    conn = open_db(db_path)
+    add_account(conn, "anna")  # an account without a login opens nothing
+    conn.commit()
+    conn.close()
+    client = TestClient(create_app(web_settings(db_path)))
+    assert client.get("/", headers={LOGIN_HEADER: "anna"}).status_code == 403
 
 
 # --- job-finder web ----------------------------------------------------------------
@@ -135,10 +153,23 @@ def served(monkeypatch) -> list[dict]:
     return calls
 
 
-def test_web_refuses_without_allowed_login(db_path, served, capsys):
-    assert cli.main(["web"], settings=web_settings(db_path, login=None)) == 2
-    assert "ALLOWED_TAILSCALE_LOGIN" in capsys.readouterr().err
+def test_web_refuses_without_any_login(tmp_path, served, capsys):
+    path = tmp_path / "jobs.db"
+    conn = open_db(path)
+    ensure_default_profile(conn)
+    conn.commit()
+    conn.close()
+    assert cli.main(["web"], settings=web_settings(path)) == 2
+    assert (
+        "no account has a login: run job-finder account login default"
+        in capsys.readouterr().err
+    )
     assert served == []
+
+
+def test_web_starts_with_a_login(db_path, served):
+    assert cli.main(["web"], settings=web_settings(db_path)) == 0
+    assert len(served) == 1
 
 
 def test_web_refuses_non_loopback_host(db_path, served, capsys):
@@ -440,7 +471,7 @@ def detail(card: Tag) -> Tag:
 
 def one_job_db(path: Path, prefs: list[Preference] = PREFS, **card_fields) -> None:
     conn = open_db(path)
-    replace_preferences(conn, ensure_default_profile(conn), prefs)
+    replace_preferences(conn, my_account(conn), prefs)
     upsert_cards(
         conn, [replace(card(1), **card_fields)], seen_on=date.today(), run_id=None
     )
@@ -908,6 +939,64 @@ def test_undo_refused_after_applied(client, db_path):
     assert len(decisions(db_path)) == 1
 
 
+# --- a second account ---------------------------------------------------------------
+
+ANNA = {LOGIN_HEADER: "anna@example.com"}
+ANNA_JSON = {**ANNA, "Content-Type": "application/json"}
+
+
+def add_anna(db_path: Path, prefs: Sequence[Preference] = ()) -> None:
+    """A second person, with her own rules (none by default: she hides nothing)."""
+    conn = open_db(db_path)
+    anna = add_account(conn, "anna", login="anna@example.com")
+    replace_preferences(conn, anna.id, list(prefs))
+    conn.commit()
+    conn.close()
+
+
+def test_second_account_sees_its_own_feed(client, db_path):
+    add_anna(db_path)
+    swipe(client, 2)  # I like "Linux rendszergazda"
+    mine = client.get("/", headers=ME).text
+    annas = client.get("/", headers=ANNA).text
+    assert "Linux rendszergazda" not in mine
+    assert "Linux rendszergazda" in annas
+    assert "Senior Linux mérnök" not in mine  # my senior rule hides it
+    assert "Senior Linux mérnök" in annas  # she has no such rule
+
+
+def test_other_account_cannot_undo_or_mark_applied(client, db_path):
+    add_anna(db_path)
+    decision_id = swipe(client, 1).json()["decision_id"]
+    undo = client.post(f"/decisions/{decision_id}/undo", headers=ANNA_JSON)
+    assert undo.status_code == 409  # not her latest: she has none
+    marked = client.post(f"/decisions/{decision_id}/applied", headers=ANNA_JSON)
+    assert marked.status_code == 404
+    [row] = decisions(db_path)
+    assert (row["id"], row["applied_at"]) == (decision_id, None)
+
+
+def test_saved_is_per_account(client, db_path):
+    add_anna(db_path)
+    swipe(client, 1)
+    assert len(saved_rows(client.get("/saved", headers=ME).text)) == 1
+    assert saved_rows(client.get("/saved", headers=ANNA).text) == []
+    assert client.get("/api/saved", headers=ANNA).json()["jobs"] == []
+
+
+def test_swipes_go_to_the_login_s_account(client, db_path):
+    add_anna(db_path)
+    response = client.post(
+        "/decisions", json={"posting_id": 3, "swipe": "like"}, headers=ANNA
+    )
+    assert response.status_code == 200
+    [row] = decisions(db_path)
+    conn = open_db(db_path)
+    anna_id = conn.execute("SELECT id FROM profiles WHERE name = 'anna'").fetchone()[0]
+    conn.close()
+    assert row["profile_id"] == anna_id
+
+
 # --- Filters (read-only) -------------------------------------------------------------
 
 
@@ -1020,7 +1109,7 @@ def test_filters_leaves_out_running_run_and_decided_jobs(tmp_path):
 
 def test_filters_without_rules_says_how_to_add_them(tmp_path):
     conn = open_db(tmp_path / "x.db")
-    ensure_default_profile(conn)
+    my_account(conn)
     conn.commit()
     conn.close()
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
@@ -1487,9 +1576,14 @@ def test_offline_page_is_dark_and_cache_bumped(client):
     assert 'const CACHE = "offline-v2";' in client.get("/sw.js", headers=ME).text
 
 
-def test_offline_page_needs_no_database(tmp_path):
-    # Served while the Asus is fine, but it must not depend on the run or the feed.
-    client = TestClient(create_app(web_settings(tmp_path / "missing" / "jobs.db")))
+def test_offline_page_needs_no_feed(tmp_path):
+    # Served while the Asus is fine, but it must not depend on the run or the feed:
+    # the database has the account (the login check reads it) and nothing else.
+    conn = open_db(tmp_path / "jobs.db")
+    my_account(conn)
+    conn.commit()
+    conn.close()
+    client = TestClient(create_app(web_settings(tmp_path / "jobs.db")))
     assert client.get("/offline", headers=ME).status_code == 200
 
 

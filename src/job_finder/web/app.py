@@ -20,10 +20,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
 from job_finder.config import Settings
+from job_finder.db.accounts import account_for_login
 from job_finder.db.connection import connect
 from job_finder.db.decisions import (
     AlreadyDecided,
@@ -36,7 +38,6 @@ from job_finder.db.decisions import (
 )
 from job_finder.db.preferences import list_preferences
 from job_finder.db.runs import recent_runs
-from job_finder.db.searches import default_profile_id
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -101,9 +102,6 @@ class SwipeIn(BaseModel):
 
 
 def create_app(settings: Settings) -> FastAPI:
-    if not settings.allowed_tailscale_login:
-        raise ValueError("ALLOWED_TAILSCALE_LOGIN is not set")
-    allowed = settings.allowed_tailscale_login.strip().casefold()
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.globals.update(
         card_info=card_info,
@@ -128,9 +126,13 @@ def create_app(settings: Settings) -> FastAPI:
 
     async def _checked(request: Request, call_next: RequestResponseEndpoint):
         # Trusted only because the app listens on loopback, behind `tailscale serve`.
-        login = request.headers.get(LOGIN_HEADER, "").strip().casefold()
-        if login != allowed:
+        # The login picks the account; a login no account has gets nothing.
+        account_id = await run_in_threadpool(
+            account_id_for, request.headers.get(LOGIN_HEADER, "")
+        )
+        if account_id is None:
             return PlainTextResponse(t("error.not_allowed"), status_code=403)
+        request.state.account_id = account_id
         # CSRF protection for writes: `tailscale serve` adds the login header to a
         # request that another site makes the phone's browser send, too. Two layers:
         # browsers mark such requests cross-site, and a JSON POST can't be sent
@@ -144,6 +146,11 @@ def create_app(settings: Settings) -> FastAPI:
             if content_type.split(";")[0].strip().lower() != "application/json":
                 return PlainTextResponse(t("error.send_json"), status_code=415)
         return await call_next(request)
+
+    def account_id_for(login: str) -> int | None:
+        with reading() as conn:
+            account = account_for_login(conn, login)
+        return account.id if account else None
 
     @contextmanager
     def reading() -> Iterator[sqlite3.Connection]:
@@ -166,19 +173,14 @@ def create_app(settings: Settings) -> FastAPI:
         finally:
             conn.close()
 
-    def profile_of(conn: sqlite3.Connection) -> int:
-        profile_id = default_profile_id(conn)
-        if profile_id is None:
-            raise HTTPException(404, t("error.no_profile"))
-        return profile_id
+    def profile_of(request: Request) -> int:
+        """The account the middleware found for this request's login."""
+        return request.state.account_id
 
     def feed_now(
-        conn: sqlite3.Connection,
-    ) -> tuple[FeedResult, list[Preference]] | None:
+        conn: sqlite3.Connection, profile_id: int
+    ) -> tuple[FeedResult, list[Preference]]:
         """The ranked feed and the enabled preferences it was ranked by."""
-        profile_id = default_profile_id(conn)
-        if profile_id is None:
-            return None
         prefs = list_preferences(conn, profile_id, enabled_only=True)
         now = datetime.now().astimezone()
         return ranked_jobs(conn, profile_id, prefs, now=now), prefs
@@ -210,9 +212,8 @@ def create_app(settings: Settings) -> FastAPI:
         sort = request.query_params.get("sort")
         sort = sort if sort in SORTS else SORTS[0]
         with reading() as conn:
-            ranked = feed_now(conn)
-            result, prefs = ranked if ranked else (None, [])
-            visible = result.visible if result else []
+            result, prefs = feed_now(conn, profile_of(request))
+            visible = result.visible
             shown, capped = list_rows(visible, sort) if view == "list" else ([], False)
             summary = salary_summary(shown)
             return page(
@@ -232,24 +233,20 @@ def create_app(settings: Settings) -> FastAPI:
             )
 
     @app.get("/api/feed")
-    def api_feed(sort: Sort = "score") -> FeedOut:
+    def api_feed(request: Request, sort: Sort = "score") -> FeedOut:
         # List's rows as JSON for the Android app; an unknown sort is FastAPI's 422.
         with reading() as conn:
-            ranked = feed_now(conn)
-            result, prefs = ranked if ranked else (None, [])
+            result, prefs = feed_now(conn, profile_of(request))
             return feed_out(result, prefs, sort)
 
     @app.get("/api/jobs/{posting_id}")
-    def api_job(posting_id: int) -> JobOut:
+    def api_job(request: Request, posting_id: int) -> JobOut:
         # One feed job's detail, ranked now as the feed would rank it; a job already
         # decided still answers (Saved will open details too).
         with reading() as conn:
-            profile_id = default_profile_id(conn)
-            job = None
-            if profile_id is not None:
-                prefs = list_preferences(conn, profile_id, enabled_only=True)
-                now = datetime.now().astimezone()
-                job = active_job(conn, posting_id, prefs, now=now)
+            prefs = list_preferences(conn, profile_of(request), enabled_only=True)
+            now = datetime.now().astimezone()
+            job = active_job(conn, posting_id, prefs, now=now)
             if job is None or job.ranking.hidden:
                 raise HTTPException(404, t("error.job_gone"))
             return job_out(job)
@@ -257,24 +254,17 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:
         with reading() as conn:
-            profile_id = default_profile_id(conn)
-            jobs = saved_jobs(conn, profile_id) if profile_id is not None else []
+            jobs = saved_jobs(conn, profile_of(request))
             return page(request, "saved.html", conn, jobs=jobs)
 
     @app.get("/api/saved")
-    def api_saved() -> SavedOut:
+    def api_saved(request: Request) -> SavedOut:
         with reading() as conn:
-            profile_id = default_profile_id(conn)
-            return saved_out(
-                saved_jobs(conn, profile_id) if profile_id is not None else []
-            )
+            return saved_out(saved_jobs(conn, profile_of(request)))
 
-    def filters_now(conn: sqlite3.Connection) -> FiltersView | None:
+    def filters_now(conn: sqlite3.Connection, profile_id: int) -> FiltersView:
         """Read-only: every rule with what it does, and for a hide rule how many of
         the feed's jobs it hides (counted as if on when it is switched off)."""
-        profile_id = default_profile_id(conn)
-        if profile_id is None:
-            return None
         prefs = list_preferences(conn, profile_id)
         result = ranked_jobs(
             conn,
@@ -288,12 +278,17 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/filters", response_class=HTMLResponse)
     def filters(request: Request) -> Response:
         with reading() as conn:
-            return page(request, "filters.html", conn, view=filters_now(conn))
+            return page(
+                request,
+                "filters.html",
+                conn,
+                view=filters_now(conn, profile_of(request)),
+            )
 
     @app.get("/api/filters")
-    def api_filters() -> FiltersOut:
+    def api_filters(request: Request) -> FiltersOut:
         with reading() as conn:
-            return filters_out(filters_now(conn))
+            return filters_out(filters_now(conn, profile_of(request)))
 
     @app.get("/api/status")
     def api_status() -> StatusOut:
@@ -322,10 +317,10 @@ def create_app(settings: Settings) -> FastAPI:
     # The PWA posts to /decisions, the Android app to /api/decisions: one handler.
     @app.post("/decisions")
     @app.post("/api/decisions")
-    def decide(choice: SwipeIn) -> DecisionOut:
+    def decide(request: Request, choice: SwipeIn) -> DecisionOut:
         now = datetime.now().astimezone()
         with writing() as conn:
-            profile_id = profile_of(conn)
+            profile_id = profile_of(request)
             prefs = list_preferences(conn, profile_id, enabled_only=True)
             # Ranked again now, as the feed would: the phone's page may be old.
             job = active_job(conn, choice.posting_id, prefs, now=now)
@@ -350,20 +345,20 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/decisions/{decision_id}/undo")
     @app.post("/api/decisions/{decision_id}/undo")
-    def undo(decision_id: int) -> UndoneOut:
+    def undo(request: Request, decision_id: int) -> UndoneOut:
         with writing() as conn:
-            if not undo_last(conn, profile_of(conn), decision_id):
+            if not undo_last(conn, profile_of(request), decision_id):
                 raise HTTPException(409, t("error.undo_not_last"))
         return UndoneOut(undone=decision_id)
 
     @app.post("/decisions/{decision_id}/applied")
     @app.post("/api/decisions/{decision_id}/applied")
-    def applied(decision_id: int) -> AppliedOut:
+    def applied(request: Request, decision_id: int) -> AppliedOut:
         with writing() as conn:
             try:
                 applied_at = mark_applied(
                     conn,
-                    profile_of(conn),
+                    profile_of(request),
                     decision_id,
                     at=datetime.now().astimezone(),
                 )

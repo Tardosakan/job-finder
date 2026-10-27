@@ -26,8 +26,6 @@ class Settings:
     # Outside the repo, so a `git clean` can never delete the backups.
     backup_dir: Path = field(default_factory=lambda: Path.home() / "job-finder-backups")
     backup_keep: int = 14  # daily backups kept
-    # The phone app serves only requests carrying this Tailscale-User-Login.
-    allowed_tailscale_login: str | None = None
     web_port: int = 8765
     # Which adapters run (git-ignored; see sources.example.toml). Missing: none run.
     sources_path: Path = Path("sources.toml")
@@ -56,7 +54,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             env.get("JOB_FINDER_BACKUP_DIR") or Path.home() / "job-finder-backups"
         ).expanduser(),
         backup_keep=int(env.get("JOB_FINDER_BACKUP_KEEP") or 14),
-        allowed_tailscale_login=env.get("ALLOWED_TAILSCALE_LOGIN") or None,
         web_port=int(env.get("JOB_FINDER_WEB_PORT") or 8765),
         sources_path=Path(env.get("JOB_FINDER_SOURCES") or "sources.toml"),
     )
