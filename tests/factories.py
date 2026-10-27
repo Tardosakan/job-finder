@@ -1,5 +1,6 @@
 """Test data builders shared by several test files."""
 
+from collections.abc import Sequence
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -131,3 +132,44 @@ def sample_contact() -> "Contact":
         place="Budapest",
         links=[],
     )
+
+
+def make_pdf(lines: Sequence[str]) -> bytes:
+    """A one-page PDF with a text layer, written by hand (ASCII text only)."""
+    text = " ".join(
+        f"({line.replace('(', '').replace(')', '')}) Tj 0 -14 Td" for line in lines
+    )
+    stream = f"BT /F1 11 Tf 50 780 Td {text} ET".encode("ascii")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]"
+            b" /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\n" % (len(objects) + 1)
+    out += b"startxref\n%d\n%%%%EOF\n" % xref
+    return bytes(out)
+
+
+CV_LINES = [
+    "Teszt Elek - teszt@example.com - +36 1 234 5678",
+    "Helpdesk munkatars, Pelda Kft., 2023-03 - jelenleg",
+    "Felhasznalok tamogatasa, gepek telepitese, halozati hibak keresese",
+    "Gyakornok, Minta Zrt., 2022 - 2023-02, leltar rendbetetele",
+    "Teszt Egyetem, BSc mernokinformatikus, 2018 - 2022",
+    "Linux kozephalado, Splunk, angol B2, Docker honeypot projekt 2024",
+    "Celom: rendszergazda munkakor egy stabil, fejlodo csapatban Budapesten",
+    "Erossegeim: pontossag, turelem, gyors tanulas, dokumentacio irasa",
+]

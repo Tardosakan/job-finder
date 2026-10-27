@@ -1,0 +1,145 @@
+"""Claude reads a CV into a master CV, and translates one (worker only)."""
+
+from typing import Any, Literal
+
+import anthropic
+import pydantic
+
+from job_finder.config import CV_MODEL
+from job_finder.cv.checks import translation_problems
+from job_finder.cv.model import CV_SCHEMA, IMPORT_SCHEMA, ImportAnswer, MasterCV
+from job_finder.cv.paths import valid_paths
+from job_finder.extract.ai import ExtractorUnavailable, Usage
+
+# Bump on every prompt or schema change (stored with each call in ai_calls).
+CV_IMPORT_VERSION = "cv-import-v1"
+CV_TRANSLATE_VERSION = "cv-translate-v1"
+
+IMPORT_PROMPT = """\
+You read the text of one person's CV, taken from a PDF, and record it in the given \
+JSON schema. This record is the set of facts every later CV for this person is checked \
+against, so it must hold exactly what the CV says.
+
+Rules:
+- Record only what the CV states. Never add, improve, summarise away or guess. A field \
+the CV doesn't fill is null or an empty list.
+- Experience, education and projects newest first.
+- Dates as YYYY or YYYY-MM. A job held now has current true and end null.
+- A skill's level only when the CV states it or clearly shows it; otherwise null.
+- Names of tools, skills, employers, schools, certificates and projects exactly as \
+written.
+- Contact details (name, email, phone, home town, profile links) go only in contact, \
+never in any other field.
+- language: "hu" when the CV is in Hungarian, "en" when in English. A CV in another \
+language: write every field in English and answer "en".
+- unsure: the path of every field you read with doubt, e.g. experience[1].end or \
+skills[3].level: a line the PDF layout broke, an unclear date, a level you had to \
+judge. Leave it empty when nothing was in doubt.
+"""
+
+TRANSLATE_PROMPT = """\
+You translate one person's master CV, given as JSON, into {language}, and answer in \
+the same JSON schema.
+
+Rules:
+- Translate the wording only: goal, job titles, places, tasks, achievements, degrees, \
+fields of study, descriptions, language names and levels written as words.
+- Keep exactly as they are: employers, schools, skill and tool names, project names, \
+certificate names, issuers, every date, current, every skill level and year.
+- Keep every item and its order. Add nothing and drop nothing.
+- Use the formal, professional wording good CVs in {language} use.
+"""
+
+_LANGUAGES = {"hu": "Hungarian", "en": "English"}
+
+
+class CvInvalid(Exception):
+    """The model answered, but not with a usable CV."""
+
+    def __init__(self, reason: str, usage: Usage) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.usage = usage
+
+
+class CvReader:
+    def __init__(self, client: anthropic.Anthropic, *, model: str = CV_MODEL) -> None:
+        self._client = client
+        self.model = model
+
+    def read_cv(self, text: str) -> tuple[ImportAnswer, Usage]:
+        """The CV's text → the master CV, its contact details and the unsure paths."""
+        answer, usage = self._ask(IMPORT_PROMPT, f"CV text:\n{text}", IMPORT_SCHEMA)
+        try:
+            parsed = ImportAnswer.model_validate_json(answer)
+        except pydantic.ValidationError as exc:
+            raise CvInvalid(_mismatch(exc), usage) from exc
+        unsure = valid_paths(parsed.cv, parsed.unsure)
+        return parsed.model_copy(update={"unsure": unsure}), usage
+
+    def translate_cv(
+        self, cv: MasterCV, *, to: Literal["hu", "en"]
+    ) -> tuple[MasterCV, Usage]:
+        """The CV in the other language; one retry when code finds changed facts."""
+        system = TRANSLATE_PROMPT.format(language=_LANGUAGES[to])
+        message = f"Master CV:\n{cv.model_dump_json()}"
+        used = Usage(0, 0)
+        problems: list[str] = []
+        for _ in range(2):
+            retry = (
+                "\n\nYour last translation changed these facts; keep them as in the"
+                " CV above:\n" + "\n".join(f"- {p}" for p in problems)
+                if problems
+                else ""
+            )
+            answer, usage = self._ask(system, message + retry, CV_SCHEMA)
+            used = Usage(
+                used.input_tokens + usage.input_tokens,
+                used.output_tokens + usage.output_tokens,
+            )
+            try:
+                out = MasterCV.model_validate_json(answer)
+            except pydantic.ValidationError as exc:
+                raise CvInvalid(_mismatch(exc), used) from exc
+            problems = translation_problems(cv, out)
+            if not problems:
+                return out, used
+        raise CvInvalid("translation changed facts: " + "; ".join(problems), used)
+
+    def _ask(
+        self, system: str, message: str, schema: dict[str, Any]
+    ) -> tuple[str, Usage]:
+        try:
+            response = self._client.beta.messages.create(
+                model=self.model,
+                max_tokens=16000,
+                system=system,
+                output_config={
+                    "effort": "medium",
+                    "format": {"type": "json_schema", "schema": schema},
+                },
+                messages=[{"role": "user", "content": message}],
+                # A safety classifier's refusal is retried on a fallback model.
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+            )
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
+            raise ExtractorUnavailable(
+                f"API key rejected (HTTP {exc.status_code})", fatal=True
+            ) from exc
+        except anthropic.APIStatusError as exc:
+            raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
+        except anthropic.APIError as exc:
+            raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
+
+        usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
+        if response.stop_reason in ("refusal", "max_tokens"):
+            raise CvInvalid(f"stop_reason {response.stop_reason}", usage)
+        text = next((b.text for b in response.content if b.type == "text"), "")
+        if not text:
+            raise CvInvalid("no text in the answer", usage)
+        return text, usage
+
+
+def _mismatch(exc: pydantic.ValidationError) -> str:
+    return f"schema mismatch ({exc.error_count()} errors)"

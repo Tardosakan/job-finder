@@ -1,0 +1,143 @@
+import json
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+from factories import sample_contact, sample_cv
+
+from job_finder.cv.ai import CvInvalid, CvReader
+from job_finder.cv.model import IMPORT_SCHEMA, ImportAnswer, MasterCV
+from job_finder.extract.ai import ExtractorUnavailable, Usage
+
+
+def _message(text: str, *, stop_reason: str = "end_turn") -> dict[str, Any]:
+    return {
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-opus-5-5",
+        "content": [{"type": "text", "text": text}],
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1000, "output_tokens": 200},
+    }
+
+
+def reader_for(
+    answers: list[dict[str, Any] | int], captured: list[dict[str, Any]]
+) -> CvReader:
+    """Each request gets the next answer: a response body, or an error status."""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        captured.append(json.loads(request.content))
+        answer = answers[len(captured) - 1]
+        if isinstance(answer, int):
+            error = {"type": "error", "error": {"type": "api_error", "message": "x"}}
+            return httpx2.Response(answer, json=error)
+        return httpx2.Response(200, json=answer)
+
+    client = anthropic.Anthropic(
+        api_key="test",
+        max_retries=0,
+        http_client=anthropic.DefaultHttpxClient(
+            transport=httpx2.MockTransport(handler)
+        ),
+    )
+    return CvReader(client, model="claude-opus-5-5")
+
+
+def _import_answer(unsure: list[str]) -> str:
+    answer = ImportAnswer(
+        language="hu", contact=sample_contact(), cv=sample_cv(), unsure=unsure
+    )
+    return answer.model_dump_json()
+
+
+def _english(cv: MasterCV | None = None) -> MasterCV:
+    cv = cv or sample_cv()
+    return cv.model_copy(update={"goal": "I want to be a system administrator."})
+
+
+def test_read_cv_parses_and_filters_unsure():
+    captured: list[dict[str, Any]] = []
+    reader = reader_for(
+        [_message(_import_answer(["experience[1].end", "experience[7].end"]))], captured
+    )
+    answer, usage = reader.read_cv("CV text")
+    assert answer.cv == sample_cv()
+    assert answer.contact == sample_contact()
+    assert answer.unsure == ["experience[1].end"]
+    assert usage == Usage(1000, 200)
+    assert "CV text" in json.dumps(captured[0], ensure_ascii=False)
+
+
+def test_read_cv_sends_strict_schema_and_fallbacks():
+    captured: list[dict[str, Any]] = []
+    reader_for([_message(_import_answer([]))], captured).read_cv("CV text")
+    body = captured[0]
+    assert body["model"] == "claude-opus-5-5"
+    assert body["output_config"]["format"] == {
+        "type": "json_schema",
+        "schema": IMPORT_SCHEMA,
+    }
+    assert body["output_config"]["effort"] == "medium"
+    assert body["fallbacks"] == "default"
+
+
+def test_refusal_is_invalid():
+    captured: list[dict[str, Any]] = []
+    reader = reader_for([_message("", stop_reason="refusal")], captured)
+    with pytest.raises(CvInvalid) as caught:
+        reader.read_cv("CV text")
+    assert caught.value.usage == Usage(1000, 200)
+
+
+def test_api_error_is_unavailable():
+    captured: list[dict[str, Any]] = []
+    with pytest.raises(ExtractorUnavailable):
+        reader_for([529], captured).read_cv("CV text")
+
+
+def test_translate_ok():
+    captured: list[dict[str, Any]] = []
+    reader = reader_for([_message(_english().model_dump_json())], captured)
+    out, usage = reader.translate_cv(sample_cv(), to="en")
+    assert out.goal == "I want to be a system administrator."
+    assert usage == Usage(1000, 200)
+    assert len(captured) == 1
+
+
+def test_translate_retries_once_then_fails():
+    cv = sample_cv()
+    extra = _english(cv.model_copy(update={"experience": cv.experience * 2}))
+    captured: list[dict[str, Any]] = []
+    reader = reader_for([_message(extra.model_dump_json())] * 2, captured)
+    with pytest.raises(CvInvalid) as caught:
+        reader.translate_cv(cv, to="en")
+    assert len(captured) == 2
+    assert "experience: 4 items, was 2" in json.dumps(captured[1])
+    assert caught.value.usage == Usage(2000, 400)
+
+
+def test_translate_retry_can_succeed():
+    cv = sample_cv()
+    extra = _english(cv.model_copy(update={"experience": cv.experience * 2}))
+    captured: list[dict[str, Any]] = []
+    reader = reader_for(
+        [_message(extra.model_dump_json()), _message(_english().model_dump_json())],
+        captured,
+    )
+    out, usage = reader.translate_cv(cv, to="en")
+    assert len(out.experience) == 2
+    assert usage == Usage(2000, 400)
+
+
+def test_translate_never_sees_contact():
+    captured: list[dict[str, Any]] = []
+    reader_for([_message(_english().model_dump_json())], captured).translate_cv(
+        sample_cv(), to="en"
+    )
+    sent = json.dumps(captured, ensure_ascii=False)
+    for secret in ("Teszt Elek", "teszt@example.com", "+36 1 234 5678"):
+        assert secret not in sent
