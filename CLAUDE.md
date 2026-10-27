@@ -20,7 +20,10 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **The forwarded email alerts work** (runs #18–#21 read 5 alerts, 45 jobs). Since
   `b273413` (deployed 2026-10-27, rollback target `e2702bf`) non-alert emails are skipped
   without a warning; run #22 should be `ok` (check with `runs --limit 1`).
-- **Next:** 8a step 3 (does the profession.hu adapter stay on?); the README phone screenshot.
+- **Next:** 8a step 3 (does the profession.hu adapter stay on?). Scraper vs. alerts on
+  2026-10-27: 25 of 44 jobs came in an alert; of the 19 scraper-only, 5 were older ads, 10
+  too fresh to judge, 4 real gaps (service-desk L1 jobs: add an alert for that category).
+  Re-run the count on ~2026-10-31, then decide.
 - Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
   Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.

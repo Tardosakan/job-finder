@@ -14,14 +14,20 @@ it taught me as much about security decisions as about code: least
 privilege, checking a site's terms before collecting its data, and making
 failures loud instead of silent.
 
-<!-- TODO: screenshot of the phone app (feed card + detail view), e.g.
-     docs/img/phone-feed.png. Use invented or blurred ads, no real tailnet name. -->
-> *Screenshot of the phone app goes here.*
+<p align="center">
+  <img src="docs/img/phone-app.png" width="600"
+       alt="The Android app: a job card in the feed, and the job's detail with its match score">
+</p>
+
+*The Android app with made-up sample jobs: the feed (left) and a job's detail with
+its match score (right).*
 
 **At a glance**
 
 - Python 3.12, SQLite, FastAPI + Jinja2 + plain JavaScript (an installable PWA), the
   Claude API for reading ads, systemd for scheduling, Tailscale for access.
+- A native Android app in Kotlin + Jetpack Compose over the server's JSON API
+  ([`job-finder-android`](https://github.com/Tardosakan/job-finder-android)).
 - Deployed in October 2026 and in daily use since.
 - 6,500+ lines of Python and 700+ tests that never touch the network.
 - Lint, format, type-check (pyright) and tests must all be clean before every commit.
