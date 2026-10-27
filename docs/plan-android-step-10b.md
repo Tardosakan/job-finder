@@ -7,15 +7,15 @@
 **Goal:** the app gains the web's last screens and lines: Filters (read-only), Me (the
 greeting, the run's problems, a Filters item, Dark | Light), the run status line and
 banners under the top bars, the Filters icon and the round Me button with its problem dot
-in the Feed's bar, and the web's empty Feed ("That's all for today"). The theme choice and
-Cards | List stay after the app closes (DataStore). The server gains `GET /api/status` and
+in the Feed's bar, and the web's empty Feed ("That's all for today"). The theme choice
+stays after the app closes (DataStore); the app always opens on Cards (decision 2a). The server gains `GET /api/status` and
 `GET /api/filters`; `/api/feed` gains `hidden`.
 
 **Architecture:** server: Pydantic models in `web/api.py` over what the pages already
 build (`run_status()`, `next_run()`, `filter_lines()`); the Filters page and its API share
 one helper. App: a `SettingsRepository` over a Preferences `DataStore` (one file, made once
 by Hilt) gives a `Flow<Settings>`; a `SettingsViewModel` in the Activity's store hands it
-to `JobFinderTheme` and the Feed. A `StatusViewModel`, also in the Activity's store (as the
+to `JobFinderTheme` and Me. A `StatusViewModel`, also in the Activity's store (as the
 Feed's), holds the latest run for the Feed, Saved and Me; which line or banner a run gets is
 the pure function `statusLine()` (your function). Filters gets its own ViewModel per visit,
 as Saved. Two new keys, `FiltersKey` and `MeKey`.
@@ -37,6 +37,9 @@ actions, the empty Feed), `static/app.css`, `strings/en.toml` (`[status]`, `[me]
    (as now). Once picked, it stays, also after the app closes. No third "Phone" choice.
 2. **The empty Feed copies the web's in this step:** "That's all for today", how many jobs
    the filters hide, the next run's time, a Check filters button (opens Filters).
+2a. **Cards | List is not kept** (changed after Task 2's phone check): the app always opens
+   on Cards after it was closed; List stays only while the app is open (`rememberSaveable`,
+   as before). The web keeps it in a cookie; the author prefers Cards as the start.
 
 ## Claude's calls (in this plan)
 
@@ -84,7 +87,7 @@ actions, the empty Feed), `static/app.css`, `strings/en.toml` (`[status]`, `[me]
 1. **A failed run looks like a quiet day** (the web's rule: "A failed run must not look
    like a quiet day") → Task 3: `statusLine()` tests for each level; Task 4: the dot shows
    for warning, stuck and failed; an unknown level from a newer server counts as failed.
-2. **The theme or the view forgets the choice, or flashes** → Task 2: a test that a second
+2. **The theme forgets the choice, or flashes** → Task 2: a test that a second
    repository on the same file reads the choice back; phone check: pick Light, close the
    app from Recents, open it: light from the first frame.
 3. **Back goes somewhere odd** (Me → Filters → Back, a second tap on Me, Me from Saved) →
@@ -149,7 +152,7 @@ actions, the empty Feed), `static/app.css`, `strings/en.toml` (`[status]`, `[me]
   restart `job-finder-web`); note the rollback target. Then (WSL) curl both over the
   tailnet.
 
-### Task 2 (app): settings kept in DataStore
+### Task 2 (app): the theme choice kept in DataStore
 
 New ideas: **DataStore** (≈ a small settings file you read as a stream: in C#, like
 `IOptionsMonitor<T>` over a JSON file you can also write; it never blocks the main thread,
@@ -159,10 +162,9 @@ read now).
 
 **Files (app repo):**
 - Modify: `gradle/libs.versions.toml`, `app/build.gradle.kts`, `…/di/AppModule.kt`,
-  `…/MainActivity.kt`, `…/navigation/AppNav.kt`, `…/ui/feed/FeedRoute.kt`,
-  `res/values/themes.xml`
+  `…/MainActivity.kt`, `res/values/themes.xml`
 - Create: `…/data/SettingsRepository.kt`, `…/model/Settings.kt`,
-  `…/ui/SettingsViewModel.kt`, `res/values-night/themes.xml`
+  `…/ui/SettingsViewModel.kt`, `res/values/colors.xml`, `res/values-night/colors.xml`
 - Test: `…/data/SettingsRepositoryTest.kt`, `…/ui/SettingsViewModelTest.kt`
 
 **Interfaces:**
@@ -171,37 +173,38 @@ read now).
   // model/Settings.kt
   enum class ThemeChoice { DARK, LIGHT }
   /** [theme] null: not chosen yet, follow the phone. */
-  data class Settings(val theme: ThemeChoice? = null, val view: FeedView = FeedView.CARDS)
+  data class Settings(val theme: ThemeChoice? = null)   // Cards | List not kept (decision 2a)
 
   // data/SettingsRepository.kt
   class SettingsRepository(private val store: DataStore<Preferences>) {
       val settings: Flow<Settings>          // unknown stored text → the default
       suspend fun setTheme(theme: ThemeChoice)
-      suspend fun setView(view: FeedView)
   }
 
   // ui/SettingsViewModel.kt (@HiltViewModel)
   val settings: StateFlow<Settings?>        // null until read once
-  fun setTheme(theme: ThemeChoice); fun setView(view: FeedView)
+  fun setTheme(theme: ThemeChoice)
   ```
-  Stored as text (`"dark"`, `"cards"`), not the enum's position, so reordering an enum
+  Stored as text (`"dark"`), not the enum's position, so reordering the enum
   never changes a stored choice. Hilt: `@Provides @Singleton fun settingsStore(@ApplicationContext
   context): DataStore<Preferences>` (one file, `settings.preferences_pb`: two DataStores on
   one file throw) and `SettingsRepository`.
-- `MainActivity` gets the `SettingsViewModel` (`by viewModels()`), passes it to `AppNav`;
-  `setContent` draws nothing while `settings` is null, then
-  `JobFinderTheme(darkTheme = theme?.let { it == DARK } ?: isSystemInDarkTheme())`.
-  `FeedRoute` loses its `rememberSaveable` view: `view` and `onView` come from AppNav.
-- [ ] **Step 1:** tests (JVM, a real DataStore on a JUnit `TemporaryFolder` file, run in
+- `MainActivity` gets the `SettingsViewModel` (`by viewModels()`); `setContent` draws
+  nothing while `settings` is null, then
+  `JobFinderTheme(darkTheme = theme?.let { it == DARK } ?: isSystemInDarkTheme())`. Me
+  (Task 5) gets the same ViewModel through `AppNav`.
+- [x] **Step 1:** tests (JVM, a real DataStore on a JUnit `TemporaryFolder` file, run in
   `backgroundScope`): an empty store → `Settings()`; `setTheme(LIGHT)` → read back; a second
   repository on the same file reads LIGHT (kept after close); an unknown stored text →
-  defaults; `setView(LIST)` leaves the theme alone. ViewModel: null, then the stored value.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; the window background: `values/themes.xml` with
+  defaults. ViewModel: null, then the stored value. (`setView` and its tests were dropped
+  with decision 2a.)
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; the window background: `values/themes.xml` with
   `android:windowBackground` the light surface, `values-night/` the dark one (two colour
   resources; the only colours outside Compose).
-- [ ] **Step 4:** the checks; phone check: switch to List, close the app from Recents,
-  open: List. Commit `feat: settings kept with DataStore`.
+- [x] **Step 4:** the checks; phone check: switch to List, close the app from Recents,
+  open: List (it did; then the author chose Cards at every start, decision 2a). Commit
+  `feat: the theme choice kept with DataStore`.
 
 ### Task 3 (app): `statusLine()` (your function)
 
@@ -379,7 +382,7 @@ reused component (`ChoiceSwitch`).
   2. Filters shows the same rules and counts as the web's Filters; Back goes to the Feed.
   3. Me: the greeting, the Filters item (Back from Filters returns to Me), Dark | Light
      switches at once; close the app from Recents and open it: the choice is kept, no flash.
-  4. Cards | List: pick List, close the app, open it: List.
+  4. Cards | List: pick List, close the app, open it: Cards.
   5. Decide every card (or try in the evening when the feed is empty) — or, if the feed
      is long, check the empty Feed only in its preview: "That's all for today", the next
      run's time, Check filters opens Filters. Undo your test decisions after.
@@ -416,3 +419,6 @@ reused component (`ChoiceSwitch`).
   `/api/feed` → `to_decide` 73, `hidden` 257.
 - Phone check (Task 6 Step 5):
 - Other findings:
+  - Task 2: DataStore 1.3.0; `Settings` keeps only the theme (decision 2a), so `AppNav` and
+    `FeedRoute` are unchanged. `cmd.exe` expands `--tests "*Settings*"` to
+    `settings.gradle.kts`: name test classes in full. App commit `a45f2b1`.
