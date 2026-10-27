@@ -348,12 +348,12 @@ reused component (`ChoiceSwitch`).
   runs` on the Asus."); the Filters item (`tune`, "Filters", "Every rule and how many jobs it
   hides", a chevron); "Appearance" with `ChoiceSwitch` Dark | Light, showing the theme in
   effect (the phone's until chosen). Me refreshes the status when shown.
-- [ ] **Step 1:** tests: the DTO and repository map every field (and empty lists);
+- [x] **Step 1:** tests: the DTO and repository map every field (and empty lists);
   `FiltersViewModel` Loading → Ready, → Error, refresh.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** the code; previews: Filters full, empty and off-only; Me with no problem,
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** the code; previews: Filters full, empty and off-only; Me with no problem,
   a warning, a failure; both themes.
-- [ ] **Step 4:** the checks; commit `feat: Filters and Me`.
+- [x] **Step 4:** the checks; commit `feat: Filters and Me`.
 
 ### Task 6 (app): the empty Feed
 
@@ -430,3 +430,7 @@ reused component (`ChoiceSwitch`).
     the web's `--pass`). `MeButton` takes the run and asks `statusLine()` whether to show
     the dot. Filters and Me open empty screens (bar and Back) until Task 5. 174 unit
     tests. App commit `0238610`.
+  - Task 5: `ChoiceSwitch(choices, selected, icon, label, onSelect)` (generic `<T>`)
+    replaces `FeedViewSwitch`; the family tags reuse `FactTags` (a new `"check"` icon).
+    Filters shows the Me button too; Me refreshes the status when opened. `MainActivity`
+    no longer logs the greeting. 182 unit tests. App commit `60c40d8`.
