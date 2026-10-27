@@ -629,3 +629,6 @@ mentions Hungarian; a request beats the ad's own language.
 - The 9b deferred minors not fixed in Task 8 stay in the 9b plan's Log.
 
 ## Log
+
+- **Task 2:** `cv_language()` was written by Claude at the author's request, not by the
+  author (so it is not in `CLAUDE.md`'s list).

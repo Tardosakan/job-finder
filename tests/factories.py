@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import date
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
 
@@ -229,3 +229,39 @@ def sample_tailored() -> "TailoredCV":
         qualifications=[],
         stretches=[Stretch(path="experience[0].bullets[1]", before="Gépek kezelése")],
     )
+
+
+_AD_HU = (
+    "Az Északi Teszt Kft. szoftverfejlesztő kollégát keres budapesti irodájába. "
+    "A munka egy belső ügyfélkezelő rendszer fejlesztése és karbantartása, a csapat "
+    "heti szinten egyeztet, és a feladatok kiosztása közösen történik. "
+    "Feladatok: új funkciók tervezése és megvalósítása, hibák javítása, kódellenőrzés "
+    "más fejlesztők munkáján, valamint az automatikus tesztek írása és karbantartása. "
+    "Elvárások: legalább egy év tapasztalat Python nyelven, az SQL adatbázisok ismerete, "
+    "a verziókezelés alapjai, és az, hogy önállóan is képes legyen dolgozni. "
+    "Előny, ha korábban már dolgoztál webes alkalmazáson, vagy ismered a Docker "
+    "használatát. Amit kínálunk: rugalmas munkaidő, heti két nap otthoni munkavégzés, "
+    "tanulási keret, egészségbiztosítás és egy barátságos, segítőkész csapat. "
+    "Jelentkezni a fényképes önéletrajzoddal lehet, a kiválasztás két fordulóban zajlik: "
+    "először egy rövid beszélgetés, majd egy kis feladat megoldása közösen."
+)
+
+_AD_EN = (
+    "Northern Example Ltd is looking for a software developer to join its office team. "
+    "You will build and maintain an internal customer management system, and you will "
+    "work with a small group that meets every week to plan and share the work. "
+    "Tasks: design and build new features, fix bugs, review the code of other "
+    "developers, and write and maintain automated tests for the whole system. "
+    "Requirements: at least one year of experience with Python, a good knowledge of "
+    "SQL databases, the basics of version control, and the ability to work on your own "
+    "when needed. It is an advantage if you have worked on a web application before, "
+    "or if you know how to use Docker. What we offer: flexible working hours, two "
+    "days a week working from home, a learning budget, health insurance and a friendly "
+    "team that likes to help. Applications are handled in two rounds: first a short "
+    "conversation, then a small task that we solve together with you."
+)
+
+
+def sample_ad(lang: Literal["hu", "en"]) -> str:
+    """A made-up job ad (at least 600 non-space characters) in Hungarian or English."""
+    return _AD_HU if lang == "hu" else _AD_EN
