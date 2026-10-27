@@ -54,7 +54,12 @@ def save_tailored(
     pages: int | None,
     at: datetime,
 ) -> int:
-    """Store a draft, replacing that job's CV (a retry, or a new "Make CV")."""
+    """Store a draft, replacing that job's CV (a retry, or a new "Make CV").
+
+    The caller runs `checkpoint_wal()` after the commit, so the old PDF and text leave
+    no copy in the WAL.
+    """
+    conn.execute("PRAGMA secure_delete = ON")
     conn.execute("DELETE FROM tailored_cvs WHERE decision_id = ?", (decision_id,))
     cursor = conn.execute(
         "INSERT INTO tailored_cvs (profile_id, decision_id, master_cv_id, language,"
@@ -127,7 +132,11 @@ def edit_tailored(
     path: str,
     value: str | list[str] | None,
 ) -> StoredTailored | None:
-    """Change one wording of a draft; BadPath("cv.error.fact_field") for a fact."""
+    """Change one wording of a draft; BadPath("cv.error.fact_field") for a fact.
+
+    A row that is not a draft comes back unchanged, so the caller checks `status`
+    (the web app answers 409).
+    """
     stored = get_tailored(conn, profile_id, tailored_id)
     if stored is None or stored.status != "draft":
         return stored
@@ -142,10 +151,17 @@ def edit_tailored(
 def remove_tailored_item(
     conn: sqlite3.Connection, profile_id: int, tailored_id: int, path: str
 ) -> StoredTailored | None:
-    """Remove one list item of a draft; confirmed paths under it go, later ones shift."""
+    """Remove one list item of a draft; confirmed paths under it go, later ones shift.
+
+    A stretch cannot be removed (BadPath), or a yellow item would vanish unconfirmed.
+    A row that is not a draft comes back unchanged, so the caller checks `status`
+    (the web app answers 409).
+    """
     stored = get_tailored(conn, profile_id, tailored_id)
     if stored is None or stored.status != "draft":
         return stored
+    if path.startswith("stretches"):
+        raise BadPath("cv.error.fact_field")
     cv = remove_at(stored.cv, path)
     confirmed = [
         p for p in (shifted_path(c, path) for c in stored.confirmed) if p is not None
@@ -157,7 +173,11 @@ def remove_tailored_item(
 def confirm(
     conn: sqlite3.Connection, profile_id: int, tailored_id: int, path: str
 ) -> StoredTailored | None:
-    """Mark a yellow item as checked by the author; BadPath if the path names nothing."""
+    """Mark a yellow item as checked by the author; BadPath if the path names nothing.
+
+    A row that is not a draft comes back unchanged, so the caller checks `status`
+    (the web app answers 409).
+    """
     stored = get_tailored(conn, profile_id, tailored_id)
     if stored is None or stored.status != "draft":
         return stored
@@ -204,7 +224,10 @@ def set_status(
 def send(
     conn: sqlite3.Connection, profile_id: int, decision_id: int, *, at: datetime
 ) -> None:
-    """The job is marked applied: an approved CV is kept as sent (text only), else gone."""
+    """The job is marked applied: an approved CV is kept as sent (text only), else gone.
+
+    The caller runs `checkpoint_wal()` after the commit.
+    """
     conn.execute("PRAGMA secure_delete = ON")
     conn.execute(
         "UPDATE tailored_cvs SET status = 'sent', sent_at = ?, pdf = NULL"
@@ -225,7 +248,10 @@ def expire(
     keep_days: int = 30,
     live_days: int = LIVE_DAYS,
 ) -> int:
-    """Delete CVs not sent that are old, or whose job closed or went unseen."""
+    """Delete CVs not sent that are old, or whose job closed or went unseen.
+
+    The caller runs `checkpoint_wal()` after the commit.
+    """
     conn.execute("PRAGMA secure_delete = ON")
     made_before = _stamp(now - timedelta(days=keep_days))
     seen_since = (now.date() - timedelta(days=live_days)).isoformat()

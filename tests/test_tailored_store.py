@@ -242,3 +242,12 @@ def test_undo_like_deletes_tailored(db, world):
     _save(db, a, decision)
     assert undo_last(db, a, decision)
     assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 0
+
+
+def test_stretch_cannot_be_removed(db, world):
+    a, _ = world
+    tailored_id = _save(db, a, _like(db, a, 1))
+    with pytest.raises(BadPath, match="cv.error.fact_field"):
+        remove_tailored_item(db, a, tailored_id, "stretches[0]")
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None and len(stored.cv.stretches) == 1
