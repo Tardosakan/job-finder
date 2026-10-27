@@ -11,21 +11,24 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after accounts (9a))
+## Where we are (2026-10-27, after the master CV (9b) was built)
 
-- **Accounts (9a) are live on the Asus** (`e4ad6c0`; rollback target `b273413` plus the
-  schema-7 backup of 2026-10-27, see `docs/history.md`). One account = one person; the
-  phone's Tailscale login picks it (`job-finder account login|add|list`, global
-  `--account`). Collection is shared, ranking per account. Plan + Log (with the deferred
-  review minors): `docs/plan-phase-9a-accounts.md`.
-- **Next: the CV work**, parts 2–5 of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
-  (master CV + worker, tailored CV + cover letter, phone file picker, the "you applied"
-  email), each with its own plan; part 2 first. It goes ahead of share-to-app (8d) and the
-  design pass.
+- **Master CV + worker (9b) is built and on `main` (`e6df0f7`), not deployed yet.**
+  Plan + Log: `docs/plan-phase-9b-master-cv.md`. Schema 9 (`ai_requests`, `master_cvs`),
+  `job-finder worker` with its own unit `job-finder-worker.service`, the phone page
+  Me → Master CV. Tried on the dev PC with a made-up CV against the real API ($0.08).
+- **Next: deploy 9b on the Asus**, plan Task 6 steps 3–4: maintenance window (stop the
+  timers, `job-finder-web`), backup with the old code, `git pull`, `uv sync --frozen`,
+  `uv run job-finder init` (→ schema 9), install and enable the worker unit
+  (`docs/plan-deploy-asus.md` B12), start everything, then upload the real CV from the
+  phone, check, approve, check the English draft. Rollback target `34924fe` plus that
+  day's schema-8 backup; record it in `docs/history.md`. Then `/graphify . --update`.
+- **After that: part 3** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
+  (tailored CV + cover letter), with its own plan. Open choices from the 9b review: Opus
+  vs a cheaper model for CV reading, and the deferred minors in the plan's Log.
 - **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
   `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
-  and record it in `docs/roadmap.md` §8. Run #22 (2026-10-28) should be `ok`
-  (`runs --limit 1` in `/srv/job-finder`).
+  and record it in `docs/roadmap.md` §8.
 - The Android app is finished (`docs/plan-android-app.md`; repo
   `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
   items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs

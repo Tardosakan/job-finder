@@ -4,6 +4,26 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-27 — Where we were after accounts (9a) (from CLAUDE.md)
+
+- **Accounts (9a) are live on the Asus** (`e4ad6c0`; rollback target `b273413` plus the
+  schema-7 backup of 2026-10-27, see `docs/history.md`). One account = one person; the
+  phone's Tailscale login picks it (`job-finder account login|add|list`, global
+  `--account`). Collection is shared, ranking per account. Plan + Log (with the deferred
+  review minors): `docs/plan-phase-9a-accounts.md`.
+- **Next: the CV work**, parts 2–5 of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
+  (master CV + worker, tailored CV + cover letter, phone file picker, the "you applied"
+  email), each with its own plan; part 2 first. It goes ahead of share-to-app (8d) and the
+  design pass.
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8. Run #22 (2026-10-28) should be `ok`
+  (`runs --limit 1` in `/srv/job-finder`).
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b.
+
 ## 2026-10-27 — Master CV and the worker (9b) built
 
 - `docs/plan-phase-9b-master-cv.md`, branch `phase-9b-master-cv`. Schema 9
