@@ -11,24 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after the README screenshot)
+## Where we are (2026-10-27, after accounts (9a))
 
-- **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
-  `docs/plan-android-app.md`, each plan's Log has the findings). App repo
-  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
-  (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
-  The README shows it (`docs/img/phone-app.png`, from the app's previews with sample jobs).
-- **Email alerts work.** Run #22 (2026-10-28) is the first with `b273413` (rollback target
-  `e2702bf`): it should be `ok` (`runs --limit 1` in `/srv/job-finder` on the Asus).
-- **Next: 8a step 3** (does the profession.hu adapter stay on?). Scraper vs. alerts on
-  2026-10-27 (profession jobs since run #18, split by `alert_text IS NULL`): 25 of 44 came
-  in an alert. Of the 19 scraper-only: 5 older ads (alerts never send those), 10 too fresh
-  to judge, 4 real gaps (service-desk L1 jobs, *Üzleti támogató központok*: the author adds
-  an alert for that category). Re-run the count on ~2026-10-31, then decide and record it
-  in `docs/roadmap.md` §8. No likes yet in either group.
-- Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
-  Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
-- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+- **Accounts (9a) are live on the Asus** (`e4ad6c0`; rollback target `b273413` plus the
+  schema-7 backup of 2026-10-27, see `docs/history.md`). One account = one person; the
+  phone's Tailscale login picks it (`job-finder account login|add|list`, global
+  `--account`). Collection is shared, ranking per account. Plan + Log (with the deferred
+  review minors): `docs/plan-phase-9a-accounts.md`.
+- **Next: the CV work**, parts 2–5 of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
+  (master CV + worker, tailored CV + cover letter, phone file picker, the "you applied"
+  email), each with its own plan; part 2 first. It goes ahead of share-to-app (8d) and the
+  design pass.
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8. Run #22 (2026-10-28) should be `ok`
+  (`runs --limit 1` in `/srv/job-finder`).
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b.
 
 ## Setup and commands
 

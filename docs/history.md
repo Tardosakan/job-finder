@@ -16,6 +16,25 @@ Dates come from the commits. The live deployment is on the Asus (`docs/plan-depl
   in `.env`.
 - Checked on the phone: same feed, swipe + undo, Saved.
 
+## 2026-10-27 — Where we were after the README screenshot (from CLAUDE.md, written 2026-10-27)
+
+- **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
+  `docs/plan-android-app.md`, each plan's Log has the findings). App repo
+  `Tardosakan/job-finder-android` at `C:\Users\laube\projects\job-finder-android`
+  (WSL: `/mnt/c/...`); git from WSL only; its checks and rules are in its own `CLAUDE.md`.
+  The README shows it (`docs/img/phone-app.png`, from the app's previews with sample jobs).
+- **Email alerts work.** Run #22 (2026-10-28) is the first with `b273413` (rollback target
+  `e2702bf`): it should be `ok` (`runs --limit 1` in `/srv/job-finder` on the Asus).
+- **Next: 8a step 3** (does the profession.hu adapter stay on?). Scraper vs. alerts on
+  2026-10-27 (profession jobs since run #18, split by `alert_text IS NULL`): 25 of 44 came
+  in an alert. Of the 19 scraper-only: 5 older ads (alerts never send those), 10 too fresh
+  to judge, 4 real gaps (service-desk L1 jobs, *Üzleti támogató központok*: the author adds
+  an alert for that category). Re-run the count on ~2026-10-31, then decide and record it
+  in `docs/roadmap.md` §8. No likes yet in either group.
+- Then by priority: share-to-app (8d), editing filters in the app, profiles (9a).
+  Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase numbers.
+
 ## 2026-10-27 — Where we were after the alert-warning fix (from CLAUDE.md, written 2026-10-27)
 
 - **The native Android app is finished** (Kotlin + Jetpack Compose, steps 1–11 of
