@@ -13,18 +13,19 @@ from factories import (
     sample_ad,
     sample_contact,
     sample_cv,
+    sample_png,
     sample_tailor_answer,
     sample_tailored,
 )
 from pypdf import PdfWriter
 
-from job_finder import cli
+from job_finder import cli, worker
 from job_finder.config import Settings
 from job_finder.cv.ai import CvInvalid
 from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.style import load_style
 from job_finder.cv.tailored import JobPick, TailorAnswer
-from job_finder.db.accounts import add_account
+from job_finder.db.accounts import add_account, set_photo
 from job_finder.db.cv import approve, get_cv, save_draft
 from job_finder.db.decisions import add_decision
 from job_finder.db.details import save_detail
@@ -756,3 +757,65 @@ def test_gone_job_fails_without_ai(db, tmp_path, change):
     _tailor(db, tmp_path, tailor)
     assert _status(db, a) == ("failed", "cv.error.ad_gone")
     assert tailor.calls == 0
+
+
+def _record_photos(monkeypatch) -> list[bytes | None]:
+    """The photo each render_pdf call got; the real render still runs."""
+    seen: list[bytes | None] = []
+    real = worker.render_pdf
+
+    def recording(*args, photo=None, **kwargs):
+        seen.append(photo)
+        return real(*args, photo=photo, **kwargs)
+
+    monkeypatch.setattr("job_finder.worker.render_pdf", recording)
+    return seen
+
+
+def test_tailor_draft_has_photo(db, tmp_path, monkeypatch):
+    a, _ = _liked(db)
+    set_photo(db, a, sample_png(), at=NOW)
+    db.commit()
+    seen = _record_photos(monkeypatch)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert seen and seen[-1] == sample_png()
+
+
+def test_no_photo_none(db, tmp_path, monkeypatch):
+    _liked(db)
+    seen = _record_photos(monkeypatch)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert seen and seen[-1] is None
+
+
+def test_render_uses_latest_photo(db, tmp_path, monkeypatch):
+    a, decision = _liked(db)
+    set_photo(db, a, sample_png(), at=NOW)
+    _tailor(db, tmp_path, FakeTailor())
+    db.execute("DELETE FROM tailored_cvs")
+    set_photo(db, a, sample_png(grey=40), at=NOW)
+    _rendering(db, a, decision)
+    seen = _record_photos(monkeypatch)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert seen == [sample_png(grey=40)]
+
+
+def test_bad_photo_still_makes_cv(db, tmp_path, caplog):
+    a, decision = _liked(db)
+    _tailor(db, tmp_path, FakeTailor())
+    db.execute("DELETE FROM tailored_cvs")
+    set_photo(db, a, b"\xff\xd8\xff" + b"junk" * 10, at=NOW)
+    tailored_id = _rendering(db, a, decision)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None
+    assert (stored.status, stored.has_pdf) == ("approved", True)
+    assert "photo unreadable" in caplog.text

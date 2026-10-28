@@ -13,6 +13,8 @@ from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
+import typst
+
 from job_finder.config import Settings
 from job_finder.cv.ad import ad_problem, cv_language
 from job_finder.cv.ai import (
@@ -28,6 +30,7 @@ from job_finder.cv.render import render_pdf
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
+from job_finder.db.accounts import photo_of
 from job_finder.db.cv import approved_cv, get_cv, save_draft
 from job_finder.db.extractions import latest_facts, log_ai_call
 from job_finder.db.postings import postings_with_ad
@@ -349,10 +352,31 @@ def _attempt(
         if mark.zone == "red":
             kind = mark.reason.removeprefix("cv.mark.")
             problems.append(f"cv.problem.{kind}: {mark.path}: {mark.detail}")
-    pdf, pages = render_pdf(cv, contact, language=language, sections=sections)
+    photo = photo_of(conn, request.profile_id)
+    pdf, pages = _draw(cv, contact, language=language, sections=sections, photo=photo)
     if pages > sections.max_pages:
         problems.append(f"cv.problem.too_long: {pages} pages")
     return cv, pdf, pages, problems
+
+
+def _draw(
+    cv: TailoredCV,
+    contact: Contact,
+    *,
+    language: str,
+    sections: SectionSet,
+    photo: bytes | None,
+) -> tuple[bytes, int]:
+    """The PDF with the account's photo; a photo Typst can't read is left out."""
+    try:
+        return render_pdf(
+            cv, contact, language=language, sections=sections, photo=photo
+        )
+    except typst.TypstError:
+        if photo is None:
+            raise
+        log.warning("photo unreadable, CV made without it")
+    return render_pdf(cv, contact, language=language, sections=sections)
 
 
 _RENDER_FAILED = "cv.problem.render_failed"
@@ -404,8 +428,12 @@ def _render(
         (s for s in style.section_sets if s.name == stored.section_set),
         section_set_for(style, None),
     )
-    pdf, pages = render_pdf(
-        stored.cv, master.contact, language=stored.language, sections=sections
+    pdf, pages = _draw(
+        stored.cv,
+        master.contact,
+        language=stored.language,
+        sections=sections,
+        photo=photo_of(conn, request.profile_id),
     )
     with conn:
         if pages <= sections.max_pages:
