@@ -49,7 +49,11 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   the uploaded PDF in `input` until `drop_pdfs()`, under `secure_delete`, at approval,
   a failed import or a new upload), `worker_spend_usd()`; `cv.py`: `master_cvs`, one
   draft and one approved per account and language (`save_draft`, `edit_field`,
-  `remove_item`, `approve`).
+  `remove_item`, `approve`). `tailored.py` (9c, schema 10): `tailored_cvs`, one per liked
+  job (`draft` → `rendering` → `approved` → `sent` on "Mark applied"), the PDF and the
+  confirmed 🟡 paths with it; `expire()` deletes the unsent ones after 30 days or when the
+  job closes or goes unseen for 7 (under `secure_delete`). Schema 10 adds the request
+  kinds `cv_tailor` and `cv_render` and the account setting `cv_after_like`.
   `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
   without legal forms, same folded title, overlapping place, both seen in 7 days; the
   posting with `feed_text` is canonical; another site's copy takes over only after the
@@ -71,11 +75,27 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `pdf.py` (`pdf_text()` with `pypdf`: ≤ 10 pages, no password, ≥ 300 characters of text
   or it is a scan) and `ai.py` (`CvReader.read_cv()`/`translate_cv()`, `CV_MODEL` =
   Opus 5.5, structured outputs, server-side refusal fallback, `CV_*_VERSION`).
+  The tailored CV (9c), web-safe: `ad.py` (`ad_problem()`: is the ad enough;
+  `cv_language()`: what the ad asks for, else its own language), `tailored.py`
+  (`TailorAnswer` is what the AI picks and words; `build_tailored()` copies every fact
+  from the master CV), `tailor_checks.py` (`tailor_marks()`: 🔴 new claims (tools, numbers,
+  names not in the master), 🟡 changed or broader wording; `rule_problems()`; computed on
+  every read, so an edit is checked at once), `style.py` (section sets per role family,
+  banned phrases, lead words; built-ins plus an optional `cv-style.toml`). Worker only:
+  `ai.py`'s `Tailor` (`TAILOR_MODEL` = Sonnet 5.5, `CV_TAILOR_VERSION`) and `render.py`
+  (`render_pdf()` with Typst: `template.typ`, Lato from `cv/fonts/`, an optional round
+  photo; kerning and letter spacing off, so the PDF's text reads right).
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
   (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; only `cv_*` calls count), logs every call
   in `ai_calls`, stores drafts in `master_cvs`; a row left `running` by a crash is failed
-  on the next start. Never migrates; refuses an old schema.
+  on the next start. Never migrates; refuses an old schema. 9c: `cv_tailor` (writes a
+  tailored CV for a like, renders it) and `cv_render` (after an edit and Approve; a failed
+  render returns the CV to `draft`), and `expire()` on start and between requests.
+- `web/tailored.py` (9c) — the tailored CV on the phone: its stage on Saved, the check
+  screen's view (`check()`: marks against the current approved master, `can_approve`),
+  `pdf_filename()`. The web app queues `cv_tailor`/`cv_render` and serves the stored PDF;
+  it never imports `cv.ai` or `cv.render`.
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
   the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses

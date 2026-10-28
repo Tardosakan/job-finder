@@ -382,7 +382,9 @@ names.
 6. **Profiles** (9a): done as accounts (one person each, picked by the Tailscale login),
    `docs/plan-phase-9a-accounts.md`; design `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`.
 7. **Master CV** (9b, 9c).
-8. **Tailored CV + cover letter** (10).
+8. **Tailored CV** (10): done as 9c, `docs/plan-phase-9c-tailored-cv.md` (2026-10-28).
+   The **cover letter** moved to later (the author, 2026-10-27: most employers don't ask
+   for one); next here: **the photo upload** for the CV's photo slot.
 9. **Application tracking** (11).
 10. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C.
@@ -535,6 +537,9 @@ Each is too small for its own phase; fix one when it is next to other work.
   - A keyword that two profiles share is one alert, not two (collect once, rank per profile).
 
 ### Phase 10: one-tap tailored CV + cover letter (the headline)
+
+*The tailored CV is done as 9c (`docs/plan-phase-9c-tailored-cv.md`); the cover letter
+is later (that plan's "Not in this plan").*
 
 - One tap on a saved job sends a request; the worker produces the tailored CV and cover
   letter in the ad's language.

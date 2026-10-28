@@ -98,6 +98,29 @@ The worker needs `ANTHROPIC_API_KEY`. Its spending is capped per calendar month
 (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5): above it, requests are refused and the page
 says so. Reading a CV once costs about $0.05–0.20.
 
+## Tailored CV
+
+With an approved master CV, a **like** starts a CV for that job (turn it off in **Me**;
+then Saved has "Make CV"). The worker writes it in the language the ad asks for, else the
+ad's own language, so both master CVs should be approved. The ad must be long enough and
+read (facts); otherwise Saved says why. About $0.03 a CV.
+
+**Saved → Check CV** opens the check screen:
+
+- 🔴 **Not in your CV**: a tool, number or name the master CV doesn't have. Remove it;
+  Approve stays off while one is left.
+- 🟡 **Check**: wording that changed or got broader ("was: …"). Confirm it or edit it.
+- Edit any text field; it is checked again at once. Facts (titles, employers, dates,
+  levels) come from the master CV and can't be edited here.
+- The checks see tools, numbers and names, not ordinary words: read the summary too.
+
+**Approve** makes the PDF (a few seconds); **Open PDF** opens it. "Mark applied" on Saved
+keeps the CV as sent. A CV not sent is deleted after 30 days, or when the job closes.
+
+The section order and page limit per role family, extra banned phrases and lead words go
+in an optional `cv-style.toml` (`cp cv-style.example.toml cv-style.toml`; path in
+`JOB_FINDER_CV_STYLE`).
+
 ## Reading the ads
 
 After the searches, `collect` reads the new ads (skip with `--no-enrich`):

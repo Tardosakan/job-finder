@@ -91,7 +91,7 @@ stops at the first error.
   `web` and `backup` don't, and `web` refuses an old schema and a non-loopback `--host`.
 - The web app: every request needs a `Tailscale-User-Login` that belongs to an account
   (`job-finder account login`), and it sees only that account's data; POSTs must be JSON and not cross-site (CSRF); GETs open the DB `query_only`. It never imports
-  `enrich`, `pipeline`, `extract.ai`, `cv.ai`, `cv.pdf` or `worker`, and nothing but the
+  `enrich`, `pipeline`, `extract.ai`, `cv.ai`, `cv.pdf`, `cv.render` or `worker`, and nothing but the
   registry imports adapter modules (tests enforce both). CV work goes through
   `ai_requests` rows that only `job-finder worker` (its own unit) acts on. Bump `sw.js`'s `CACHE` when `offline.html` changes; CSS/JS links go
   through `static_url()`.
