@@ -4,6 +4,43 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — Tailored CV (9c) deployed on the Asus
+
+- Tried on the dev PC first (made-up CV, real API): two CVs, a made-up tool and number
+  in a bullet turned 🔴 at once, approve → PDF. Then a new look (B, picked from three
+  mockups): Lato shipped in `cv/fonts/`, teal accent, a round photo slot (empty until
+  photos can be uploaded). Final review: 0 Critical, 5 Important, all fixed.
+- Deployed `a080fa7` at ~15:30 in a maintenance window (timers, `job-finder-web` and
+  `job-finder-worker` stopped; backup with the old code by starting
+  `job-finder-backup.service` by hand → `job-finder-2026-10-28.db` at 15:26, schema 9;
+  `git pull`, `uv sync --frozen` (adds `typst`), 1313 tests passed, `init` → schema 10;
+  the worker unit copied again (new description); all four units active).
+- **Rollback target:** `3a550a4` plus `/srv/job-finder-backups/job-finder-2026-10-28.db`
+  (taken 15:26, before the migration; the 06:30 backup of 2026-10-29 is schema 10).
+- First real CV from the web app: rendered under the worker's hardened unit (no network,
+  `ProtectSystem=strict`), no photo as designed. Found: the summary spoke about the
+  author ("…, aki helyszíni technikusként …") while the bullets were first person.
+  Fixed in `ec25938` (`cv-tailor-v2`, checked with one real call on the dev PC, $0.02),
+  deployed with `git pull` and a restart of the worker and web units (no migration).
+
+## 2026-10-27 — Where we were after the master CV (9b) was deployed (from CLAUDE.md)
+
+- **Master CV + worker (9b) are live on the Asus** (`c70c801`; rollback target `34924fe`
+  plus the schema-8 backup `job-finder-2026-10-27.db`, see `docs/history.md`). Schema 9;
+  `job-finder-worker.service` runs. The real CV is read, approved and translated to
+  English ($0.14 on Opus). The CV pages are in the web app only (`/cv`); the Android app
+  gets them in part 4. Plan + Log (deferred minors): `docs/plan-phase-9b-master-cv.md`.
+- **Next: part 3** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
+  (tailored CV + cover letter), with its own plan. Open choices from the 9b review: Opus
+  vs a cheaper model for CV reading, and the deferred minors in the 9b plan's Log.
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b.
+
 ## 2026-10-27 — Where we were after the master CV (9b) was built (from CLAUDE.md)
 
 - **Master CV + worker (9b) is built and on `main` (`e6df0f7`), not deployed yet.**

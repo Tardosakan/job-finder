@@ -11,23 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-27, after the master CV (9b) was deployed)
+## Where we are (2026-10-28, after the tailored CV (9c) was deployed)
 
-- **Master CV + worker (9b) are live on the Asus** (`c70c801`; rollback target `34924fe`
-  plus the schema-8 backup `job-finder-2026-10-27.db`, see `docs/history.md`). Schema 9;
-  `job-finder-worker.service` runs. The real CV is read, approved and translated to
-  English ($0.14 on Opus). The CV pages are in the web app only (`/cv`); the Android app
-  gets them in part 4. Plan + Log (deferred minors): `docs/plan-phase-9b-master-cv.md`.
-- **Next: part 3** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`
-  (tailored CV + cover letter), with its own plan. Open choices from the 9b review: Opus
-  vs a cheaper model for CV reading, and the deferred minors in the 9b plan's Log.
+- **Tailored CV (9c) is live on the Asus** (`ec25938`; rollback target `3a550a4` plus the
+  schema-9 backup `job-finder-2026-10-28.db`, see `docs/history.md`). Schema 10. A like
+  (or "Make CV" on Saved) has the worker write a CV for that ad (Sonnet, about $0.03),
+  checked with 🔴/🟡 marks on `/cv/tailored/{id}`, approved, rendered with Typst (look B:
+  Lato, teal, a round photo slot left empty). Web app only; the Android app gets it in
+  part 4. Plan + Log (final review, deferred minors): `docs/plan-phase-9c-tailored-cv.md`.
+- **Next: the photo upload** for the CV's photo slot (`render_pdf(photo=...)` is ready;
+  storing it per account needs a migration), with its own short plan. Then part 4 of
+  `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`. The cover letter is
+  later (`docs/roadmap.md` §8).
 - **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
   `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
   and record it in `docs/roadmap.md` §8.
 - The Android app is finished (`docs/plan-android-app.md`; repo
   `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
   items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
-  of Android steps 6–8, 10a and 10b.
+  of Android steps 6–8, 10a and 10b, and the 9b/9c plans' deferred minors.
 
 ## Setup and commands
 
