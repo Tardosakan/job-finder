@@ -1,16 +1,19 @@
 """Render a tailored CV to a text-based PDF with Typst (worker only: the web app never
 imports this).
 
-The template (template.typ) is one plain file, designed once: A4, one column, standard
-headings, no tables, icons or text boxes. It reads its data from cv.json, so no CV text
-is ever parsed as Typst markup. It uses Typst's built-in font and no @preview packages,
-because the worker has no network.
+The template (template.typ) is one file, designed once: A4, one column, standard
+headings, no tables, icons or text boxes; an optional round photo beside the name. It
+reads its data from cv.json, so no CV text is ever parsed as Typst markup. Its font
+(Lato, SIL OFL) ships in fonts/ and there are no @preview packages, because the worker
+has no network.
 """
 
 import io
 import json
+import tempfile
 from datetime import UTC, datetime
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 import typst
@@ -93,6 +96,8 @@ def _data(
     return {
         "lang": language,
         "name": contact.name,
+        # The line under the name: the first job's title, already on the CV.
+        "headline": cv.experience[0].title if cv.experience else "",
         "contact": contact_line,
         "headings": HEADINGS[language],
         "order": [s for s in sections.sections if present.get(s)],
@@ -141,16 +146,35 @@ def _data(
 
 
 def render_pdf(
-    cv: TailoredCV, contact: Contact, *, language: str, sections: SectionSet
+    cv: TailoredCV,
+    contact: Contact,
+    *,
+    language: str,
+    sections: SectionSet,
+    photo: bytes | None = None,
 ) -> tuple[bytes, int]:
-    """The CV as PDF bytes and its page count."""
-    template = resources.files("job_finder.cv").joinpath("template.typ").read_bytes()
-    data = json.dumps(_data(cv, contact, language, sections), ensure_ascii=False)
-    # The stubs only type a path or bytes; the dict-of-files form is in the README.
-    pdf = typst.compile(
-        {"main.typ": template, "cv.json": data.encode("utf-8")},  # type: ignore[arg-type]
-        ignore_system_fonts=True,  # only the embedded fonts: same PDF on every machine
-        format="pdf",
-        timestamp=_TIMESTAMP,
-    )
+    """The CV as PDF bytes and its page count. Without a photo the header has none."""
+    package = resources.files("job_finder.cv")
+    data = _data(cv, contact, language, sections)
+    data["photo"] = photo is not None
+    # Files in a temporary folder, not typst's dict-of-files form: that one takes only
+    # UTF-8 text, and the photo is binary.
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        resources.as_file(package.joinpath("fonts")) as fonts,
+    ):
+        root = Path(tmp)
+        main = root / "main.typ"
+        main.write_bytes(package.joinpath("template.typ").read_bytes())
+        (root / "cv.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        if photo is not None:
+            (root / "photo").write_bytes(photo)
+        pdf = typst.compile(
+            str(main),
+            root=str(root),
+            font_paths=[str(fonts)],
+            ignore_system_fonts=True,  # only the shipped fonts: same PDF everywhere
+            format="pdf",
+            timestamp=_TIMESTAMP,
+        )
     return pdf, len(PdfReader(io.BytesIO(pdf)).pages)

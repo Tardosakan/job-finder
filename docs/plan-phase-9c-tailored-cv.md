@@ -632,3 +632,24 @@ mentions Hungarian; a request beats the ad's own language.
 
 - **Task 2:** `cv_language()` was written by Claude at the author's request, not by the
   author (so it is not in `CLAUDE.md`'s list).
+- **Task 8, the run on the dev PC** (2026-10-28, made-up CV, real API): two tailored CVs
+  (one `en`, one `hu`), both without marks; a made-up "Tableau" and "5" in a bullet
+  turned 🔴 at once; approve → PDF fine. Cost: the master import + translation $0.05
+  (Opus, 2 calls), the two tailored CVs $0.06 (Sonnet, 4 calls), so about $0.03 a CV.
+  The dev DB needed `job-finder init` (it was on schema 4) and its jobs marked seen today
+  (the feed shows only the last 7 days). Without `tailscale serve` the browser sends no
+  `Tailscale-User-Login`: a throwaway local proxy that adds it did the job.
+  Found, not fixed:
+  - a summary said "reliable, **documented** processes"; "documented" is not in the
+    master CV and no check flags it (the checks see tools, numbers and names, not
+    ordinary words). Reading the summary stays the author's job.
+  - the `hu` CV lists "Magyar – native": the translation left the language level in
+    English.
+- **New look (after Task 8, the author's choice from three mockups):** Lato (SIL OFL,
+  shipped in `cv/fonts/`: Typst's embedded fonts are serif only), one teal accent,
+  headings in capitals, the first job's title under the name, an optional round photo
+  left of the name (`render_pdf(photo=...)`; none until photos can be uploaded, so the
+  header has none). Kerning is off and the headings have no letter spacing: both broke
+  the PDF's text ("T eszt", "Ö S S Z E FO G L A LÓ"). The files go to a temporary
+  folder, because typst's dict-of-files form takes only UTF-8. **Next, its own step:**
+  uploading the photo on `/cv` (stored per account, shown on the check screen).
