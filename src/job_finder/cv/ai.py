@@ -17,7 +17,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v1"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v1"
+CV_TAILOR_VERSION = "cv-tailor-v2"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -91,6 +91,13 @@ Avoid stock phrases; the message lists the ones that are banned.
 
 Length: the summary is 2 to 4 sentences. Each job has 2 to 5 bullets, each one line \
 where possible.
+
+Voice: the person writes about themselves, in the first person, in the summary and the \
+bullets alike. Never describe them from outside. In Hungarian, use first person \
+singular verbs ("Helyszíni technikusként szereztem tapasztalatot …", "Automatizáltam \
+…"), never a third-person sentence about them ("Adatelemző, aki … szerzett"). In \
+English, leave the pronoun out as CVs do ("Data analyst with four years …", "Built \
+…"), with no "he", "she" or name.
 """
 
 _LANGUAGES = {"hu": "Hungarian", "en": "English"}

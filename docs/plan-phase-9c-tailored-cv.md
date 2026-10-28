@@ -673,3 +673,7 @@ mentions Hungarian; a request beats the ad's own language.
   - `POST /api/decisions/{id}/cv` replaces an `approved`/`rendering` CV (the UI hides
     the button);
   - the instant Approve uses the PDF drawn at draft time, with that moment's contact.
+- **First real CV on the Asus** (2026-10-28): the summary spoke about the author
+  ("…, aki helyszíni technikusként …") while the bullets were in the first person.
+  `cv-tailor-v2` asks for one voice, the person's own (Hungarian: first person singular
+  verbs; English: no pronoun).

@@ -105,3 +105,13 @@ def test_read_cv_still_works():
     captured: list[dict[str, Any]] = []
     reader = reader_for([_message(_import_answer([]))], captured)
     assert reader.read_cv("CV text")[0].cv == sample_cv()
+
+
+def test_prompt_asks_for_first_person():
+    # The author, 2026-10-28: the summary said "…, aki helyszíni technikusként …" about
+    # them while the bullets said "automatizáltam": one voice, the person's own.
+    from job_finder.cv.ai import CV_TAILOR_VERSION, TAILOR_PROMPT
+
+    assert "first person" in TAILOR_PROMPT
+    assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
+    assert CV_TAILOR_VERSION == "cv-tailor-v2"
