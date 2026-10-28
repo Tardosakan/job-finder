@@ -441,3 +441,16 @@ differed from the plan (the full ledger was kept while building):
   for a job liked since the last look is news too. Versions: work 2.12.0, hilt-work 1.4.0.
 - **Task 10:** the provider is tested through its functions (rows, copy, wipe, list);
   an open picker isn't told about changes (it asks the Asus each time it lists).
+- **Final review** (a fresh reviewer, both repos): no critical findings. Fixed: the
+  headline cut real titles at commas and left "(Java" open (`2d93440`); the watcher could
+  queue several looks and ring twice (`13e1995`). Not a bug: mirrored selfies (EXIF 5/7)
+  were already turned right; two tests now guard it. Deferred minors:
+  - `openCopy` reuses `<id>.pdf`: two opens of one CV share the file (`createTempFile`);
+  - `queryDocument` names only approved CVs of open jobs: "Open PDF" after the ad closed
+    gets no name or size;
+  - the picker's calls use OkHttp's 10 s timeouts and ignore `CancellationSignal`;
+  - `SavedViewModel.makeCv`'s quiet reload is dropped while another load runs;
+  - Check/Master CV polling stops after one failed poll; overlapping loads can apply an
+    older answer last;
+  - `PhotoViewModel`'s first load sets `saving = true`;
+  - `CvWatcher` logs an IOException every 15 min while the Asus is out of reach.
