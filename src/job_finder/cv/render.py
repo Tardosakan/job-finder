@@ -76,7 +76,12 @@ def _span(start: str | None, end: str | None, current: bool, language: str) -> s
 
 
 def _data(
-    cv: TailoredCV, contact: Contact, language: str, sections: SectionSet
+    cv: TailoredCV,
+    contact: Contact,
+    language: str,
+    sections: SectionSet,
+    *,
+    headline: str | None,
 ) -> dict[str, Any]:
     """Everything the template shows, as plain strings and lists."""
     present = {
@@ -96,8 +101,9 @@ def _data(
     return {
         "lang": language,
         "name": contact.name,
-        # The line under the name: the first job's title, already on the CV.
-        "headline": cv.experience[0].title if cv.experience else "",
+        # The line under the name: the job applied for; without one, the first job's
+        # title, already on the CV.
+        "headline": headline or (cv.experience[0].title if cv.experience else ""),
         "contact": contact_line,
         "headings": HEADINGS[language],
         "order": [s for s in sections.sections if present.get(s)],
@@ -152,10 +158,12 @@ def render_pdf(
     language: str,
     sections: SectionSet,
     photo: bytes | None = None,
+    headline: str | None = None,
 ) -> tuple[bytes, int]:
-    """The CV as PDF bytes and its page count. Without a photo the header has none."""
+    """The CV as PDF bytes and its page count. Without a photo the header has none;
+    without a headline (the job applied for) it shows the first job's title."""
     package = resources.files("job_finder.cv")
-    data = _data(cv, contact, language, sections)
+    data = _data(cv, contact, language, sections, headline=headline)
     data["photo"] = photo is not None
     # Files in a temporary folder, not typst's dict-of-files form: that one takes only
     # UTF-8 text, and the photo is binary.

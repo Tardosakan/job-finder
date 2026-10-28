@@ -24,6 +24,7 @@ from job_finder.cv.ai import (
     CvInvalid,
 )
 from job_finder.cv.checks import changed_words, contact_in_body
+from job_finder.cv.headline import short_title
 from job_finder.cv.model import Contact, ImportAnswer, MasterCV
 from job_finder.cv.pdf import PdfRefused, pdf_text
 from job_finder.cv.render import render_pdf
@@ -352,8 +353,14 @@ def _attempt(
         if mark.zone == "red":
             kind = mark.reason.removeprefix("cv.mark.")
             problems.append(f"cv.problem.{kind}: {mark.path}: {mark.detail}")
-    photo = photo_of(conn, request.profile_id)
-    pdf, pages = _draw(cv, contact, language=language, sections=sections, photo=photo)
+    pdf, pages = _draw(
+        cv,
+        contact,
+        language=language,
+        sections=sections,
+        photo=photo_of(conn, request.profile_id),
+        headline=_headline(conn, request.decision_id),
+    )
     if pages > sections.max_pages:
         problems.append(f"cv.problem.too_long: {pages} pages")
     return cv, pdf, pages, problems
@@ -366,17 +373,35 @@ def _draw(
     language: str,
     sections: SectionSet,
     photo: bytes | None,
+    headline: str,
 ) -> tuple[bytes, int]:
     """The PDF with the account's photo; a photo Typst can't read is left out."""
     try:
         return render_pdf(
-            cv, contact, language=language, sections=sections, photo=photo
+            cv,
+            contact,
+            language=language,
+            sections=sections,
+            photo=photo,
+            headline=headline,
         )
     except typst.TypstError:
         if photo is None:
             raise
         log.warning("photo unreadable, CV made without it")
-    return render_pdf(cv, contact, language=language, sections=sections)
+    return render_pdf(
+        cv, contact, language=language, sections=sections, headline=headline
+    )
+
+
+def _headline(conn: sqlite3.Connection, decision_id: int | None) -> str:
+    """The liked ad's title, shortened for the line under the name; "" without one."""
+    row = conn.execute(
+        "SELECT p.title FROM decisions d JOIN postings p ON p.id = d.posting_id"
+        " WHERE d.id = ?",
+        (decision_id,),
+    ).fetchone()
+    return short_title(row["title"]) if row else ""
 
 
 _RENDER_FAILED = "cv.problem.render_failed"
@@ -434,6 +459,7 @@ def _render(
         language=stored.language,
         sections=sections,
         photo=photo_of(conn, request.profile_id),
+        headline=_headline(conn, stored.decision_id),
     )
     with conn:
         if pages <= sections.max_pages:

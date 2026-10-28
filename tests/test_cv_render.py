@@ -108,7 +108,12 @@ def test_data_carries_language():
     from job_finder.cv.render import _data
 
     for lang in ("hu", "en"):
-        assert _data(sample_tailored(), sample_contact(), lang, DEFAULT)["lang"] == lang
+        assert (
+            _data(sample_tailored(), sample_contact(), lang, DEFAULT, headline=None)[
+                "lang"
+            ]
+            == lang
+        )
 
 
 def _fonts(pdf: bytes) -> set[str]:
@@ -133,14 +138,28 @@ def test_uses_lato():
     assert all("Lato" in name for name in _fonts(_render()[0]))
 
 
-def test_headline_is_the_first_job_title():
+def test_headline_falls_back_to_first_job():
     from job_finder.cv.render import _data
 
     cv = sample_tailored()
-    data = _data(cv, sample_contact(), "hu", DEFAULT)
-    assert data["headline"] == cv.experience[0].title
+    for headline in (None, ""):
+        data = _data(cv, sample_contact(), "hu", DEFAULT, headline=headline)
+        assert data["headline"] == cv.experience[0].title
     cv.experience = []
-    assert _data(cv, sample_contact(), "hu", DEFAULT)["headline"] == ""
+    assert _data(cv, sample_contact(), "hu", DEFAULT, headline=None)["headline"] == ""
+
+
+def test_headline_is_the_job_applied_for():
+    from job_finder.cv.render import _data
+
+    data = _data(
+        sample_tailored(),
+        sample_contact(),
+        "hu",
+        DEFAULT,
+        headline="Junior SOC Analyst",
+    )
+    assert data["headline"] == "Junior SOC Analyst"
 
 
 def test_no_photo_no_image():

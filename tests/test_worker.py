@@ -819,3 +819,40 @@ def test_bad_photo_still_makes_cv(db, tmp_path, caplog):
     assert stored is not None
     assert (stored.status, stored.has_pdf) == ("approved", True)
     assert "photo unreadable" in caplog.text
+
+
+def _record_headlines(monkeypatch) -> list[str | None]:
+    """The headline each render_pdf call got; the real render still runs."""
+    seen: list[str | None] = []
+    real = worker.render_pdf
+
+    def recording(*args, headline=None, **kwargs):
+        seen.append(headline)
+        return real(*args, headline=headline, **kwargs)
+
+    monkeypatch.setattr("job_finder.worker.render_pdf", recording)
+    return seen
+
+
+def test_tailor_headline_from_ad_title(db, tmp_path, monkeypatch):
+    _liked(db)
+    db.execute("UPDATE postings SET title = 'Junior SOC Analyst (m/f/d)'")
+    db.commit()
+    seen = _record_headlines(monkeypatch)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert seen and seen[-1] == "Junior SOC Analyst"
+
+
+def test_render_headline_from_ad_title(db, tmp_path, monkeypatch):
+    a, decision = _liked(db)
+    _tailor(db, tmp_path, FakeTailor())
+    db.execute("DELETE FROM tailored_cvs")
+    db.execute("UPDATE postings SET title = 'Junior SOC Analyst (m/f/d)'")
+    _rendering(db, a, decision)
+    seen = _record_headlines(monkeypatch)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert seen == ["Junior SOC Analyst"]
