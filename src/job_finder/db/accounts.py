@@ -103,3 +103,35 @@ def set_cv_after_like(conn: sqlite3.Connection, profile_id: int, on: bool) -> No
     conn.execute(
         "UPDATE profiles SET cv_after_like = ? WHERE id = ?", (int(on), profile_id)
     )
+
+
+def photo_of(conn: sqlite3.Connection, profile_id: int) -> bytes | None:
+    """The account's photo for the CV (phase 9d), or None."""
+    row = conn.execute(
+        "SELECT photo FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return row[0] if row else None
+
+
+def photo_at(conn: sqlite3.Connection, profile_id: int) -> str | None:
+    """When the photo last changed: the Me page's preview link carries it."""
+    row = conn.execute(
+        "SELECT photo_at FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return row[0] if row else None
+
+
+def set_photo(
+    conn: sqlite3.Connection, profile_id: int, data: bytes | None, *, at: datetime
+) -> None:
+    """Replace the photo, or remove it with None.
+
+    The old one is personal data: secure_delete zeroes its pages; the caller commits
+    and runs `checkpoint_wal()`.
+    """
+    conn.execute("PRAGMA secure_delete = ON")
+    stamp = None if data is None else at.isoformat(timespec="seconds")
+    conn.execute(
+        "UPDATE profiles SET photo = ?, photo_at = ? WHERE id = ?",
+        (data, stamp, profile_id),
+    )

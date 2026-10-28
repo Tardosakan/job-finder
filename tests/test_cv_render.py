@@ -1,9 +1,7 @@
 import io
-import struct
-import zlib
 from importlib import resources
 
-from factories import sample_contact, sample_tailored
+from factories import sample_contact, sample_png, sample_tailored
 from pypdf import PdfReader
 
 from job_finder.cv.render import HEADINGS, render_pdf
@@ -113,22 +111,6 @@ def test_data_carries_language():
         assert _data(sample_tailored(), sample_contact(), lang, DEFAULT)["lang"] == lang
 
 
-def _png() -> bytes:
-    """A valid 1x1 grey PNG: the photo's stand-in until photos can be uploaded."""
-
-    def chunk(kind: bytes, body: bytes) -> bytes:
-        crc = zlib.crc32(kind + body)
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", crc)
-
-    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", header)
-        + chunk(b"IDAT", zlib.compress(b"\x00\x80"))
-        + chunk(b"IEND", b"")
-    )
-
-
 def _fonts(pdf: bytes) -> set[str]:
     names: set[str] = set()
     for page in PdfReader(io.BytesIO(pdf)).pages:
@@ -171,6 +153,6 @@ def test_photo_when_given():
         sample_contact(),
         language="hu",
         sections=DEFAULT,
-        photo=_png(),
+        photo=sample_png(),
     )
     assert _images(pdf) == 1 and pages == 1

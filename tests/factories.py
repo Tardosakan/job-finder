@@ -1,5 +1,7 @@
 """Test data builders shared by several test files."""
 
+import struct
+import zlib
 from collections.abc import Sequence
 from datetime import date
 from typing import TYPE_CHECKING, Any, Literal
@@ -311,3 +313,19 @@ _AD_EN = (
 def sample_ad(lang: Literal["hu", "en"]) -> str:
     """A made-up job ad (at least 600 non-space characters) in Hungarian or English."""
     return _AD_HU if lang == "hu" else _AD_EN
+
+
+def sample_png(grey: int = 128) -> bytes:
+    """A valid 1x1 grey PNG: a made-up photo. Two greys make two different photos."""
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        crc = zlib.crc32(kind + body)
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", crc)
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(bytes([0, grey])))
+        + chunk(b"IEND", b"")
+    )
