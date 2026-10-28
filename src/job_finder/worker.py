@@ -156,6 +156,8 @@ def _end(
         finish_request(conn, request.id, status, at=now, error=key)
         if request.kind == "cv_import":
             drop_pdfs(conn, request.profile_id)  # an upload starts again from scratch
+        if request.kind == "cv_render" and request.tailored_id is not None:
+            _render_failed(conn, request.profile_id, request.tailored_id, now=now)
     if request.kind == "cv_import":
         checkpoint_wal(conn)
 
@@ -340,6 +342,32 @@ def _attempt(
     return cv, pdf, pages, problems
 
 
+_RENDER_FAILED = "cv.problem.render_failed"
+
+
+def _render_failed(
+    conn: sqlite3.Connection, profile_id: int, tailored_id: int, *, now: datetime
+) -> None:
+    """A render that did not finish: the CV is a draft again, so it can be edited."""
+    stored = get_tailored(conn, profile_id, tailored_id)
+    if stored is None or stored.status != "rendering":
+        return
+    problems = [p for p in stored.problems if p != _RENDER_FAILED] + [_RENDER_FAILED]
+    set_status(conn, tailored_id, "draft", at=now, problems=problems)
+
+
+def reset_stale_renders(conn: sqlite3.Connection, *, at: datetime) -> int:
+    """`rendering` rows with no queued or running request go back to draft."""
+    rows = conn.execute(
+        "SELECT id, profile_id FROM tailored_cvs WHERE status = 'rendering'"
+        " AND id NOT IN (SELECT tailored_id FROM ai_requests WHERE kind = 'cv_render'"
+        " AND status IN ('queued', 'running') AND tailored_id IS NOT NULL)"
+    ).fetchall()
+    for row in rows:
+        _render_failed(conn, row["profile_id"], row["id"], now=at)
+    return len(rows)
+
+
 def _render(
     conn: sqlite3.Connection, request: AiRequest, style: Style, *, now: datetime
 ) -> None:
@@ -378,7 +406,9 @@ def _render(
                 "draft",
                 at=now,
                 problems=[f"cv.problem.too_long: {pages} pages"],
+                clear_pdf=True,
             )
+    checkpoint_wal(conn)
 
 
 def _called[T](
@@ -451,6 +481,7 @@ def run_worker(
         signal.signal(signal.SIGTERM, stop)
     with conn:
         stale = fail_stale(conn, at=_now())
+        reset_stale_renders(conn, at=_now())
     if stale:
         log.warning("marked %d request(s) left running as failed", stale)
     _expire(conn, _now())

@@ -199,9 +199,16 @@ def set_status(
     problems: list[str] | None = None,
     pdf: bytes | None = None,
     pages: int | None = None,
+    clear_pdf: bool = False,
 ) -> None:
-    """Move a CV to a new status; what is not given (problems, pdf, pages) stays."""
+    """Move a CV to a new status; what is not given (problems, pdf, pages) stays.
+
+    `clear_pdf` sets pdf and pages to NULL (the caller runs `checkpoint_wal()`).
+    """
     sets: list[str] = ["status = ?"]
+    if clear_pdf:
+        conn.execute("PRAGMA secure_delete = ON")
+        sets += ["pdf = NULL", "pages = NULL"]
     values: list[str | bytes | int] = [status]
     if status == "approved":
         sets.append("approved_at = ?")

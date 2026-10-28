@@ -523,7 +523,7 @@ def test_like_undone_while_writing(db, tmp_path):
     assert _status(db, a, "cv_translate")[0] == "failed"
 
 
-def _rendering(db, a, decision, *, bullets: int = 1):
+def _rendering(db, a, decision, *, bullets: int = 1, pdf: bytes | None = None):
     cv = sample_tailored()
     job = cv.experience[0].model_copy(
         update={
@@ -543,8 +543,8 @@ def _rendering(db, a, decision, *, bullets: int = 1):
         section_set="default",
         cv=cv,
         problems=[],
-        pdf=None,
-        pages=None,
+        pdf=pdf,
+        pages=3 if pdf else None,
         at=NOW,
     )
     set_status(db, tailored_id, "rendering", at=NOW)
@@ -573,13 +573,13 @@ def test_render_too_long_back_to_draft(db, tmp_path):
     a, decision = _liked(db)
     _tailor(db, tmp_path, FakeTailor())
     db.execute("DELETE FROM tailored_cvs")
-    tailored_id = _rendering(db, a, decision, bullets=40)
+    tailored_id = _rendering(db, a, decision, bullets=40, pdf=b"%PDF-old")
 
     _tailor(db, tmp_path, FakeTailor())
 
     stored = get_tailored(db, a, tailored_id)
     assert stored is not None
-    assert (stored.status, stored.has_pdf) == ("draft", False)
+    assert (stored.status, stored.has_pdf, stored.pages) == ("draft", False, None)
     assert len(stored.problems) == 1
     assert stored.problems[0].startswith("cv.problem.too_long: ")
     assert _status(db, a, "cv_render") == ("done", None)
@@ -629,3 +629,63 @@ def test_expire_runs_at_start(db, tmp_path):
     )
 
     assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 0
+
+
+def test_render_crash_back_to_draft(db, tmp_path, monkeypatch):
+    a, decision = _liked(db)
+    db.execute("DELETE FROM ai_requests")
+    tailored_id = _rendering(db, a, decision)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("typst")
+
+    monkeypatch.setattr("job_finder.worker.render_pdf", boom)
+    _tailor(db, tmp_path, FakeTailor())
+
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None
+    assert (stored.status, stored.problems) == ("draft", ["cv.problem.render_failed"])
+    assert _status(db, a, "cv_render") == ("failed", "cv.error.unexpected")
+
+
+def test_render_failed_key_back_to_draft(db, tmp_path):
+    a, decision = _liked(db, approved=())
+    db.execute("DELETE FROM ai_requests")
+    tailored_id = _rendering(db, a, decision)  # no approved master any more
+    _tailor(db, tmp_path, FakeTailor())
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None and stored.status == "draft"
+    assert stored.problems == ["cv.problem.render_failed"]
+
+
+def test_stale_rendering_back_to_draft_on_start(db, tmp_path):
+    a, decision = _liked(db)
+    db.execute("DELETE FROM ai_requests")
+    stale = _rendering(db, a, decision)
+    claim_next(db, at=NOW)  # the render request is now `running`
+    db.commit()
+
+    run_worker(
+        db,
+        _settings(tmp_path),
+        once=True,
+        reader=FakeReader(),
+        tailor=FakeTailor(),
+        style=STYLE,
+    )
+
+    stored = get_tailored(db, a, stale)
+    assert stored is not None
+    assert (stored.status, stored.problems) == ("draft", ["cv.problem.render_failed"])
+
+
+def test_queued_render_stays_rendering_on_start(db, tmp_path):
+    a, decision = _liked(db)
+    db.execute("DELETE FROM ai_requests")
+    tailored_id = _rendering(db, a, decision)
+    # run_worker will process it, so check the row before: it must not be reset.
+    from job_finder.worker import reset_stale_renders
+
+    assert reset_stale_renders(db, at=NOW) == 0
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None and stored.status == "rendering"
