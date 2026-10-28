@@ -225,3 +225,25 @@ already saved are left alone.
   target (`26548d8` + the schema-10 backup) in `docs/history.md`.
 
 ## Log
+
+- **Task 1:** `photo_problem()` was written by Claude at the author's request (so it is
+  not in `CLAUDE.md`'s list).
+- **Task 2:** the "photo unreadable" warning has no profile id (`_draw()` gets no request).
+- **Task 3:** `photo.js`'s text comes from the `[js]` strings (`jfText`), as in the other
+  scripts, not from `data-` attributes. `GET /me/photo` without a photo is a 404 with
+  `photo.none`.
+- **Final review** (fresh reviewer, `26548d8..cd2c586`): 0 Critical, 1 Important, fixed
+  in `bcefb08`: Approve used the PDF drawn at draft time, so a photo set (or removed)
+  after the like was missing. Now `photo_at` records every change, a removal too
+  (`has_photo()` says whether one is stored), and Approve draws the PDF again when the
+  photo changed after the draft. Deferred minors:
+  - a canvas failure (`getContext` null on a low-memory phone) shows the "offline" text
+    instead of `photo_unreadable`;
+  - EXIF orientation relies on `createImageBitmap`'s default (current Chrome applies it):
+    check with a sideways photo;
+  - a decoded body just over ~1.05 MB gets pydantic's 422 (its `detail` is a list) instead
+    of the 413 text; `photo.js` never sends that much, the Android app might;
+  - no check of the pixel size: a crafted image with huge dimensions could make Typst use
+    a lot of memory (the account's own upload only);
+  - the warning fires for any Typst error while a photo is set: log Typst's message;
+  - `test_bad_photo_still_makes_cv` covers the approve render, not the draft.
