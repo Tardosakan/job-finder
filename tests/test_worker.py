@@ -2,24 +2,44 @@ import io
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
-from factories import CV_LINES, make_pdf, sample_contact, sample_cv
+from factories import (
+    CV_LINES,
+    ai_facts,
+    card,
+    make_pdf,
+    sample_ad,
+    sample_contact,
+    sample_cv,
+    sample_tailor_answer,
+    sample_tailored,
+)
 from pypdf import PdfWriter
 
 from job_finder import cli
 from job_finder.config import Settings
 from job_finder.cv.ai import CvInvalid
 from job_finder.cv.model import ImportAnswer, MasterCV
+from job_finder.cv.style import load_style
+from job_finder.cv.tailored import JobPick, TailorAnswer
 from job_finder.db.accounts import add_account
 from job_finder.db.cv import approve, get_cv, save_draft
-from job_finder.db.extractions import log_ai_call
+from job_finder.db.decisions import add_decision
+from job_finder.db.details import save_detail
+from job_finder.db.extractions import log_ai_call, save_extraction
+from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import (
+    Kind,
     claim_next,
     latest_request,
     queue_request,
     request_input,
 )
+from job_finder.db.tailored import get_tailored, save_tailored, set_status
 from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.rank.ranker import Ranking
+from job_finder.sources.base import AdDetail
 from job_finder.worker import process_next, run_worker
 
 NOW = datetime(2026, 10, 27, 9, 0).astimezone()
@@ -146,7 +166,17 @@ def test_stale_running_failed_on_start(db, tmp_path):
     claim_next(db, at=NOW)
     db.commit()
 
-    assert run_worker(db, _settings(tmp_path), once=True, reader=FakeReader()) == 0
+    assert (
+        run_worker(
+            db,
+            _settings(tmp_path),
+            once=True,
+            reader=FakeReader(),
+            tailor=FakeTailor(),
+            style=STYLE,
+        )
+        == 0
+    )
 
     request = latest_request(db, a, "cv_import")
     assert request is not None
@@ -302,3 +332,300 @@ def test_contact_in_body_blocks_translation(db, tmp_path):
     assert request is not None
     assert (request.status, request.error) == ("failed", "cv.error.contact_in_body")
     assert reader.calls == []
+
+
+STYLE = load_style(Path("/nonexistent/cv-style.toml"))
+RANKING = Ranking(score=1, hidden=False, reasons=())
+
+
+class FakeTailor:
+    model = "claude-sonnet-5-5"
+
+    def __init__(self, *answers: TailorAnswer, on_call=None) -> None:
+        self.answers = list(answers) or [sample_tailor_answer()]
+        self.on_call = on_call
+        self.problems: list[list[str]] = []
+
+    @property
+    def calls(self) -> int:
+        return len(self.problems)
+
+    def tailor_cv(
+        self, master, ad_text, *, language, sections, problems=(), banned=()
+    ) -> tuple[TailorAnswer, Usage]:
+        self.problems.append(list(problems))
+        if self.on_call:
+            self.on_call()
+        index = min(len(self.problems), len(self.answers)) - 1
+        return self.answers[index], USAGE
+
+
+def _liked(
+    db,
+    *,
+    ad: Literal["hu", "en"] = "hu",
+    approved: tuple[Literal["hu", "en"], ...] = ("hu",),
+):
+    """An account with a liked posting (ad + facts) and approved master CVs."""
+    a = add_account(db, "a").id
+    upsert_cards(db, [card(1)], seen_on=NOW.date(), run_id=None)
+    save_detail(
+        db,
+        1,
+        AdDetail(text=sample_ad(ad), posted_on=None, valid_through=None, structured={}),
+        fetched_at=NOW,
+    )
+    save_extraction(
+        db,
+        1,
+        model="m",
+        prompt_version="v",
+        facts=ai_facts(skills_required=["Linux"], key_tasks=["support users"]),
+        error=None,
+        created_at=NOW,
+    )
+    decision = add_decision(db, a, 1, "like", RANKING, "ai", "abc", at=NOW)
+    for language in approved:
+        cv_id = save_draft(
+            db,
+            a,
+            language=language,
+            origin="import",
+            cv=sample_cv(),
+            contact=sample_contact(),
+            unsure=[],
+            at=NOW,
+        )
+        approve(db, a, cv_id, at=NOW)
+    queue_request(db, a, "cv_tailor", at=NOW, decision_id=decision)
+    db.commit()
+    return a, decision
+
+
+def _tailor(db, tmp_path, tailor, **changes):
+    return process_next(
+        db,
+        FakeReader(),
+        _settings(tmp_path, **changes),
+        now=NOW,
+        tailor=tailor,
+        style=STYLE,
+    )
+
+
+def _status(db, a, kind: Kind = "cv_tailor"):
+    request = latest_request(db, a, kind)
+    assert request is not None
+    return request.status, request.error
+
+
+def test_tailor_makes_draft_with_pdf(db, tmp_path):
+    a, decision = _liked(db)
+    tailor = FakeTailor()
+
+    assert _tailor(db, tmp_path, tailor) is True
+
+    assert _status(db, a) == ("done", None)
+    request = latest_request(db, a, "cv_tailor")
+    assert request is not None and request.result_cv_id is None
+    row = db.execute("SELECT id FROM tailored_cvs").fetchone()
+    stored = get_tailored(db, a, row[0])
+    assert stored is not None
+    assert (stored.status, stored.pages, stored.problems, stored.has_pdf) == (
+        "draft",
+        1,
+        [],
+        True,
+    )
+    assert stored.decision_id == decision
+    assert _calls(db) == [("cv_tailor", "ok")]
+
+
+def test_short_ad_fails_without_ai(db, tmp_path):
+    a, _ = _liked(db)
+    db.execute("UPDATE posting_details SET text = 'rovid'")
+    db.commit()
+    tailor = FakeTailor()
+    _tailor(db, tmp_path, tailor)
+    assert _status(db, a) == ("failed", "cv.error.ad_short")
+    assert tailor.calls == 0
+
+
+def test_no_master_in_language(db, tmp_path):
+    a, _ = _liked(db, ad="en", approved=("hu",))
+    tailor = FakeTailor()
+    _tailor(db, tmp_path, tailor)
+    assert _status(db, a) == ("failed", "cv.error.no_master_en")
+    assert tailor.calls == 0
+
+
+def test_new_claim_retried_once(db, tmp_path):
+    a, _ = _liked(db)
+    good = sample_tailor_answer()
+    bad = good.model_copy(
+        update={
+            "experience": [
+                JobPick(
+                    source=1, bullets=["Hálózati hibák keresése Grafana segítségével"]
+                ),
+                *good.experience[1:],
+            ]
+        }
+    )
+    tailor = FakeTailor(bad, good)
+
+    _tailor(db, tmp_path, tailor)
+
+    assert tailor.calls == 2
+    assert tailor.problems[0] == []
+    assert any("Grafana" in p for p in tailor.problems[1])
+    stored = get_tailored(
+        db, a, db.execute("SELECT id FROM tailored_cvs").fetchone()[0]
+    )
+    assert stored is not None and stored.problems == []
+    assert _calls(db) == [("cv_tailor", "ok")] * 2
+
+
+def test_still_bad_after_retry_stored_with_problems(db, tmp_path):
+    a, _ = _liked(db)
+    answer = sample_tailor_answer().model_copy(
+        update={"summary": "Egy team player vagyok."}
+    )
+    tailor = FakeTailor(answer, answer)
+
+    _tailor(db, tmp_path, tailor)
+
+    assert tailor.calls == 2
+    assert _status(db, a) == ("done", None)
+    stored = get_tailored(
+        db, a, db.execute("SELECT id FROM tailored_cvs").fetchone()[0]
+    )
+    assert stored is not None and stored.status == "draft"
+    assert "cv.problem.banned: team player" in stored.problems
+    assert stored.has_pdf
+
+
+def test_like_undone_while_writing(db, tmp_path):
+    a, decision = _liked(db)
+
+    def undo() -> None:
+        db.execute("DELETE FROM decisions WHERE id = ?", (decision,))
+        db.commit()
+
+    queue_request(db, a, "cv_translate", at=NOW)
+    db.commit()
+    tailor = FakeTailor(on_call=undo)
+
+    assert _tailor(db, tmp_path, tailor) is True
+
+    assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 0
+    assert _tailor(db, tmp_path, tailor) is True  # the next request still runs
+    assert _status(db, a, "cv_translate")[0] == "failed"
+
+
+def _rendering(db, a, decision, *, bullets: int = 1):
+    cv = sample_tailored()
+    job = cv.experience[0].model_copy(
+        update={
+            "bullets": [
+                f"Hosszú pontja a munkának, száma {n}. " + "Sok szöveg egy sorban. " * 8
+                for n in range(bullets)
+            ]
+        }
+    )
+    cv = cv.model_copy(update={"experience": [job, *cv.experience[1:]]})
+    tailored_id = save_tailored(
+        db,
+        a,
+        decision,
+        master_cv_id=None,
+        language="hu",
+        section_set="default",
+        cv=cv,
+        problems=[],
+        pdf=None,
+        pages=None,
+        at=NOW,
+    )
+    set_status(db, tailored_id, "rendering", at=NOW)
+    queue_request(db, a, "cv_render", at=NOW, tailored_id=tailored_id)
+    db.commit()
+    return tailored_id
+
+
+def test_render_approves(db, tmp_path):
+    a, decision = _liked(db)
+    _tailor(db, tmp_path, FakeTailor())  # consume the tailor request
+    db.execute("DELETE FROM tailored_cvs")
+    tailored_id = _rendering(db, a, decision)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    assert _status(db, a, "cv_render") == ("done", None)
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None
+    assert (stored.status, stored.pages, stored.has_pdf) == ("approved", 1, True)
+    assert stored.approved_at is not None
+    assert _calls(db) == [("cv_tailor", "ok")]  # the render made no AI call
+
+
+def test_render_too_long_back_to_draft(db, tmp_path):
+    a, decision = _liked(db)
+    _tailor(db, tmp_path, FakeTailor())
+    db.execute("DELETE FROM tailored_cvs")
+    tailored_id = _rendering(db, a, decision, bullets=40)
+
+    _tailor(db, tmp_path, FakeTailor())
+
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None
+    assert (stored.status, stored.has_pdf) == ("draft", False)
+    assert len(stored.problems) == 1
+    assert stored.problems[0].startswith("cv.problem.too_long: ")
+    assert _status(db, a, "cv_render") == ("done", None)
+
+
+def test_cap_skips_render(db, tmp_path):
+    a, decision = _liked(db)
+    tailored_id = _rendering(db, a, decision)
+    tailor = FakeTailor()
+
+    while _tailor(db, tmp_path, tailor, ai_monthly_cap_usd=0.0):
+        pass
+
+    assert _status(db, a, "cv_render") == ("done", None)
+    assert _status(db, a, "cv_tailor") == ("refused", "cv.error.cap")
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None and stored.status == "approved"
+    assert tailor.calls == 0
+
+
+def test_expire_runs_at_start(db, tmp_path):
+    a, decision = _liked(db)
+    db.execute("DELETE FROM ai_requests")
+    old = datetime(2026, 1, 1, 9, 0).astimezone()
+    save_tailored(
+        db,
+        a,
+        decision,
+        master_cv_id=None,
+        language="hu",
+        section_set="default",
+        cv=sample_tailored(),
+        problems=[],
+        pdf=b"%PDF-x",
+        pages=1,
+        at=old,
+    )
+    db.commit()
+
+    run_worker(
+        db,
+        _settings(tmp_path),
+        once=True,
+        reader=FakeReader(),
+        tailor=FakeTailor(),
+        style=STYLE,
+    )
+
+    assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 0

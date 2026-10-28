@@ -791,7 +791,8 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         )
     if not settings.anthropic_api_key:
         raise UsageError("the worker needs ANTHROPIC_API_KEY (in .env)")
-    from job_finder.cv.ai import CvReader
+    from job_finder.cv.ai import CvReader, Tailor
+    from job_finder.cv.style import load_style
     from job_finder.worker import run_worker
 
     logging.basicConfig(
@@ -799,7 +800,11 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     )
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
     reader = CvReader(client, model=settings.cv_model)
-    return run_worker(conn, settings, once=args.once, reader=reader)
+    tailor = Tailor(client, model=settings.tailor_model)
+    style = load_style(settings.cv_style_path)
+    return run_worker(
+        conn, settings, once=args.once, reader=reader, tailor=tailor, style=style
+    )
 
 
 def _web(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:

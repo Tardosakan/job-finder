@@ -9,18 +9,30 @@ import logging
 import signal
 import sqlite3
 import time
-from collections.abc import Callable
-from datetime import datetime
+from collections.abc import Callable, Sequence
+from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
 from job_finder.config import Settings
-from job_finder.cv.ai import CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CvInvalid
+from job_finder.cv.ad import ad_problem, cv_language
+from job_finder.cv.ai import (
+    CV_IMPORT_VERSION,
+    CV_TAILOR_VERSION,
+    CV_TRANSLATE_VERSION,
+    CvInvalid,
+)
 from job_finder.cv.checks import changed_words, contact_in_body
-from job_finder.cv.model import ImportAnswer, MasterCV
+from job_finder.cv.model import Contact, ImportAnswer, MasterCV
 from job_finder.cv.pdf import PdfRefused, pdf_text
-from job_finder.db.cv import get_cv, save_draft
-from job_finder.db.extractions import log_ai_call
+from job_finder.cv.render import render_pdf
+from job_finder.cv.style import SectionSet, Style, section_set_for
+from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
+from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
+from job_finder.db.cv import approved_cv, get_cv, save_draft
+from job_finder.db.extractions import latest_facts, log_ai_call
+from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import (
+    AI_KINDS,
     AiRequest,
     Status,
     checkpoint_wal,
@@ -31,6 +43,7 @@ from job_finder.db.requests import (
     request_input,
     worker_spend_usd,
 )
+from job_finder.db.tailored import expire, get_tailored, save_tailored, set_status
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 log = logging.getLogger(__name__)
@@ -46,14 +59,43 @@ class Reader(Protocol):
     ) -> tuple[MasterCV, Usage]: ...
 
 
+class TailorLike(Protocol):
+    model: str
+
+    def tailor_cv(
+        self,
+        master: MasterCV,
+        ad_text: str,
+        *,
+        language: Literal["hu", "en"],
+        sections: SectionSet,
+        problems: Sequence[str] = (),
+        banned: Sequence[str] = (),
+    ) -> tuple[TailorAnswer, Usage]: ...
+
+
+class _Model(Protocol):
+    model: str
+
+
 class _Failed(Exception):
     def __init__(self, key: str) -> None:
         super().__init__(key)
         self.key = key
 
 
+class _Cancelled(Exception):
+    """The liked job was un-liked while its CV was written: nothing to store."""
+
+
 def process_next(
-    conn: sqlite3.Connection, reader: Reader, settings: Settings, *, now: datetime
+    conn: sqlite3.Connection,
+    reader: Reader,
+    settings: Settings,
+    *,
+    now: datetime,
+    tailor: TailorLike | None = None,
+    style: Style | None = None,
 ) -> bool:
     """Handle the oldest queued request; False when there is none."""
     with conn:
@@ -63,14 +105,28 @@ def process_next(
     log.info(
         "request #%d (%s) for account #%d", request.id, request.kind, request.profile_id
     )
-    if worker_spend_usd(conn, now=now) >= settings.ai_monthly_cap_usd:
+    if (
+        request.kind in AI_KINDS
+        and worker_spend_usd(conn, now=now) >= settings.ai_monthly_cap_usd
+    ):
         _end(conn, request, "refused", "cv.error.cap", now=now)
         return True
     try:
+        result: int | None = None
         if request.kind == "cv_import":
             result = _import(conn, reader, request, now=now)
-        else:
+        elif request.kind == "cv_translate":
             result = _translate(conn, reader, request, now=now)
+        else:
+            assert tailor is not None and style is not None
+            if request.kind == "cv_tailor":
+                _tailor(conn, tailor, request, style, now=now)
+            else:
+                _render(conn, request, style, now=now)
+    except _Cancelled:
+        # The request row went with the decision (ON DELETE CASCADE).
+        log.info("request #%d cancelled (like undone)", request.id)
+        return True
     except _Failed as failed:
         log.warning("request #%d failed: %s", request.id, failed.key)
         _end(conn, request, "failed", failed.key, now=now)
@@ -162,16 +218,182 @@ def _translate(
         )
 
 
+def _tailor(
+    conn: sqlite3.Connection,
+    tailor: TailorLike,
+    request: AiRequest,
+    style: Style,
+    *,
+    now: datetime,
+) -> None:
+    row = conn.execute(
+        "SELECT posting_id, swipe FROM decisions WHERE id = ? AND profile_id = ?",
+        (request.decision_id, request.profile_id),
+    ).fetchone()
+    if row is None:
+        raise _Cancelled
+    if row["swipe"] != "like":
+        raise _Failed("cv.error.not_liked")
+    posting_id = row["posting_id"]
+    ads = postings_with_ad(conn, [posting_id])
+    ad_text = ads[0]["detail_text"] if ads else None
+    facts = latest_facts(conn, posting_id)
+    key = ad_problem(ad_text, facts)
+    if key is not None:
+        raise _Failed(key)
+    assert ad_text is not None and facts is not None
+    language = cv_language(ad_text)
+    stored_master = approved_cv(conn, request.profile_id, language)
+    if stored_master is None:
+        raise _Failed(f"cv.error.no_master_{language}")
+    master, contact = stored_master.cv, stored_master.contact
+    # Only the CV body goes to the AI, so the contact details must not be in it.
+    if contact_in_body(master, contact):
+        raise _Failed("cv.error.contact_in_body")
+    sections = section_set_for(style, facts.role_family)
+
+    def attempt(last: list[str]) -> tuple[TailoredCV, bytes, int, list[str]]:
+        return _attempt(
+            conn,
+            tailor,
+            request,
+            style,
+            master=master,
+            contact=contact,
+            ad_text=ad_text,
+            language=language,
+            sections=sections,
+            last=last,
+            now=now,
+        )
+
+    cv, pdf, pages, problems = attempt([])
+    if problems:  # one retry, told what was wrong
+        cv, pdf, pages, problems = attempt(problems)
+
+    try:
+        with conn:
+            if (
+                conn.execute(
+                    "SELECT 1 FROM decisions WHERE id = ?", (request.decision_id,)
+                ).fetchone()
+                is None
+            ):
+                raise _Cancelled
+            assert request.decision_id is not None
+            save_tailored(
+                conn,
+                request.profile_id,
+                request.decision_id,
+                master_cv_id=stored_master.id,
+                language=language,
+                section_set=sections.name,
+                cv=cv,
+                problems=problems,
+                pdf=pdf,
+                pages=pages,
+                at=now,
+            )
+    except sqlite3.IntegrityError as error:
+        raise _Cancelled from error
+    checkpoint_wal(conn)  # the replaced draft's PDF leaves no copy in the WAL
+
+
+def _attempt(
+    conn: sqlite3.Connection,
+    tailor: TailorLike,
+    request: AiRequest,
+    style: Style,
+    *,
+    master: MasterCV,
+    contact: Contact,
+    ad_text: str,
+    language: Literal["hu", "en"],
+    sections: SectionSet,
+    last: list[str],
+    now: datetime,
+) -> tuple[TailoredCV, bytes, int, list[str]]:
+    """One try: ask, build, check, draw. The problems are what is still wrong."""
+    answer = _called(
+        conn,
+        tailor,
+        request,
+        now=now,
+        call=lambda: tailor.tailor_cv(
+            master,
+            ad_text,
+            language=language,
+            sections=sections,
+            problems=last,
+            banned=style.banned_phrases,
+        ),
+    )
+    cv, problems = build_tailored(answer, master)
+    problems += rule_problems(cv, language=language, style=style, contact=contact)
+    for mark in tailor_marks(cv, master, style, ad_names=ad_names(ad_text)):
+        if mark.zone == "red":
+            kind = mark.reason.removeprefix("cv.mark.")
+            problems.append(f"cv.problem.{kind}: {mark.path}: {mark.detail}")
+    pdf, pages = render_pdf(cv, contact, language=language, sections=sections)
+    if pages > sections.max_pages:
+        problems.append(f"cv.problem.too_long: {pages} pages")
+    return cv, pdf, pages, problems
+
+
+def _render(
+    conn: sqlite3.Connection, request: AiRequest, style: Style, *, now: datetime
+) -> None:
+    stored = (
+        get_tailored(conn, request.profile_id, request.tailored_id)
+        if request.tailored_id is not None
+        else None
+    )
+    if stored is None or stored.status != "rendering":
+        raise _Failed("cv.error.source_gone")
+    master = (
+        get_cv(conn, request.profile_id, stored.master_cv_id)
+        if (stored.master_cv_id is not None)
+        else None
+    )
+    if master is None or master.status != "approved":
+        master = approved_cv(conn, request.profile_id, stored.language)
+    if master is None:
+        raise _Failed(f"cv.error.no_master_{stored.language}")
+    sections = next(
+        (s for s in style.section_sets if s.name == stored.section_set),
+        section_set_for(style, None),
+    )
+    pdf, pages = render_pdf(
+        stored.cv, master.contact, language=stored.language, sections=sections
+    )
+    with conn:
+        if pages <= sections.max_pages:
+            set_status(
+                conn, stored.id, "approved", at=now, problems=[], pdf=pdf, pages=pages
+            )
+        else:
+            set_status(
+                conn,
+                stored.id,
+                "draft",
+                at=now,
+                problems=[f"cv.problem.too_long: {pages} pages"],
+            )
+
+
 def _called[T](
     conn: sqlite3.Connection,
-    reader: Reader,
+    reader: _Model,
     request: AiRequest,
     *,
     now: datetime,
     call: Callable[[], tuple[T, Usage]],
 ) -> T:
     """Run one AI call and log it in ai_calls, whatever it answered."""
-    version = CV_IMPORT_VERSION if request.kind == "cv_import" else CV_TRANSLATE_VERSION
+    version = {
+        "cv_import": CV_IMPORT_VERSION,
+        "cv_tailor": CV_TAILOR_VERSION,
+    }.get(request.kind, CV_TRANSLATE_VERSION)
     try:
         result, usage = call()
     except CvInvalid as invalid:
@@ -187,7 +409,7 @@ def _called[T](
 
 def _log_call(
     conn: sqlite3.Connection,
-    reader: Reader,
+    reader: _Model,
     request: AiRequest,
     version: str,
     outcome: str,
@@ -214,6 +436,8 @@ def run_worker(
     *,
     once: bool,
     reader: Reader,
+    tailor: TailorLike,
+    style: Style,
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Work the queue; `once` stops when it is empty. SIGTERM stops between requests."""
@@ -229,13 +453,27 @@ def run_worker(
         stale = fail_stale(conn, at=_now())
     if stale:
         log.warning("marked %d request(s) left running as failed", stale)
+    _expire(conn, _now())
+    last_expiry = _now()
     while not stopping:
-        if process_next(conn, reader, settings, now=_now()):
+        if process_next(conn, reader, settings, now=_now(), tailor=tailor, style=style):
             continue
         if once:
             break
+        if _now() - last_expiry >= timedelta(hours=1):
+            _expire(conn, _now())
+            last_expiry = _now()
         sleep(settings.worker_poll_seconds)
     return 0
+
+
+def _expire(conn: sqlite3.Connection, now: datetime) -> None:
+    """Delete tailored CVs that are old, or whose job closed or went unseen."""
+    with conn:
+        gone = expire(conn, now=now)
+    if gone:
+        log.info("expired %d tailored CV(s)", gone)
+        checkpoint_wal(conn)
 
 
 def _now() -> datetime:
