@@ -7,7 +7,7 @@ call happen in the worker.
 import re
 import sqlite3
 import types
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Literal, Union, get_args, get_origin
 
@@ -293,4 +293,52 @@ def bad_value_text(exc: Exception) -> str:
         return t("cv.error.required", field=field)
     return t(
         "cv.error.bad_value", field=field, reason=reason.removeprefix("Value error, ")
+    )
+
+
+# ---- The app's Master CV screen: the same sections, as JSON -----------------------
+
+
+class CvFieldOut(BaseModel):
+    path: str
+    label: str
+    kind: Literal["text", "lines", "check", "choice"]
+    value: bool | str | list[str] | None
+    choices: list[str]
+    flag: str | None
+
+
+class CvItemOut(BaseModel):
+    path: str
+    fields: list[CvFieldOut]
+
+
+class CvSectionOut(BaseModel):
+    name: str
+    title: str
+    items: list[CvItemOut]
+    removable: bool
+    flag: str | None
+
+
+class CvShownOut(BaseModel):
+    id: int
+    language: Literal["hu", "en"]
+    status: Literal["draft", "approved"]
+    sections: list[CvSectionOut]
+
+
+class CvViewOut(BaseModel):
+    state: CvStateOut
+    cvs: list[CvShownOut]
+
+
+def cv_shown(stored: StoredCv, out: CvOut) -> CvShownOut:
+    return CvShownOut(
+        id=out.id,
+        language=out.language,
+        status=out.status,
+        sections=[
+            CvSectionOut.model_validate(asdict(s)) for s in cv_sections(stored, out)
+        ],
     )

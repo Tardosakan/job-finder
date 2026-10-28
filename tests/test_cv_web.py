@@ -391,3 +391,26 @@ def test_clear_required_field_readable_error(client, db_path):
         headers=A,
     )
     assert "YYYY" in date.json()["detail"]
+
+
+def test_api_cv_view_has_the_pages_sections(client, db_path):
+    _draft(db_path, unsure=["skills[0].level"])
+
+    view = client.get("/api/cv/view", headers=A).json()
+
+    assert [r["kind"] for r in view["state"]["requests"]] == []
+    [shown] = view["cvs"]
+    assert (shown["language"], shown["status"]) == ("hu", "draft")
+    names = [s["name"] for s in shown["sections"]]
+    assert names[:2] == ["contact", "goal"]
+    assert "experience" in names and "skills" in names
+    skills = next(s for s in shown["sections"] if s["name"] == "skills")
+    assert skills["removable"] is True
+    level = next(
+        f for f in skills["items"][0]["fields"] if f["path"] == "skills[0].level"
+    )
+    assert level["kind"] == "choice" and level["choices"][0] == ""
+    assert level["flag"]
+    contact = shown["sections"][0]["items"][0]["fields"]
+    assert any(f["value"] == "Teszt Elek" for f in contact)
+    assert client.get("/api/cv/view", headers=B).json()["cvs"] == []

@@ -6,7 +6,7 @@ as a number, which the app signs itself).
 """
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal
 
 from pydantic import BaseModel
@@ -27,6 +27,7 @@ from job_finder.web.display import (
     short_date,
 )
 from job_finder.web.strings import t
+from job_finder.web.tailored import SavedCv
 
 # List's sorts, display.SORTS (a test keeps the two the same).
 Sort = Literal["score", "salary", "newest", "experience"]
@@ -191,14 +192,15 @@ class SavedRowOut(BaseModel):
     stage: Literal["applied", "closed", "open"]  # only "open" offers Mark applied
     applied: str | None  # "Applied 21 Oct"
     url: str  # the ad on its site
+    cv: SavedCv  # where its tailored CV stands
 
 
 class SavedOut(BaseModel):
     jobs: list[SavedRowOut]  # newest decision first
 
 
-def saved_out(rows: Sequence[sqlite3.Row]) -> SavedOut:
-    """rows: db.decisions.saved_jobs()."""
+def saved_out(rows: Sequence[sqlite3.Row], cvs: Mapping[int, SavedCv]) -> SavedOut:
+    """rows: db.decisions.saved_jobs(); cvs: each row's CV by decision id."""
     jobs = []
     for row in rows:
         view = saved_row(row)
@@ -212,6 +214,7 @@ def saved_out(rows: Sequence[sqlite3.Row]) -> SavedOut:
                 stage=view.stage,
                 applied=view.applied,
                 url=row["url"],
+                cv=cvs[row["decision_id"]],
             )
         )
     return SavedOut(jobs=jobs)

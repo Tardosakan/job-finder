@@ -5,7 +5,7 @@ The web app only queues requests and reads stored CVs; the worker writes and ren
 
 import sqlite3
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Literal
 
@@ -117,15 +117,25 @@ class SavedCv(BaseModel):
     stage: Stage
     text: str | None  # why it failed, for failed and refused
     tailored_id: int | None
+    pdf_name: str | None  # the file's name, only for an approved CV (the app's picker)
 
 
 def saved_cv(
-    state: TailoredStateOut, conn: sqlite3.Connection, *, cap: float, now: datetime
+    state: TailoredStateOut,
+    conn: sqlite3.Connection,
+    *,
+    cap: float,
+    now: datetime,
+    company: str | None,
+    title: str,
 ) -> SavedCv:
     text = None
     if state.stage in ("failed", "refused"):
         text = error_text(conn, state.error, cap=cap, now=now)
-    return SavedCv(stage=state.stage, text=text, tailored_id=state.tailored_id)
+    name = pdf_filename(company, title) if state.stage == "approved" else None
+    return SavedCv(
+        stage=state.stage, text=text, tailored_id=state.tailored_id, pdf_name=name
+    )
 
 
 # ---- The check screen --------------------------------------------------------------
@@ -485,3 +495,54 @@ def _notes(reason: str, detail: str) -> list[str]:
             ]
         return [t("cv.tailored.for_names", text=detail)]
     return []
+
+
+# ---- The app's check screen: the same sections, as JSON ---------------------------
+
+
+class MarkViewOut(BaseModel):
+    path: str
+    zone: str
+    text: str
+    detail: str
+    kind: str
+    notes: list[str]
+    confirmed: bool
+
+
+class TailoredFieldOut(BaseModel):
+    path: str
+    label: str
+    kind: Literal["text", "area", "lines"]
+    value: str | list[str]
+    marks: list[MarkViewOut]
+
+
+class TailoredItemOut(BaseModel):
+    path: str
+    head: str
+    sub: str
+    fields: list[TailoredFieldOut]
+    marks: list[MarkViewOut]
+    removable: bool
+
+
+class TailoredSectionOut(BaseModel):
+    name: str
+    title: str
+    items: list[TailoredItemOut]
+
+
+class TailoredViewOut(BaseModel):
+    out: TailoredOut
+    sections: list[TailoredSectionOut]
+    other: list[MarkViewOut]  # the marks that sit on no field
+
+
+def tailored_view(checked: Checked) -> TailoredViewOut:
+    sections, other = tailored_sections(checked)
+    return TailoredViewOut(
+        out=checked.out,
+        sections=[TailoredSectionOut.model_validate(asdict(s)) for s in sections],
+        other=[MarkViewOut.model_validate(asdict(m)) for m in other],
+    )

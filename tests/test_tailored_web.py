@@ -929,3 +929,75 @@ def test_me_empty_after_remove(client):
     page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
     assert page.select_one(".me-photo--empty") is not None
     assert page.select_one("img.me-photo") is None
+
+
+def _all_marks(view: dict) -> list[dict]:
+    marks = list(view["other"])
+    for section in view["sections"]:
+        for item in section["items"]:
+            marks += item["marks"]
+            for field in item["fields"]:
+                marks += field["marks"]
+    return marks
+
+
+def test_api_tailored_view_has_marks(client, db_path):
+    _, tid = _check_setup(db_path, client)
+
+    view = client.get(f"/api/tailored/{tid}/view", headers=ME).json()
+
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    assert view["out"] == out
+    assert view["sections"] and view["sections"][0]["title"]
+    zones = sorted(m["zone"] for m in _all_marks(view))
+    assert zones == sorted(m["zone"] for m in out["marks"]) and zones
+    yellow = next(m for m in _all_marks(view) if m["zone"] == "yellow")
+    assert set(yellow) == {
+        "path",
+        "zone",
+        "text",
+        "detail",
+        "kind",
+        "notes",
+        "confirmed",
+    }
+
+
+def test_api_tailored_view_404(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    assert client.get(f"/api/tailored/{tid}/view", headers=OTHER).status_code == 404
+
+
+def _requests_done(db_path: Path, decision: int) -> None:
+    """The like's tailor request finished (the worker wrote the stored CV)."""
+    conn = _db(db_path)
+    conn.execute(
+        "UPDATE ai_requests SET status = 'done' WHERE decision_id = ?", (decision,)
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_saved_row_carries_cv(client, db_path):
+    _master(db_path)
+    first = _swipe(client, 1)
+    _swipe(client, 2)
+    _stored(db_path, first, "approved")
+    _requests_done(db_path, first)
+
+    rows = client.get("/api/saved", headers=ME).json()["jobs"]
+
+    by_decision = {r["decision_id"]: r["cv"] for r in rows}
+    approved = by_decision[first]
+    assert approved["stage"] == "approved"
+    assert approved["pdf_name"] == "CV - - - Rendszergazda 1.pdf"
+    other = next(cv for d, cv in by_decision.items() if d != first)
+    assert other["stage"] in ("queued", "none") and other["pdf_name"] is None
+
+
+def test_saved_row_draft_has_no_pdf_name(client, db_path):
+    decision, tid = _check_setup(db_path, client)
+    _requests_done(db_path, decision)
+    [row] = client.get("/api/saved", headers=ME).json()["jobs"]
+    assert (row["cv"]["stage"], row["cv"]["tailored_id"]) == ("draft", tid)
+    assert row["cv"]["pdf_name"] is None

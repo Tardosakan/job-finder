@@ -376,6 +376,7 @@ def test_api_saved_rows_have_exactly_the_apps_fields(client):
         "stage",
         "applied",
         "url",
+        "cv",
     }
     assert (row["decision_id"], row["posting_id"]) == (decision_id, first)
     assert (row["stage"], row["applied"]) == ("open", None)

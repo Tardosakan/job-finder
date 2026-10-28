@@ -9,7 +9,7 @@ import binascii
 import hashlib
 import json
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -105,6 +105,7 @@ from job_finder.web.cv import (
     MAX_PDF_BYTES,
     CvOut,
     CvStateOut,
+    CvViewOut,
     FieldIn,
     ImportIn,
     PathIn,
@@ -112,6 +113,7 @@ from job_finder.web.cv import (
     bad_value_text,
     cv_out,
     cv_sections,
+    cv_shown,
     cv_state,
     me_line,
     request_out,
@@ -134,12 +136,14 @@ from job_finder.web.tailored import (
     SavedCv,
     TailoredOut,
     TailoredStateOut,
+    TailoredViewOut,
     check,
     fresh_pdf,
     pdf_filename,
     saved_cv,
     tailored_sections,
     tailored_stage,
+    tailored_view,
 )
 
 FEED_CARDS = 30
@@ -341,24 +345,26 @@ def create_app(settings: Settings) -> FastAPI:
                 "saved.html",
                 conn,
                 jobs=jobs,
-                cvs=saved_cvs(conn, profile_id, [j["decision_id"] for j in jobs]),
+                cvs=saved_cvs(conn, profile_id, jobs),
             )
 
     def saved_cvs(
-        conn: sqlite3.Connection, profile_id: int, decision_ids: list[int]
+        conn: sqlite3.Connection, profile_id: int, jobs: Sequence[sqlite3.Row]
     ) -> dict[int, SavedCv]:
         """Each like's CV stage, with the words Saved shows for it."""
         requests = latest_for_decisions(conn, profile_id)
         stored = account_tailored(conn, profile_id)
         now = datetime.now().astimezone()
         return {
-            d: saved_cv(
+            (d := job["decision_id"]): saved_cv(
                 tailored_stage(requests.get(d), stored.get(d), decision_id=d),
                 conn,
                 cap=settings.ai_monthly_cap_usd,
                 now=now,
+                company=job["company"],
+                title=job["title"],
             )
-            for d in decision_ids
+            for job in jobs
         }
 
     @app.get("/api/tailored")
@@ -377,7 +383,9 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/saved")
     def api_saved(request: Request) -> SavedOut:
         with reading() as conn:
-            return saved_out(saved_jobs(conn, profile_of(request)))
+            profile_id = profile_of(request)
+            jobs = saved_jobs(conn, profile_id)
+            return saved_out(jobs, saved_cvs(conn, profile_id, jobs))
 
     def filters_now(conn: sqlite3.Connection, profile_id: int) -> FiltersView:
         """Read-only: every rule with what it does, and for a hide rule how many of
@@ -513,6 +521,19 @@ def create_app(settings: Settings) -> FastAPI:
     def api_cv(request: Request) -> CvStateOut:
         with reading() as conn:
             return cv_state_now(conn, profile_of(request))
+
+    @app.get("/api/cv/view")
+    def api_cv_view(request: Request) -> CvViewOut:
+        # The app's Master CV screen: the page's sections, as JSON.
+        profile_id = profile_of(request)
+        with reading() as conn:
+            state = cv_state_now(conn, profile_id)
+            shown = []
+            for out in state.cvs:
+                stored = get_cv(conn, profile_id, out.id)
+                assert stored is not None
+                shown.append(cv_shown(stored, out))
+            return CvViewOut(state=state, cvs=shown)
 
     @app.post("/api/cv/import")
     def cv_import(request: Request, upload: ImportIn) -> RequestOut:
@@ -729,6 +750,15 @@ def create_app(settings: Settings) -> FastAPI:
     def api_tailored_one(request: Request, tailored_id: int) -> TailoredOut:
         with reading() as conn:
             return checked_out(conn, profile_of(request), tailored_id)
+
+    @app.get("/api/tailored/{tailored_id}/view")
+    def api_tailored_view(request: Request, tailored_id: int) -> TailoredViewOut:
+        # The app's check screen: the page's sections and marks, as JSON.
+        with reading() as conn:
+            stored = get_tailored(conn, profile_of(request), tailored_id)
+            if stored is None:
+                raise HTTPException(404, t("cv.tailored.gone"))
+            return tailored_view(check(conn, stored, style))
 
     @app.post("/api/tailored/{tailored_id}/field")
     def tailored_field(
