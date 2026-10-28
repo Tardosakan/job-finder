@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
+import pytest
 from factories import (
     CV_LINES,
     ai_facts,
@@ -737,3 +738,21 @@ def test_applied_during_the_call_keeps_the_sent_cv(db, tmp_path):
     stored = get_tailored(db, a, kept)
     assert stored is not None and stored.status == "sent"
     assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "UPDATE postings SET closed_at = '2026-10-26'",
+        "UPDATE postings SET last_seen = '2026-10-19'",
+    ],
+)
+def test_gone_job_fails_without_ai(db, tmp_path, change):
+    # Review I4: expire() would delete this CV within the hour, so it isn't paid for.
+    a, _ = _liked(db)
+    db.execute(change)
+    db.commit()
+    tailor = FakeTailor()
+    _tailor(db, tmp_path, tailor)
+    assert _status(db, a) == ("failed", "cv.error.ad_gone")
+    assert tailor.calls == 0

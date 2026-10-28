@@ -43,7 +43,13 @@ from job_finder.db.requests import (
     request_input,
     worker_spend_usd,
 )
-from job_finder.db.tailored import expire, get_tailored, save_tailored, set_status
+from job_finder.db.tailored import (
+    expire,
+    get_tailored,
+    job_live,
+    save_tailored,
+    set_status,
+)
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 log = logging.getLogger(__name__)
@@ -240,6 +246,10 @@ def _tailor(
     if row["swipe"] != "like":
         raise _Failed("cv.error.not_liked")
     posting_id = row["posting_id"]
+    if not job_live(
+        conn, posting_id, now=now
+    ):  # expire() would delete it within the hour
+        raise _Failed("cv.error.ad_gone")
     ads = postings_with_ad(conn, [posting_id])
     ad_text = ads[0]["detail_text"] if ads else None
     facts = latest_facts(conn, posting_id)

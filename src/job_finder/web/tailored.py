@@ -41,6 +41,7 @@ Stage = Literal[
 # Every error key the worker can write (ai_requests.error), spelled out so the strings
 # tests see each one in use.
 ERROR_KEYS = (
+    "cv.error.ad_gone",
     "cv.error.ad_short",
     "cv.error.ad_unread",
     "cv.error.ad_vague",

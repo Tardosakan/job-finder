@@ -316,3 +316,26 @@ def test_edit_lifts_line_stretches_to_the_field(db, world):
     )
     assert edited is not None
     assert [s.path for s in edited.cv.stretches] == ["experience[0].bullets"]
+
+
+def test_expire_keeps_a_cv_whose_repost_is_seen(db, world):
+    # Review I4: the liked posting stopped moving when it became a duplicate.
+    a, _ = world
+    old = (NOW.date() - timedelta(days=8)).isoformat()
+    db.execute("UPDATE postings SET last_seen = ? WHERE id = 1", (old,))
+    db.execute("UPDATE postings SET duplicate_of = 1 WHERE id = 2")
+    kept = _save(db, a, _like(db, a, 1))
+    assert expire(db, now=NOW) == 0
+    assert get_tailored(db, a, kept) is not None
+    db.execute("UPDATE postings SET last_seen = ? WHERE id = 2", (old,))
+    assert expire(db, now=NOW) == 1
+
+
+def test_job_live(db, world):
+    from job_finder.db.tailored import job_live
+
+    assert job_live(db, 1, now=NOW)
+    db.execute(
+        "UPDATE postings SET closed_at = ? WHERE id = 1", (NOW.date().isoformat(),)
+    )
+    assert not job_live(db, 1, now=NOW)

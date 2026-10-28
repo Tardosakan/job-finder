@@ -286,10 +286,33 @@ def expire(
         "DELETE FROM tailored_cvs WHERE status != 'sent' AND ("
         " datetime(created_at) <= datetime(?)"
         " OR decision_id IN (SELECT d.id FROM decisions d"
-        "  JOIN postings p ON p.id = d.posting_id"
-        "  WHERE p.closed_at IS NOT NULL OR p.last_seen < ?))",
+        f"  JOIN postings p ON p.id = d.posting_id WHERE NOT {_LIVE}))",
         (made_before, seen_since),
     ).rowcount
+
+
+# The posting `p` is live while one copy in its duplicate group is open and was seen in
+# the last LIVE_DAYS: a repost keeps the liked posting's CV.
+_LIVE = (
+    "EXISTS (SELECT 1 FROM postings q"
+    " WHERE coalesce(q.duplicate_of, q.id) = coalesce(p.duplicate_of, p.id)"
+    " AND q.closed_at IS NULL AND q.last_seen >= ?)"
+)
+
+
+def job_live(
+    conn: sqlite3.Connection,
+    posting_id: int,
+    *,
+    now: datetime,
+    live_days: int = LIVE_DAYS,
+) -> bool:
+    """Would `expire()` keep a CV for this posting? The worker asks before paying."""
+    seen_since = (now.date() - timedelta(days=live_days)).isoformat()
+    row = conn.execute(
+        f"SELECT {_LIVE} FROM postings p WHERE p.id = ?", (seen_since, posting_id)
+    ).fetchone()
+    return bool(row and row[0])
 
 
 def _update(
