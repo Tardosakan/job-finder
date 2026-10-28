@@ -4,6 +4,26 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — Where we were after the tailored CV (9c) was deployed (from CLAUDE.md)
+
+- **Tailored CV (9c) is live on the Asus** (`ec25938`; rollback target `3a550a4` plus the
+  schema-9 backup `job-finder-2026-10-28.db`, see `docs/history.md`). Schema 10. A like
+  (or "Make CV" on Saved) has the worker write a CV for that ad (Sonnet, about $0.03),
+  checked with 🔴/🟡 marks on `/cv/tailored/{id}`, approved, rendered with Typst (look B:
+  Lato, teal, a round photo slot left empty). Web app only; the Android app gets it in
+  part 4. Plan + Log (final review, deferred minors): `docs/plan-phase-9c-tailored-cv.md`.
+- **Next: the photo upload** for the CV's photo slot (`render_pdf(photo=...)` is ready;
+  storing it per account needs a migration), with its own short plan. Then part 4 of
+  `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md`. The cover letter is
+  later (`docs/roadmap.md` §8).
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b, and the 9b/9c plans' deferred minors.
+
 ## 2026-10-28 — CV photo (9d) deployed on the Asus
 
 - Built from `docs/plan-phase-9d-cv-photo.md` (Me → CV → Photo: Edit, Remove; the
