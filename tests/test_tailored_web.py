@@ -682,3 +682,62 @@ def test_rendering_page_polls(client, db_path):
         client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
     )
     assert soup.select_one("[data-waiting]")
+
+
+def test_edit_unconfirms_a_stretch_under_the_field(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    out = _fix_reds(client, tid)
+    assert out["can_approve"] is True
+    assert "experience[0].bullets[1]" in out["confirmed"]
+    edited = client.post(
+        f"/api/tailored/{tid}/field",
+        json={
+            "path": "experience[0].bullets",
+            "value": ["Felhasználók támogatása", "Gépek kezelése"],
+        },
+        headers=JSON,
+    ).json()
+    assert edited["can_approve"] is False
+    stretch = next(m for m in edited["marks"] if m["reason"] == "cv.mark.stretch")
+    assert stretch["confirmed"] is False
+
+
+def test_yellow_marks_say_what_they_mean(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "experience[0].bullets", "value": ["Vezette a csapatot"]},
+        headers=JSON,
+    )
+    client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "skills[1].name", "value": "Biztonsági naplóelemzés"},
+        headers=JSON,
+    )
+    marks = client.get(f"/api/tailored/{tid}", headers=ME).json()["marks"]
+    kinds = {m["reason"] for m in marks}
+    assert "cv.mark.raised_level" in kinds and "cv.mark.broader_name" in kinds
+    soup = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    by_kind = {
+        el["data-kind"]: [n.get_text(" ", strip=True) for n in el.select(".tmark__was")]
+        for el in soup.select(".tmark--yellow[data-kind]")
+    }
+    raised = by_kind["cv.mark.raised_level"]
+    assert len(raised) == 1 and raised[0].startswith("new: ")
+    assert "vezette" in raised[0].casefold()
+    broader = by_kind["cv.mark.broader_name"]
+    assert any(n.startswith("for: ") for n in broader)
+    assert any(n.startswith("new: Biztons") for n in broader)
+    assert not any(n.startswith("was:") for n in raised + broader)
+
+
+def test_stretch_says_was(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    soup = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    stretch = soup.select_one(".tmark[data-kind='cv.mark.stretch'] .tmark__was")
+    assert stretch is not None
+    assert stretch.get_text(" ", strip=True) == "was: Gépek kezelése"

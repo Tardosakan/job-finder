@@ -143,7 +143,7 @@ def edit_tailored(
     if not EDITABLE.fullmatch(path):
         raise BadPath("cv.error.fact_field")
     cv = set_at(stored.cv, path, value)
-    confirmed = [p for p in stored.confirmed if p != path]
+    confirmed = [p for p in stored.confirmed if not _under(p, path)]
     _update(conn, tailored_id, cv=cv, confirmed=confirmed)
     return get_tailored(conn, profile_id, tailored_id)
 
@@ -305,3 +305,8 @@ def _stored(row: sqlite3.Row) -> StoredTailored:
 
 def _stamp(at: datetime) -> str:
     return at.isoformat(timespec="seconds")
+
+
+def _under(candidate: str, path: str) -> bool:
+    """Is `candidate` the field `path` or something inside it (path[0], path.x)?"""
+    return candidate == path or candidate.startswith((path + "[", path + "."))

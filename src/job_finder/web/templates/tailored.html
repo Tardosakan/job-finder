@@ -4,10 +4,10 @@
 {% block status %}{% endblock %}
 {% macro marks_of(marks) %}
 {% for m in marks %}
-<p class="tmark tmark--{{ m.zone }}">
+<p class="tmark tmark--{{ m.zone }}" data-kind="{{ m.kind }}">
   {{ icon("error" if m.zone == "red" else "warning") }}
   <span class="tmark__text"><strong>{{ m.text }}</strong>{% if m.zone == "red" and m.detail %} {{ m.detail }}{% endif %}
-    {% if m.was %}<span class="tmark__was">{{ t("cv.tailored.was", text=m.was) }}</span>{% endif %}</span>
+    {% for note in m.notes %}<span class="tmark__was">{{ note }}</span>{% endfor %}</span>
   {% if m.zone == "yellow" and m.confirmed %}<span class="tmark__done">{{ icon("check") }}{{ t("cv.tailored.confirmed") }}</span>
   {% elif m.zone == "yellow" and out.status == "draft" %}<button type="button" class="jf-btn jf-btn--tonal" data-confirm="{{ m.path }}">{{ t("cv.tailored.confirm") }}</button>{% endif %}
 </p>

@@ -295,7 +295,8 @@ class MarkView:
     zone: str
     text: str
     detail: str
-    was: str | None  # a yellow mark's "was: …"
+    kind: str  # the mark's strings key
+    notes: list[str]  # what the author checks: "was: …", "for: …", "new: …"
     confirmed: bool
 
 
@@ -345,7 +346,8 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
             m.zone,
             m.text,
             m.detail,
-            m.detail if m.zone == "yellow" else None,
+            m.reason,
+            _notes(m.reason, m.detail),
             m.confirmed,
         )
         for m in out.marks
@@ -454,3 +456,22 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
     ]
     other = [v for p, v in views.items() if p not in placed]
     return sections, other
+
+
+def _notes(reason: str, detail: str) -> list[str]:
+    """What a 🟡 mark shows the author, labelled for its kind."""
+    if not detail:
+        return []
+    if reason == "cv.mark.stretch":
+        return [t("cv.tailored.was", text=detail)]
+    if reason == "cv.mark.raised_level":
+        return [t("cv.tailored.new_words", text=detail)]
+    if reason == "cv.mark.broader_name":
+        new, separator, sources = detail.partition("; for: ")
+        if separator:  # "new: SIEM; for: Splunk basics"
+            return [
+                t("cv.tailored.new_words", text=new.removeprefix("new: ")),
+                t("cv.tailored.for_names", text=sources),
+            ]
+        return [t("cv.tailored.for_names", text=detail)]
+    return []

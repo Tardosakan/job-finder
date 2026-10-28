@@ -251,3 +251,15 @@ def test_stretch_cannot_be_removed(db, world):
         remove_tailored_item(db, a, tailored_id, "stretches[0]")
     stored = get_tailored(db, a, tailored_id)
     assert stored is not None and len(stored.cv.stretches) == 1
+
+
+def test_edit_drops_confirmations_under_the_path(db, world):
+    a, _ = world
+    tailored_id = _save(db, a, _like(db, a, 1))
+    for path in ("experience[0].bullets[1]", "skills[0].name", "summary"):
+        confirm(db, a, tailored_id, path)
+    edited = edit_tailored(
+        db, a, tailored_id, "experience[0].bullets", ["Egy", "Kettő"]
+    )
+    assert edited is not None
+    assert edited.confirmed == ["skills[0].name", "summary"]
