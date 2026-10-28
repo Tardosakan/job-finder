@@ -21,15 +21,23 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
 from job_finder.config import Settings
 from job_finder.cv.paths import BadPath
+from job_finder.cv.photo import PNG_MARK, photo_problem
 from job_finder.cv.style import load_style
-from job_finder.db.accounts import account_for_login, cv_after_like, set_cv_after_like
+from job_finder.db.accounts import (
+    account_for_login,
+    cv_after_like,
+    photo_at,
+    photo_of,
+    set_cv_after_like,
+    set_photo,
+)
 from job_finder.db.connection import connect
 from job_finder.db.cv import approve, approved_cv, edit_field, get_cv, remove_item
 from job_finder.db.decisions import (
@@ -152,6 +160,16 @@ class SettingsIn(BaseModel):
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
+
+
+class PhotoIn(BaseModel):
+    """The photo as base64 (no data: prefix): photo.js sends a 600 x 600 JPEG."""
+
+    data: str = Field(max_length=1_400_000)
+
+
+class PhotoOut(BaseModel):
+    photo_at: str | None
 
 
 class SwipeIn(BaseModel):
@@ -417,6 +435,7 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 cv_line=me_line(state),
                 cv_after_like=cv_after_like(conn, profile_of(request)),
+                photo_at=photo_at(conn, profile_of(request)),
             )
 
     @app.post("/api/settings")
@@ -424,6 +443,42 @@ def create_app(settings: Settings) -> FastAPI:
         with writing() as conn:
             set_cv_after_like(conn, profile_of(request), change.cv_after_like)
         return SettingsOut(cv_after_like=change.cv_after_like)
+
+    # ---- The CV photo: stored here, put into the PDF by the worker.
+
+    @app.get("/me/photo")
+    def me_photo(request: Request) -> Response:
+        with reading() as conn:
+            photo = photo_of(conn, profile_of(request))
+        if photo is None:
+            raise HTTPException(404, t("photo.none"))
+        kind = "image/png" if photo.startswith(PNG_MARK) else "image/jpeg"
+        return Response(photo, media_type=kind, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/me/photo")
+    def me_photo_set(request: Request, upload: PhotoIn) -> PhotoOut:
+        try:
+            data = base64.b64decode(upload.data, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(422, t("photo.error.type")) from None
+        problem = photo_problem(data)
+        if problem is not None:
+            raise HTTPException(
+                413 if problem == "photo.error.too_big" else 422, t(problem)
+            )
+        profile_id = profile_of(request)
+        with writing() as conn:
+            set_photo(conn, profile_id, data, at=datetime.now().astimezone())
+            stamp = photo_at(conn, profile_id)
+        empty_wal()  # the replaced photo leaves no copy in the WAL
+        return PhotoOut(photo_at=stamp)
+
+    @app.post("/api/me/photo/remove")
+    def me_photo_remove(request: Request) -> PhotoOut:
+        with writing() as conn:
+            set_photo(conn, profile_of(request), None, at=datetime.now().astimezone())
+        empty_wal()
+        return PhotoOut(photo_at=None)
 
     # ---- The master CV: the page queues requests, the worker reads and translates.
 

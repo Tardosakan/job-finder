@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<script src="{{ static_url("prefs.js") }}" defer></script>{% endblock %}
+{% block head %}<script src="{{ static_url("prefs.js") }}" defer></script><script src="{{ static_url("photo.js") }}" defer></script>{% endblock %}
 {% block title %}{{ t("nav.me") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
@@ -20,6 +20,17 @@
 </ul>
 <section class="me-card">
   <h2>{{ t("cv.title") }}</h2>
+  {# The CV's round photo: photo.js crops and shrinks the picked one, then sends it. #}
+  <div class="me-photo-row" data-photo>
+    {% if photo_at %}<img class="me-photo" src="/me/photo?v={{ photo_at | urlencode }}" alt="">{% else %}<span class="me-photo me-photo--empty">{{ icon("person") }}</span>{% endif %}
+    <span><span class="jf-item__title">{{ t("me.photo") }}</span><span class="jf-item__sub">{{ t("me.photo_sub") }}</span></span>
+  </div>
+  <div class="me-photo-actions">
+    <button type="button" class="jf-btn jf-btn--outlined" data-photo-edit>{{ icon("edit") }}{{ t("me.photo_edit") }}</button>
+    {% if photo_at %}<button type="button" class="jf-btn jf-btn--outlined" data-photo-remove>{{ icon("delete") }}{{ t("me.photo_remove") }}</button>{% endif %}
+    <input type="file" accept="image/jpeg,image/png,image/*" hidden data-photo-input>
+  </div>
+  <p class="jf-item__sub" role="status" data-photo-message></p>
   <div class="jf-switch">
     <button type="button" data-cv-after-like aria-pressed="{{ "true" if cv_after_like else "false" }}">{{ icon("description") }}{{ t("me.cv_after_like") }}</button>
   </div>

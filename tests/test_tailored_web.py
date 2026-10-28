@@ -1,14 +1,16 @@
 """The web side of the tailored CV: the trigger on a like, Make CV, Saved, the setting."""
 
+import base64
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
-from factories import sample_contact, sample_cv, sample_tailored
+from factories import sample_contact, sample_cv, sample_png, sample_tailored
 from fastapi.testclient import TestClient
 from test_web import JSON, ME, make_db, web_settings
 
+from job_finder.cv.photo import MAX_PHOTO_BYTES
 from job_finder.db import open_db
 from job_finder.db.accounts import add_account
 from job_finder.db.cv import approve, save_draft
@@ -794,3 +796,86 @@ def test_stored_pick_problem_does_not_block_approval(client, db_path):
     out = client.get(f"/api/tailored/{tid}", headers=ME).json()
     assert out["problems"] == []
     assert out["can_approve"] is True
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode()
+
+
+def test_photo_upload_and_get(client):
+    response = client.post(
+        "/api/me/photo", json={"data": _b64(sample_png())}, headers=JSON
+    )
+    assert response.status_code == 200
+    assert response.json()["photo_at"]
+    got = client.get("/me/photo", headers=ME)
+    assert got.status_code == 200
+    assert got.headers["content-type"] == "image/png"
+    assert got.headers["cache-control"] == "no-store"
+    assert got.content == sample_png()
+
+
+def test_photo_other_account(client):
+    client.post("/api/me/photo", json={"data": _b64(sample_png())}, headers=JSON)
+    assert client.get("/me/photo", headers=OTHER).status_code == 404
+
+
+def test_photo_not_base64(client):
+    client.post("/api/me/photo", json={"data": _b64(sample_png())}, headers=JSON)
+    response = client.post("/api/me/photo", json={"data": "%%%"}, headers=JSON)
+    assert response.status_code == 422
+    assert client.get("/me/photo", headers=ME).content == sample_png()
+
+
+def test_photo_wrong_type(client):
+    data = _b64(b"GIF89a" + b"x" * 100)
+    response = client.post("/api/me/photo", json={"data": data}, headers=JSON)
+    assert response.status_code == 422
+    assert t("photo.error.type") in response.text
+    assert client.get("/me/photo", headers=ME).status_code == 404
+
+
+def test_photo_too_big(client):
+    data = _b64(b"\xff\xd8\xff" + b"x" * MAX_PHOTO_BYTES)
+    response = client.post("/api/me/photo", json={"data": data}, headers=JSON)
+    assert response.status_code == 413
+    assert t("photo.error.too_big") in response.text
+
+
+def _left_behind(db_path: Path, marker: bytes) -> bool:
+    files = [db_path, db_path.with_name(db_path.name + "-wal")]
+    return any(marker in f.read_bytes() for f in files if f.exists())
+
+
+def test_photo_remove_leaves_no_copy(client, db_path):
+    first = b"\xff\xd8\xffMARKER-9d-one" + b"x" * 5000
+    client.post("/api/me/photo", json={"data": _b64(first)}, headers=JSON)
+    second = b"\xff\xd8\xffMARKER-9d-two" + b"x" * 5000
+    client.post("/api/me/photo", json={"data": _b64(second)}, headers=JSON)
+    assert not _left_behind(db_path, b"MARKER-9d-one")  # a replace
+
+    response = client.post("/api/me/photo/remove", json={}, headers=JSON)
+    assert response.json() == {"photo_at": None}
+    assert client.get("/me/photo", headers=ME).status_code == 404
+    assert not _left_behind(db_path, b"MARKER-9d-two")  # a remove
+
+
+def test_photo_form_post_refused(client):
+    response = client.post(
+        "/api/me/photo", content=b"data=x", headers={**ME, "Content-Type": "text/plain"}
+    )
+    assert response.status_code == 415
+
+
+def test_me_shows_photo(client):
+    page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    assert page.select_one(".me-photo--empty") is not None
+    assert page.select_one("img.me-photo") is None
+    assert page.select_one("[data-photo-remove]") is None
+    assert page.select_one("[data-photo-edit]") is not None
+
+    client.post("/api/me/photo", json={"data": _b64(sample_png())}, headers=JSON)
+    page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    img = page.select_one("img.me-photo")
+    assert img is not None and str(img["src"]).startswith("/me/photo?v=")
+    assert page.select_one("[data-photo-remove]") is not None

@@ -342,6 +342,21 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   background: var(--surface-card);
 }
 .me-card h2 { margin: 0; font: 600 16px/22px var(--font-sans); }
+.me-photo-row { display: flex; align-items: center; gap: var(--space-3); }
+.me-photo {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.me-photo--empty {
+  display: grid;
+  place-items: center;
+  background: var(--surface-high);
+  color: var(--ink-muted);
+}
+.me-photo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* ---- Score: signed, blue up, orange down, never placed absolutely ------- */
 .jf-score {
