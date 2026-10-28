@@ -1,0 +1,107 @@
+import json
+from typing import Any
+
+import pytest
+from factories import sample_cv
+from test_cv_ai import _import_answer, _message, reader_for
+
+from job_finder.cv.ai import CvInvalid, Tailor
+from job_finder.cv.style import SectionSet
+from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
+from job_finder.extract.ai import Usage
+
+SECTIONS = SectionSet("default", (), ("summary", "experience", "skills"), 2)
+
+
+def _answer() -> TailorAnswer:
+    return TailorAnswer(
+        summary="A careful administrator.",
+        experience=[],
+        projects=[],
+        skills=[],
+        education=[],
+        languages=[],
+        qualifications=[],
+        stretches=[],
+    )
+
+
+def tailor_for(
+    answers: list[dict[str, Any] | int], captured: list[dict[str, Any]]
+) -> Tailor:
+    reader = reader_for(answers, captured)
+    return Tailor(reader._client, model="claude-sonnet-5-5")
+
+
+def _call(tailor: Tailor, **kw: Any) -> tuple[TailorAnswer, Usage]:
+    return tailor.tailor_cv(
+        sample_cv(), "We need an admin.", language="en", sections=SECTIONS, **kw
+    )
+
+
+def test_tailor_parses_answer():
+    captured: list[dict[str, Any]] = []
+    tailor = tailor_for([_message(_answer().model_dump_json())], captured)
+    answer, usage = _call(tailor)
+    assert answer == _answer()
+    assert usage == Usage(1000, 200)
+    text = captured[0]["messages"][0]["content"]
+    assert text.startswith("Master CV (indexes are positions in each list):")
+    assert "Job ad:\nWe need an admin." in text
+    assert (
+        "Write the CV in English. Sections, in this order: summary, experience, skills"
+        in text
+    )
+    assert "Your last version" not in text
+
+
+def test_sends_schema_model_and_fallbacks():
+    captured: list[dict[str, Any]] = []
+    _call(tailor_for([_message(_answer().model_dump_json())], captured))
+    body = captured[0]
+    assert body["model"] == "claude-sonnet-5-5"
+    assert body["output_config"]["format"] == {
+        "type": "json_schema",
+        "schema": TAILOR_SCHEMA,
+    }
+    assert body["fallbacks"] == "default"
+
+
+def test_problems_and_banned_go_into_message():
+    captured: list[dict[str, Any]] = []
+    tailor = tailor_for([_message(_answer().model_dump_json())], captured)
+    _call(tailor, problems=["skill X is new", "too long"], banned=["team player"])
+    text = captured[0]["messages"][0]["content"]
+    assert (
+        "Your last version broke these rules; fix them:\n- skill X is new\n- too long"
+        in text
+    )
+    assert "Don't use these phrases: team player" in text
+
+
+def test_never_sees_contact():
+    captured: list[dict[str, Any]] = []
+    _call(tailor_for([_message(_answer().model_dump_json())], captured))
+    sent = json.dumps(captured, ensure_ascii=False)
+    for secret in ("Teszt Elek", "teszt@example.com", "+36 1 234 5678"):
+        assert secret not in sent
+
+
+def test_refusal_is_invalid():
+    captured: list[dict[str, Any]] = []
+    tailor = tailor_for([_message("", stop_reason="refusal")], captured)
+    with pytest.raises(CvInvalid) as caught:
+        _call(tailor)
+    assert caught.value.usage == Usage(1000, 200)
+
+
+def test_bad_json_is_invalid():
+    captured: list[dict[str, Any]] = []
+    with pytest.raises(CvInvalid):
+        _call(tailor_for([_message('{"summary": 1}')], captured))
+
+
+def test_read_cv_still_works():
+    captured: list[dict[str, Any]] = []
+    reader = reader_for([_message(_import_answer([]))], captured)
+    assert reader.read_cv("CV text")[0].cv == sample_cv()

@@ -1,19 +1,23 @@
 """Claude reads a CV into a master CV, and translates one (worker only)."""
 
+from collections.abc import Sequence
 from typing import Any, Literal
 
 import anthropic
 import pydantic
 
-from job_finder.config import CV_MODEL
+from job_finder.config import CV_MODEL, TAILOR_MODEL
 from job_finder.cv.checks import translation_problems
 from job_finder.cv.model import CV_SCHEMA, IMPORT_SCHEMA, ImportAnswer, MasterCV
 from job_finder.cv.paths import valid_paths
+from job_finder.cv.style import SectionSet
+from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v1"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
+CV_TAILOR_VERSION = "cv-tailor-v1"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -52,6 +56,43 @@ current, every skill level and year.
 - Use the formal, professional wording good CVs in {language} use.
 """
 
+TAILOR_PROMPT = """\
+You write one person's CV for one job. Your goal is to get this person hired for this \
+job. Sell as hard as is honest: the best matches first, in the strongest true wording. \
+Write formally and professionally, like good CVs in this field: no casual words, no \
+jokes, no emoji.
+
+You choose and write; you don't state facts. You get the person's master CV as JSON \
+and the job ad. Pick master items by their index (the position in their list). Leave \
+out what doesn't help this job. Order the bullets by relevance. Job titles, employers, \
+dates, places and levels are filled in by code, not by you.
+
+Allowed (green):
+- Reorder, choose what to stress, leave things out.
+- Stronger verbs.
+- The ad's own words for skills the person really has.
+- A summary written for this job.
+
+Stretches (yellow): when you raise a level ("helped with" becomes "managed"), or give \
+a skill a broader name ("Splunk basics" becomes "SIEM tools"), list it in stretches \
+with its path and the master CV's wording. The person must confirm each one.
+
+Never (red):
+- A skill, tool, employer, job title, date, degree, certificate or number that the \
+master CV does not have.
+- A higher skill level than the master CV gives.
+- Contact details.
+- The hiring company's name.
+
+The test for every line: could the person defend it in an interview? If not, leave it \
+out.
+
+Avoid stock phrases; the message lists the ones that are banned.
+
+Length: the summary is 2 to 4 sentences. Each job has 2 to 5 bullets, each one line \
+where possible.
+"""
+
 _LANGUAGES = {"hu": "Hungarian", "en": "English"}
 
 
@@ -71,7 +112,9 @@ class CvReader:
 
     def read_cv(self, text: str) -> tuple[ImportAnswer, Usage]:
         """The CV's text → the master CV, its contact details and the unsure paths."""
-        answer, usage = self._ask(IMPORT_PROMPT, f"CV text:\n{text}", IMPORT_SCHEMA)
+        answer, usage = _ask(
+            self._client, self.model, IMPORT_PROMPT, f"CV text:\n{text}", IMPORT_SCHEMA
+        )
         try:
             parsed = ImportAnswer.model_validate_json(answer)
         except pydantic.ValidationError as exc:
@@ -94,7 +137,9 @@ class CvReader:
                 if problems
                 else ""
             )
-            answer, usage = self._ask(system, message + retry, CV_SCHEMA)
+            answer, usage = _ask(
+                self._client, self.model, system, message + retry, CV_SCHEMA
+            )
             used = Usage(
                 used.input_tokens + usage.input_tokens,
                 used.output_tokens + usage.output_tokens,
@@ -108,39 +153,88 @@ class CvReader:
                 return out, used
         raise CvInvalid("translation changed facts: " + "; ".join(problems), used)
 
-    def _ask(
-        self, system: str, message: str, schema: dict[str, Any]
-    ) -> tuple[str, Usage]:
-        try:
-            response = self._client.beta.messages.create(
-                model=self.model,
-                max_tokens=16000,
-                system=system,
-                output_config={
-                    "effort": "medium",
-                    "format": {"type": "json_schema", "schema": schema},
-                },
-                messages=[{"role": "user", "content": message}],
-                # A safety classifier's refusal is retried on a fallback model.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
-        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
-            raise ExtractorUnavailable(
-                f"API key rejected (HTTP {exc.status_code})", fatal=True
-            ) from exc
-        except anthropic.APIStatusError as exc:
-            raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
-        except anthropic.APIError as exc:
-            raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 
-        usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
-        if response.stop_reason in ("refusal", "max_tokens"):
-            raise CvInvalid(f"stop_reason {response.stop_reason}", usage)
-        text = next((b.text for b in response.content if b.type == "text"), "")
-        if not text:
-            raise CvInvalid("no text in the answer", usage)
-        return text, usage
+class Tailor:
+    def __init__(
+        self, client: anthropic.Anthropic, *, model: str = TAILOR_MODEL
+    ) -> None:
+        self._client = client
+        self.model = model
+
+    def tailor_cv(
+        self,
+        master: MasterCV,
+        ad_text: str,
+        *,
+        language: Literal["hu", "en"],
+        sections: SectionSet,
+        problems: Sequence[str] = (),
+        banned: Sequence[str] = (),
+    ) -> tuple[TailorAnswer, Usage]:
+        """One call: the master CV and the ad → picks and wording for this job.
+
+        The worker owns the retry: it passes the broken rules as `problems`.
+        """
+        message = (
+            "Master CV (indexes are positions in each list):\n"
+            f"{master.model_dump_json()}\n\n"
+            f"Job ad:\n{ad_text}\n\n"
+            f"Write the CV in {_LANGUAGES[language]}. "
+            f"Sections, in this order: {', '.join(sections.sections)}."
+        )
+        if banned:
+            message += "\n\nDon't use these phrases: " + "; ".join(banned) + "."
+        if problems:
+            message += "\n\nYour last version broke these rules; fix them:\n" + (
+                "\n".join(f"- {p}" for p in problems)
+            )
+        answer, usage = _ask(
+            self._client, self.model, TAILOR_PROMPT, message, TAILOR_SCHEMA
+        )
+        try:
+            return TailorAnswer.model_validate_json(answer), usage
+        except pydantic.ValidationError as exc:
+            raise CvInvalid(_mismatch(exc), usage) from exc
+
+
+def _ask(
+    client: anthropic.Anthropic,
+    model: str,
+    system: str,
+    message: str,
+    schema: dict[str, Any],
+) -> tuple[str, Usage]:
+    """One structured-output call; API trouble and unusable stops become errors."""
+    try:
+        response = client.beta.messages.create(
+            model=model,
+            max_tokens=16000,
+            system=system,
+            output_config={
+                "effort": "medium",
+                "format": {"type": "json_schema", "schema": schema},
+            },
+            messages=[{"role": "user", "content": message}],
+            # A safety classifier's refusal is retried on a fallback model.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
+        raise ExtractorUnavailable(
+            f"API key rejected (HTTP {exc.status_code})", fatal=True
+        ) from exc
+    except anthropic.APIStatusError as exc:
+        raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
+    except anthropic.APIError as exc:
+        raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
+
+    usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
+    if response.stop_reason in ("refusal", "max_tokens"):
+        raise CvInvalid(f"stop_reason {response.stop_reason}", usage)
+    text = next((b.text for b in response.content if b.type == "text"), "")
+    if not text:
+        raise CvInvalid("no text in the answer", usage)
+    return text, usage
 
 
 def _mismatch(exc: pydantic.ValidationError) -> str:
