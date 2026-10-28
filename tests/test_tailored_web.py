@@ -380,3 +380,305 @@ def test_error_text_resolves_every_key_and_falls_back(db_path):
         "cv.error.unexpected"
     )
     conn.close()
+
+
+# --- the check screen ----------------------------------------------------------------
+
+
+def _check_setup(db_path: Path, client: TestClient, status: str = "draft", *, pdf=True):
+    """A master CV, a liked job and its tailored CV; returns (decision, tailored id)."""
+    _master(db_path)
+    decision = _swipe(client, 1)
+    tailored_id = _stored(db_path, decision)
+    conn = _db(db_path)
+    if not pdf:
+        conn.execute("UPDATE tailored_cvs SET pdf = NULL, pages = NULL")
+    if status != "draft":
+        set_status(conn, tailored_id, status, at=NOW)  # type: ignore[arg-type]
+    conn.commit()
+    conn.close()
+    return decision, tailored_id
+
+
+def _confirm_all(client: TestClient, tid: int) -> dict:
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    for mark in out["marks"]:
+        if mark["zone"] == "yellow":
+            client.post(
+                f"/api/tailored/{tid}/confirm",
+                json={"path": mark["path"]},
+                headers=JSON,
+            )
+    return client.get(f"/api/tailored/{tid}", headers=ME).json()
+
+
+def _fix_reds(client: TestClient, tid: int) -> dict:
+    """Remove the skill that has no source (the sample's one red mark)."""
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    for mark in out["marks"]:
+        if mark["zone"] == "red" and mark["reason"] == "cv.mark.no_source":
+            client.post(
+                f"/api/tailored/{tid}/remove", json={"path": mark["path"]}, headers=JSON
+            )
+    return _confirm_all(client, tid)
+
+
+def test_page_renders_marks(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    response = client.get(f"/cv/tailored/{tid}", headers=ME)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.text, "html.parser")
+    assert soup.select(".tmark--red")
+    assert soup.select(".tmark--yellow")
+    assert "Confirm" in soup.get_text(" ")
+    approve = soup.select_one("[data-approve]")
+    assert approve is not None and approve.has_attr("disabled")
+    assert soup.select_one("textarea[data-path='summary']")
+    assert soup.select_one("[data-path='experience[0].bullets']")
+    assert "Rendszergazda 1" in soup.get_text(" ")  # the job's title
+
+
+def test_api_marks_and_can_approve(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    assert out["status"] == "draft"
+    assert out["can_approve"] is False
+    assert {m["reason"] for m in out["marks"]} >= {
+        "cv.mark.no_source",
+        "cv.mark.stretch",
+    }
+    assert out["language"] == "hu"
+    assert out["section_set"] == "default"
+
+
+def test_edit_new_number_is_red(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    response = client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "experience[0].bullets", "value": ["Cut costs by 40%"]},
+        headers=JSON,
+    )
+    assert response.status_code == 200
+    out = response.json()
+    claim = [
+        m
+        for m in out["marks"]
+        if m["path"] == "experience[0].bullets" and m["reason"] == "cv.mark.new_claim"
+    ]
+    assert claim and "40" in claim[0]["detail"] and claim[0]["zone"] == "red"
+    assert out["can_approve"] is False
+
+
+def test_edit_clears_the_pdf(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "summary", "value": "Új összefoglaló"},
+        headers=JSON,
+    )
+    conn = _db(db_path)
+    stored = get_tailored(conn, 1, tid)
+    conn.close()
+    assert stored is not None and not stored.has_pdf
+
+
+def test_edit_fact_path_422(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    response = client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "experience[0].title", "value": "Boss"},
+        headers=JSON,
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == t("cv.error.fact_field")
+    removed = client.post(
+        f"/api/tailored/{tid}/remove", json={"path": "stretches[0]"}, headers=JSON
+    )
+    assert removed.status_code == 422
+
+
+def test_confirm_needs_a_yellow_mark(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    red = next(m for m in out["marks"] if m["zone"] == "red")
+    response = client.post(
+        f"/api/tailored/{tid}/confirm", json={"path": red["path"]}, headers=JSON
+    )
+    assert response.status_code == 422
+    nothing = client.post(
+        f"/api/tailored/{tid}/confirm", json={"path": "summary"}, headers=JSON
+    )
+    assert nothing.status_code == 422
+
+
+def test_live_rule_problem_after_edit(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    response = client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": "summary", "value": "I am a team player"},
+        headers=JSON,
+    )
+    assert any(p.startswith("cv.problem.banned") for p in response.json()["problems"])
+
+
+def test_confirm_yellow_then_approve(client, db_path):
+    _, tid = _check_setup(db_path, client, pdf=False)
+    out = _fix_reds(client, tid)
+    assert out["can_approve"] is True, out
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.status_code == 200
+    assert response.json()["status"] == "rendering"
+    conn = _db(db_path)
+    renders = conn.execute(
+        "SELECT tailored_id, status FROM ai_requests WHERE kind = 'cv_render'"
+    ).fetchall()
+    conn.close()
+    assert [(r[0], r[1]) for r in renders] == [(tid, "queued")]
+    # a second tap is refused: it is not a draft any more
+    again = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert again.status_code == 409
+
+
+def test_approve_with_fresh_pdf_is_immediate(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    # confirm and remove would clear the PDF, so give it back afterwards
+    out = _fix_reds(client, tid)
+    assert out["can_approve"]
+    conn = _db(db_path)
+    conn.execute("UPDATE tailored_cvs SET pdf = x'25504446', pages = 1")
+    conn.commit()
+    conn.close()
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.status_code == 200
+    assert response.json()["status"] == "approved"
+    conn = _db(db_path)
+    assert (
+        conn.execute(
+            "SELECT count(*) FROM ai_requests WHERE kind = 'cv_render'"
+        ).fetchone()[0]
+        == 0
+    )
+    stored = get_tailored(conn, 1, tid)
+    conn.close()
+    assert stored is not None and stored.approved_at
+
+
+def test_approve_too_many_pages_renders(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    _fix_reds(client, tid)
+    conn = _db(db_path)
+    conn.execute("UPDATE tailored_cvs SET pdf = x'25504446', pages = 9")
+    conn.commit()
+    conn.close()
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.json()["status"] == "rendering"
+
+
+def test_approve_blocked_409(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.status_code == 409
+    assert response.json()["detail"] == t("cv.error.not_ready")
+    conn = _db(db_path)
+    assert (
+        conn.execute("SELECT count(*) FROM ai_requests").fetchone()[0] == 1
+    )  # the tailor
+    conn.close()
+
+
+def test_stored_render_problem_does_not_block_approval(client, db_path):
+    _, tid = _check_setup(db_path, client, pdf=False)
+    _fix_reds(client, tid)
+    conn = _db(db_path)
+    set_status(conn, tid, "draft", at=NOW, problems=["cv.problem.render_failed"])
+    conn.commit()
+    conn.close()
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    assert "cv.problem.render_failed" in out["problems"]
+    assert out["can_approve"] is True
+
+
+def test_pdf_only_when_approved(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    assert client.get(f"/cv/tailored/{tid}/pdf", headers=ME).status_code == 404
+    conn = _db(db_path)
+    set_status(conn, tid, "approved", at=NOW)
+    conn.execute("UPDATE postings SET company = 'Éva & \"Fiai\" Kft.'")
+    conn.commit()
+    conn.close()
+    response = client.get(f"/cv/tailored/{tid}/pdf", headers=ME)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["cache-control"] == "no-store"
+    disposition = response.headers["content-disposition"]
+    assert (
+        disposition == 'inline; filename="CV - Eva & Fiai Kft. - Rendszergazda 1.pdf"'
+    )
+    assert response.content.startswith(b"%PDF")
+
+
+def test_other_account_404(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    conn = _db(db_path)
+    set_status(conn, tid, "approved", at=NOW)
+    conn.commit()
+    conn.close()
+    body = {"path": "summary", "value": "x"}
+    for method, url, payload in [
+        ("get", f"/cv/tailored/{tid}", None),
+        ("get", f"/api/tailored/{tid}", None),
+        ("post", f"/api/tailored/{tid}/field", body),
+        ("post", f"/api/tailored/{tid}/remove", {"path": "skills[0]"}),
+        ("post", f"/api/tailored/{tid}/confirm", {"path": "skills[0]"}),
+        ("post", f"/api/tailored/{tid}/approve", {}),
+        ("get", f"/cv/tailored/{tid}/pdf", None),
+    ]:
+        if method == "get":
+            response = client.get(url, headers=OTHER)
+        else:
+            response = client.post(url, json=payload, headers=OTHER)
+        assert response.status_code == 404, url
+    page = client.get(f"/cv/tailored/{tid}", headers=OTHER)
+    assert "This CV is gone" in page.text
+    assert client.get("/cv/tailored/999", headers=ME).status_code == 404
+
+
+def test_master_gone_blocks(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    _fix_reds(client, tid)
+    conn = _db(db_path)
+    conn.execute("DELETE FROM master_cvs")
+    conn.commit()
+    conn.close()
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    assert "cv.problem.master_gone" in out["problems"]
+    assert out["can_approve"] is False
+    page = client.get(f"/cv/tailored/{tid}", headers=ME)
+    assert page.status_code == 200
+    assert "master CV" in page.text
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.status_code == 409
+
+
+def test_approved_is_read_only(client, db_path):
+    _, tid = _check_setup(db_path, client, "approved")
+    for url, body in [
+        (f"/api/tailored/{tid}/field", {"path": "summary", "value": "x"}),
+        (f"/api/tailored/{tid}/remove", {"path": "skills[0]"}),
+        (f"/api/tailored/{tid}/confirm", {"path": "skills[1]"}),
+        (f"/api/tailored/{tid}/approve", {}),
+    ]:
+        assert client.post(url, json=body, headers=JSON).status_code == 409, url
+    soup = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    assert not soup.select("textarea, input[type=text]")
+    assert soup.select_one(f"a[href='/cv/tailored/{tid}/pdf']")
+
+
+def test_rendering_page_polls(client, db_path):
+    _, tid = _check_setup(db_path, client, "rendering")
+    soup = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    assert soup.select_one("[data-waiting]")

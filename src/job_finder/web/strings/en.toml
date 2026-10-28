@@ -348,12 +348,49 @@ no_master_en = "The ad is in English, and you have no approved English CV. Appro
 not_liked = "This job isn't liked any more."
 already_sent = "You marked this job applied, so its CV is kept as it was sent."
 not_ready = "This CV isn't ready for that yet."
+fact_field = "This part is copied from your CV and can't be edited here."
+required = "{field} can't be empty."
+bad_value = "{field}: {reason}"
+bad_field = "That field can't be changed."
+
+[cv.tailored]
+title = "CV for this job"
+gone = "This CV is gone (the like was undone or the ad closed)."
+open_ad = "Open ad"
+hint = "Fix every red line and confirm every yellow one, then approve. Any change needs a new PDF."
+problems = "Fix before approving"
+confirm = "Confirm"
+confirmed = "Confirmed"
+was = "was: {text}"
+rendering = "Drawing the PDF…"
+approved = "Approved. This CV can't be edited any more."
+open_pdf = "Open PDF"
+detail = "{text}: {detail}"
+
+[cv.problem]
+banned = "A phrase to avoid"
+language = "Written in the wrong language"
+contact = "Contact details are in the text"
+no_summary = "The summary is empty"
+too_long = "The PDF is too long"
+render_failed = "The PDF could not be drawn: approve again to retry"
+master_gone = "The master CV this was made from is gone: approve it again on the CV page"
+new_claim = "Something new that is not in your CV"
+no_source = "A skill that is not in your CV"
+
+[cv.mark]
+new_claim = "Not in your CV: remove it"
+no_source = "Not in your CV: remove this skill"
+broader_name = "Named more broadly than in your CV"
+raised_level = "Stronger wording than in your CV"
+stretch = "Claims more than your CV does"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
 [js]
 offline = "Can't reach the Asus. Try again."
 save_failed = "Couldn't save ({status})"
 applied_today = "Applied today"
+confirm_remove = "Remove this?"
 
 [js.to_decide]
 one = "{n} to decide"

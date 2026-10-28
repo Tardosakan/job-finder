@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block head %}{% if checked %}<script src="{{ static_url("tailored.js") }}" defer></script>{% endif %}{% endblock %}
+{% block title %}{{ t("cv.tailored.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% macro marks_of(marks) %}
+{% for m in marks %}
+<p class="tmark tmark--{{ m.zone }}">
+  {{ icon("error" if m.zone == "red" else "warning") }}
+  <span class="tmark__text"><strong>{{ m.text }}</strong>{% if m.zone == "red" and m.detail %} {{ m.detail }}{% endif %}
+    {% if m.was %}<span class="tmark__was">{{ t("cv.tailored.was", text=m.was) }}</span>{% endif %}</span>
+  {% if m.zone == "yellow" and m.confirmed %}<span class="tmark__done">{{ icon("check") }}{{ t("cv.tailored.confirmed") }}</span>
+  {% elif m.zone == "yellow" and out.status == "draft" %}<button type="button" class="jf-btn jf-btn--tonal" data-confirm="{{ m.path }}">{{ t("cv.tailored.confirm") }}</button>{% endif %}
+</p>
+{% endfor %}
+{% endmacro %}
+{% macro field_input(f) %}
+<div class="cv-field tfield{% if f.marks %} tfield--{{ "red" if f.marks | selectattr("zone", "equalto", "red") | list else "yellow" }}{% endif %}">
+  <label>
+    <span class="cv-field__label">{{ f.label }}</span>
+    {% if out.status != "draft" %}
+    <span class="tfield__text">{{ f.value if f.kind != "lines" else f.value | join("\n") }}</span>
+    {% elif f.kind == "lines" %}
+    <textarea rows="{{ [f.value | length + 1, 2] | max }}" data-path="{{ f.path }}" data-lines>{{ f.value | join("\n") }}</textarea>
+    {% elif f.kind == "area" %}
+    <textarea rows="4" data-path="{{ f.path }}">{{ f.value }}</textarea>
+    {% else %}
+    <input type="text" data-path="{{ f.path }}" value="{{ f.value }}">
+    {% endif %}
+  </label>
+  {{ marks_of(f.marks) }}
+</div>
+{% endmacro %}
+{% block content %}
+{% if not checked %}
+<div class="jf-empty">
+  {{ icon("description") }}
+  <p>{{ t("cv.tailored.gone") }}</p>
+</div>
+{% else %}
+<section class="cv" data-tailored="{{ out.id }}">
+  <header class="cv__head">
+    <h2>{{ out.title }}</h2>
+    <a class="jf-btn jf-btn--text" href="{{ out.url }}" target="_blank" rel="noopener">{{ t("cv.tailored.open_ad") }}{{ icon("open_in_new") }}</a>
+  </header>
+  {% if out.company %}<p class="cv__hint">{{ out.company }}</p>{% endif %}
+  <p class="cv-error" role="alert" hidden></p>
+  {% if out.status == "rendering" %}
+  <div class="jf-banner" role="status" data-waiting>{{ icon("schedule") }}<p><strong>{{ t("cv.tailored.rendering") }}</strong></p></div>
+  {% elif out.status == "draft" %}
+  <p class="cv__hint">{{ t("cv.tailored.hint") }}</p>
+  {% else %}
+  <div class="jf-banner">{{ icon("check_circle") }}<p><strong>{{ t("cv.tailored.approved") }}</strong></p></div>
+  {% endif %}
+  {% if out.problem_texts and out.status in ("draft", "rendering") %}
+  <div class="jf-banner jf-banner--error" role="alert">{{ icon("error") }}<div><p><strong>{{ t("cv.tailored.problems") }}</strong></p>
+    {% for text in out.problem_texts %}<p>{{ text }}</p>{% endfor %}</div></div>
+  {% endif %}
+  {% if other %}<div class="cv-section">{{ marks_of(other) }}</div>{% endif %}
+  {% for section in sections %}
+  <div class="cv-section">
+    <h3>{{ section.title }}</h3>
+    {% for item in section.items %}
+    <div class="cv-item">
+      {% if item.head or item.sub %}<p class="titem__head"><strong>{{ item.head }}</strong>{% if item.sub %} <span>{{ item.sub }}</span>{% endif %}</p>{% endif %}
+      {% for f in item.fields %}{{ field_input(f) }}{% endfor %}
+      {{ marks_of(item.marks) }}
+      {% if item.removable and out.status == "draft" %}<button type="button" class="jf-btn jf-btn--outlined cv-remove" data-remove="{{ item.path }}">{{ icon("delete") }}{{ t("cv.remove") }}</button>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% if out.status == "draft" %}
+  <button type="button" class="jf-btn jf-btn--filled cv-approve" data-approve {% if not out.can_approve %}disabled{% endif %}>{{ icon("check") }}{{ t("cv.approve") }}</button>
+  {% elif out.status == "approved" %}
+  <a class="jf-btn jf-btn--filled cv-approve" href="/cv/tailored/{{ out.id }}/pdf" target="_blank" rel="noopener">{{ icon("description") }}{{ t("cv.tailored.open_pdf") }}</a>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

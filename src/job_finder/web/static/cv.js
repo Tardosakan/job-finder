@@ -75,6 +75,7 @@
 
   for (const button of document.querySelectorAll("[data-remove]")) {
     button.addEventListener("click", () => {
+      if (!confirm(jfText("confirm_remove"))) return;
       const cv = button.closest("[data-cv]").dataset.cv;
       run(async () => {
         await post(`/api/cv/${cv}/remove`, { path: button.dataset.remove });

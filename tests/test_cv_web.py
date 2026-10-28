@@ -370,3 +370,24 @@ def test_contact_in_body_is_highlighted(client, db_path):
     assert {"path": "goal", "reason": "cv.flag.contact_in_body"} in [
         {"path": h["path"], "reason": h["reason"]} for h in shown["highlights"]
     ]
+
+
+def test_clear_required_field_readable_error(client, db_path):
+    cv_id = _draft(db_path)
+    cleared = client.post(
+        f"/api/cv/{cv_id}/field",
+        json={"path": "experience[0].title", "value": ""},
+        headers=A,
+    )
+    assert cleared.status_code == 422
+    assert cleared.json()["detail"] == "Job title can't be empty."
+    contact = client.post(
+        f"/api/cv/{cv_id}/field", json={"path": "contact.name", "value": ""}, headers=A
+    )
+    assert contact.json()["detail"] == "Name can't be empty."
+    date = client.post(
+        f"/api/cv/{cv_id}/field",
+        json={"path": "experience[0].start", "value": "05/2021"},
+        headers=A,
+    )
+    assert "YYYY" in date.json()["detail"]

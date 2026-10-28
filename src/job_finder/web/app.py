@@ -28,6 +28,7 @@ from starlette.types import Scope
 
 from job_finder.config import Settings
 from job_finder.cv.paths import BadPath
+from job_finder.cv.style import load_style
 from job_finder.db.accounts import account_for_login, cv_after_like, set_cv_after_like
 from job_finder.db.connection import connect
 from job_finder.db.cv import approve, approved_cv, edit_field, get_cv, remove_item
@@ -50,7 +51,18 @@ from job_finder.db.requests import (
     queue_request,
 )
 from job_finder.db.runs import recent_runs
-from job_finder.db.tailored import account_tailored, send, tailored_for_decision
+from job_finder.db.tailored import (
+    StoredTailored,
+    account_tailored,
+    confirm,
+    edit_tailored,
+    get_tailored,
+    remove_tailored_item,
+    send,
+    set_status,
+    tailored_for_decision,
+    tailored_pdf,
+)
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -88,6 +100,7 @@ from job_finder.web.cv import (
     ImportIn,
     PathIn,
     RequestOut,
+    bad_value_text,
     cv_out,
     cv_sections,
     cv_state,
@@ -110,8 +123,13 @@ from job_finder.web.display import (
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 from job_finder.web.tailored import (
     SavedCv,
+    TailoredOut,
     TailoredStateOut,
+    check,
+    fresh_pdf,
+    pdf_filename,
     saved_cv,
+    tailored_sections,
     tailored_stage,
 )
 
@@ -156,6 +174,7 @@ def create_app(settings: Settings) -> FastAPI:
         js_strings=js_strings,
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    style = load_style(settings.cv_style_path)
 
     @app.middleware("http")
     async def only_the_user(request: Request, call_next: RequestResponseEndpoint):
@@ -473,7 +492,7 @@ def create_app(settings: Settings) -> FastAPI:
                     conn, profile_of(request), cv_id, change.path, change.value
                 )
             except BadPath as exc:
-                raise HTTPException(422, str(exc)) from None
+                raise HTTPException(422, bad_value_text(exc)) from None
             if stored is None:
                 raise HTTPException(404, t("cv.error.no_cv"))
             return cv_out(stored, today=today())
@@ -484,7 +503,7 @@ def create_app(settings: Settings) -> FastAPI:
             try:
                 stored = remove_item(conn, profile_of(request), cv_id, item.path)
             except BadPath as exc:
-                raise HTTPException(422, str(exc)) from None
+                raise HTTPException(422, bad_value_text(exc)) from None
             if stored is None:
                 raise HTTPException(404, t("cv.error.no_cv"))
             return cv_out(stored, today=today())
@@ -605,6 +624,134 @@ def create_app(settings: Settings) -> FastAPI:
             )
             queued = open_request_for(conn, profile_id, decision_id)
             return tailored_stage(queued, stored, decision_id=decision_id)
+
+    # ---- The tailored CV's check screen ----------------------------------------
+
+    def draft_or_error(
+        conn: sqlite3.Connection, profile_id: int, tailored_id: int
+    ) -> StoredTailored:
+        stored = get_tailored(conn, profile_id, tailored_id)
+        if stored is None:
+            raise HTTPException(404, t("cv.tailored.gone"))
+        if stored.status != "draft":
+            raise HTTPException(409, t("cv.error.not_ready"))
+        return stored
+
+    def checked_out(
+        conn: sqlite3.Connection, profile_id: int, tailored_id: int
+    ) -> TailoredOut:
+        stored = get_tailored(conn, profile_id, tailored_id)
+        if stored is None:
+            raise HTTPException(404, t("cv.tailored.gone"))
+        return check(conn, stored, style).out
+
+    @app.get("/cv/tailored/{tailored_id}", response_class=HTMLResponse)
+    def tailored_page(request: Request, tailored_id: int) -> Response:
+        with reading() as conn:
+            stored = get_tailored(conn, profile_of(request), tailored_id)
+            if stored is None:
+                response = page(request, "tailored.html", conn, checked=None)
+                response.status_code = 404
+                return response
+            checked = check(conn, stored, style)
+            sections, other = tailored_sections(checked)
+            return page(
+                request,
+                "tailored.html",
+                conn,
+                checked=checked,
+                out=checked.out,
+                sections=sections,
+                other=other,
+            )
+
+    @app.get("/api/tailored/{tailored_id}")
+    def api_tailored_one(request: Request, tailored_id: int) -> TailoredOut:
+        with reading() as conn:
+            return checked_out(conn, profile_of(request), tailored_id)
+
+    @app.post("/api/tailored/{tailored_id}/field")
+    def tailored_field(
+        request: Request, tailored_id: int, change: FieldIn
+    ) -> TailoredOut:
+        profile_id = profile_of(request)
+        with writing() as conn:
+            draft_or_error(conn, profile_id, tailored_id)
+            try:
+                edit_tailored(conn, profile_id, tailored_id, change.path, change.value)
+            except BadPath as exc:
+                raise HTTPException(422, bad_value_text(exc)) from None
+            return checked_out(conn, profile_id, tailored_id)
+
+    @app.post("/api/tailored/{tailored_id}/remove")
+    def tailored_remove(
+        request: Request, tailored_id: int, item: PathIn
+    ) -> TailoredOut:
+        profile_id = profile_of(request)
+        with writing() as conn:
+            draft_or_error(conn, profile_id, tailored_id)
+            try:
+                remove_tailored_item(conn, profile_id, tailored_id, item.path)
+            except BadPath as exc:
+                raise HTTPException(422, bad_value_text(exc)) from None
+            return checked_out(conn, profile_id, tailored_id)
+
+    @app.post("/api/tailored/{tailored_id}/confirm")
+    def tailored_confirm(
+        request: Request, tailored_id: int, item: PathIn
+    ) -> TailoredOut:
+        profile_id = profile_of(request)
+        with writing() as conn:
+            stored = draft_or_error(conn, profile_id, tailored_id)
+            yellow = {
+                m.path for m in check(conn, stored, style).marks if m.zone == "yellow"
+            }
+            if item.path not in yellow:
+                raise HTTPException(422, t("cv.error.bad_field"))
+            confirm(conn, profile_id, tailored_id, item.path)
+            return checked_out(conn, profile_id, tailored_id)
+
+    @app.post("/api/tailored/{tailored_id}/approve")
+    def tailored_approve(request: Request, tailored_id: int) -> TailoredOut:
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            stored = draft_or_error(conn, profile_id, tailored_id)
+            checked = check(conn, stored, style)
+            if not checked.out.can_approve:
+                raise HTTPException(409, t("cv.error.not_ready"))
+            if fresh_pdf(checked):
+                set_status(conn, tailored_id, "approved", at=now)
+            else:
+                set_status(conn, tailored_id, "rendering", at=now)
+                queue_request(
+                    conn,
+                    profile_id,
+                    "cv_render",
+                    at=now,
+                    decision_id=stored.decision_id,
+                    tailored_id=tailored_id,
+                )
+            return checked_out(conn, profile_id, tailored_id)
+
+    @app.get("/cv/tailored/{tailored_id}/pdf")
+    def tailored_pdf_file(request: Request, tailored_id: int) -> Response:
+        profile_id = profile_of(request)
+        with reading() as conn:
+            pdf = tailored_pdf(conn, profile_id, tailored_id)
+            stored = get_tailored(conn, profile_id, tailored_id)
+            if pdf is None or stored is None:
+                raise HTTPException(404, t("cv.tailored.gone"))
+            job = check(conn, stored, style).out
+        filename = pdf_filename(job.company, job.title)
+        return Response(
+            pdf,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
 
     @app.post("/decisions/{decision_id}/undo")
     @app.post("/api/decisions/{decision_id}/undo")

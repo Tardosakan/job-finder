@@ -4,6 +4,7 @@ The web app only queues requests and edits stored CVs; reading a PDF and every A
 call happen in the worker.
 """
 
+import re
 import sqlite3
 import types
 from dataclasses import dataclass
@@ -78,6 +79,7 @@ STORED_KEYS = (
     "cv.error.restarted",
     "cv.error.source_gone",
     "cv.error.contact_in_body",
+    "cv.error.fact_field",
     "cv.error.unexpected",
 )
 
@@ -274,3 +276,21 @@ def _literal(annotation: object) -> tuple[str, ...]:
             if get_origin(arg) is Literal:
                 return get_args(arg)
     return ()
+
+
+def bad_value_text(exc: Exception) -> str:
+    """A BadPath's message in plain words: a strings key is looked up; a pydantic
+    "where: message" names the field and says what is wrong."""
+    message = str(exc)
+    if message.startswith("cv.error."):
+        return t(message)
+    where, separator, reason = message.partition(": ")
+    if not separator:
+        return t("cv.error.bad_field")
+    name = re.split(r"[.\[]", where.replace("]", ""))[-1]
+    field = t(_FIELDS[name]) if name in _FIELDS else where
+    if reason.startswith("Input should be a valid"):
+        return t("cv.error.required", field=field)
+    return t(
+        "cv.error.bad_value", field=field, reason=reason.removeprefix("Value error, ")
+    )

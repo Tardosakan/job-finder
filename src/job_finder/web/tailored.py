@@ -4,11 +4,24 @@ The web app only queues requests and reads stored CVs; the worker writes and ren
 """
 
 import sqlite3
+import unicodedata
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
+from job_finder.cv.style import SectionSet, Style, section_set_for
+from job_finder.cv.tailor_checks import (
+    Mark,
+    ad_names,
+    blocking,
+    rule_problems,
+    tailor_marks,
+)
+from job_finder.cv.tailored import TailoredCV
+from job_finder.db.cv import approved_cv
+from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
 from job_finder.web.strings import t
@@ -112,3 +125,332 @@ def saved_cv(
     if state.stage in ("failed", "refused"):
         text = error_text(conn, state.error, cap=cap, now=now)
     return SavedCv(stage=state.stage, text=text, tailored_id=state.tailored_id)
+
+
+# ---- The check screen --------------------------------------------------------------
+
+# Every key the checks write, spelled out so the strings tests see each one in use.
+PROBLEM_KEYS = (
+    "cv.problem.banned",
+    "cv.problem.language",
+    "cv.problem.contact",
+    "cv.problem.no_summary",
+    "cv.problem.too_long",
+    "cv.problem.render_failed",
+    "cv.problem.master_gone",
+    "cv.problem.new_claim",
+    "cv.problem.no_source",
+)
+MARK_KEYS = (
+    "cv.mark.new_claim",
+    "cv.mark.no_source",
+    "cv.mark.broader_name",
+    "cv.mark.raised_level",
+    "cv.mark.stretch",
+)
+MASTER_GONE = "cv.problem.master_gone"
+# The worker's own problems: they go only when a new render replaces them, so they
+# are shown but do not block "Approve" (that is how the render is tried again).
+_RENDER_PROBLEMS = ("cv.problem.too_long", "cv.problem.render_failed")
+# What the live checks (and the marks) say again on every read.
+_LIVE_PROBLEMS = (
+    "cv.problem.banned",
+    "cv.problem.language",
+    "cv.problem.contact",
+    "cv.problem.no_summary",
+    "cv.problem.new_claim",
+    "cv.problem.no_source",
+)
+
+
+class MarkOut(BaseModel):
+    path: str
+    zone: Literal["red", "yellow"]
+    reason: str  # a strings key: cv.mark.*
+    text: str
+    detail: str
+    confirmed: bool
+
+
+class TailoredOut(BaseModel):
+    id: int
+    decision_id: int
+    status: str
+    language: Literal["hu", "en"]
+    section_set: str
+    cv: TailoredCV
+    marks: list[MarkOut]
+    problems: list[str]  # "<strings key>[: detail]"
+    problem_texts: list[str]
+    confirmed: list[str]
+    can_approve: bool
+    pages: int | None
+    max_pages: int
+    title: str
+    company: str | None
+    url: str
+
+
+@dataclass(frozen=True)
+class Checked:
+    stored: StoredTailored
+    out: TailoredOut
+    marks: list[Mark]
+    sections: SectionSet
+
+
+def problem_text(problem: str) -> str:
+    """A stored "<key>: <detail>" in plain words (a key we don't know is shown as is)."""
+    key, _, detail = problem.partition(": ")
+    if key not in PROBLEM_KEYS:
+        return problem
+    return t("cv.tailored.detail", text=t(key), detail=detail) if detail else t(key)
+
+
+def sections_of(style: Style, stored: StoredTailored) -> SectionSet:
+    return next(
+        (s for s in style.section_sets if s.name == stored.section_set),
+        section_set_for(style, None),
+    )
+
+
+def check(conn: sqlite3.Connection, stored: StoredTailored, style: Style) -> Checked:
+    """The CV with its marks and problems, computed now against the current master CV."""
+    master = approved_cv(conn, stored.profile_id, stored.language)
+    job = conn.execute(
+        "SELECT p.id AS posting_id, p.title, p.company, p.url FROM decisions d"
+        " JOIN postings p ON p.id = d.posting_id WHERE d.id = ?",
+        (stored.decision_id,),
+    ).fetchone()
+    ad = postings_with_ad(conn, [job["posting_id"]])[0]["detail_text"] or ""
+    marks: list[Mark] = []
+    live: list[str] = []
+    if master is None:
+        live.append(MASTER_GONE)
+    else:
+        marks = tailor_marks(stored.cv, master.cv, style, ad_names=ad_names(ad))
+        live = rule_problems(
+            stored.cv, language=stored.language, style=style, contact=master.contact
+        )
+    kept = [p for p in stored.problems if p.partition(": ")[0] not in _LIVE_PROBLEMS]
+    shown = [*kept, *live]
+    stops = [p for p in shown if p.partition(": ")[0] not in _RENDER_PROBLEMS]
+    sections = sections_of(style, stored)
+    out = TailoredOut(
+        id=stored.id,
+        decision_id=stored.decision_id,
+        status=stored.status,
+        language=stored.language,
+        section_set=stored.section_set,
+        cv=stored.cv,
+        marks=[
+            MarkOut(
+                path=m.path,
+                zone=m.zone,
+                reason=m.reason,
+                text=t(m.reason),
+                detail=m.detail,
+                confirmed=m.path in stored.confirmed,
+            )
+            for m in marks
+        ],
+        problems=shown,
+        problem_texts=[problem_text(p) for p in shown],
+        confirmed=stored.confirmed,
+        can_approve=stored.status == "draft"
+        and not blocking(marks, stored.confirmed, stops),
+        pages=stored.pages,
+        max_pages=sections.max_pages,
+        title=job["title"],
+        company=job["company"],
+        url=job["url"],
+    )
+    return Checked(stored, out, marks, sections)
+
+
+def fresh_pdf(checked: Checked) -> bool:
+    """A PDF of exactly this text (an edit clears it) that fits the page limit."""
+    pages = checked.stored.pages
+    return (
+        checked.stored.has_pdf
+        and pages is not None
+        and pages <= checked.sections.max_pages
+    )
+
+
+def pdf_filename(company: str | None, title: str) -> str:
+    """ "CV - <company> - <title>.pdf" in plain ASCII: accents folded, the rest dropped."""
+    name = f"CV - {company or '-'} - {title}"
+    folded = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    clean = "".join(c for c in folded if c.isprintable() and c not in '"\\/')
+    return " ".join(clean.split()) + ".pdf"
+
+
+# ---- The page: each section of the CV, in the set's order ------------------------
+
+
+@dataclass(frozen=True)
+class MarkView:
+    path: str
+    zone: str
+    text: str
+    detail: str
+    was: str | None  # a yellow mark's "was: …"
+    confirmed: bool
+
+
+@dataclass(frozen=True)
+class FieldView:
+    path: str
+    label: str
+    kind: Literal["text", "area", "lines"]
+    value: str | list[str]
+    marks: list[MarkView]
+
+
+@dataclass(frozen=True)
+class ItemView:
+    path: str  # "" for the summary
+    head: str
+    sub: str
+    fields: list[FieldView]
+    marks: list[MarkView]
+    removable: bool
+
+
+@dataclass(frozen=True)
+class SectionView:
+    name: str
+    title: str
+    items: list[ItemView]
+
+
+def _span(start: str | None, end: str | None, current: bool = False) -> str:
+    if not start and not end:
+        return ""
+    return f"{start or ''}–{'' if current else end or ''}"
+
+
+def _join(*parts: str | None) -> str:
+    return " · ".join(p for p in parts if p)
+
+
+def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkView]]:
+    """The sections to draw, and the marks that sit on no field."""
+    cv = checked.stored.cv
+    out = checked.out
+    views = {
+        m.path: MarkView(
+            m.path,
+            m.zone,
+            m.text,
+            m.detail,
+            m.detail if m.zone == "yellow" else None,
+            m.confirmed,
+        )
+        for m in out.marks
+    }
+    placed: set[str] = set()
+
+    def marks_for(path: str, *, under: bool) -> list[MarkView]:
+        found = [
+            v
+            for p, v in views.items()
+            if p == path or (under and p.startswith((path + "[", path + ".")))
+        ]
+        placed.update(v.path for v in found)
+        return found
+
+    def field(path: str, name: str, kind: str, value: str | list[str]) -> FieldView:
+        return FieldView(
+            path,
+            t(f"cv.field.{name}"),
+            kind,  # type: ignore[arg-type]
+            value,
+            marks_for(path, under=True),
+        )
+
+    def item(path: str, head: str, sub: str, fields: list[FieldView]) -> ItemView:
+        return ItemView(
+            path, head, sub, fields, marks_for(path, under=False), bool(path)
+        )
+
+    builders: dict[str, list[ItemView]] = {
+        "summary": [
+            ItemView(
+                "",
+                "",
+                "",
+                [
+                    FieldView(
+                        "summary",
+                        t("cv.field.goal"),
+                        "area",
+                        cv.summary,
+                        marks_for("summary", under=True),
+                    )
+                ],
+                [],
+                False,
+            )
+        ],
+        "experience": [
+            item(
+                f"experience[{i}]",
+                j.title,
+                _join(j.employer, _span(j.start, j.end, j.current)),
+                [field(f"experience[{i}].bullets", "tasks", "lines", j.bullets)],
+            )
+            for i, j in enumerate(cv.experience)
+        ],
+        "projects": [
+            item(
+                f"projects[{i}]",
+                p.name,
+                _join(", ".join(p.tools), _span(p.start, p.end)),
+                [
+                    field(
+                        f"projects[{i}].description",
+                        "description",
+                        "area",
+                        p.description,
+                    )
+                ],
+            )
+            for i, p in enumerate(cv.projects)
+        ],
+        "skills": [
+            item(
+                f"skills[{i}]",
+                "",
+                s.level or "",
+                [field(f"skills[{i}].name", "name", "text", s.name)],
+            )
+            for i, s in enumerate(cv.skills)
+        ],
+        "education": [
+            item(
+                f"education[{i}]",
+                e.school,
+                _join(e.degree, e.field, _span(e.start, e.end)),
+                [],
+            )
+            for i, e in enumerate(cv.education)
+        ],
+        "languages": [
+            item(f"languages[{i}]", lang.language, lang.level or "", [])
+            for i, lang in enumerate(cv.languages)
+        ],
+        "qualifications": [
+            item(f"qualifications[{i}]", q.name, _join(q.issuer, q.year), [])
+            for i, q in enumerate(cv.qualifications)
+        ],
+    }
+    titles = {"summary": "cv.section.goal"}
+    sections = [
+        SectionView(name, t(titles.get(name, f"cv.section.{name}")), builders[name])
+        for name in checked.sections.sections
+        if builders.get(name)
+    ]
+    other = [v for p, v in views.items() if p not in placed]
+    return sections, other
