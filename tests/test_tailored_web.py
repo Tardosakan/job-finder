@@ -759,7 +759,8 @@ def test_red_and_yellow_on_one_field_both_shown(client, db_path):
     )
     box = soup.select_one(f"[data-path='{path}']")
     assert box is not None
-    field = box.find_parent(class_="tfield") or box.parent
+    field = box.find_parent(class_="tfield")
+    assert field is not None
     assert field.select(".tmark--red") and field.select(".tmark--yellow")
 
 

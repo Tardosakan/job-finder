@@ -653,3 +653,23 @@ mentions Hungarian; a request beats the ad's own language.
   the PDF's text ("T eszt", "Ö S S Z E FO G L A LÓ"). The files go to a temporary
   folder, because typst's dict-of-files form takes only UTF-8. **Next, its own step:**
   uploading the photo on `/cv` (stored per account, shown on the check screen).
+- **Final review** (fresh reviewer, `3a550a4..907f56e`): 0 Critical, 5 Important, all
+  fixed: a red and a yellow mark on one field now both show (`b261445`, with stretches
+  that follow a removed item or an edited field); undo and `swipes --clear` delete the
+  tailored CV under `secure_delete` and empty the WAL; the worker refuses a job that
+  `expire()` would delete (`cv.error.ad_gone`, no AI call), and a seen repost keeps a
+  CV (`job_live()`, the duplicate group); a pick `build_tailored()` dropped no longer
+  blocks approval. Deferred minors:
+  - an edited skill name with a new tool is 🟡 `broader_name`, not 🔴 (chosen in
+    `26a450a` to settle the plan's "SIEM tools" case; the plan's Task 3 says 🔴);
+  - a double tap on "Make CV" can queue two paid calls (the checks are plain SELECTs;
+    `BEGIN IMMEDIATE` or a partial unique index would fix it); a double Approve is
+    harmless;
+  - a failed retry or a Typst error after the AI call throws the paid answer away;
+  - after the master CV is approved again, marks compare against the new master by
+    the old indexes (`master_cv_id` is NULL then): show "make it again" instead;
+  - `check()` can 500 if the like is undone between two reads;
+  - the retry message to the AI carries raw keys (`cv.problem.new_claim: …`);
+  - `POST /api/decisions/{id}/cv` replaces an `approved`/`rendering` CV (the UI hides
+    the button);
+  - the instant Approve uses the PDF drawn at draft time, with that moment's contact.

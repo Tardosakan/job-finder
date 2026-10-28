@@ -1,5 +1,5 @@
 [Unit]
-Description=job-finder: the AI request worker (CV import and translation)
+Description=job-finder: the AI request worker (CV import, translation, tailored CVs)
 Documentation=https://github.com/Tardosakan/job-finder
 OnFailure=job-finder-alert@%n.service
 Wants=network-online.target
