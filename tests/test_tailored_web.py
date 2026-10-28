@@ -761,3 +761,16 @@ def test_red_and_yellow_on_one_field_both_shown(client, db_path):
     assert box is not None
     field = box.find_parent(class_="tfield") or box.parent
     assert field.select(".tmark--red") and field.select(".tmark--yellow")
+
+
+def test_undo_leaves_no_copy_of_the_cv(client, db_path):
+    # Review I3: undo cascades to the tailored CV; its bytes must not stay in the file.
+    _master(db_path)
+    decision = _swipe(client, 1)
+    _stored(db_path, decision)
+    response = client.post(f"/decisions/{decision}/undo", json={}, headers=JSON)
+    assert response.status_code == 200
+    wal = db_path.with_name(db_path.name + "-wal")
+    for file in (db_path, wal):
+        if file.exists():
+            assert b"%PDF-1.4 tailored" not in file.read_bytes()

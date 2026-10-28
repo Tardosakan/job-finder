@@ -759,6 +759,7 @@ def create_app(settings: Settings) -> FastAPI:
         with writing() as conn:
             if not undo_last(conn, profile_of(request), decision_id):
                 raise HTTPException(409, t("error.undo_not_last"))
+        empty_wal()  # the undone like's tailored CV leaves no copy in the WAL
         return UndoneOut(undone=decision_id)
 
     @app.post("/decisions/{decision_id}/applied")

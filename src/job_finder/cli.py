@@ -39,6 +39,7 @@ from job_finder.db.preferences import (
     replace_preferences,
     set_enabled,
 )
+from job_finder.db.requests import checkpoint_wal
 from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
     DEFAULT_PROFILE,
@@ -696,6 +697,7 @@ def _clear_swipes(
         return 0
     cleared = clear_decisions(conn, profile_id, include_applied=include_applied)
     conn.commit()
+    checkpoint_wal(conn)  # their tailored CVs leave no copy in the WAL
     print(f"Cleared {cleared} swipes.")
     return 0
 

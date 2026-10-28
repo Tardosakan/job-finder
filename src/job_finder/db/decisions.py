@@ -77,7 +77,10 @@ def undo_last(conn: sqlite3.Connection, profile_id: int, decision_id: int) -> bo
     """Delete the decision if it is the profile's latest and not marked applied.
 
     A thumb slip should leave no trace; an older or applied decision is real data.
+    Its tailored CV goes too (by cascade), under secure_delete; the caller runs
+    `checkpoint_wal()` after the commit.
     """
+    conn.execute("PRAGMA secure_delete = ON")
     return (
         conn.execute(
             "DELETE FROM decisions WHERE id = ? AND profile_id = ?"
@@ -94,8 +97,11 @@ def clear_decisions(
 ) -> int:
     """Delete the profile's decisions (e.g. test swipes); applied ones only if asked.
 
-    Their postings come back into the feed while they are still active.
+    Their postings come back into the feed while they are still active. Their tailored
+    CVs go too (by cascade), under secure_delete; the caller runs `checkpoint_wal()`
+    after the commit.
     """
+    conn.execute("PRAGMA secure_delete = ON")
     return conn.execute(
         "DELETE FROM decisions WHERE profile_id = ? AND (? OR applied_at IS NULL)",
         (profile_id, include_applied),
