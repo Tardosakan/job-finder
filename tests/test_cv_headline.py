@@ -32,3 +32,15 @@ def test_long_title_cut_at_a_word():
 
 def test_squeezes_spaces():
     assert short_title("  Junior   GRC  ") == "Junior GRC"
+
+
+def test_skills_in_brackets_go_whole():
+    assert short_title("Backend fejlesztő (Java, Spring)") == "Backend fejlesztő"
+
+
+def test_comma_in_the_role_stays():
+    assert short_title("C#, .NET Developer") == "C#, .NET Developer"
+
+
+def test_title_that_is_all_tail_is_empty():
+    assert short_title("- Budapest") == ""

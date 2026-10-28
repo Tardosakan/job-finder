@@ -4,17 +4,18 @@ import re
 
 MAX_LENGTH = 60
 
-# "(m/f/d)", "(f/m/x)", "(m/w/d)", "(h/n)", "(f/m/d)"…: letters split by slashes.
-_GENDER_TAG = re.compile(r"\(\s*[a-z]{1,2}(?:\s*/\s*[a-z]{1,2})+\s*\)", re.IGNORECASE)
-# What follows the role: a city, "hybrid", a team. A hyphen counts only with spaces
-# round it, so "full-stack" stays whole.
-_TAIL = re.compile(r"\s+[-–—|]\s+|\s*[|,]\s*")
+# A bracketed group: a gender tag "(m/f/d)", or skills "(Java, Spring)". Gone whole, so
+# no bracket is ever left open.
+_BRACKETS = re.compile(r"\([^)]*\)?")
+# What follows the role: a city, "hybrid", a team. A dash counts only with a space after
+# it, so "full-stack" stays whole; a comma doesn't count ("C#, .NET Developer").
+_TAIL = re.compile(r"(?:^|\s+)[-–—|]\s+|\s*\|\s*")
 
 
 def short_title(title: str) -> str:
-    """The ad's title without its gender tag and tail, at most MAX_LENGTH characters
+    """The ad's title without its bracketed groups and tail, at most MAX_LENGTH characters
     (cut at a word); "" when nothing is left."""
-    text = _GENDER_TAG.sub(" ", title)
+    text = _BRACKETS.sub(" ", title)
     text = _TAIL.split(text, maxsplit=1)[0]
     text = " ".join(text.split())
     if len(text) > MAX_LENGTH:
