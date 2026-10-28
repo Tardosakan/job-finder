@@ -4,6 +4,20 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — CV photo (9d) deployed on the Asus
+
+- Built from `docs/plan-phase-9d-cv-photo.md` (Me → CV → Photo: Edit, Remove; the
+  browser crops and shrinks it; the worker puts the current photo in every CV). Final
+  review: 0 Critical, 1 Important (Approve skipped a photo set after the draft), fixed.
+- Deployed `e97ff15` at ~16:15: timers, web and worker stopped; this morning's backup
+  renamed to `job-finder-2026-10-28-schema9.db` (9c's rollback point), then a backup with
+  the old code → `job-finder-2026-10-28.db` at 16:15, schema 10; `git pull`,
+  `uv sync --frozen`, 1337 tests passed, `init` → schema 11; all four units active.
+- **Rollback target:** `26548d8` plus `/srv/job-finder-backups/job-finder-2026-10-28.db`
+  (taken 16:15, before the migration).
+- Tried on the phone: works. A few details are off; the author fixes them in the Android
+  app later (part 4).
+
 ## 2026-10-28 — Tailored CV (9c) deployed on the Asus
 
 - Tried on the dev PC first (made-up CV, real API): two CVs, a made-up tool and number
