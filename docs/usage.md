@@ -117,6 +117,10 @@ read (facts); otherwise Saved says why. About $0.03 a CV.
 **Approve** makes the PDF (a few seconds); **Open PDF** opens it. "Mark applied" on Saved
 keeps the CV as sent. A CV not sent is deleted after 30 days, or when the job closes.
 
+**Photo:** **Me → CV → Photo → Edit** picks a picture (gallery or camera); its centre
+is cropped to a square and shrunk on the phone. CVs made from then on have it in the
+round slot; PDFs already made keep theirs. **Remove** goes back to no photo.
+
 The section order and page limit per role family, extra banned phrases and lead words go
 in an optional `cv-style.toml` (`cp cv-style.example.toml cv-style.toml`; path in
 `JOB_FINDER_CV_STYLE`).

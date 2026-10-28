@@ -54,6 +54,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   confirmed 🟡 paths with it; `expire()` deletes the unsent ones after 30 days or when the
   job closes or goes unseen for 7 (under `secure_delete`). Schema 10 adds the request
   kinds `cv_tailor` and `cv_render` and the account setting `cv_after_like`.
+  Schema 11 (9d): `profiles.photo` (the CV photo, a ≤ 1 MB JPEG/PNG) and `photo_at`;
+  `accounts.set_photo()` replaces or removes it under `secure_delete`.
   `postings.mark_duplicates()`: same-site reposts, then cross-source pairs (same company
   without legal forms, same folded title, overlapping place, both seen in 7 days; the
   posting with `feed_text` is canonical; another site's copy takes over only after the
@@ -84,7 +86,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   banned phrases, lead words; built-ins plus an optional `cv-style.toml`). Worker only:
   `ai.py`'s `Tailor` (`TAILOR_MODEL` = Sonnet 5.5, `CV_TAILOR_VERSION`) and `render.py`
   (`render_pdf()` with Typst: `template.typ`, Lato from `cv/fonts/`, an optional round
-  photo; kerning and letter spacing off, so the PDF's text reads right).
+  photo; kerning and letter spacing off, so the PDF's text reads right). `photo.py`
+  (9d, web-safe): `photo_problem()`, is an upload a JPEG/PNG of at most `MAX_PHOTO_BYTES`.
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
   (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; only `cv_*` calls count), logs every call
@@ -92,10 +95,14 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   on the next start. Never migrates; refuses an old schema. 9c: `cv_tailor` (writes a
   tailored CV for a like, renders it) and `cv_render` (after an edit and Approve; a failed
   render returns the CV to `draft`), and `expire()` on start and between requests.
+  9d: every render takes the account's photo at that moment (`_draw()`; one Typst can't
+  read is left out with a warning).
 - `web/tailored.py` (9c) — the tailored CV on the phone: its stage on Saved, the check
   screen's view (`check()`: marks against the current approved master, `can_approve`),
   `pdf_filename()`. The web app queues `cv_tailor`/`cv_render` and serves the stored PDF;
   it never imports `cv.ai` or `cv.render`.
+  9d: Me → CV → Photo (`photo.js` crops the centre to a 600 × 600 JPEG in the browser;
+  `POST /api/me/photo` as base64 JSON, `/api/me/photo/remove`, `GET /me/photo`).
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
   the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses
