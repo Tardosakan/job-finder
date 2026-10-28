@@ -26,30 +26,53 @@ class Mark:
     detail: str  # what the author is shown: the new words, the master's wording
 
 
-_SPLIT = re.compile(r"[\s,;()/]+")
+_TOKEN = re.compile(r"\d+(?:[.,]\d+)+[^\s,;()/]*|[^\s,;()/]+")
 _BULLET = re.compile(r"^\s*[-–—•*·]+\s+")
-_RUN = re.compile(r"\d+")
+_RUN = re.compile(r"\d+(?:[.,]\d+)*")  # a number, whole: 1.5, 2,000
 _QUOTES = "\"'„“”‘’«»"
 _TRAILING = ".,:!?"
-_ENDS_SENTENCE = (".", "!", "?", ":")
+_ENDS_SENTENCE = (".", "!", "?")
+# Master CV fields that hold a name, not a sentence: a final dot there is part of it.
+_NAME_FIELDS = frozenset(
+    {"employer", "school", "issuer", "name", "title", "degree", "field", "place"}
+)
+# Hungarian case endings a name may carry (Linuxon, Dockerrel, Kft.-nél).
+_SUFFIXES = (
+    "on", "en", "ön", "n", "val", "vel", "ban", "ben", "ba", "be", "ból", "ből",
+    "ról", "ről", "tól", "től", "nál", "nél", "hoz", "hez", "höz", "ra", "re",
+    "t", "ot", "et", "at", "öt", "ként", "os", "es", "ös", "nak", "nek", "ig",
+)  # fmt: skip
+_LENGTHENED = {"á": "a", "é": "e"}  # Java → Javát, Excel... → -é
 
 
-def _tokens(text: str, *, lone: bool = False) -> Iterator[tuple[str, bool]]:
+def _raw_words(line: str) -> list[str]:
+    return _TOKEN.findall(_BULLET.sub("", line))
+
+
+def _tokens(
+    text: str, *, lone: bool = False, known: Collection[str] = (), colon: bool = False
+) -> Iterator[tuple[str, bool]]:
     """(word, whether it starts a sentence) for each word of the text.
 
-    Words split on spaces and `,;()/`; `+#.-` stay inside a word; quotes and a
-    trailing `.,:!?` go. A sentence starts at a line start, after a bullet and after
-    `. ! ? :`; with `lone` (a skill name) the first word doesn't start one.
+    Words split on spaces and `,;()/`, but a number keeps its `.` and `,` (2,000);
+    `+#.-` stay inside a word; quotes and a trailing `.,:!?` go. A sentence starts at
+    a line start, after a bullet and after `. ! ?`, but not after a known abbreviation
+    (a dotted word in `known`, such as "kft."); with `colon` also after `:`. With
+    `lone` (a skill name) the first word doesn't start one.
     """
+    ends = (*_ENDS_SENTENCE, ":") if colon else _ENDS_SENTENCE
     for line in text.splitlines():
         start = not lone
-        for raw in _SPLIT.split(_BULLET.sub("", line)):
-            if not raw:
-                continue
-            word = raw.strip(_QUOTES).rstrip(_TRAILING).strip(_QUOTES)
+        for raw in _raw_words(line):
+            word = _clean(raw)
             if word:
                 yield word, start
-            start = raw.rstrip(_QUOTES).endswith(_ENDS_SENTENCE)
+            bare = raw.rstrip(_QUOTES)
+            start = bare.endswith(ends) and bare.lstrip(_QUOTES).casefold() not in known
+
+
+def _clean(word: str) -> str:
+    return word.strip(_QUOTES).rstrip(_TRAILING).strip(_QUOTES)
 
 
 def _name_like(word: str, start: bool) -> bool:
@@ -65,29 +88,68 @@ def _name_like(word: str, start: bool) -> bool:
 
 def vocabulary(master: MasterCV) -> set[str]:
     """Every word of every text field of the master CV, case-folded, the parts of
-    each hyphenated word, and every number in it (digits only: "40%" gives "40")."""
+    each hyphenated word, and every number in it, whole and without its unit ("40%"
+    gives "40", "2,000" stays "2,000").
+
+    An abbreviation is also kept with its dot ("kft."), so it doesn't end a sentence:
+    a dotted word of a name field (employer, school...), or one followed by a
+    lower-case word.
+    """
     known: set[str] = set()
-    for _, text in _texts(master.model_dump()):
+    for path, text in _texts(master.model_dump()):
         known.update(_RUN.findall(text))
-        for word, _ in _tokens(text):
-            folded = word.casefold()
-            known.add(folded)
-            known.update(_clean(part) for part in folded.split("-") if _clean(part))
+        name_field = path.rsplit(".", 1)[-1] in _NAME_FIELDS
+        for line in text.splitlines():
+            raws = _raw_words(line)
+            for i, raw in enumerate(raws):
+                word = _clean(raw)
+                if not word:
+                    continue
+                folded = word.casefold()
+                known.add(folded)
+                known.update(_clean(p) for p in folded.split("-") if _clean(p))
+                dotted = raw.strip(_QUOTES)
+                following = _clean(raws[i + 1]) if i + 1 < len(raws) else ""
+                if dotted.endswith(".") and (name_field or following[:1].islower()):
+                    known.add(dotted.casefold())
     return known
 
 
-def _clean(word: str) -> str:
-    return word.strip(_QUOTES).rstrip(_TRAILING).strip(_QUOTES)
+def ad_names(ad_text: str) -> set[str]:
+    """The name-like words of the ad (and their name-like hyphen parts), case-folded.
+
+    The same rules as `new_claims`, except that `:` ends a sentence here: ads are
+    lists ("Elvárások: Felsőfokú végzettség"), and a heading's next word is no name.
+    """
+    names: set[str] = set()
+    for word, start in _tokens(ad_text, colon=True):
+        if _name_like(word, start):
+            names.add(word.casefold())
+            names.update(
+                _clean(part).casefold()
+                for i, part in enumerate(word.split("-"))
+                if _clean(part) and _name_like(_clean(part), start and i == 0)
+            )
+    return names
 
 
-def new_claims(text: str, known: set[str], *, lone: bool = False) -> list[str]:
+def new_claims(
+    text: str,
+    known: set[str],
+    *,
+    lone: bool = False,
+    ad_names: Collection[str] = frozenset(),
+) -> list[str]:
     """The numbers and the name-like words of `text` that are not in `known`, in
     order, without repeats.
 
-    A name-like word counts as known when it is in `known` (case-folded) or, when it
-    is hyphenated (Kft.-nél, C#-ban), when each name-like part is. A word with a digit
-    but no other sign of a name (20-at) is checked by its numbers only. `lone` is for a
-    text that is a name on its own (a skill name): its first word counts too.
+    A name-like word counts as known when it is in `known` (case-folded), when it is a
+    known word with one Hungarian case ending (Linuxon, Dockerrel), or, when it is
+    hyphenated (Kft.-nél, C#-ban), when each name-like part is. Any word the ad names
+    (`ad_names`) is a claim wherever it stands and however it is written (nginx), unless
+    it is known. A word with a digit but no other sign of a name (20-at) is checked by
+    its numbers only. `lone` is for a text that is a name on its own (a skill name):
+    its first word counts too.
     """
     found: list[str] = []
     seen: set[str] = set()
@@ -97,8 +159,10 @@ def new_claims(text: str, known: set[str], *, lone: bool = False) -> list[str]:
             seen.add(claim.casefold())
             found.append(claim)
 
-    for word, start in _tokens(text, lone=lone):
-        if _name_like(word, start) and not _known_name(word, start, known):
+    for word, start in _tokens(text, lone=lone, known=known):
+        if (_name_like(word, start) or _in_ad(word, ad_names)) and not _known_name(
+            word, start, known
+        ):
             hit(word)
             continue
         for run in _RUN.findall(word):
@@ -107,14 +171,39 @@ def new_claims(text: str, known: set[str], *, lone: bool = False) -> list[str]:
     return found
 
 
+def _stems(folded: str) -> Iterator[str]:
+    """The word without one Hungarian case ending (Linuxon → linux, Dockerrel → docker)."""
+    candidates = [folded[: -len(s)] for s in _SUFFIXES if folded.endswith(s)]
+    # -val/-vel assimilates to a consonant: Docker + rel, Splunk + kal.
+    if folded.endswith(("al", "el")) and len(folded) > 4 and folded[-3] == folded[-4]:
+        candidates.append(folded[:-3])
+    for stem in candidates:
+        if len(stem) >= 2:
+            yield stem
+            if stem[-1] in _LENGTHENED:
+                yield stem[:-1] + _LENGTHENED[stem[-1]]
+
+
+def _known_word(word: str, known: set[str]) -> bool:
+    folded = word.casefold()
+    return folded in known or any(stem in known for stem in _stems(folded))
+
+
+def _in_ad(word: str, ad_names: Collection[str]) -> bool:
+    if not ad_names:
+        return False
+    folded = word.casefold()
+    return folded in ad_names or any(stem in ad_names for stem in _stems(folded))
+
+
 def _known_name(word: str, start: bool, known: set[str]) -> bool:
-    if word.casefold() in known:
+    if _known_word(word, known):
         return True
     parts = [_clean(part) for part in word.split("-")]
     if len(parts) < 2 or not all(parts):
         return False
     return all(
-        part.casefold() in known or not _name_like(part, start and i == 0)
+        _known_word(part, known) or not _name_like(part, start and i == 0)
         for i, part in enumerate(parts)
     )
 
@@ -135,19 +224,30 @@ def _free_texts(cv: TailoredCV) -> list[tuple[str, str, bool]]:
     ]
 
 
-def tailor_marks(cv: TailoredCV, master: MasterCV, style: Style) -> list[Mark]:
+def tailor_marks(
+    cv: TailoredCV,
+    master: MasterCV,
+    style: Style,
+    *,
+    ad_names: Collection[str] = frozenset(),
+) -> list[Mark]:
     """What the check screen highlights.
 
     🔴 `cv.mark.new_claim` on a free text with a number or a name the master CV
-    doesn't have; 🔴 `cv.mark.no_source` on a skill that stands for no master skill;
-    🟡 `cv.mark.broader_name` on a skill named unlike any of its sources;
+    doesn't have (`new_claims()`, with the ad's names); 🔴 `cv.mark.no_source` on a
+    skill that stands for no master skill (its new words are 🔴 too);
+    🟡 `cv.mark.broader_name` on a skill named unlike any of its sources: a skill with
+    a source never gets a 🔴 new_claim, its new words go into this mark's detail
+    ("new: SIEM; for: Splunk basics");
     🟡 `cv.mark.raised_level` on a job's bullets with a lead word its master job lacks;
     🟡 `cv.mark.stretch` on each stretch the AI declared (whose path still exists).
     """
     known = vocabulary(master)
     marks: list[Mark] = []
     for path, text, lone in _free_texts(cv):
-        claims = new_claims(text, known, lone=lone)
+        if path.startswith("skills["):
+            continue
+        claims = new_claims(text, known, lone=lone, ad_names=ad_names)
         if claims:
             marks.append(Mark(path, "red", "cv.mark.new_claim", ", ".join(claims)))
     leads = [word.casefold() for word in style.lead_words]
@@ -166,18 +266,18 @@ def tailor_marks(cv: TailoredCV, master: MasterCV, style: Style) -> list[Mark]:
                 )
             )
     for i, skill in enumerate(cv.skills):
+        path = f"skills[{i}].name"
         names = [master.skills[s].name for s in skill.sources if s < len(master.skills)]
+        claims = new_claims(skill.name, known, lone=True, ad_names=ad_names)
         if not names:
             marks.append(Mark(f"skills[{i}]", "red", "cv.mark.no_source", ""))
-        elif skill.name.casefold() not in {name.casefold() for name in names}:
-            marks.append(
-                Mark(
-                    f"skills[{i}].name",
-                    "yellow",
-                    "cv.mark.broader_name",
-                    ", ".join(names),
-                )
-            )
+            if claims:
+                marks.append(Mark(path, "red", "cv.mark.new_claim", ", ".join(claims)))
+        elif claims or skill.name.casefold() not in {n.casefold() for n in names}:
+            detail = ", ".join(names)
+            if claims:
+                detail = f"new: {', '.join(claims)}; for: {detail}"
+            marks.append(Mark(path, "yellow", "cv.mark.broader_name", detail))
     for stretch in cv.stretches:
         if valid_paths(cv, [stretch.path]):
             marks.append(

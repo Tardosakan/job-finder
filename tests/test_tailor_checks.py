@@ -11,6 +11,7 @@ from factories import (
 from job_finder.cv.style import load_style
 from job_finder.cv.tailor_checks import (
     Mark,
+    ad_names,
     blocking,
     new_claims,
     rule_problems,
@@ -146,7 +147,75 @@ def test_known_number_passes():
 
 def test_sentence_start_ignored():
     assert new_claims("Improved logging. Wrote scripts.", _known()) == []
-    assert new_claims("- Improved logging\n• Wrote scripts: Fixed bugs", _known()) == []
+    assert (
+        new_claims("- Improved logging\n• Wrote scripts! Fixed bugs?", _known()) == []
+    )
+
+
+def test_colon_does_not_end_a_sentence():
+    assert new_claims("Tools: Grafana", _known()) == ["Grafana"]
+
+
+def test_known_abbreviation_does_not_end_a_sentence():
+    text = "Riportok a Példa Kft. Grafana rendszerével"
+    assert new_claims(text, _known()) == ["Grafana"]
+    # A known word that ends a real sentence still does.
+    assert new_claims("Moved 20 servers. Wrote scripts.", _known()) == []
+
+
+def test_unknown_first_word_not_in_ad_passes():
+    # The accepted limit: a capitalised first word is not a name by its letters.
+    assert new_claims("Grafana dashboards for the team", _known()) == []
+
+
+AD = (
+    "We run Kubernetes clusters with Nginx in front. Experience with Grafana is a "
+    "plus, and Linux is a must."
+)
+
+
+def test_ad_names():
+    names = ad_names(AD)
+    assert {"kubernetes", "nginx", "grafana", "linux"} <= names
+    assert "we" not in names and "experience" not in names
+
+
+def test_ad_name_found_at_any_position_and_case():
+    names = ad_names(AD)
+    known = _known()
+    assert new_claims("Kubernetes fürtök üzemeltetése", known, ad_names=names) == [
+        "Kubernetes"
+    ]
+    assert new_claims("Grafana dashboards for the team", known, ad_names=names) == [
+        "Grafana"
+    ]
+    assert new_claims("Set up nginx proxies", known, ad_names=names) == ["nginx"]
+    # Linux is in the ad but also in the master CV.
+    assert new_claims("Linux servers", known, ad_names=names) == []
+
+
+def test_tailor_marks_uses_ad_names():
+    cv = _with(_built(), summary="Kubernetes fürtök üzemeltetése.")
+    marks = tailor_marks(
+        cv, sample_master_for_tailoring(), STYLE, ad_names=ad_names(AD)
+    )
+    assert marks == [Mark("summary", "red", "cv.mark.new_claim", "Kubernetes")]
+
+
+def test_hungarian_suffix_on_known_name_passes():
+    known = _known()
+    text = "Dockerrel és Linuxon dolgoztam, a Splunkkal, Windowson és Linuxra is"
+    assert new_claims(text, known | {"windows"}) == []
+    assert new_claims("Dolgoztam Linuxware alatt", known) == ["Linuxware"]
+
+
+def test_numbers_compared_whole():
+    known = _known() | {"1", "5", "2"}
+    assert new_claims("Saved 1.5 million", known) == ["1.5"]
+    assert new_claims("Worked 2,000 hours", known) == ["2,000"]
+    assert "2,000" in vocabulary(
+        sample_master_for_tailoring().model_copy(update={"goal": "2,000 óra"})
+    )
 
 
 def test_camel_and_acronym():
@@ -212,18 +281,32 @@ def test_skill_without_source_red():
 
 
 def test_broader_name_yellow():
+    # The spec's own 🟡 example: a skill with a source never gets a 🔴 new_claim;
+    # its new words go into the broader_name detail, and confirming it unblocks.
     cv = _built()
     skill = cv.skills[1].model_copy(update={"name": "SIEM tools", "sources": [2]})
     marks = tailor_marks(
         _with(cv, skills=[cv.skills[0], skill]), sample_master_for_tailoring(), STYLE
     )
-    # "SIEM" is also a new name, so the line is red too: a broader name made of
-    # new words can't be confirmed, only one made of known words.
-    assert Mark("skills[1].name", "red", "cv.mark.new_claim", "SIEM") in marks
-    assert (
-        Mark("skills[1].name", "yellow", "cv.mark.broader_name", "Splunk basics")
-        in marks
+    assert marks == [
+        Mark(
+            "skills[1].name",
+            "yellow",
+            "cv.mark.broader_name",
+            "new: SIEM; for: Splunk basics",
+        )
+    ]
+    assert blocking(marks, set(), [])
+    assert not blocking(marks, {"skills[1].name"}, [])
+
+
+def test_skill_with_bad_source_only_stays_red():
+    cv = _built()
+    skill = cv.skills[1].model_copy(update={"name": "SIEM tools", "sources": [9]})
+    marks = tailor_marks(
+        _with(cv, skills=[cv.skills[0], skill]), sample_master_for_tailoring(), STYLE
     )
+    assert Mark("skills[1]", "red", "cv.mark.no_source", "") in marks
 
 
 def test_same_name_other_case_is_not_broader():
