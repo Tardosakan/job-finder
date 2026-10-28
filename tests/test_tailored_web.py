@@ -26,7 +26,8 @@ from job_finder.db.tailored import (
     set_status,
 )
 from job_finder.web.app import create_app
-from job_finder.web.tailored import tailored_stage
+from job_finder.web.strings import t
+from job_finder.web.tailored import ERROR_KEYS, error_text, tailored_stage
 
 NOW = datetime(2026, 10, 28, 9, 0).astimezone()
 OTHER = {"Tailscale-User-Login": "b@example.com", "Content-Type": "application/json"}
@@ -359,4 +360,23 @@ def test_latest_for_decisions_is_used(client, db_path):
     client.post(f"/api/decisions/{decision}/cv", json={}, headers=JSON)
     conn = _db(db_path)
     assert list(latest_for_decisions(conn, 1)) == [decision]
+    conn.close()
+
+
+def test_make_cv_on_an_applied_like_without_cv_409(client, db_path):
+    decision = _swipe(client, 1)
+    client.post(f"/decisions/{decision}/applied", json={}, headers=JSON)
+    response = client.post(f"/api/decisions/{decision}/cv", json={}, headers=JSON)
+    assert response.status_code == 409
+    assert "kept as it was sent" in response.json()["detail"]
+    assert _requests(db_path) == []
+
+
+def test_error_text_resolves_every_key_and_falls_back(db_path):
+    conn = _db(db_path)
+    for key in ERROR_KEYS:
+        assert error_text(conn, key, cap=5.0, now=NOW)
+    assert error_text(conn, "cv.error.nonsense", cap=5.0, now=NOW) == t(
+        "cv.error.unexpected"
+    )
     conn.close()

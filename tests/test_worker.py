@@ -689,3 +689,51 @@ def test_queued_render_stays_rendering_on_start(db, tmp_path):
     assert reset_stale_renders(db, at=NOW) == 0
     stored = get_tailored(db, a, tailored_id)
     assert stored is not None and stored.status == "rendering"
+
+
+def test_applied_like_gets_no_cv(db, tmp_path):
+    a, decision = _liked(db)
+    db.execute(
+        "UPDATE decisions SET applied_at = ? WHERE id = ?", (NOW.isoformat(), decision)
+    )
+    db.commit()
+    tailor = FakeTailor()
+    _tailor(db, tmp_path, tailor)
+    assert _status(db, a) == ("failed", "cv.error.already_sent")
+    assert tailor.calls == 0
+
+
+def test_applied_during_the_call_keeps_the_sent_cv(db, tmp_path):
+    from job_finder.db.tailored import send
+
+    a, decision = _liked(db)
+    kept = save_tailored(
+        db,
+        a,
+        decision,
+        master_cv_id=None,
+        language="hu",
+        section_set="default",
+        cv=sample_tailored(),
+        problems=[],
+        pdf=b"%PDF-1.4",
+        pages=1,
+        at=NOW,
+    )
+    set_status(db, kept, "approved", at=NOW)
+    send(db, a, decision, at=NOW)
+    db.commit()
+
+    def apply_now():
+        db.execute(
+            "UPDATE decisions SET applied_at = ? WHERE id = ?",
+            (NOW.isoformat(), decision),
+        )
+        db.commit()
+
+    tailor = FakeTailor(on_call=apply_now)
+    _tailor(db, tmp_path, tailor)
+    assert _status(db, a) == ("failed", "cv.error.already_sent")
+    stored = get_tailored(db, a, kept)
+    assert stored is not None and stored.status == "sent"
+    assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 1

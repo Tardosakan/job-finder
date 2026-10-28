@@ -229,11 +229,14 @@ def _tailor(
     now: datetime,
 ) -> None:
     row = conn.execute(
-        "SELECT posting_id, swipe FROM decisions WHERE id = ? AND profile_id = ?",
+        "SELECT posting_id, swipe, applied_at FROM decisions"
+        " WHERE id = ? AND profile_id = ?",
         (request.decision_id, request.profile_id),
     ).fetchone()
     if row is None:
         raise _Cancelled
+    if row["applied_at"]:  # the CV it was applied with is kept as it was
+        raise _Failed("cv.error.already_sent")
     if row["swipe"] != "like":
         raise _Failed("cv.error.not_liked")
     posting_id = row["posting_id"]
@@ -275,13 +278,13 @@ def _tailor(
 
     try:
         with conn:
-            if (
-                conn.execute(
-                    "SELECT 1 FROM decisions WHERE id = ?", (request.decision_id,)
-                ).fetchone()
-                is None
-            ):
+            now_row = conn.execute(
+                "SELECT applied_at FROM decisions WHERE id = ?", (request.decision_id,)
+            ).fetchone()
+            if now_row is None:
                 raise _Cancelled
+            if now_row["applied_at"]:  # applied while the AI wrote: keep the sent CV
+                raise _Failed("cv.error.already_sent")
             assert request.decision_id is not None
             save_tailored(
                 conn,

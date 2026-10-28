@@ -92,7 +92,9 @@ def error_text(
     if error == "cv.error.cap":
         spent = worker_spend_usd(conn, now=now)
         return t(error, cap=f"${cap:.2f}", spent=f"${spent:.2f}")
-    return t(error or "cv.error.ai_invalid")
+    if error not in ERROR_KEYS:  # a value this version does not know: never a 500
+        error = "cv.error.unexpected"
+    return t(error)
 
 
 class SavedCv(BaseModel):

@@ -583,12 +583,14 @@ def create_app(settings: Settings) -> FastAPI:
         profile_id = profile_of(request)
         with writing() as conn:
             liked = conn.execute(
-                "SELECT 1 FROM decisions WHERE id = ? AND profile_id = ?"
+                "SELECT applied_at FROM decisions WHERE id = ? AND profile_id = ?"
                 " AND swipe = 'like'",
                 (decision_id, profile_id),
             ).fetchone()
             if liked is None:
                 raise HTTPException(404, t("error.no_saved_job"))
+            if liked["applied_at"]:
+                raise HTTPException(409, t("cv.error.already_sent"))
             stored = tailored_for_decision(conn, profile_id, decision_id)
             if stored is not None and stored.status == "sent":
                 raise HTTPException(409, t("cv.error.already_sent"))
