@@ -4,6 +4,25 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — Where we were after the CV photo (9d) was deployed (from CLAUDE.md)
+
+- **CV photo (9d) is live on the Asus** (`e97ff15`; rollback target `26548d8` plus the
+  schema-10 backup `job-finder-2026-10-28.db`, see `docs/history.md`). Schema 11. Me →
+  CV → Photo (Edit, Remove); the browser crops and shrinks it, the worker puts the
+  current photo into every tailored CV (9c, look B). Web app only. Plan + Log (deferred
+  minors): `docs/plan-phase-9d-cv-photo.md`.
+- **Next: part 4** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md` (the
+  CV screens in the Android app), with its own plan. A few details of the photo are off
+  (I'll list them); they get fixed in the app there. The cover letter is later
+  (`docs/roadmap.md` §8).
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- The Android app is finished (`docs/plan-android-app.md`; repo
+  `Tardosakan/job-finder-android`, its own `CLAUDE.md`). Priority order and small open
+  items: `docs/roadmap.md` §8; it overrides the phase numbers. Small leftovers: the Logs
+  of Android steps 6–8, 10a and 10b, and the 9b/9c/9d plans' deferred minors.
+
 ## 2026-10-28 — Android step 12: the CV in the app (part 4)
 
 **Deployed on the Asus** 2026-10-28 (`fd2474e`; app `13e1995` installed from Android
