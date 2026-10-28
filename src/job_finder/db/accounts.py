@@ -113,8 +113,19 @@ def photo_of(conn: sqlite3.Connection, profile_id: int) -> bytes | None:
     return row[0] if row else None
 
 
+def has_photo(conn: sqlite3.Connection, profile_id: int) -> bool:
+    row = conn.execute(
+        "SELECT photo IS NOT NULL FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return bool(row[0]) if row else False
+
+
 def photo_at(conn: sqlite3.Connection, profile_id: int) -> str | None:
-    """When the photo last changed: the Me page's preview link carries it."""
+    """When the photo last changed, a removal too (None: never set).
+
+    The Me page's preview link carries it; Approve draws a draft PDF again when the
+    photo changed after the draft was made.
+    """
     row = conn.execute(
         "SELECT photo_at FROM profiles WHERE id = ?", (profile_id,)
     ).fetchone()
@@ -130,8 +141,7 @@ def set_photo(
     and runs `checkpoint_wal()`.
     """
     conn.execute("PRAGMA secure_delete = ON")
-    stamp = None if data is None else at.isoformat(timespec="seconds")
     conn.execute(
         "UPDATE profiles SET photo = ?, photo_at = ? WHERE id = ?",
-        (data, stamp, profile_id),
+        (data, at.isoformat(timespec="seconds"), profile_id),
     )

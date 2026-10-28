@@ -1,7 +1,7 @@
 """The web side of the tailored CV: the trigger on a like, Make CV, Saved, the setting."""
 
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,7 +12,7 @@ from test_web import JSON, ME, make_db, web_settings
 
 from job_finder.cv.photo import MAX_PHOTO_BYTES
 from job_finder.db import open_db
-from job_finder.db.accounts import add_account
+from job_finder.db.accounts import add_account, set_photo
 from job_finder.db.cv import approve, save_draft
 from job_finder.db.requests import (
     AiRequest,
@@ -879,3 +879,53 @@ def test_me_shows_photo(client):
     img = page.select_one("img.me-photo")
     assert img is not None and str(img["src"]).startswith("/me/photo?v=")
     assert page.select_one("[data-photo-remove]") is not None
+
+
+def _approve_after_photo(client, db_path, change) -> str:
+    """Approve a draft whose PDF is fresh, after `change(conn)` touched the photo."""
+    _, tid = _check_setup(db_path, client)
+    _fix_reds(client, tid)
+    conn = _db(db_path)
+    conn.execute("UPDATE tailored_cvs SET pdf = x'25504446', pages = 1")
+    change(conn)
+    conn.commit()
+    conn.close()
+    response = client.post(f"/api/tailored/{tid}/approve", json={}, headers=JSON)
+    assert response.status_code == 200
+    return response.json()["status"]
+
+
+def _draft_time(conn) -> datetime:
+    made = conn.execute("SELECT created_at FROM tailored_cvs").fetchone()[0]
+    return datetime.fromisoformat(made)
+
+
+def test_approve_after_new_photo_renders(client, db_path):
+    def later(conn):
+        set_photo(conn, 1, sample_png(), at=_draft_time(conn) + timedelta(minutes=5))
+
+    assert _approve_after_photo(client, db_path, later) == "rendering"
+
+
+def test_approve_after_photo_removed_renders(client, db_path):
+    def removed(conn):
+        made = _draft_time(conn)
+        set_photo(conn, 1, sample_png(), at=made - timedelta(days=1))
+        set_photo(conn, 1, None, at=made + timedelta(minutes=5))
+
+    assert _approve_after_photo(client, db_path, removed) == "rendering"
+
+
+def test_approve_photo_older_than_draft_is_immediate(client, db_path):
+    def earlier(conn):
+        set_photo(conn, 1, sample_png(), at=_draft_time(conn) - timedelta(days=1))
+
+    assert _approve_after_photo(client, db_path, earlier) == "approved"
+
+
+def test_me_empty_after_remove(client):
+    client.post("/api/me/photo", json={"data": _b64(sample_png())}, headers=JSON)
+    client.post("/api/me/photo/remove", json={}, headers=JSON)
+    page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    assert page.select_one(".me-photo--empty") is not None
+    assert page.select_one("img.me-photo") is None

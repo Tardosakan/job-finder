@@ -3,7 +3,7 @@ from datetime import datetime
 from factories import sample_png
 
 from job_finder.cv.photo import MAX_PHOTO_BYTES, photo_problem
-from job_finder.db.accounts import add_account, photo_at, photo_of, set_photo
+from job_finder.db.accounts import add_account, has_photo, photo_at, photo_of, set_photo
 
 NOW = datetime(2026, 10, 28, 9, 0).astimezone()
 JPEG = b"\xff\xd8\xff"
@@ -41,5 +41,9 @@ def test_set_get_remove(db):
     assert photo_at(db, a) == NOW.isoformat(timespec="seconds")
     assert photo_of(db, b) is None and photo_at(db, b) is None
 
+    assert has_photo(db, a) and not has_photo(db, b)
+
     set_photo(db, a, None, at=NOW)
-    assert photo_of(db, a) is None and photo_at(db, a) is None
+    assert photo_of(db, a) is None and not has_photo(db, a)
+    # the removal is a change too: an older draft PDF is drawn again on Approve
+    assert photo_at(db, a) == NOW.isoformat(timespec="seconds")

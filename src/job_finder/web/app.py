@@ -33,6 +33,7 @@ from job_finder.cv.style import load_style
 from job_finder.db.accounts import (
     account_for_login,
     cv_after_like,
+    has_photo,
     photo_at,
     photo_of,
     set_cv_after_like,
@@ -435,7 +436,11 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 cv_line=me_line(state),
                 cv_after_like=cv_after_like(conn, profile_of(request)),
-                photo_at=photo_at(conn, profile_of(request)),
+                photo_at=(
+                    photo_at(conn, profile_of(request))
+                    if has_photo(conn, profile_of(request))
+                    else None
+                ),
             )
 
     @app.post("/api/settings")
@@ -766,6 +771,15 @@ def create_app(settings: Settings) -> FastAPI:
             confirm(conn, profile_id, tailored_id, item.path)
             return checked_out(conn, profile_id, tailored_id)
 
+    def photo_changed(
+        conn: sqlite3.Connection, profile_id: int, stored: StoredTailored
+    ) -> bool:
+        """Was the photo set or removed after the draft's PDF was drawn?"""
+        changed = photo_at(conn, profile_id)
+        return changed is not None and datetime.fromisoformat(
+            changed
+        ) > datetime.fromisoformat(stored.created_at)
+
     @app.post("/api/tailored/{tailored_id}/approve")
     def tailored_approve(request: Request, tailored_id: int) -> TailoredOut:
         profile_id = profile_of(request)
@@ -775,7 +789,7 @@ def create_app(settings: Settings) -> FastAPI:
             checked = check(conn, stored, style)
             if not checked.out.can_approve:
                 raise HTTPException(409, t("cv.error.not_ready"))
-            if fresh_pdf(checked):
+            if fresh_pdf(checked) and not photo_changed(conn, profile_id, stored):
                 set_status(conn, tailored_id, "approved", at=now)
             else:
                 set_status(conn, tailored_id, "rendering", at=now)
