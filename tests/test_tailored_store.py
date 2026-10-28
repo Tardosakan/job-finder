@@ -4,6 +4,7 @@ import pytest
 from factories import card, sample_tailored
 
 from job_finder.cv.paths import BadPath
+from job_finder.cv.tailored import Stretch
 from job_finder.db.accounts import add_account
 from job_finder.db.decisions import add_decision, undo_last
 from job_finder.db.postings import upsert_cards
@@ -263,3 +264,55 @@ def test_edit_drops_confirmations_under_the_path(db, world):
     )
     assert edited is not None
     assert edited.confirmed == ["skills[0].name", "summary"]
+
+
+def _save_cv(db, profile_id: int, decision_id: int, cv) -> int:
+    return save_tailored(
+        db,
+        profile_id,
+        decision_id,
+        master_cv_id=None,
+        language="hu",
+        section_set="default",
+        cv=cv,
+        problems=[],
+        pdf=None,
+        pages=1,
+        at=NOW,
+    )
+
+
+def _two_jobs():
+    cv = sample_tailored()
+    second = cv.experience[0].model_copy(update={"bullets": ["Második munka"]})
+    cv.experience.append(second)
+    cv.stretches = [Stretch(path="experience[1].bullets[0]", before="Valami")]
+    return cv
+
+
+def test_remove_shifts_stretches(db, world):
+    # Review I2: the stretch on the second job follows it to experience[0].
+    a, _ = world
+    tailored_id = _save_cv(db, a, _like(db, a, 1), _two_jobs())
+    removed = remove_tailored_item(db, a, tailored_id, "experience[0]")
+    assert removed is not None
+    assert [s.path for s in removed.cv.stretches] == ["experience[0].bullets[0]"]
+
+
+def test_remove_drops_stretches_inside(db, world):
+    a, _ = world
+    tailored_id = _save_cv(db, a, _like(db, a, 1), _two_jobs())
+    removed = remove_tailored_item(db, a, tailored_id, "experience[1]")
+    assert removed is not None
+    assert removed.cv.stretches == []
+
+
+def test_edit_lifts_line_stretches_to_the_field(db, world):
+    # A bullets edit renumbers lines, so a line's stretch covers the whole field.
+    a, _ = world
+    tailored_id = _save(db, a, _like(db, a, 1))  # stretch on experience[0].bullets[1]
+    edited = edit_tailored(
+        db, a, tailored_id, "experience[0].bullets", ["Gépek telepítése"]
+    )
+    assert edited is not None
+    assert [s.path for s in edited.cv.stretches] == ["experience[0].bullets"]

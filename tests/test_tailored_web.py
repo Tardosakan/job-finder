@@ -741,3 +741,23 @@ def test_stretch_says_was(client, db_path):
     stretch = soup.select_one(".tmark[data-kind='cv.mark.stretch'] .tmark__was")
     assert stretch is not None
     assert stretch.get_text(" ", strip=True) == "was: Gépek kezelése"
+
+
+def test_red_and_yellow_on_one_field_both_shown(client, db_path):
+    # Review I1: a lead word and a new tool in one bullet give two marks on one path.
+    _, tid = _check_setup(db_path, client)
+    path = "experience[0].bullets"
+    out = client.post(
+        f"/api/tailored/{tid}/field",
+        json={"path": path, "value": ["Led the Grafana rollout"]},
+        headers=JSON,
+    ).json()
+    zones = {m["zone"] for m in out["marks"] if m["path"] == path}
+    assert zones == {"red", "yellow"}
+    soup = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    box = soup.select_one(f"[data-path='{path}']")
+    assert box is not None
+    field = box.find_parent(class_="tfield") or box.parent
+    assert field.select(".tmark--red") and field.select(".tmark--yellow")

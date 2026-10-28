@@ -340,8 +340,9 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
     """The sections to draw, and the marks that sit on no field."""
     cv = checked.stored.cv
     out = checked.out
-    views = {
-        m.path: MarkView(
+    # A list, not a dict by path: one field can carry a red and a yellow mark.
+    views = [
+        MarkView(
             m.path,
             m.zone,
             m.text,
@@ -351,14 +352,14 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
             m.confirmed,
         )
         for m in out.marks
-    }
+    ]
     placed: set[str] = set()
 
     def marks_for(path: str, *, under: bool) -> list[MarkView]:
         found = [
             v
-            for p, v in views.items()
-            if p == path or (under and p.startswith((path + "[", path + ".")))
+            for v in views
+            if v.path == path or (under and v.path.startswith((path + "[", path + ".")))
         ]
         placed.update(v.path for v in found)
         return found
@@ -454,7 +455,7 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
         for name in checked.sections.sections
         if builders.get(name)
     ]
-    other = [v for p, v in views.items() if p not in placed]
+    other = [v for v in views if v.path not in placed]
     return sections, other
 
 

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Literal, cast
 
 from job_finder.cv.paths import BadPath, get_at, remove_at, set_at, shifted_path
-from job_finder.cv.tailored import EDITABLE, TailoredCV
+from job_finder.cv.tailored import EDITABLE, Stretch, TailoredCV
 from job_finder.db.cv import CvLanguage
 from job_finder.db.postings import LIVE_DAYS
 
@@ -143,6 +143,18 @@ def edit_tailored(
     if not EDITABLE.fullmatch(path):
         raise BadPath("cv.error.fact_field")
     cv = set_at(stored.cv, path, value)
+    # An edit can renumber the lines, so a stretch inside the field moves onto the
+    # field itself: its 🟡 stays, on the whole field.
+    lifted: list[Stretch] = []
+    for stretch in cv.stretches:
+        moved = (
+            stretch.model_copy(update={"path": path})
+            if _under(stretch.path, path)
+            else stretch
+        )
+        if moved not in lifted:
+            lifted.append(moved)
+    cv = cv.model_copy(update={"stretches": lifted})
     confirmed = [p for p in stored.confirmed if not _under(p, path)]
     _update(conn, tailored_id, cv=cv, confirmed=confirmed)
     return get_tailored(conn, profile_id, tailored_id)
@@ -163,6 +175,14 @@ def remove_tailored_item(
     if path.startswith("stretches"):
         raise BadPath("cv.error.fact_field")
     cv = remove_at(stored.cv, path)
+    # Stretches move with their items, like the confirmations; one inside the removed
+    # item goes with its words.
+    stretches = [
+        s.model_copy(update={"path": shifted})
+        for s in cv.stretches
+        if (shifted := shifted_path(s.path, path)) is not None
+    ]
+    cv = cv.model_copy(update={"stretches": stretches})
     confirmed = [
         p for p in (shifted_path(c, path) for c in stored.confirmed) if p is not None
     ]
