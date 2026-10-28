@@ -5,10 +5,11 @@
 {# A tap on a row opens the ad on its site (the title link covers the row); the
    application screen comes later. Mark applied sits above that link. #}
 {% if jobs %}
-<ul class="jf-list">
+<ul class="jf-list"{% if cvs.values() | selectattr("stage", "in", ["queued", "working"]) | list %} data-cv-poll{% endif %}>
 {% for job in jobs %}
 {% set s = saved_row(job) %}
-<li class="jf-row saved-row">
+{% set cv = cvs[job.decision_id] %}
+<li class="jf-row saved-row" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}">
   <span class="jf-score jf-score--sm" data-sign="{{ s.sign }}">{{ s.score }}</span>
   <div class="jf-row__body">
     <h2 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a>{{ icon("open_in_new") }}</h2>
@@ -19,6 +20,21 @@
     <p class="saved-stage saved-stage--closed">{{ t("saved.closed") }}</p>
     {% else %}
     <button type="button" class="jf-btn jf-btn--text saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
+    {% endif %}
+    {# The CV line sits above the title link, like Mark applied. #}
+    {% if cv.stage == "none" and s.stage != "open" %}
+    {% elif cv.stage == "none" %}
+    <button type="button" class="jf-btn jf-btn--text saved-cv" data-make-cv="{{ job.decision_id }}">{{ t("saved.make_cv") }}</button>
+    {% elif cv.stage in ("queued", "working") %}
+    <p class="saved-stage saved-cv">{{ icon("schedule") }}{{ t("saved.cv_working") }}</p>
+    {% elif cv.stage in ("failed", "refused") %}
+    <p class="saved-cv saved-cv__error">{{ cv.text }}</p>
+    <button type="button" class="jf-btn jf-btn--text saved-cv" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
+    {% elif cv.stage in ("draft", "rendering") %}
+    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.cv_check") }}</a>
+    {% elif cv.stage == "approved" %}
+    <p class="saved-stage saved-cv">{{ icon("description") }}{{ t("saved.cv_ready") }}</p>
+    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}/pdf" target="_blank" rel="noopener">{{ t("saved.open_pdf") }}</a>
     {% endif %}
   </div>
 </li>

@@ -25,6 +25,29 @@
     });
   }
 
+  // Me → CV: whether a like starts a tailored CV. The button shows the saved choice.
+  const cvSwitch = document.querySelector("[data-cv-after-like]");
+  if (cvSwitch) {
+    cvSwitch.addEventListener("click", async () => {
+      const want = cvSwitch.getAttribute("aria-pressed") !== "true";
+      cvSwitch.disabled = true;
+      try {
+        const response = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cv_after_like: want }),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        const data = await response.json();
+        cvSwitch.setAttribute("aria-pressed", String(data.cv_after_like));
+      } catch (error) {
+        // Left as it was: the button shows what the server has.
+      } finally {
+        cvSwitch.disabled = false;
+      }
+    });
+  }
+
   for (const link of document.querySelectorAll("[data-view-choice]")) {
     link.addEventListener("click", () => remember("jf_view", link.dataset.viewChoice));
   }

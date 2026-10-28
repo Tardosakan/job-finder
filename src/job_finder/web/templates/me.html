@@ -19,6 +19,13 @@
   <li><a class="jf-item" href="/filters">{{ icon("tune") }}<span><span class="jf-item__title">{{ t("filters.title") }}</span><span class="jf-item__sub">{{ t("me.filters_sub") }}</span></span>{{ icon("chevron_right") }}</a></li>
 </ul>
 <section class="me-card">
+  <h2>{{ t("cv.title") }}</h2>
+  <div class="jf-switch">
+    <button type="button" data-cv-after-like aria-pressed="{{ "true" if cv_after_like else "false" }}">{{ icon("description") }}{{ t("me.cv_after_like") }}</button>
+  </div>
+  <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
+</section>
+<section class="me-card">
   <h2>{{ t("me.appearance") }}</h2>
   {# The choice is a cookie prefs.js sets; the server reads it on the next page. #}
   <div class="jf-switch" role="group" aria-label="{{ t("me.theme") }}">

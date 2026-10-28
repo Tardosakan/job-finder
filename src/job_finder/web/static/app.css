@@ -616,6 +616,11 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
 .jf .jf-btn--text { color: var(--primary); padding: 0 var(--space-3); }
 .saved-apply { z-index: 1; margin: 2px 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
 .saved-apply:disabled { opacity: 0.38; }
+.saved-cv { position: relative; z-index: 1; }
+a.saved-cv { display: inline-flex; align-items: center; margin-left: calc(-1 * var(--space-3)); }
+button.saved-cv { margin-left: calc(-1 * var(--space-3)); }
+p.saved-cv { margin-left: 0; }
+.saved-cv__error { margin: 6px 0 0; color: var(--error); font: 400 13px/18px var(--font-sans); }
 
 /* Reduced motion: no tilt (swipe.js), no fly-out or slide: a decided card fades. */
 @media (prefers-reduced-motion: reduce) {

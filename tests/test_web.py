@@ -1702,7 +1702,9 @@ COSTLY = (
     "job_finder.extract.ai",
     "job_finder.cv.ai",
     "job_finder.cv.pdf",
+    "job_finder.cv.render",
     "job_finder.worker",
+    "typst",
     "pypdf",
     "anthropic",
 )
@@ -1712,7 +1714,7 @@ def test_web_never_imports_costly_modules():
     saved = {
         name: module
         for name, module in sys.modules.items()
-        if name.split(".")[0] in ("job_finder", "anthropic", "pypdf")
+        if name.split(".")[0] in ("job_finder", "anthropic", "pypdf", "typst")
     }
     for name in saved:
         del sys.modules[name]
@@ -1723,7 +1725,7 @@ def test_web_never_imports_costly_modules():
         for name in [
             n
             for n in sys.modules
-            if n.split(".")[0] in ("job_finder", "anthropic", "pypdf")
+            if n.split(".")[0] in ("job_finder", "anthropic", "pypdf", "typst")
         ]:
             del sys.modules[name]
         sys.modules.update(saved)

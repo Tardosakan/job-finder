@@ -28,9 +28,9 @@ from starlette.types import Scope
 
 from job_finder.config import Settings
 from job_finder.cv.paths import BadPath
-from job_finder.db.accounts import account_for_login
+from job_finder.db.accounts import account_for_login, cv_after_like, set_cv_after_like
 from job_finder.db.connection import connect
-from job_finder.db.cv import approve, edit_field, get_cv, remove_item
+from job_finder.db.cv import approve, approved_cv, edit_field, get_cv, remove_item
 from job_finder.db.decisions import (
     AlreadyDecided,
     NotALike,
@@ -44,10 +44,13 @@ from job_finder.db.preferences import list_preferences
 from job_finder.db.requests import (
     checkpoint_wal,
     drop_pdfs,
+    latest_for_decisions,
     open_request,
+    open_request_for,
     queue_request,
 )
 from job_finder.db.runs import recent_runs
+from job_finder.db.tailored import account_tailored, send, tailored_for_decision
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -105,6 +108,12 @@ from job_finder.web.display import (
     saved_row,
 )
 from job_finder.web.strings import js_strings, t, t_html, tn_html
+from job_finder.web.tailored import (
+    SavedCv,
+    TailoredStateOut,
+    saved_cv,
+    tailored_stage,
+)
 
 FEED_CARDS = 30
 KEEP_FOR_GOOD = "public, max-age=31536000, immutable"  # a year, never re-checked
@@ -117,6 +126,14 @@ VIEWS = ("cards", "list")  # the first is the default
 # The browser's bar colour per theme: app.css's --surface.
 THEME_COLORS = {"dark": "#101317", "light": "#f3f5f8"}
 _HERE = Path(__file__).parent
+
+
+class SettingsIn(BaseModel):
+    cv_after_like: bool
+
+
+class SettingsOut(BaseModel):
+    cv_after_like: bool
 
 
 class SwipeIn(BaseModel):
@@ -279,8 +296,45 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:
         with reading() as conn:
-            jobs = saved_jobs(conn, profile_of(request))
-            return page(request, "saved.html", conn, jobs=jobs)
+            profile_id = profile_of(request)
+            jobs = saved_jobs(conn, profile_id)
+            return page(
+                request,
+                "saved.html",
+                conn,
+                jobs=jobs,
+                cvs=saved_cvs(conn, profile_id, [j["decision_id"] for j in jobs]),
+            )
+
+    def saved_cvs(
+        conn: sqlite3.Connection, profile_id: int, decision_ids: list[int]
+    ) -> dict[int, SavedCv]:
+        """Each like's CV stage, with the words Saved shows for it."""
+        requests = latest_for_decisions(conn, profile_id)
+        stored = account_tailored(conn, profile_id)
+        now = datetime.now().astimezone()
+        return {
+            d: saved_cv(
+                tailored_stage(requests.get(d), stored.get(d), decision_id=d),
+                conn,
+                cap=settings.ai_monthly_cap_usd,
+                now=now,
+            )
+            for d in decision_ids
+        }
+
+    @app.get("/api/tailored")
+    def api_tailored(request: Request) -> list[TailoredStateOut]:
+        # What the Saved page polls while a CV is being written.
+        with reading() as conn:
+            profile_id = profile_of(request)
+            ids = [row["decision_id"] for row in saved_jobs(conn, profile_id)]
+            requests = latest_for_decisions(conn, profile_id)
+            stored = account_tailored(conn, profile_id)
+            return [
+                tailored_stage(requests.get(d), stored.get(d), decision_id=d)
+                for d in ids
+            ]
 
     @app.get("/api/saved")
     def api_saved(request: Request) -> SavedOut:
@@ -338,7 +392,19 @@ def create_app(settings: Settings) -> FastAPI:
     def me(request: Request) -> Response:
         with reading() as conn:
             state = cv_state_now(conn, profile_of(request))
-            return page(request, "me.html", conn, cv_line=me_line(state))
+            return page(
+                request,
+                "me.html",
+                conn,
+                cv_line=me_line(state),
+                cv_after_like=cv_after_like(conn, profile_of(request)),
+            )
+
+    @app.post("/api/settings")
+    def api_settings(request: Request, change: SettingsIn) -> SettingsOut:
+        with writing() as conn:
+            set_cv_after_like(conn, profile_of(request), change.cv_after_like)
+        return SettingsOut(cv_after_like=change.cv_after_like)
 
     # ---- The master CV: the page queues requests, the worker reads and translates.
 
@@ -500,7 +566,43 @@ def create_app(settings: Settings) -> FastAPI:
                 )
             except AlreadyDecided:
                 raise HTTPException(409, t("error.already_decided")) from None
+            # A like starts the CV in the same transaction, so a like never lacks it.
+            if (
+                choice.swipe == "like"
+                and cv_after_like(conn, profile_id)
+                and any(approved_cv(conn, profile_id, lang) for lang in ("hu", "en"))
+            ):
+                queue_request(
+                    conn, profile_id, "cv_tailor", at=now, decision_id=decision_id
+                )
         return DecisionOut(decision_id=decision_id)
+
+    @app.post("/api/decisions/{decision_id}/cv")
+    def make_cv(request: Request, decision_id: int) -> TailoredStateOut:
+        # "Make CV", and "Try again" after a failure: the worker does the rest.
+        profile_id = profile_of(request)
+        with writing() as conn:
+            liked = conn.execute(
+                "SELECT 1 FROM decisions WHERE id = ? AND profile_id = ?"
+                " AND swipe = 'like'",
+                (decision_id, profile_id),
+            ).fetchone()
+            if liked is None:
+                raise HTTPException(404, t("error.no_saved_job"))
+            stored = tailored_for_decision(conn, profile_id, decision_id)
+            if stored is not None and stored.status == "sent":
+                raise HTTPException(409, t("cv.error.already_sent"))
+            if open_request_for(conn, profile_id, decision_id) is not None:
+                raise HTTPException(409, t("cv.error.busy"))
+            queue_request(
+                conn,
+                profile_id,
+                "cv_tailor",
+                at=datetime.now().astimezone(),
+                decision_id=decision_id,
+            )
+            queued = open_request_for(conn, profile_id, decision_id)
+            return tailored_stage(queued, stored, decision_id=decision_id)
 
     @app.post("/decisions/{decision_id}/undo")
     @app.post("/api/decisions/{decision_id}/undo")
@@ -513,18 +615,18 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/decisions/{decision_id}/applied")
     @app.post("/api/decisions/{decision_id}/applied")
     def applied(request: Request, decision_id: int) -> AppliedOut:
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
         with writing() as conn:
             try:
-                applied_at = mark_applied(
-                    conn,
-                    profile_of(request),
-                    decision_id,
-                    at=datetime.now().astimezone(),
-                )
+                applied_at = mark_applied(conn, profile_id, decision_id, at=now)
             except NotALike:
                 raise HTTPException(409, t("error.applied_not_like")) from None
             if applied_at is None:
                 raise HTTPException(404, t("error.no_saved_job"))
+            # The CV is kept as sent (text only) or dropped, with its PDF.
+            send(conn, profile_id, decision_id, at=now)
+        empty_wal()  # the PDF's bytes leave the WAL too
         return applied_out(decision_id, applied_at)
 
     @app.get("/sw.js")

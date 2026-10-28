@@ -89,3 +89,17 @@ def _last_id(cursor: sqlite3.Cursor) -> int:
 
 def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def cv_after_like(conn: sqlite3.Connection, profile_id: int) -> bool:
+    """Does a like start a tailored CV by itself? (Me's switch; on by default.)"""
+    row = conn.execute(
+        "SELECT cv_after_like FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return bool(row[0]) if row else False
+
+
+def set_cv_after_like(conn: sqlite3.Connection, profile_id: int, on: bool) -> None:
+    conn.execute(
+        "UPDATE profiles SET cv_after_like = ? WHERE id = ?", (int(on), profile_id)
+    )
