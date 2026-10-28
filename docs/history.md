@@ -6,6 +6,11 @@ Dates come from the commits. The live deployment is on the Asus (`docs/plan-depl
 
 ## 2026-10-28 — Android step 12: the CV in the app (part 4)
 
+**Deployed on the Asus** 2026-10-28 (`fd2474e`; app `13e1995` installed from Android
+Studio). Rollback target `ced176d`; no schema change, so no backup step. The author's
+phone check passed (photo crop, Master CV sections, Saved, the notification, the check
+screen).
+
 Built on branch `step-12-cv-app` in both repos (plan `docs/plan-android-step-12.md`, spec
 `docs/superpowers/specs/2026-10-28-cv-in-android-app-design.md`). Server: the CV headline
 is the liked ad's title (`cv/headline.py`), and JSON for the app (`/api/cv/view`,
