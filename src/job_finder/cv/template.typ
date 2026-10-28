@@ -5,7 +5,7 @@
 #let grey = rgb("#555555")
 
 #set page(paper: "a4", margin: (x: 18mm, y: 16mm))
-#set text(font: "Libertinus Serif", size: 10.5pt, fill: ink, lang: "hu")
+#set text(font: "Libertinus Serif", size: 10.5pt, fill: ink, lang: d.lang)
 #set par(justify: false, leading: 0.55em)
 #set list(indent: 0.6em, body-indent: 0.5em, spacing: 0.5em)
 

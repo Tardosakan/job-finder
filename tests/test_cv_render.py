@@ -96,3 +96,16 @@ def test_page_count():
 
 def test_same_input_same_bytes():
     assert _render()[0] == _render()[0]
+
+
+def test_skill_levels_in_the_cv_language():
+    hu = _text(_render(language="hu")[0])
+    assert "Linux (középszintű)" in hu and "intermediate" not in hu
+    assert "Linux (intermediate)" in _text(_render(language="en")[0])
+
+
+def test_data_carries_language():
+    from job_finder.cv.render import _data
+
+    for lang in ("hu", "en"):
+        assert _data(sample_tailored(), sample_contact(), lang, DEFAULT)["lang"] == lang

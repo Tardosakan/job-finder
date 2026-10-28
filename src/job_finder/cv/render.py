@@ -40,6 +40,15 @@ HEADINGS: dict[str, dict[str, str]] = {
         "qualifications": "Qualifications",
     },
 }
+_LEVELS = {
+    "hu": {
+        "basic": "alapszintű",
+        "intermediate": "középszintű",
+        "advanced": "haladó",
+        "expert": "szakértő",
+    },
+    "en": {k: k for k in ("basic", "intermediate", "advanced", "expert")},
+}
 _PRESENT = {"hu": "jelenleg", "en": "present"}
 # Fixed, so the same CV gives the same bytes.
 _TIMESTAMP = datetime(2000, 1, 1, tzinfo=UTC)
@@ -82,6 +91,7 @@ def _data(
         if part
     ]
     return {
+        "lang": language,
         "name": contact.name,
         "contact": contact_line,
         "headings": HEADINGS[language],
@@ -105,7 +115,10 @@ def _data(
             }
             for p in cv.projects
         ],
-        "skills": [{"name": s.name, "level": s.level or ""} for s in cv.skills],
+        "skills": [
+            {"name": s.name, "level": _LEVELS[language].get(s.level or "", "")}
+            for s in cv.skills
+        ],
         "education": [
             {
                 "school": e.school,
