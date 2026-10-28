@@ -233,7 +233,15 @@ def check(conn: sqlite3.Connection, stored: StoredTailored, style: Style) -> Che
         live = rule_problems(
             stored.cv, language=stored.language, style=style, contact=master.contact
         )
-    kept = [p for p in stored.problems if p.partition(": ")[0] not in _LIVE_PROBLEMS]
+    # Kept: the stored problems the live checks don't say again. Not kept: the picks
+    # build_tailored() dropped ("experience: no item 7"): nothing is left to fix, and
+    # kept they would block "Approve" for good.
+    kept = [
+        p
+        for p in stored.problems
+        if p.partition(": ")[0] in PROBLEM_KEYS
+        and p.partition(": ")[0] not in _LIVE_PROBLEMS
+    ]
     shown = [*kept, *live]
     stops = [p for p in shown if p.partition(": ")[0] not in _RENDER_PROBLEMS]
     sections = sections_of(style, stored)

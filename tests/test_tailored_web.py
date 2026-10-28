@@ -774,3 +774,22 @@ def test_undo_leaves_no_copy_of_the_cv(client, db_path):
     for file in (db_path, wal):
         if file.exists():
             assert b"%PDF-1.4 tailored" not in file.read_bytes()
+
+
+def test_stored_pick_problem_does_not_block_approval(client, db_path):
+    # Review I5: build_tailored already dropped the bad pick; nothing is left to fix.
+    _, tid = _check_setup(db_path, client, pdf=False)
+    _fix_reds(client, tid)
+    conn = _db(db_path)
+    set_status(
+        conn,
+        tid,
+        "draft",
+        at=NOW,
+        problems=["experience: no item 7", "languages: item 0 twice"],
+    )
+    conn.commit()
+    conn.close()
+    out = client.get(f"/api/tailored/{tid}", headers=ME).json()
+    assert out["problems"] == []
+    assert out["can_approve"] is True
