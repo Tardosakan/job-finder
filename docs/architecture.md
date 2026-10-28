@@ -86,7 +86,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   banned phrases, lead words; built-ins plus an optional `cv-style.toml`). Worker only:
   `ai.py`'s `Tailor` (`TAILOR_MODEL` = Sonnet 5.5, `CV_TAILOR_VERSION`) and `render.py`
   (`render_pdf()` with Typst: `template.typ`, Lato from `cv/fonts/`, an optional round
-  photo; kerning and letter spacing off, so the PDF's text reads right). `photo.py`
+  photo; kerning and letter spacing off, so the PDF's text reads right; the line under
+  the name is the liked ad's title, shortened by `headline.py`'s `short_title()`, else
+  the first job's title). `photo.py`
   (9d, web-safe): `photo_problem()`, is an upload a JPEG/PNG of at most `MAX_PHOTO_BYTES`.
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
@@ -152,6 +154,10 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   field editable, highlights (the AI's unsure paths + `cv_flags()`), remove an item,
   approve (an approved import queues the other language when there is none; tapping
   approve again retries a failed translation). It never reads a PDF or calls the AI.
+  For the Android app (step 12): `GET /api/cv/view` and `GET /api/tailored/{id}/view`
+  send the pages' section views as JSON (`CvViewOut`, `TailoredViewOut`), and each
+  `/api/saved` row carries its CV (`SavedCv`: stage, `tailored_id`, `pdf_name` once
+  approved).
 - `cli.py` — `job-finder init | account | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
   backup | web | worker`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old

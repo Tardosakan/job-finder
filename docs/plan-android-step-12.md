@@ -423,4 +423,21 @@ it is added, written into `libs.versions.toml` and the Log).
 
 ## Log
 
-(Filled in while building: what differed from the plan, deferred minors, versions added.)
+
+Built 2026-10-28 in one run (Claude, inline), on `step-12-cv-app` in both repos. What
+differed from the plan (the full ledger was kept while building):
+
+- **Task 1:** as planned.
+- **Task 2:** the GETs use `reading()` (query_only) like `/api/cv`; no extra query_only test.
+- **Task 3:** the score stays in the models and DTOs; only the screens drop it.
+  `signOf()`/`signed()` (the author's) are kept, unused for now; `ScoreText` went
+  (`ScoreColor.kt` keeps the colours). The detail lost its "Match score…" label and total;
+  reasons show a coloured dot; heading "Why it's here".
+- **Task 4:** a check field is sent as "true"/"false" and an empty choice as "", as `cv.js`.
+- **Task 7:** "can't open this picture" is a Kotlin constant, not a string resource.
+  Versions added: exifinterface 1.4.2.
+- **Task 9:** `CvSeenStore` holds what the watcher saw; the watcher is scheduled from
+  `MainActivity` (not the Application, which Robolectric's tests run). A CV already ready
+  for a job liked since the last look is news too. Versions: work 2.12.0, hilt-work 1.4.0.
+- **Task 10:** the provider is tested through its functions (rows, copy, wipe, list);
+  an open picker isn't told about changes (it asks the Asus each time it lists).

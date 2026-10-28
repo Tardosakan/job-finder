@@ -79,7 +79,9 @@ Without `--account`, commands use `default`. `--account` goes before the command
 ## Master CV
 
 The master CV is the set of facts every tailored CV is checked against (phase 9b). On
-the phone: **Me → Master CV → Upload CV (PDF)**. The PDF must have a text layer (the one
+the phone: **Me → Master CV → Upload CV (PDF)** (the Android app: **Me → Master CV →
+Upload a new CV**; its sections open one at a time, a tap on a field edits it, Back
+returns to Me). The PDF must have a text layer (the one
 your word processor saves; a scan is refused), at most 10 pages and 5 MB.
 
 The worker reads it (about a minute) into a draft: check the highlighted fields (the
@@ -116,9 +118,20 @@ read (facts); otherwise Saved says why. About $0.03 a CV.
 
 **Approve** makes the PDF (a few seconds); **Open PDF** opens it. "Mark applied" on Saved
 keeps the CV as sent. A CV not sent is deleted after 30 days, or when the job closes.
+The line under your name is the job's title (shortened: no "(m/f/d)", no city).
+
+**In the Android app:** each Saved row has a small CV icon in its corner (being made,
+ready to check, approved, failed) and one button (Make CV, Check CV, View CV, Try again).
+A notification says when a CV is ready or failed (the app looks every 15 minutes and
+when it opens); a tap opens it. To apply, pick the file on the job site: **Job Finder**
+is in Android's file picker, with one "Company – Role.pdf" per approved CV of a job not
+yet applied to. The PDF is fetched from the Asus when picked and deleted from the phone
+when the site has read it, so Tailscale must be on.
 
 **Photo:** **Me → CV → Photo → Edit** picks a picture (gallery or camera); its centre
-is cropped to a square and shrunk on the phone. CVs made from then on have it in the
+is cropped to a square and shrunk on the phone. In the Android app, **Me → Photo →
+Choose photo** shows a crop step: drag and pinch until the circle holds what you want,
+then **Use photo**. CVs made from then on have it in the
 round slot; PDFs already made keep theirs. **Remove** goes back to no photo.
 
 The section order and page limit per role family, extra banned phrases and lead words go

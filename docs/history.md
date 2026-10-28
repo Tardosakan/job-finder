@@ -4,6 +4,16 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — Android step 12: the CV in the app (part 4)
+
+Built on branch `step-12-cv-app` in both repos (plan `docs/plan-android-step-12.md`, spec
+`docs/superpowers/specs/2026-10-28-cv-in-android-app-design.md`). Server: the CV headline
+is the liked ad's title (`cv/headline.py`), and JSON for the app (`/api/cv/view`,
+`/api/tailored/{id}/view`, `SavedRowOut.cv`); no schema change. App: one slide for every
+screen, no score anywhere, Saved's CV icon and button, Master CV with sections that open
+one at a time, Photo with a crop step, Check CV, a "CV ready" notification (WorkManager,
+15 min), and Job Finder in the file picker (a `DocumentsProvider`).
+
 ## 2026-10-28 — Where we were after the tailored CV (9c) was deployed (from CLAUDE.md)
 
 - **Tailored CV (9c) is live on the Asus** (`ec25938`; rollback target `3a550a4` plus the
