@@ -123,6 +123,8 @@ class SearchOutcome:
     blocked: int | None = (
         None  # HTTP status when the site refused us during this search
     )
+    # Application confirmations read from the inbox (the email adapter only).
+    applications: tuple["Application", ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

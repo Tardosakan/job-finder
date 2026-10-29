@@ -63,7 +63,7 @@ def evaluate(
                 f"All {len(usable)} searches failed to fetch - check the network or the site.",
             )
         )
-    if pages and all(not o.cards for o in pages):
+    if pages and all(not o.cards and not o.applications for o in pages):
         problems.append(
             Problem(
                 "failed",

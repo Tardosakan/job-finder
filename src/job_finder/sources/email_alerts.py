@@ -4,6 +4,9 @@ The sites' own alert emails, forwarded to a mailbox that holds nothing else: the
 used as intended. Each email is read by the parser that claims its sender (a module-level
 ALERT_PARSER, found like adapters are), then moved to a "done" label once its jobs are
 stored. Moving an email back to the inbox makes the next run read it again.
+
+The sites' "your application was sent" emails, forwarded from each person's own inbox,
+are read the same way by an APPLY_PARSER and passed on as applications.
 """
 
 import email
@@ -19,8 +22,19 @@ from email.utils import parseaddr, parsedate_to_datetime
 from typing import Any, Protocol
 
 from job_finder.http import PoliteFetcher
-from job_finder.sources.base import AlertParser, SearchOutcome, Terms
-from job_finder.sources.registry import AdapterSpec, SourceConfigError, alert_parsers
+from job_finder.sources.base import (
+    AlertParser,
+    Application,
+    ApplyParser,
+    SearchOutcome,
+    Terms,
+)
+from job_finder.sources.registry import (
+    AdapterSpec,
+    SourceConfigError,
+    alert_parsers,
+    apply_parsers,
+)
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +85,7 @@ class EmailAlerts:
         mailbox_factory: Callable[[], Mailbox],
         parsers: Sequence[AlertParser],
         *,
+        apply: Sequence[ApplyParser] = (),
         folder: str = "INBOX",
         done_folder: str = "job-finder/done",
         max_age_days: int = 7,
@@ -78,7 +93,9 @@ class EmailAlerts:
         today: Callable[[], date] = date.today,
     ) -> None:
         self._open = mailbox_factory
-        self._parsers = {sender: p for p in parsers for sender in p.senders}
+        self._parsers: dict[str, AlertParser | ApplyParser] = {
+            sender: p for p in (*parsers, *apply) for sender in p.senders
+        }
         self._folder = folder
         self._done = done_folder
         self._max_age = timedelta(days=max_age_days)
@@ -125,7 +142,16 @@ class EmailAlerts:
                     rejected.append(sender)
                     continue
                 sent = _sent_at(message)
-                outcome = _outcome(message, parser, sent)
+                if isinstance(parser, ApplyParser):
+                    outcome = _application(message, parser, sent)
+                    if outcome is None:
+                        # Another kind of email from the same sender: as above.
+                        log.info(
+                            "skipped email %s from %s: not a confirmation", uid, sender
+                        )
+                        continue
+                else:
+                    outcome = _outcome(message, parser, sent)
             except Exception as exc:
                 log.warning("could not read alert email %s", uid, exc_info=True)
                 error = f"could not read: {type(exc).__name__}: {exc}"
@@ -133,8 +159,8 @@ class EmailAlerts:
                 continue
             heard_lately = heard_lately or sent.date() >= quiet_since
             yield outcome
-            # Resumed only after the pipeline stored this outcome's cards.
-            if outcome.cards:
+            # Resumed only after the pipeline stored this outcome's cards (or applications).
+            if outcome.cards or outcome.applications:
                 try:
                     mailbox.move(uid, self._done)
                 except Exception:
@@ -203,6 +229,20 @@ def _outcome(
     return SearchOutcome(
         SOURCE_NAME, keyword, 1, parsed.cards, len(parsed.parse_errors)
     )
+
+
+def _application(
+    message: EmailMessage, parser: ApplyParser, sent: datetime
+) -> SearchOutcome | None:
+    body = message.get_body(("html",))
+    subject = str(message.get("Subject", ""))
+    found = parser.parse(subject, str(body.get_content()) if body else "")
+    if found is None:
+        return None
+    to = parseaddr(str(message.get("To", "")))[1].lower()
+    keyword = f"{subject} · {sent:%m-%d %H:%M}"
+    application = Application(to, *found, sent_at=sent)
+    return SearchOutcome(SOURCE_NAME, keyword, 1, [], 0, applications=(application,))
 
 
 class ImapMailbox:
@@ -290,6 +330,7 @@ def _build(fetcher: PoliteFetcher, settings: Mapping[str, Any]) -> EmailAlerts:
     return EmailAlerts(
         lambda: ImapMailbox(host, user, password),
         alert_parsers(),
+        apply=apply_parsers(),
         **{
             k: settings[k]
             for k in ("folder", "done_folder", "max_age_days", "quiet_days")

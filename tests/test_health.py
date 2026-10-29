@@ -1,8 +1,10 @@
+from datetime import datetime
+
 from factories import card
 
 from job_finder.enrich import DetailStats, ExtractStats
 from job_finder.health import Problem, evaluate, evaluate_enrich, overall_status
-from job_finder.sources.base import SearchOutcome
+from job_finder.sources.base import Application, SearchOutcome
 
 
 def outcome(
@@ -23,6 +25,12 @@ def outcome(
         no_results=no_results,
         error=error,
     )
+
+
+def test_applications_count_as_a_result():
+    confirmation = Application("a@example.com", "T", "C", datetime(2026, 10, 16))
+    email = SearchOutcome("email", "x", 1, [], 0, applications=(confirmation,))
+    assert evaluate([email], {}, planned=1) == []
 
 
 def test_healthy_run_has_no_problems():

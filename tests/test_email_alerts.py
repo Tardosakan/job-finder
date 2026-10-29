@@ -2,7 +2,7 @@
 
 import imaplib
 import re
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import ClassVar
@@ -10,9 +10,10 @@ from typing import ClassVar
 import pytest
 
 from job_finder.sources import email_alerts
-from job_finder.sources.base import Collector, SearchOutcome
+from job_finder.sources.base import Application, Collector, SearchOutcome
 from job_finder.sources.email_alerts import EmailAlerts, ImapMailbox
 from job_finder.sources.profession_alert import ALERT_PARSER
+from job_finder.sources.profession_applied import APPLY_PARSER
 from job_finder.sources.registry import SourceConfigError, available
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alerts"
@@ -95,7 +96,13 @@ class FakeMailbox:
 
 
 def _adapter(mailbox: FakeMailbox, **kwargs) -> EmailAlerts:
-    return EmailAlerts(lambda: mailbox, [ALERT_PARSER], today=lambda: TODAY, **kwargs)
+    return EmailAlerts(
+        lambda: mailbox,
+        [ALERT_PARSER],
+        apply=[APPLY_PARSER],
+        today=lambda: TODAY,
+        **kwargs,
+    )
 
 
 def test_email_adapter_is_registered() -> None:
@@ -181,6 +188,47 @@ def test_non_alert_senders_are_skipped_quietly() -> None:
     outcomes = list(_adapter(mailbox).collect([]))
     assert [o.keyword[:5] for o in outcomes] == ["TOP 5"]
     assert mailbox.moved == ["3"]
+
+
+def test_confirmation_becomes_an_application_and_is_moved() -> None:
+    mailbox = FakeMailbox({"INBOX": [_mail("applied.eml")]})
+    outcomes = _adapter(mailbox, quiet_days=7).collect([])  # sent 4 days ago
+    first = next(outcomes)
+    assert first.cards == [] and first.error is None
+    assert first.applications == (
+        Application(
+            "teszt@example.com",
+            "Teszt ügyfélszolgálati munkatárs",
+            "Példa Informatika Zrt.",
+            datetime(2026, 10, 16, 18, 4, 30, tzinfo=timezone(timedelta(hours=2))),
+        ),
+    )
+    assert mailbox.moved == []  # not before the pipeline marked it applied
+    assert list(outcomes) == []
+    assert mailbox.moved == ["1"]
+
+
+def test_other_noreply_email_is_skipped_quietly() -> None:
+    other = _mail("applied.eml").replace(
+        b"Subject: Jelentkez\xc3\xa9s sikeresen", b"Subject: Elfelejtett jelsz\xc3\xb3"
+    )
+    assert other != _mail("applied.eml")
+    mailbox = FakeMailbox({"INBOX": [other, _mail("top5.eml")]})
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert [o.keyword[:5] for o in outcomes] == ["TOP 5"]
+    assert mailbox.moved == ["2"]
+
+
+def test_confirmation_failing_dkim_stays_with_a_warning() -> None:
+    mail = _mail(
+        "applied.eml", auth=["mx.google.com; dkim=fail header.i=@profession.hu"]
+    )
+    mailbox = FakeMailbox({"INBOX": [mail]})
+    outcomes = list(_adapter(mailbox).collect([]))
+    assert mailbox.moved == []
+    assert [o.keyword for o in outcomes] == ["inbox"]
+    assert outcomes[0].error is not None
+    assert "noreply@profession.hu" in outcomes[0].error
 
 
 def test_only_non_alert_emails_still_count_as_silence() -> None:
