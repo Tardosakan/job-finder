@@ -18,7 +18,15 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   jobs are stored, a warning after `quiet_days` without alerts. Each site's alert
   parser is a module-level `ALERT_PARSER` (`registry.alert_parsers()`);
   `profession_alert.py` makes `JobCard(from_alert=True, alert_text=...)` under source
-  `profession` with the ad id, so alerts merge with scraped postings.
+  `profession` with the ad id, so alerts merge with scraped postings. Application
+  confirmations (9e): a module-level `APPLY_PARSER` (`registry.apply_parsers()`);
+  `profession_applied.py` reads "Jelentkezés sikeresen elküldve" (from
+  `noreply@profession.hu`, forwarded from the person's own inbox) as (title, company);
+  the adapter puts an `Application(to, title, company, sent_at)` on the outcome's
+  `applications` and moves the email once the pipeline has seen it. `applied.py`
+  (`record_applications()`, called by `pipeline.run_collect()`): the profile whose
+  `[profiles.<name>] email` is the `To`, its one open like with that title and company
+  (`same_name()`, written by the author) → `mark_applied()` + `tailored.send()`.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
   results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's
   JSON-LD. Saved searches stay in the DB, per profile.

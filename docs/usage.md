@@ -120,6 +120,17 @@ read (facts); otherwise Saved says why. About $0.03 a CV.
 keeps the CV as sent. A CV not sent is deleted after 30 days, or when the job closes.
 The line under your name is the job's title (shortened: no "(m/f/d)", no city).
 
+**Applied by email:** profession.hu sends "Jelentkezés sikeresen elküldve <job> állásra"
+to your own inbox when you apply. Forward it to the alerts inbox and the next collect
+marks that liked job applied (the same as tapping "Mark applied", with the email's date).
+Once, in your personal Gmail: **Settings → Forwarding and POP/IMAP → Add a forwarding
+address** (the alerts address; Gmail sends a code there, which you enter back), then a
+filter `from:noreply@profession.hu subject:"Jelentkezés sikeresen elküldve"` → **Forward
+to** the alerts address. In `sources.toml`, give your account the address the email
+goes to: `email = "you@gmail.com"` under `[profiles.<account>]`. The email names the
+job by title and company only: when none or two of your open likes have both, nothing
+is marked (tap it yourself).
+
 **In the Android app:** each Saved row has a small CV icon in its corner (being made,
 ready to check, approved, failed) and one button (Make CV, Check CV, View CV, Try again).
 A notification says when a CV is ready or failed (the app looks every 15 minutes and

@@ -216,3 +216,9 @@ the fixture + its README, `tests/test_profession_applied.py`
   stays). Write the result in the Log; record the deploy in `docs/history.md`.
 
 ## Log
+- **Task 1:** the fixture privacy test (`tests/test_alert_fixtures.py`) now allows a named
+  `To` and an email without ads or greeting; the two alerts keep those checks in their
+  own test.
+- **Task 3:** `same_name()` was written by Claude at the author's request (so it is not
+  in `CLAUDE.md`'s list). The pipeline test is in `tests/test_alert_pipeline.py` (it has
+  the inbox fakes).

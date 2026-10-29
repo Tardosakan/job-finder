@@ -385,7 +385,10 @@ names.
 8. **Tailored CV** (10): done as 9c, `docs/plan-phase-9c-tailored-cv.md` (2026-10-28).
    The **cover letter** moved to later (the author, 2026-10-27: most employers don't ask
    for one); next here: **the photo upload** for the CV's photo slot.
-9. **Application tracking** (11).
+9. **Application tracking** (11). Started: the "you applied" email marks a liked job
+   applied (9e, `docs/plan-phase-9e-applied-email.md`, 2026-10-29).
+   **Next: notifications and their settings:** the phone hears when an email marked a
+   job applied (and the other events worth a notification), with settings for which ones.
 10. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C.
 

@@ -202,7 +202,10 @@ Each part needs the one before it. The author agreed to this order.
 ### 5. "You applied" email and clean-up
 
 - The collector's email adapter recognises profession.hu's application confirmation and
-  links it to the posting (by the ad id or link in the email), then marks it applied.
+  links it to the posting, then marks it applied. *Built as 9e
+  (`docs/plan-phase-9e-applied-email.md`): the email has no ad id or link, so it is
+  matched by title + company against the person's open likes; it is forwarded from the
+  personal inbox by a Gmail filter.*
   Today such emails are skipped and left in the inbox (`b273413`); this adds a parser for
   one kind of them.
 - **Clean-up on applied** (automatic or manual): delete the CV and cover letter **files**;
