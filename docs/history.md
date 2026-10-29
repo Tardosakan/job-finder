@@ -4,6 +4,25 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-29 — Where we were after 9e (part 5, the "you applied" email) was deployed (from CLAUDE.md)
+
+- **The "you applied" email marks the job applied** (`6e06a16`; rollback target
+  `5065f7b`, no schema change). A Gmail filter forwards profession.hu's "Jelentkezés
+  sikeresen elküldve" from the personal inbox to the alerts inbox; the collect matches it
+  by title + company to the one liked job (the email has no ad id) and does what "Mark
+  applied" does. Whose: `email` under `[profiles.<name>]` in `sources.toml`. Plan + Log
+  (deferred minors): `docs/plan-phase-9e-applied-email.md`. Still to try on a real
+  application: the email marks it, and the step-12 file picker (pick → upload → gone).
+- **Next: notifications and their settings** (`docs/roadmap.md` §8, item 9): the phone
+  hears when an email marked a job applied, and more; its own design and plan. The cover
+  letter is later.
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
+  numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
+  9b/9c/9d/step-12/9e plans' deferred minors.
+
 ## 2026-10-28 — Where we were after Android step 12 (part 4) was deployed (from CLAUDE.md)
 
 - **The CV is in the Android app** (server `fd2474e`, app `13e1995`; rollback target

@@ -11,24 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-29, after 9e (part 5, the "you applied" email) was deployed)
+## Where we are (2026-10-29, after Android step 13 (the author's phone fixes, part 1))
 
-- **The "you applied" email marks the job applied** (`6e06a16`; rollback target
-  `5065f7b`, no schema change). A Gmail filter forwards profession.hu's "Jelentkezés
-  sikeresen elküldve" from the personal inbox to the alerts inbox; the collect matches it
-  by title + company to the one liked job (the email has no ad id) and does what "Mark
-  applied" does. Whose: `email` under `[profiles.<name>]` in `sources.toml`. Plan + Log
-  (deferred minors): `docs/plan-phase-9e-applied-email.md`. Still to try on a real
-  application: the email marks it, and the step-12 file picker (pick → upload → gone).
-- **Next: notifications and their settings** (`docs/roadmap.md` §8, item 9): the phone
-  hears when an email marked a job applied, and more; its own design and plan. The cover
-  letter is later.
+- **Step 13 is on the phone** (app `f71b7ed`, rollback target `13e1995`; app only, no
+  server change): a permanent Undo between Not interested and Interested, 4 s snackbars,
+  List's sort chips (Recommended, Salary, Newest, Less experience), Saved split into Saved
+  and Applied, and screens that open with their last data. Plan + Log (rulings, one
+  deferred minor): `docs/plan-android-step-13.md`.
+- **Next: the rest of the author's phone list** (`docs/roadmap.md` §8, item 9), each its
+  own plan, in this order: **in-app Filters** (pick job types; a server endpoint saves
+  them), then the **CV** (one language at a time with a switch, an edit that changes both,
+  a visible edit button), later **sort by distance**. Then notifications (item 10).
+- **Still to try on a real application:** the 9e email marks the job applied, and the
+  step-12 file picker (profession.hu upload → ☰ → Job Finder → Approved CVs).
 - **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
   `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
   and record it in `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
   numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
-  9b/9c/9d/step-12/9e plans' deferred minors.
+  9b/9c/9d/step-12/9e/step-13 plans' deferred minors.
 
 ## Setup and commands
 
