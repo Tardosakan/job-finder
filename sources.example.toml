@@ -46,6 +46,9 @@ user = "alerts@example.com"
 # [profiles.default]
 # countries = ["HU"]
 # remote_regions = ["EU", "EMEA", "Europe"]
+# email = "you@example.com"   # where profession.hu sends "Jelentkezés sikeresen
+#                             # elküldve": forwarded to the alerts inbox, it marks the
+#                             # liked job applied (docs/usage.md)
 #
 # [profiles.default.follow]
 # greenhouse = ["example"]                        # job-boards.greenhouse.io/example

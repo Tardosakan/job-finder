@@ -9,7 +9,9 @@ from datetime import datetime
 from itertools import groupby
 from operator import itemgetter
 
+from job_finder.applied import record_applications
 from job_finder.db.postings import upsert_cards
+from job_finder.db.requests import checkpoint_wal
 from job_finder.db.runs import finish_run, record_search, record_sources, start_run
 from job_finder.db.searches import planned_searches
 from job_finder.health import (
@@ -35,6 +37,7 @@ class RunReport:
     seen_postings: int
     blocked: dict[str, int]
     problems: list[Problem]
+    applied: int = 0  # liked jobs a confirmation email marked applied
 
 
 def run_collect(
@@ -45,17 +48,19 @@ def run_collect(
     off: Collection[str] = (),
     terms: Mapping[str, tuple[str, Terms]] = {},
     rules: Sequence[PlaceRule] = (DEFAULT_RULE,),
+    owners: Mapping[str, str] = {},
 ) -> RunReport:
     """Run every enabled saved search, then every collector without searches (inboxes).
 
     Searches of a source in `off` are left out. `terms`: name -> (display name, terms),
     recorded in run_sources for each source that ran. `rules`: every profile's place
     rule; a card no rule keeps is never stored (counted in run_searches.cards_outside).
+    `owners`: email address -> profile name, for application confirmations.
     """
     run_id = start_run(conn, started_at=now())
     outcomes: list[SearchOutcome] = []
     blocked: dict[str, int] = {}
-    new = seen = 0
+    new = seen = applied = 0
     handled: set[tuple[str, str]] = set()  # a job found by two keywords counts once
     try:
         everything = planned_searches(conn)
@@ -81,7 +86,11 @@ def run_collect(
             new, seen = new + result.new, seen + result.seen
             outside = len(fresh) - len(kept)
             record_search(conn, run_id, outcome, cards_outside=outside)
+            marked = record_applications(conn, outcome.applications, owners)
+            applied += marked
             conn.commit()  # keep finished searches even if a later one crashes
+            if marked:
+                checkpoint_wal(conn)  # the sent CVs' PDFs leave no copy in the WAL
             outcomes.append(outcome)
             log.info(
                 "%s %r: %d pages, %d cards, %d outside, %d new",
@@ -125,7 +134,7 @@ def run_collect(
         seen=seen,
         problems=problems,
     )
-    return RunReport(run_id, status, outcomes, new, seen, blocked, problems)
+    return RunReport(run_id, status, outcomes, new, seen, blocked, problems, applied)
 
 
 def _inside(

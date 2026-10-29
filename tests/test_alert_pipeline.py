@@ -10,8 +10,12 @@ from test_sources_cli import requested, settings, with_searches  # noqa: F401
 
 from job_finder import cli
 from job_finder.db.connection import connect
+from job_finder.db.decisions import add_decision
+from job_finder.db.postings import upsert_cards
+from job_finder.db.searches import ensure_default_profile
 from job_finder.pipeline import run_collect
-from job_finder.sources.base import SearchOutcome, Terms
+from job_finder.rank.ranker import Ranking
+from job_finder.sources.base import Application, SearchOutcome, Terms
 
 
 class FakeAlerts:
@@ -156,3 +160,30 @@ def test_collect_records_the_sources_that_ran(
     assert "no network" in inbox["error"]
     problems = json.loads(conn.execute("SELECT problems FROM runs").fetchone()[0])
     assert any("no network" in p["message"] for p in problems)
+
+
+class FakeConfirmations:
+    name = "email"
+    searched = False
+
+    def collect(self, searches: Sequence[tuple[str, int]]) -> Iterator[SearchOutcome]:
+        sent = NOW()
+        found = Application("me@example.com", "Job 1", "Példa Zrt.", sent)
+        yield SearchOutcome("email", "applied", 1, [], 0, applications=(found,))
+
+
+def test_collect_marks_applied(db) -> None:
+    profile = ensure_default_profile(db)
+    upsert_cards(
+        db, [replace(card(1), company="Példa Zrt.")], seen_on=NOW().date(), run_id=None
+    )
+    decision = add_decision(
+        db, profile, 1, "like", Ranking(0, False, ()), "ai", "fp", at=NOW()
+    )
+    db.commit()
+    owners = {"me@example.com": "default"}
+    report = run_collect(db, {"email": FakeConfirmations()}, now=NOW, owners=owners)
+    assert report.applied == 1
+    assert report.status == "ok"
+    row = db.execute("SELECT applied_at FROM decisions WHERE id = ?", (decision,))
+    assert row.fetchone()[0] is not None

@@ -379,11 +379,20 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
         off: set[str] = set()
         terms: dict[str, tuple[str, Terms]] = {}
         rules: list[PlaceRule] = [DEFAULT_RULE]
+        owners: dict[str, str] = {}
         if sources is None:
-            sources, off, terms, rules = _default_sources(client, settings, conn)
+            sources, off, terms, rules, owners = _default_sources(
+                client, settings, conn
+            )
         try:
             report = run_collect(
-                conn, sources, now=_now, off=off, terms=terms, rules=rules
+                conn,
+                sources,
+                now=_now,
+                off=off,
+                terms=terms,
+                rules=rules,
+                owners=owners,
             )
             enriched = None
             if not args.no_enrich:
@@ -403,6 +412,8 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
             return 1
         print(f"Run #{report.run_id}: {report.status}")
         print(f"New jobs: {report.new_postings}, already seen: {report.seen_postings}")
+        if report.applied:
+            print(f"Marked {report.applied} job(s) applied from confirmation emails")
         if enriched is not None:
             print(_enrich_summary(enriched))
         for problem in report.problems:
@@ -421,7 +432,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = make_client()
     try:
         if sources is None:
-            sources, _, _, _ = _default_sources(client, settings, conn)
+            sources, *_ = _default_sources(client, settings, conn)
         if args.refetch_ads:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs every account's card rules hide are not fetched again: keep
@@ -455,11 +466,16 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 def _default_sources(
     client: httpx.Client, settings: Settings, conn: sqlite3.Connection
 ) -> tuple[
-    dict[str, Collector], set[str], dict[str, tuple[str, Terms]], list[PlaceRule]
+    dict[str, Collector],
+    set[str],
+    dict[str, tuple[str, Terms]],
+    list[PlaceRule],
+    dict[str, str],
 ]:
     """The adapters sources.toml turns on, the names of those it leaves off, the
-    display name and terms of each one on (for the run log), and every profile's place
-    rule (the default one without [profiles.*])."""
+    display name and terms of each one on (for the run log), every profile's place
+    rule (the default one without [profiles.*]), and each profile's email address
+    (address -> profile name) for application confirmations."""
     specs = available()
     try:
         config = load_config(settings.sources_path, specs)
@@ -497,7 +513,8 @@ def _default_sources(
         raise UsageError(f"{settings.sources_path.name}: {exc}") from exc
     terms = {name: (specs[name].display_name, specs[name].terms) for name in enabled}
     rules = [p.rule for p in config.profiles.values()] or [DEFAULT_RULE]
-    return sources, set(specs) - set(enabled), terms, rules
+    owners = {p.email: p.name for p in config.profiles.values() if p.email}
+    return sources, set(specs) - set(enabled), terms, rules, owners
 
 
 def _run_enrich(

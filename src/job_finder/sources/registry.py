@@ -48,6 +48,8 @@ class ProfileConfig:
     name: str  # as in the DB's profiles table
     rule: PlaceRule  # where its person wants to work
     follow: tuple[Board, ...]
+    # The address its site emails application confirmations to (lower case).
+    email: str | None = None
 
 
 @dataclass(frozen=True)
@@ -159,7 +161,7 @@ def load_config(path: Path, specs: Mapping[str, AdapterSpec]) -> SourceConfig:
     return SourceConfig(enabled, profiles)
 
 
-_PROFILE_KEYS = {"countries", "remote_regions", "follow"}
+_PROFILE_KEYS = {"countries", "remote_regions", "follow", "email"}
 _COUNTRY = re.compile(r"[A-Z]{2}")
 
 
@@ -184,10 +186,28 @@ def _profiles(
             )
         regions = _strings(where, "remote_regions", table, DEFAULT_RULE.remote_regions)
         rule = PlaceRule(frozenset(countries), tuple(regions))
+        email = _email(where, table.get("email"))
+        owner = next(
+            (p.name for p in profiles.values() if email and p.email == email), None
+        )
+        if owner is not None:
+            raise SourceConfigError(
+                f"{where}.email {email!r} is also profiles.{owner}'s"
+            )
         profiles[name] = ProfileConfig(
-            name, rule, _follow(where, table.get("follow", {}), specs)
+            name, rule, _follow(where, table.get("follow", {}), specs), email
         )
     return profiles
+
+
+def _email(where: str, value: object) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or "@" not in value:
+        raise SourceConfigError(
+            f'{where}.email must be an address like "you@example.com"'
+        )
+    return value.strip().lower()
 
 
 def _strings(

@@ -173,3 +173,27 @@ def test_following_never_turns_on_a_forbidden_adapter(tmp_path):
         '[sources.lever]\nenabled = true\n[profiles.default.follow]\nlever = ["veeva"]\n',
     )
     assert list(load_config(path, specs).sources) == ["lever"]
+
+
+def test_profile_email_is_lower_cased(tmp_path):
+    path = write(tmp_path, '[profiles.default]\nemail = "Teszt@Example.com"\n')
+    assert load_config(path, SPECS).profiles["default"].email == "teszt@example.com"
+    path = write(tmp_path, "[profiles.default]\n")
+    assert load_config(path, SPECS).profiles["default"].email is None
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        ('[profiles.default]\nemail = "x"\n', "email must be an address"),
+        ("[profiles.default]\nemail = 3\n", "email must be an address"),
+        (
+            '[profiles.a]\nemail = "a@example.com"\n[profiles.b]\nemail = "A@example.com"\n',
+            "email 'a@example.com' is also profiles.a's",
+        ),
+    ],
+    ids=["no-at", "not-text", "twice"],
+)
+def test_bad_profile_email_is_an_error(tmp_path, text, named):
+    with pytest.raises(SourceConfigError, match=named):
+        load_config(write(tmp_path, text), SPECS)

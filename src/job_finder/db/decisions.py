@@ -181,3 +181,17 @@ def swipe_counts(conn: sqlite3.Connection, profile_id: int) -> SwipeCounts:
         (profile_id,),
     ).fetchone()
     return SwipeCounts(*row)
+
+
+def open_likes(
+    conn: sqlite3.Connection, profile_id: int
+) -> list[tuple[int, str, str | None]]:
+    """(decision id, title, company) of the profile's likes not yet applied to."""
+    rows = conn.execute(
+        "SELECT d.id, p.title, p.company FROM decisions d"
+        " JOIN postings p ON p.id = d.posting_id"
+        " WHERE d.profile_id = ? AND d.swipe = 'like' AND d.applied_at IS NULL"
+        " ORDER BY d.id",
+        (profile_id,),
+    )
+    return [(row[0], row[1], row[2]) for row in rows]
