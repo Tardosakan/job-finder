@@ -9,10 +9,14 @@ from job_finder.db.preferences import (
     list_preferences,
     replace_preferences,
     set_enabled,
+    set_role_families,
 )
 from job_finder.db.searches import ensure_default_profile
 from job_finder.extract.ai import prompt_version_for
+from job_finder.rank.feed import families_read
 from job_finder.rank.prefs import (
+    MAX_FAMILIES,
+    MAX_FAMILY_LENGTH,
     AdAge,
     Area,
     FieldCheck,
@@ -22,6 +26,7 @@ from job_finder.rank.prefs import (
     PreferenceError,
     RoleFamilies,
     RoleFamilyOther,
+    clean_families,
     match_from_json,
     match_to_json,
     parse_preferences,
@@ -457,3 +462,94 @@ def test_enabled_preference_sets_one_per_account(db):
     add_account(db, "anna")
     sets = enabled_preference_sets(db)
     assert [[p.label for p in s] for s in sets] == [["senior title"], []]
+
+
+# ---- clean_families(): the job types as typed in the app
+
+
+def test_clean_families_trims_and_joins_spaces():
+    assert clean_families(["  IT  support ", "network"]) == ("IT support", "network")
+
+
+def test_clean_families_drops_a_repeat_in_any_case_keeping_the_first():
+    assert clean_families(["network", "Network", "NETWORK "]) == ("network",)
+
+
+def test_clean_families_drops_empty_ones_and_keeps_the_order():
+    assert clean_families(["b", "", "  ", "a"]) == ("b", "a")
+
+
+def test_clean_families_needs_one():
+    with pytest.raises(PreferenceError):
+        clean_families(["", "  "])
+    with pytest.raises(PreferenceError):
+        clean_families([])
+
+
+def test_clean_families_at_most_max_families():
+    names = [f"type {n}" for n in range(MAX_FAMILIES)]
+    assert len(clean_families(names)) == MAX_FAMILIES
+    with pytest.raises(PreferenceError):
+        clean_families([*names, "one more"])
+
+
+def test_clean_families_counts_after_dropping_repeats():
+    names = [f"type {n}" for n in range(MAX_FAMILIES)]
+    assert len(clean_families([*names, "TYPE 0"])) == MAX_FAMILIES
+
+
+def test_clean_families_name_at_most_max_length():
+    assert clean_families(["x" * MAX_FAMILY_LENGTH]) == ("x" * MAX_FAMILY_LENGTH,)
+    with pytest.raises(PreferenceError):
+        clean_families(["x" * (MAX_FAMILY_LENGTH + 1)])
+
+
+def test_clean_families_length_counts_after_trimming():
+    assert clean_families(["  " + "x" * MAX_FAMILY_LENGTH + "  "]) == (
+        "x" * MAX_FAMILY_LENGTH,
+    )
+
+
+# ---- set_role_families(): the app's job types saved
+
+
+def test_set_role_families_rewrites_only_the_list(db):
+    pid = ensure_default_profile(db)
+    replace_preferences(
+        db, pid, parse_preferences({"preference": [FAMILIES_ENTRY, OTHER_ENTRY]})
+    )
+    assert set_role_families(db, pid, ("help desk", "network"))
+    wanted, other = list_preferences(db, pid)
+    assert wanted.match == RoleFamilies(("help desk", "network"))
+    assert (wanted.label, wanted.action, wanted.weight) == ("my job type", "boost", 3)
+    assert other.match == RoleFamilyOther()
+
+
+def test_set_role_families_leaves_another_account_alone(db):
+    from job_finder.db.accounts import add_account
+
+    mine = ensure_default_profile(db)
+    anna = add_account(db, "anna").id
+    for pid in (mine, anna):
+        replace_preferences(
+            db, pid, parse_preferences({"preference": [FAMILIES_ENTRY]})
+        )
+    assert set_role_families(db, mine, ("help desk",))
+    (theirs,) = list_preferences(db, anna)
+    assert theirs.match == RoleFamilies(("IT support / helpdesk", "network"))
+
+
+def test_set_role_families_without_the_rule(db):
+    pid = ensure_default_profile(db)
+    replace_preferences(db, pid, parse(SENIOR))
+    assert not set_role_families(db, pid, ("help desk",))
+    assert [p.label for p in list_preferences(db, pid)] == ["senior title"]
+
+
+def test_set_role_families_changes_what_the_ai_reads(db):
+    pid = ensure_default_profile(db)
+    replace_preferences(db, pid, parse_preferences({"preference": [FAMILIES_ENTRY]}))
+    before = prompt_version_for(families_read(db))
+    set_role_families(db, pid, ("help desk",))
+    assert families_read(db) == ("help desk",)
+    assert prompt_version_for(families_read(db)) != before

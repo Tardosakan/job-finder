@@ -7,6 +7,7 @@ from importlib.resources import files
 
 from job_finder.rank.prefs import (
     Preference,
+    RoleFamilies,
     load_preferences_file,
     match_from_json,
     match_to_json,
@@ -89,6 +90,22 @@ def set_enabled(
         ).rowcount
         > 0
     )
+
+
+def set_role_families(
+    conn: sqlite3.Connection, profile_id: int, families: Sequence[str]
+) -> bool:
+    """Swap the account's role_families list (clean_families() first), keeping the
+    rule's label, weight and place; False when the account has no such rule. The next
+    enrich re-reads the open jobs: a new list is a new prompt version."""
+    for pref in list_preferences(conn, profile_id):
+        if isinstance(pref.match, RoleFamilies):
+            conn.execute(
+                "UPDATE preferences SET match = ? WHERE id = ?",
+                (match_to_json(RoleFamilies(tuple(families))), pref.id),
+            )
+            return True
+    return False
 
 
 def example_preferences() -> list[Preference]:

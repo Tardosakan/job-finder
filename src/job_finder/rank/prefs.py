@@ -195,6 +195,34 @@ def union_role_families(
     return tuple(sorted({f for prefs in pref_sets for f in role_families(prefs)}))
 
 
+MAX_FAMILIES = 12
+MAX_FAMILY_LENGTH = 60
+
+
+def clean_families(raw: Sequence[str]) -> tuple[str, ...]:
+    """The job types as typed in the app, tidied: spaces trimmed and runs of spaces made
+    one, empty ones dropped, a repeat (same words, any case) dropped, keeping the first,
+    in the order given. PreferenceError when none is left, more than MAX_FAMILIES, or one
+    is longer than MAX_FAMILY_LENGTH."""
+    kept: list[str] = []
+    seen: set[str] = set()
+    for name in raw:
+        name = " ".join(name.split())
+        if not name or name.lower() in seen:
+            continue
+        if len(name) > MAX_FAMILY_LENGTH:
+            raise PreferenceError(
+                f"a job type is at most {MAX_FAMILY_LENGTH} characters: {name!r}"
+            )
+        seen.add(name.lower())
+        kept.append(name)
+    if not kept:
+        raise PreferenceError("at least one job type")
+    if len(kept) > MAX_FAMILIES:
+        raise PreferenceError(f"at most {MAX_FAMILIES} job types")
+    return tuple(kept)
+
+
 def _parse_entry(entry: Mapping[str, Any]) -> Preference:
     for key in entry:
         if key not in _COMMON_KEYS and not any(key in k for k in _KIND_KEYS.values()):
