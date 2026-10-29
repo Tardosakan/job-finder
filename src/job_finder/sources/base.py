@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
 from job_finder.sources.places import CardPlace
@@ -56,6 +56,29 @@ class AlertParser:
     senders: frozenset[str]  # From addresses it reads
     dkim_domain: str  # the domain whose DKIM signature must have passed
     parse: Callable[[str, date], AlertParse]  # (html, received_on)
+
+
+@dataclass(frozen=True)
+class ApplyParser:
+    """Reads one site's "your application was sent" emails; found like alert parsers.
+
+    `parse(subject, html)` gives (title, company); None when the email is another kind
+    from the same sender; ValueError when it is a confirmation that cannot be read.
+    """
+
+    senders: frozenset[str]
+    dkim_domain: str
+    parse: Callable[[str, str], tuple[str, str] | None]
+
+
+@dataclass(frozen=True, slots=True)
+class Application:
+    """A confirmation email: which job someone applied to, and when."""
+
+    to: str  # the address it was sent to, lower case: whose application it is
+    title: str
+    company: str
+    sent_at: datetime
 
 
 @dataclass(frozen=True, slots=True)

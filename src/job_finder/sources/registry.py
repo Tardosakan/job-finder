@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from job_finder.http import PoliteFetcher
-from job_finder.sources.base import AlertParser, Collector, Terms
+from job_finder.sources.base import AlertParser, ApplyParser, Collector, Terms
 from job_finder.sources.places import DEFAULT_RULE, PlaceRule
 
 
@@ -72,13 +72,20 @@ def available(package: str = "job_finder.sources") -> dict[str, AdapterSpec]:
 
 def alert_parsers(package: str = "job_finder.sources") -> list[AlertParser]:
     """Every module's ALERT_PARSER: how the email adapter reads each site's alerts."""
-    found: list[AlertParser] = []
+    return _module_values(package, "ALERT_PARSER", AlertParser)
+
+
+def apply_parsers(package: str = "job_finder.sources") -> list[ApplyParser]:
+    """Every module's APPLY_PARSER: how the email adapter reads application confirmations."""
+    return _module_values(package, "APPLY_PARSER", ApplyParser)
+
+
+def _module_values[T](package: str, name: str, kind: type[T]) -> list[T]:
+    found: list[T] = []
     for module in pkgutil.iter_modules(importlib.import_module(package).__path__):
-        parser = getattr(
-            importlib.import_module(f"{package}.{module.name}"), "ALERT_PARSER", None
-        )
-        if isinstance(parser, AlertParser):
-            found.append(parser)
+        value = getattr(importlib.import_module(f"{package}.{module.name}"), name, None)
+        if isinstance(value, kind):
+            found.append(value)
     return found
 
 

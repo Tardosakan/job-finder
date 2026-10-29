@@ -13,7 +13,7 @@ _ALLOWED_DOMAINS = {"example.com", "profession.hu", "bounce.profession.hu"}
 
 
 def test_there_are_fixtures() -> None:
-    assert {p.name for p in EMAILS} >= {"search_alert.eml", "top5.eml"}
+    assert {p.name for p in EMAILS} >= {"search_alert.eml", "top5.eml", "applied.eml"}
 
 
 @pytest.mark.parametrize("path", EMAILS, ids=lambda p: p.name)
@@ -21,7 +21,7 @@ def test_fixtures_hold_no_personal_data(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     domains = {m.group(1).lower() for m in _ADDRESS.finditer(text)}
     assert domains <= _ALLOWED_DOMAINS
-    assert re.search(r"^To: alerts@example\.com$", text, re.MULTILINE)
+    assert re.search(r"^To: (?:.*<)?[\w.]+@example\.com>?$", text, re.MULTILINE)
     # Tracking tokens and account ids.
     assert not re.search(r"click_from_newsletter/(?!TOKEN/)", text)
     assert not re.search(r"(?:s_login_id|nid|pm_event_id)=(?!0\b)", text)
@@ -32,7 +32,7 @@ def test_fixtures_hold_no_personal_data(path: Path) -> None:
     assert "rnd_val=" not in text  # the open-tracking pixel
     # Ad ids are invented (31000xx): a real one means a link was left unrewritten.
     ad_ids = re.findall(r"/allas/(?:[^/?\"]*-)?(\d+)", text)
-    assert ad_ids and all(i.startswith("3100") for i in ad_ids), ad_ids
+    assert all(i.startswith("3100") for i in ad_ids), ad_ids
     # Headers that carry the real route, addresses and signatures.
     for header in (
         "Received:",
@@ -44,4 +44,13 @@ def test_fixtures_hold_no_personal_data(path: Path) -> None:
         assert not re.search(rf"^{header}", text, re.MULTILINE), header
     # The greeting uses the account holder's first name.
     greetings = re.findall(r"Kedves ([^!<]+)!", text)
-    assert greetings and set(greetings) == {"Teszt"}
+    assert set(greetings) <= {"Teszt"}
+    names = re.findall(r"^To: (.*?) ?<", text, re.MULTILINE)
+    assert set(names) <= {"Teszt Elek"}
+
+
+@pytest.mark.parametrize("name", ["search_alert.eml", "top5.eml"])
+def test_alerts_have_invented_ads_and_greeting(name: str) -> None:
+    text = (FIXTURES / name).read_text(encoding="utf-8")
+    assert re.findall(r"/allas/(?:[^/?\"]*-)?(\d+)", text)
+    assert "Kedves Teszt!" in text
