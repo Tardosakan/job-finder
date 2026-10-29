@@ -102,16 +102,16 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`, `data/network/F
 `res/values/strings.xml`; tests `FeedApiTest.kt`, `FeedRepositoryTest.kt`,
 `FiltersViewModelTest.kt`, `FiltersScreenTest.kt`.
 
-- [ ] **Step 1: Tests:** the API sends `{"families":[...]}` to `api/filters/families`;
+- [x] **Step 1: Tests:** the API sends `{"families":[...]}` to `api/filters/families`;
   ViewModel: `remove("network")` and `add("help desk")` send the whole new list, show the
   server's answer, keep the old list on a failure with a "Couldn't save" notice, and ignore
   a second change while one saves; a blank `add` does nothing; Screen: one chip per type
   with ✕, the last ✕ disabled, Add disabled while the field is blank, the "next morning
   run" line shown.
-- [ ] **Step 2: Implement:** `Ready.saving` and `Ready.saveFailed`; `InputChip`s in place of
+- [x] **Step 2: Implement:** `Ready.saving` and `Ready.saveFailed`; `InputChip`s in place of
   the job-type `FactTags`; an `OutlinedTextField` + "Add" (keyboard Done adds too);
   `filters_how_to_change` now covers only the other rules.
-- [ ] **Step 3: Run** the app checks. **Commit:** `feat: edit job types on the Filters screen`.
+- [x] **Step 3: Run** the app checks. **Commit:** `feat: edit job types on the Filters screen`.
 
 ### Task 5: on the Asus and the phone
 
@@ -126,3 +126,7 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`, `data/network/F
   not on CLAUDE.md's "written by me" list.
 - Task 3: `FamiliesIn` sits in `app.py` beside `SettingsIn` (not `api.py`); the 422 is one
   text for every reason ("Give 1 to 12 job types, each at most 60 characters.").
+- Task 4: the last chip has no ✕ (rather than a disabled chip); a tap on a chip removes it
+  too. A save cancels a load still running (its old list would overwrite the new one). A
+  failed save is a red line under the field, not a snackbar. FeedRepositoryTest got no new
+  test: `saveFamilies()` is one line, covered by the ViewModel tests through the fake.
