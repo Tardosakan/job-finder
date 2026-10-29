@@ -154,8 +154,8 @@ the fixture + its README, `tests/test_profession_applied.py`
 - Produces:
   - `ProfileConfig.email: str | None = None` (lower case; must contain `@`; two
     profiles with the same address → `SourceConfigError`).
-  - `db/decisions.py`: `open_likes(conn, profile_id: int) -> list[tuple[int, str, str | None]]`
-    — `(decision id, title, company)` of liked, not-applied decisions.
+  - `db/decisions.py`: `all_likes(conn, profile_id: int) -> list[tuple[int, str, str | None, bool]]`
+    — `(decision id, title, company, applied)` of every like (was `open_likes`, see Log).
   - `applied.py`: `same_name(a: str, b: str | None) -> bool` (**your function**);
     `record_applications(conn, applications: Sequence[Application], owners: Mapping[str, str]) -> int`
     (owners: address → profile name; the number marked; does not commit).
@@ -182,7 +182,7 @@ the fixture + its README, `tests/test_profession_applied.py`
   `raise NotImplementedError  # your function` as its body. The docstring: True when both
   are the same after lower-casing and collapsing every run of whitespace (a
   non-breaking space too) to one space and trimming; `b is None` → False.
-  Then `record_applications`, `open_likes`, the `email` key, and in `run_collect`: after
+  Then `record_applications`, `all_likes`, the `email` key, and in `run_collect`: after
   `upsert_cards`, `record_applications(...)` before the per-outcome commit; when it
   marked any, `checkpoint_wal(conn)` after that commit. `cli.py`: `_default_sources`
   also returns `owners` from `config.profiles` (`{}` when sources are passed in);
@@ -222,3 +222,15 @@ the fixture + its README, `tests/test_profession_applied.py`
 - **Task 3:** `same_name()` was written by Claude at the author's request (so it is not
   in `CLAUDE.md`'s list). The pipeline test is in `tests/test_alert_pipeline.py` (it has
   the inbox fakes).
+- **Final review** (fresh reviewer, `5065f7b..7f67505`): 0 Critical, 2 Important, both
+  fixed test-first: (1) a run with an alert and a confirmation was "warning" ("page
+  loaded but no job cards found") and sent a Discord alert; (2) with a repost liked twice
+  and one marked applied by hand, the email marked the other: it now matches against
+  every like (`all_likes`) and marks only when the one match is not applied yet.
+  Deferred minors:
+  - an unmatched confirmation (unknown `To`, no or two matches) is only a log line; the
+    collect summary could say "N confirmation(s) not matched"
+  - two confirmations for the same title in the same minute share a run keyword
+  - a non-confirmation `noreply@profession.hu` email that fails DKIM is warned about
+  - `applied_at` from an email keeps the email's UTC offset; "Mark applied" uses the
+    server's

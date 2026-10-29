@@ -7,7 +7,7 @@ import pytest
 from factories import card, sample_tailored
 
 from job_finder.applied import record_applications, same_name
-from job_finder.db.decisions import Swipe, add_decision
+from job_finder.db.decisions import Swipe, add_decision, mark_applied
 from job_finder.db.postings import upsert_cards
 from job_finder.db.searches import ensure_default_profile
 from job_finder.db.tailored import save_tailored, set_status
@@ -114,6 +114,14 @@ def test_two_matches_mark_nothing(db, world) -> None:
     first, second = _decide(db, world["me"], 1), _decide(db, world["me"], 2)
     assert record_applications(db, [_application()], OWNERS) == 0
     assert _applied_at(db, first) is None and _applied_at(db, second) is None
+
+
+def test_repost_marked_by_hand_keeps_the_other_open(db, world) -> None:
+    db.execute("UPDATE postings SET title = ? WHERE id = 2", (TITLE,))  # a repost
+    first, second = _decide(db, world["me"], 1), _decide(db, world["me"], 2)
+    mark_applied(db, world["me"], first, at=AT)  # tapped "Mark applied" on one
+    assert record_applications(db, [_application()], OWNERS) == 0
+    assert _applied_at(db, second) is None
 
 
 def test_not_liked_marks_nothing(db, world) -> None:

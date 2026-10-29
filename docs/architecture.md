@@ -25,7 +25,7 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   the adapter puts an `Application(to, title, company, sent_at)` on the outcome's
   `applications` and moves the email once the pipeline has seen it. `applied.py`
   (`record_applications()`, called by `pipeline.run_collect()`): the profile whose
-  `[profiles.<name>] email` is the `To`, its one open like with that title and company
+  `[profiles.<name>] email` is the `To`, its one like with that title and company, if not yet applied
   (`same_name()`, written by the author) → `mark_applied()` + `tailored.send()`.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
   results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's

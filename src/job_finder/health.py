@@ -93,7 +93,7 @@ def evaluate(
         problems.extend(
             Problem("warning", f"'{o.keyword}': page loaded but no job cards found.")
             for o in pages
-            if not o.cards
+            if not o.cards and not o.applications
         )
     return problems
 

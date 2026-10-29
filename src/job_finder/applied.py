@@ -1,8 +1,10 @@
 """Application confirmation emails -> the liked job marked applied.
 
 The email names the job by title and company only, so it counts when exactly one of
-the profile's open likes has both. It then does what "Mark applied" does: the applied
-date (the email's) and the CV kept as sent, its PDF dropped.
+the profile's likes has both and that one is not applied yet: with a repost liked twice
+and one of them marked by hand, the email cannot tell which, so it marks nothing. It
+then does what "Mark applied" does: the applied date (the email's) and the CV kept as
+sent, its PDF dropped.
 """
 
 import logging
@@ -10,7 +12,7 @@ import sqlite3
 from collections.abc import Mapping, Sequence
 
 from job_finder.db.accounts import account_by_name
-from job_finder.db.decisions import mark_applied, open_likes
+from job_finder.db.decisions import all_likes, mark_applied
 from job_finder.db.tailored import send
 from job_finder.sources.base import Application
 
@@ -37,8 +39,9 @@ def record_applications(
 ) -> int:
     """Mark each application's liked job applied; the number marked. Does not commit.
 
-    `owners`: email address (lower case) -> profile name. An unknown address, no match
-    or two matches leave everything as it was (a log line says why).
+    `owners`: email address (lower case) -> profile name. An unknown address, no match,
+    two matches or an already applied match leave everything as it was (a log line
+    says why).
     """
     marked = 0
     for application in applications:
@@ -48,21 +51,23 @@ def record_applications(
             log.info("confirmation for %s: no profile has this email", application.to)
             continue
         matches = [
-            decision_id
-            for decision_id, title, company in open_likes(conn, account.id)
+            (decision_id, applied)
+            for decision_id, title, company, applied in all_likes(conn, account.id)
             if same_name(application.title, title)
             and same_name(application.company, company)
         ]
-        if len(matches) != 1:
+        if len(matches) != 1 or matches[0][1]:
             log.info(
-                "confirmation %r at %r: %d open likes match, none marked",
+                "confirmation %r at %r: %d likes match (%d applied), none marked",
                 application.title,
                 application.company,
                 len(matches),
+                sum(applied for _, applied in matches),
             )
             continue
-        mark_applied(conn, account.id, matches[0], at=application.sent_at)
-        send(conn, account.id, matches[0], at=application.sent_at)
-        log.info("marked decision %d applied from its confirmation", matches[0])
+        decision_id = matches[0][0]
+        mark_applied(conn, account.id, decision_id, at=application.sent_at)
+        send(conn, account.id, decision_id, at=application.sent_at)
+        log.info("marked decision %d applied from its confirmation", decision_id)
         marked += 1
     return marked

@@ -33,6 +33,12 @@ def test_applications_count_as_a_result():
     assert evaluate([email], {}, planned=1) == []
 
 
+def test_confirmation_beside_an_alert_is_not_an_empty_page():
+    confirmation = Application("a@example.com", "T", "C", datetime(2026, 10, 16))
+    email = SearchOutcome("email", "x", 1, [], 0, applications=(confirmation,))
+    assert evaluate([outcome("a", 3), email], {}, planned=2) == []
+
+
 def test_healthy_run_has_no_problems():
     problems = evaluate([outcome("a", 20), outcome("b", 3)], {}, planned=2)
     assert problems == []
