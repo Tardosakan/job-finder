@@ -11,23 +11,24 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-28, after Android step 12 (part 4) was deployed)
+## Where we are (2026-10-29, after 9e (part 5, the "you applied" email) was deployed)
 
-- **The CV is in the Android app** (server `fd2474e`, app `13e1995`; rollback target
-  `ced176d`, no schema change). Me → Master CV (sections that open one at a time), Me →
-  Photo (crop step), Saved's CV icon and button, Check CV, a "CV ready" notification
-  (WorkManager, 15 min), approved CVs in Android's file picker. The CV headline is the
-  job's title. Plan + Log (deferred minors): `docs/plan-android-step-12.md`. Still to try
-  on a real application: the file picker (pick → upload → gone after Mark applied).
-- **Next: part 5** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md` (the
-  "you applied" email and clean-up), with its own plan; it needs a real confirmation
-  email from the inbox. The cover letter is later (`docs/roadmap.md` §8).
+- **The "you applied" email marks the job applied** (`6e06a16`; rollback target
+  `5065f7b`, no schema change). A Gmail filter forwards profession.hu's "Jelentkezés
+  sikeresen elküldve" from the personal inbox to the alerts inbox; the collect matches it
+  by title + company to the one liked job (the email has no ad id) and does what "Mark
+  applied" does. Whose: `email` under `[profiles.<name>]` in `sources.toml`. Plan + Log
+  (deferred minors): `docs/plan-phase-9e-applied-email.md`. Still to try on a real
+  application: the email marks it, and the step-12 file picker (pick → upload → gone).
+- **Next: notifications and their settings** (`docs/roadmap.md` §8, item 9): the phone
+  hears when an email marked a job applied, and more; its own design and plan. The cover
+  letter is later.
 - **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
   `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
   and record it in `docs/roadmap.md` §8.
 - Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
   numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
-  9b/9c/9d/step-12 plans' deferred minors.
+  9b/9c/9d/step-12/9e plans' deferred minors.
 
 ## Setup and commands
 

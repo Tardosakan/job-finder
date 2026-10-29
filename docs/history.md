@@ -4,6 +4,24 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-28 — Where we were after Android step 12 (part 4) was deployed (from CLAUDE.md)
+
+- **The CV is in the Android app** (server `fd2474e`, app `13e1995`; rollback target
+  `ced176d`, no schema change). Me → Master CV (sections that open one at a time), Me →
+  Photo (crop step), Saved's CV icon and button, Check CV, a "CV ready" notification
+  (WorkManager, 15 min), approved CVs in Android's file picker. The CV headline is the
+  job's title. Plan + Log (deferred minors): `docs/plan-android-step-12.md`. Still to try
+  on a real application: the file picker (pick → upload → gone after Mark applied).
+- **Next: part 5** of `docs/superpowers/specs/2026-10-27-accounts-and-cv-design.md` (the
+  "you applied" email and clean-up), with its own plan; it needs a real confirmation
+  email from the inbox. The cover letter is later (`docs/roadmap.md` §8).
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
+  numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
+  9b/9c/9d/step-12 plans' deferred minors.
+
 ## 2026-10-28 — Where we were after the CV photo (9d) was deployed (from CLAUDE.md)
 
 - **CV photo (9d) is live on the Asus** (`e97ff15`; rollback target `26548d8` plus the
