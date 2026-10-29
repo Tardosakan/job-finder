@@ -103,9 +103,9 @@ that open with their last data instead of a spinner.
 
 ### Task 5: docs, install, the phone check
 
-- [ ] Ticks here, the Log below, `docs/history.md`, `CLAUDE.md`'s "Where we are"; the
+- [x] Ticks here, the Log below, `docs/history.md`, `CLAUDE.md`'s "Where we are"; the
   later items stay in the table above and go to `docs/roadmap.md` §8.
-- [ ] Install on the phone; the author checks: the Undo button, the snackbar gone after
+- [x] Install on the phone; the author checks: the Undo button, the snackbar gone after
   4 s, each sort, Saved/Applied, Saved/Filters/Detail opening without a spinner on the
   second visit.
 
@@ -128,3 +128,4 @@ that open with their last data instead of a spinner.
   then green; 323 tests pass. Deferred minor: after Mark applied, the kept Saved list is the
   old one, so the next visit shows that job under Saved for a moment, until the quiet reload.
 
+- **2026-10-29, phone check:** the author installed the build and checked it: looks good.
