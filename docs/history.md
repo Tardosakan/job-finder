@@ -4,6 +4,26 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-29 — Where we were after Android step 13 (the author's phone fixes, part 1) (from CLAUDE.md)
+
+- **Step 13 is on the phone** (app `f71b7ed`, rollback target `13e1995`; app only, no
+  server change): a permanent Undo between Not interested and Interested, 4 s snackbars,
+  List's sort chips (Recommended, Salary, Newest, Less experience), Saved split into Saved
+  and Applied, and screens that open with their last data. Plan + Log (rulings, one
+  deferred minor): `docs/plan-android-step-13.md`.
+- **Next: the rest of the author's phone list** (`docs/roadmap.md` §8, item 9), each its
+  own plan, in this order: **in-app Filters** (pick job types; a server endpoint saves
+  them), then the **CV** (one language at a time with a switch, an edit that changes both,
+  a visible edit button), later **sort by distance**. Then notifications (item 10).
+- **Still to try on a real application:** the 9e email marks the job applied, and the
+  step-12 file picker (profession.hu upload → ☰ → Job Finder → Approved CVs).
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
+  numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
+  9b/9c/9d/step-12/9e/step-13 plans' deferred minors.
+
 ## 2026-10-29 — Where we were after 9e (part 5, the "you applied" email) was deployed (from CLAUDE.md)
 
 - **The "you applied" email marks the job applied** (`6e06a16`; rollback target

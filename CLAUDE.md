@@ -11,17 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-29, after Android step 13 (the author's phone fixes, part 1))
+## Where we are (2026-10-29, after Android step 14 (job types edited in the app))
 
-- **Step 13 is on the phone** (app `f71b7ed`, rollback target `13e1995`; app only, no
-  server change): a permanent Undo between Not interested and Interested, 4 s snackbars,
-  List's sort chips (Recommended, Salary, Newest, Less experience), Saved split into Saved
-  and Applied, and screens that open with their last data. Plan + Log (rulings, one
-  deferred minor): `docs/plan-android-step-13.md`.
-- **Next: the rest of the author's phone list** (`docs/roadmap.md` §8, item 9), each its
-  own plan, in this order: **in-app Filters** (pick job types; a server endpoint saves
-  them), then the **CV** (one language at a time with a switch, an edit that changes both,
-  a visible edit button), later **sort by distance**. Then notifications (item 10).
+- **Step 14 is on the Asus** (server `48c0961`, app `5aa9dd4`; rollback target `0fab000`,
+  no schema change): Filters' job types are chips (✕ removes, a field + Add adds),
+  saved by `POST /api/filters/families`; the next morning run re-reads the open jobs
+  with the new list. `prefs import` still replaces them. Plan + Log:
+  `docs/plan-android-step-14.md`.
+- **Next: the phone check of step 14** (install from Android Studio, try ✕ and Add, then
+  `job-finder prefs list` on the Asus; after a morning run the reasons use the new list),
+  then **the author's change ideas** for it. Then the **CV** (one language at a time with
+  a switch, an edit that changes both, a visible edit button), later **sort by distance**
+  (`docs/roadmap.md` §8, item 9), then notifications (item 10).
 - **Still to try on a real application:** the 9e email marks the job applied, and the
   step-12 file picker (profession.hu upload → ☰ → Job Finder → Approved CVs).
 - **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in

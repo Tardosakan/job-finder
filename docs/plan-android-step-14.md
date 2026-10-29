@@ -115,7 +115,8 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`, `data/network/F
 
 ### Task 5: on the Asus and the phone
 
-- [ ] Deploy the server (`docs/plan-deploy-asus.md`), install the app, then: remove a
+- [x] Deploy the server (2026-10-29: `1402 passed` on the Asus, web and worker
+  restarted). Still open: install the app, then: remove a
   type and add one on the phone, check the Asus with `job-finder prefs list`, and after
   the next morning run check that the feed's job-type reasons use the new list.
 - [ ] `docs/history.md` entry (rollback targets), roadmap §8 item 9 updated.

@@ -386,7 +386,8 @@ names.
    The **cover letter** moved to later (the author, 2026-10-27: most employers don't ask
    for one); next here: **the photo upload** for the CV's photo slot.
 9. **The author's phone list (2026-10-29)**, after step 13 (`docs/plan-android-step-13.md`):
-   in-app **Filters** (pick job types: a server endpoint that saves them); the **CV**: one
+   in-app **Filters** (pick job types: a server endpoint that saves them; built as step 14,
+   `docs/plan-android-step-14.md`, 2026-10-29); the **CV**: one
    language at a time with a switch, an edit that changes both (the server translates it),
    an edit button you can see; **sort by distance** (a home place, each job's place as a
    distance).
