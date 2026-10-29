@@ -85,14 +85,14 @@ def clean_families(raw: Sequence[str]) -> tuple[str, ...]:
 **Files:** `src/job_finder/web/api.py` (`FamiliesIn`), `src/job_finder/web/app.py`,
 `src/job_finder/cli.py` (the `prefs import` help), `docs/usage.md`; tests `tests/test_api.py`.
 
-- [ ] **Step 1: Tests:** a POST with `{"families": [" network ", "IT support"]}` answers
+- [x] **Step 1: Tests:** a POST with `{"families": [" network ", "IT support"]}` answers
   200 with `families == ["network", "IT support"]` and the GET then shows the same; an
   empty list → 422 with the error text; no `role_families` rule → 409; another account's
   list unchanged; a form POST and a cross-site POST are refused (as the other POSTs).
-- [ ] **Step 2: Implement:** `class FamiliesIn(BaseModel): families: list[str]`; the route
+- [x] **Step 2: Implement:** `class FamiliesIn(BaseModel): families: list[str]`; the route
   calls `clean_families()` (PreferenceError → 422), `set_role_families()` in `writing()`
   (False → 409), then returns `filters_out(filters_now(...))`.
-- [ ] **Step 3: Run** the five checks. **Commit:** `feat: POST /api/filters/families`.
+- [x] **Step 3: Run** the five checks. **Commit:** `feat: POST /api/filters/families`.
 
 ### Task 4: the app's editable job types
 
@@ -124,3 +124,5 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`, `data/network/F
 
 - 2026-10-29, Tasks 1–2: the author asked Claude to write `clean_families()`, so it is
   not on CLAUDE.md's "written by me" list.
+- Task 3: `FamiliesIn` sits in `app.py` beside `SettingsIn` (not `api.py`); the 422 is one
+  text for every reason ("Give 1 to 12 job types, each at most 60 characters.").

@@ -50,7 +50,7 @@ from job_finder.db.decisions import (
     saved_jobs,
     undo_last,
 )
-from job_finder.db.preferences import list_preferences
+from job_finder.db.preferences import list_preferences, set_role_families
 from job_finder.db.requests import (
     checkpoint_wal,
     drop_pdfs,
@@ -81,7 +81,13 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.prefs import Preference
+from job_finder.rank.prefs import (
+    MAX_FAMILIES,
+    MAX_FAMILY_LENGTH,
+    Preference,
+    PreferenceError,
+    clean_families,
+)
 from job_finder.web.api import (
     AppliedOut,
     DecisionOut,
@@ -165,6 +171,12 @@ class SettingsIn(BaseModel):
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
+
+
+class FamiliesIn(BaseModel):
+    """The account's job types, the whole list (the app's Filters screen)."""
+
+    families: list[str]
 
 
 class PhotoIn(BaseModel):
@@ -413,6 +425,28 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/filters")
     def api_filters(request: Request) -> FiltersOut:
         with reading() as conn:
+            return filters_out(filters_now(conn, profile_of(request)))
+
+    @app.post("/api/filters/families")
+    def api_families(request: Request, change: FamiliesIn) -> FiltersOut:
+        # Read again at the next enrich: a new list is a new prompt version.
+        try:
+            families = clean_families(change.families)
+        except PreferenceError:
+            raise HTTPException(
+                422,
+                t(
+                    "filters.error.families",
+                    most=MAX_FAMILIES,
+                    length=MAX_FAMILY_LENGTH,
+                ),
+            ) from None
+        with writing() as conn:
+            if not set_role_families(conn, profile_of(request), families):
+                raise HTTPException(
+                    409,
+                    t("filters.error.no_job_types", command="job-finder prefs import"),
+                )
             return filters_out(filters_now(conn, profile_of(request)))
 
     @app.get("/api/status")

@@ -260,7 +260,9 @@ def _parser() -> argparse.ArgumentParser:
         handler=_prefs_list
     )
     load = prefs_commands.add_parser(
-        "import", help="replace all preferences with those in a TOML file"
+        "import",
+        help="replace all preferences with those in a TOML file"
+        " (the job types set in the app too)",
     )
     load.add_argument("file")
     load.set_defaults(handler=_prefs_import)

@@ -214,6 +214,9 @@ preferences with the ones in the file: a preference you delete from the file is 
 the whole file is checked first, so a typo changes nothing in the database.
 `prefs disable <id>` / `prefs enable <id>` switch one preference for a quick try, but the
 next import resets it; to switch one off for good, write `enabled = false` in the file.
+The same goes for the job types edited in the app's Filters screen: an import replaces
+them with the file's `role_families`, so copy the app's list into the file first
+(`prefs list` shows it).
 
 Each `[[preference]]` has a `label`, a `group` (location, experience, language, job_type,
 category, skill, salary, other), an `action` and one kind of match:

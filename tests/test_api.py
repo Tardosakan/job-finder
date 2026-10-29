@@ -23,9 +23,16 @@ from test_web import (
 )
 
 from job_finder.db import open_db
+from job_finder.db.preferences import list_preferences
 from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
-from job_finder.rank.prefs import AdAge, Keywords, Preference
+from job_finder.rank.prefs import (
+    AdAge,
+    Keywords,
+    Preference,
+    RoleFamilies,
+    RoleFamilyOther,
+)
 from job_finder.web import display
 from job_finder.web.api import ReasonOut, Sort, feed_out, job_out
 from job_finder.web.app import create_app
@@ -538,3 +545,69 @@ def test_api_filters_without_a_login_403(tmp_path):
     open_db(tmp_path / "x.db").close()
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     assert client.get("/api/filters", headers=ME).status_code == 403
+
+
+# ---- POST /api/filters/families: the app's job types
+
+JOB_TYPES = [
+    Preference(
+        "my job type", "job_type", RoleFamilies(("help desk", "network")), "boost", 3
+    ),
+    Preference("other job type", "job_type", RoleFamilyOther(), "push_down", 8),
+]
+
+
+def save_families(client: TestClient, families: list[str], headers=JSON):
+    return client.post(
+        "/api/filters/families", json={"families": families}, headers=headers
+    )
+
+
+def families_of(path: Path, profile_id: int) -> list[tuple[str, ...]]:
+    conn = open_db(path)
+    try:
+        prefs = list_preferences(conn, profile_id)
+    finally:
+        conn.close()
+    return [p.match.families for p in prefs if isinstance(p.match, RoleFamilies)]
+
+
+def test_api_families_saves_the_tidied_list(tmp_path):
+    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
+    response = save_families(client, [" network ", "IT  support", "Network"])
+    assert response.status_code == 200
+    assert response.json()["families"] == ["network", "IT support"]
+    assert api_filters(client)["families"] == ["network", "IT support"]
+    assert families_of(tmp_path / "x.db", 1) == [("network", "IT support")]
+
+
+def test_api_families_refuses_an_empty_list(tmp_path):
+    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
+    response = save_families(client, ["  "])
+    assert response.status_code == 422
+    assert response.json()["detail"] == t("filters.error.families", most=12, length=60)
+    assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
+
+
+def test_api_families_without_a_job_type_rule_409(tmp_path):
+    client = filters_db(tmp_path / "x.db", PREFS, "Rendszergazda")
+    assert save_families(client, ["network"]).status_code == 409
+
+
+def test_api_families_leaves_another_account_alone(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, JOB_TYPES, "Rendszergazda")
+    add_anna(path, JOB_TYPES)
+    assert save_families(client, ["network"]).status_code == 200
+    assert families_of(path, 2) == [("help desk", "network")]
+
+
+def test_api_families_needs_json_the_login_and_our_site(tmp_path):
+    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
+    assert save_families(client, ["network"], headers={}).status_code == 403
+    cross = {**JSON, "Sec-Fetch-Site": "cross-site"}
+    assert save_families(client, ["network"], headers=cross).status_code == 403
+    form = {**ME, "Content-Type": "application/x-www-form-urlencoded"}
+    response = client.post("/api/filters/families", content="families=x", headers=form)
+    assert response.status_code == 415
+    assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
