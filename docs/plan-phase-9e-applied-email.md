@@ -234,3 +234,8 @@ the fixture + its README, `tests/test_profession_applied.py`
   - a non-confirmation `noreply@profession.hu` email that fails DKIM is warned about
   - `applied_at` from an email keeps the email's UTC offset; "Mark applied" uses the
     server's
+- **Deployed** 2026-10-29 on the Asus (`6e06a16`; rollback target `5065f7b`, no schema
+  change): backup, `git pull`, `uv sync --frozen`, `email` under `[profiles.default]`.
+  Gmail: a second filter forwards `noreply@profession.hu` + "Jelentkezés sikeresen
+  elküldve" to the alerts inbox (the forwarding address was already set up for the
+  alerts). Still to see: the first real confirmation marking a job applied.
