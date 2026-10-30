@@ -80,11 +80,11 @@ def is_copied(path: str, value: object) -> bool:
     "C1"). The split is cv_translate's: checks.py's _KEPT and _cefr()."""
 ```
 
-- [ ] **Step 1: Tests:** `contact.email` → True; `experience[0].employer` → True;
+- [x] **Step 1: Tests:** `contact.email` → True; `experience[0].employer` → True;
   `experience[0].title` → False; `experience[2].tasks` → False; `skills[1].level` → True;
   `skills[1].name` → False; `languages[0].level` with `"C1"` → True, with `"felsőfok"` →
   False; `languages[0].language` → False; `projects[0].tools` → True; `goal` → False.
-- [ ] **Step 2: The body** (the author). Run `uv run pytest tests/test_cv_mirror.py`.
+- [x] **Step 2: The body** (the author). Run `uv run pytest tests/test_cv_mirror.py`.
 
 ### Task 2: splitting an edit
 
@@ -107,12 +107,12 @@ def split_edit(
     come back as Changes (value from after, was from target)."""
 ```
 
-- [ ] **Step 1: Tests:** a changed `employer` and `title` → target's employer set,
+- [x] **Step 1: Tests:** a changed `employer` and `title` → target's employer set,
   one Change for `title` with `was` = target's title; nothing changed → target unchanged,
   `[]`; a changed `tasks` list → one Change with the whole list; `goal` → one Change.
-- [ ] **Step 2: Implement** with `get_at`/`set_at` from `cv/paths.py` and Task 1's
+- [x] **Step 2: Implement** with `get_at`/`set_at` from `cv/paths.py` and Task 1's
   `is_copied()`.
-- [ ] **Step 3: Run** the five checks. **Commit:** `feat: split a CV edit into copied and
+- [x] **Step 3: Run** the five checks. **Commit:** `feat: split a CV edit into copied and
   translated fields`.
 
 ### Task 3: the request kind and mirroring in the store
@@ -131,9 +131,9 @@ def remove_item(conn, profile_id, cv_id, path) -> StoredCv | None   # unchanged 
 def mirror_target(conn, profile_id, cv: StoredCv) -> StoredCv | None  # the other approved CV, or None
 ```
 
-- [ ] **Step 1: Migration:** rebuild `ai_requests` as `0010` did, with `'cv_mirror'` added
+- [x] **Step 1: Migration:** rebuild `ai_requests` as `0010` did, with `'cv_mirror'` added
   to the `kind` CHECK; `test_db.py` pins schema 12.
-- [ ] **Step 2: Tests** (`test_cv_store.py`): with EN and HU approved, `save_item` on EN
+- [x] **Step 2: Tests** (`test_cv_store.py`): with EN and HU approved, `save_item` on EN
   `experience[0]` changing employer and title → HU's employer changed at once, one queued
   `cv_mirror` with `source_cv_id` = EN and input `[{"path": "experience[0].title", ...}]`;
   only a date changed → no request; nothing changed → no request; HU only a draft → no
@@ -141,11 +141,11 @@ def mirror_target(conn, profile_id, cv: StoredCv) -> StoredCv | None  # the othe
   `remove_item` on EN → removed from HU too; `add_item("experience", ...)` → index 0 in
   both, HU holds the EN text until the mirror, one request for its translated fields;
   `add_item("skills", ...)` → at the end of both.
-- [ ] **Step 3: Implement:** each edit loads the target with `mirror_target()`, runs
+- [x] **Step 3: Implement:** each edit loads the target with `mirror_target()`, runs
   `split_edit()`, saves both rows, and queues one request when there are Changes
   (`queue_request(..., input=json.dumps([asdict(c) ...]).encode())`). Unsure paths shift on
   both sides as `remove_item` does today.
-- [ ] **Step 4: Run** the five checks. **Commit:** `feat: an approved CV edit reaches the
+- [x] **Step 4: Run** the five checks. **Commit:** `feat: an approved CV edit reaches the
   other language`.
 
 ### Task 4: the API
@@ -153,7 +153,7 @@ def mirror_target(conn, profile_id, cv: StoredCv) -> StoredCv | None  # the othe
 **Files:** `src/job_finder/web/cv.py`, `src/job_finder/web/app.py`, the strings file the
 `cv.*` keys live in; tests `tests/test_cv_web.py`, `tests/test_api.py`.
 
-- [ ] **Step 1: Tests:** `POST /api/cv/{id}/item` `{"item": "experience[0]", "values":
+- [x] **Step 1: Tests:** `POST /api/cv/{id}/item` `{"item": "experience[0]", "values":
   {...}}` → 200 with the new `CvOut`, HU's copied fields changed, a `cv_mirror` request
   queued; `POST /api/cv/{id}/add` `{"section": "skills", "values": {"name": "Bash",
   "level": ""}}` → added in both; a bad value → 422 with `bad_value_text()`; another
@@ -162,13 +162,13 @@ def mirror_target(conn, profile_id, cv: StoredCv) -> StoredCv | None  # the othe
   `state.requests` holds the newest `cv_mirror` with message `"Hungarian updating…"`
   while open; a refused one with the cap text; `POST /api/cv/mirror/retry` re-queues the
   newest failed or refused one (409 when there is none).
-- [ ] **Step 2: Implement:** `ItemIn(item: str, values: dict[str, ...])`, `AddIn(section,
+- [x] **Step 2: Implement:** `ItemIn(item: str, values: dict[str, ...])`, `AddIn(section,
   values)`; `cv_mirror` in `KINDS`, `_WORKING`, `_DONE`; `title`/`subtitle` on
   `ItemView`/`CvItemOut` with the spec's lines (job "title – employer" / dates; school
   "degree – school" / dates; skill "name · level"; language "language · level"; project
   "name" / dates; qualification "name · year"; contact the name; summary its first line).
   The web `/cv` page keeps working (its field edits now mirror through `edit_field`).
-- [ ] **Step 3: Run** the five checks. **Commit:** `feat: save and add CV items over the
+- [x] **Step 3: Run** the five checks. **Commit:** `feat: save and add CV items over the
   API`.
 
 ### Task 5: the worker translates the mirror
@@ -189,18 +189,18 @@ class CvReader:
         CvInvalid when the shape differs."""
 ```
 
-- [ ] **Step 1: Tests:** with a fake reader, a queued mirror of `title` and `tasks` → HU
+- [x] **Step 1: Tests:** with a fake reader, a queued mirror of `title` and `tasks` → HU
   holds the translations, request `done`, one `ai_calls` row; HU's `title` edited by hand
   after queueing → that field skipped, `tasks` written; HU's item removed (paths shifted)
   → nothing written in the wrong item, request `done`; EN no longer approved or HU gone →
   `failed` with `cv.error.source_gone`; a text with the contact e-mail → `failed` with
   `cv.error.contact_in_body`, no AI call; the cap reached → `refused`; the AI answers a
   different shape → `failed` (`cv.error.ai_invalid`).
-- [ ] **Step 2: Implement:** `_mirror()` beside `_translate()`, dispatched in
+- [x] **Step 2: Implement:** `_mirror()` beside `_translate()`, dispatched in
   `process_next()`; `translate_texts()` with the `TRANSLATE_PROMPT` rules for wording and a
   strict `{"texts": [[str]]}` schema; set each field with `set_at()` only while
   `get_at(target, path) == change.was`.
-- [ ] **Step 3: Run** the five checks. **Commit:** `feat: the worker mirrors CV edits`.
+- [x] **Step 3: Run** the five checks. **Commit:** `feat: the worker mirrors CV edits`.
 
 ### Task 6: the app's CV list (layout A)
 
@@ -210,15 +210,15 @@ Repo `job-finder-android`. **Files:** `data/network/CvDto.kt`, `data/network/CvA
 `res/values/strings.xml`; tests `MasterCvViewModelTest.kt`, `MasterCvScreenTest.kt`,
 `CvSectionsTest.kt`.
 
-- [ ] **Step 1: Tests:** Screen: an EN | HU `ChoiceSwitch` when there are two CVs; every
+- [x] **Step 1: Tests:** Screen: an EN | HU `ChoiceSwitch` when there are two CVs; every
   section starts folded with "Experience (3)"; an open section shows each item's title and
   subtitle and a "✎ Edit" button, not its fields; "+ Add" under list sections; the
   `cv_mirror` line with a "Retry" button when it failed. ViewModel: the picked language is
   saved and comes back on the next start; `retryMirror()` calls the API and refreshes.
-- [ ] **Step 2: Implement:** the DTOs gain `title`/`subtitle`; `cvMirrorRetry()` on
+- [x] **Step 2: Implement:** the DTOs gain `title`/`subtitle`; `cvMirrorRetry()` on
   `CvApi`; the field rows and `FieldEditor` dialog leave the master CV list (the check
   screen keeps them).
-- [ ] **Step 3: Run** the app checks. **Commit:** `feat: the CV in one language, short
+- [x] **Step 3: Run** the app checks. **Commit:** `feat: the CV in one language, short
   sections`.
 
 ### Task 7: the app's edit page
@@ -228,13 +228,13 @@ Repo `job-finder-android`. **Files:** create `ui/cv/CvItemRoute.kt`,
 `data/network/CvApi.kt`, `data/CvRepository.kt`; tests `CvItemViewModelTest.kt`,
 `CvItemScreenTest.kt`.
 
-- [ ] **Step 1: Tests:** the page shows every field of the item (tasks one per line, the
+- [x] **Step 1: Tests:** the page shows every field of the item (tasks one per line, the
   `current` check, choices for levels); Save sends `api/cv/{id}/item` with the values and
   goes back; Add (no item path) sends `api/cv/{id}/add`; a 422 shows its text under the
   form and stays; Cancel and Back send nothing; 🗑 asks first, then calls remove and goes
   back; the CV screen, back from the page, has the same section open and scroll.
-- [ ] **Step 2: Implement** with the app's usual transitions (step 13).
-- [ ] **Step 3: Run** the app checks. **Commit:** `feat: edit a CV item on its own page`.
+- [x] **Step 2: Implement** with the app's usual transitions (step 13).
+- [x] **Step 3: Run** the app checks. **Commit:** `feat: edit a CV item on its own page`.
 
 ### Task 8: on the Asus and the phone
 
@@ -246,3 +246,26 @@ Repo `job-finder-android`. **Files:** create `ui/cv/CvItemRoute.kt`,
   (`cv/mirror.py`, `cv_mirror`, schema 12), CLAUDE.md's "written by me" list.
 
 ## Log
+
+- 2026-10-30, Task 1: the author asked Claude to write `is_copied()`, so it is not on
+  CLAUDE.md's "written by me" list.
+- Task 2: `split_edit(None, …)` is a new item (`add_item`); empty fields are skipped.
+- Task 3: `drop_pdfs()` now clears only `cv_import` inputs (a failed mirror keeps its
+  input for Retry). `save_item` takes only the changed fields; `add_item` fills the
+  left-out ones empty.
+- Task 4: each list section carries a `blank` item (the empty fields + Add fills in); a
+  landed mirror shows no line; subtitles keep the stored dates ("2023-03 – now").
+- Tasks 6–7: one app commit (`6d0977e`): the list's Edit needs the page. Contact and
+  summary save field by field (`/field`); list items through `/item`. The closed section
+  keeps its "3 jobs" line. Keeping the open section and scroll after Save comes from
+  Nav3's decorators: checked on the phone (Task 8).
+- Final review (Opus): fixed in `2021670` (server) and `f098c66` (app). A mirror now needs
+  the two approved CVs to pair item for item (same item counts, same names and dates) and
+  no draft waiting; otherwise the CV page says why edits stay in one language. Each change
+  carries its item's copied fields, so a moved item fails the mirror
+  (`cv.error.mirror_moved`) instead of taking the text. Retry sends every unsent failure;
+  contact details or a moved item get their own message and no Retry.
+- Deferred minors: the worker reads and replaces outside one transaction (a web edit in
+  that millisecond is lost); an empty Add form adds an empty item; the edit page compares
+  against the last loaded view; `0012` uses `INSERT … SELECT *`; stored text with spaces
+  at its ends is resent once.
