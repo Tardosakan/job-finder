@@ -261,6 +261,12 @@ def mirror_input(changes: list[Change]) -> bytes:
     return json.dumps([asdict(c) for c in changes], ensure_ascii=False).encode()
 
 
+def replace_body(conn: sqlite3.Connection, stored: StoredCv, cv: MasterCV) -> None:
+    """Store a new CV body, keeping the contact details and unsure paths (the
+    worker's cv_mirror)."""
+    _save(conn, stored, cv, stored.contact)
+
+
 def _remove(conn: sqlite3.Connection, stored: StoredCv, path: str) -> None:
     cv = remove_at(stored.cv, path)
     unsure = [

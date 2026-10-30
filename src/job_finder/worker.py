@@ -5,6 +5,7 @@ process that talks to the AI for CVs. Each step commits, so a crash leaves at mo
 request `running`, and the next start marks it failed.
 """
 
+import json
 import logging
 import signal
 import sqlite3
@@ -14,25 +15,35 @@ from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
 import typst
+from pydantic import BaseModel
 
 from job_finder.config import Settings
 from job_finder.cv.ad import ad_problem, cv_language
 from job_finder.cv.ai import (
     CV_IMPORT_VERSION,
+    CV_MIRROR_VERSION,
     CV_TAILOR_VERSION,
     CV_TRANSLATE_VERSION,
     CvInvalid,
 )
 from job_finder.cv.checks import changed_words, contact_in_body
 from job_finder.cv.headline import short_title
+from job_finder.cv.mirror import Change
 from job_finder.cv.model import Contact, ImportAnswer, MasterCV
+from job_finder.cv.paths import BadPath, get_at, set_at
 from job_finder.cv.pdf import PdfRefused, pdf_text
 from job_finder.cv.render import render_pdf
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
 from job_finder.db.accounts import photo_of
-from job_finder.db.cv import approved_cv, get_cv, save_draft
+from job_finder.db.cv import (
+    approved_cv,
+    get_cv,
+    mirror_target,
+    replace_body,
+    save_draft,
+)
 from job_finder.db.extractions import latest_facts, log_ai_call
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import (
@@ -67,6 +78,10 @@ class Reader(Protocol):
     def translate_cv(
         self, cv: MasterCV, *, to: Literal["hu", "en"]
     ) -> tuple[MasterCV, Usage]: ...
+
+    def translate_texts(
+        self, texts: list[list[str]], *, to: Literal["hu", "en"]
+    ) -> tuple[list[list[str]], Usage]: ...
 
 
 class TailorLike(Protocol):
@@ -127,6 +142,8 @@ def process_next(
             result = _import(conn, reader, request, now=now)
         elif request.kind == "cv_translate":
             result = _translate(conn, reader, request, now=now)
+        elif request.kind == "cv_mirror":
+            result = _mirror(conn, reader, request, now=now)
         else:
             assert tailor is not None and style is not None
             if request.kind == "cv_tailor":
@@ -228,6 +245,71 @@ def _translate(
             unsure=changed_words(source.cv, cv),
             at=now,
         )
+
+
+class _Texts(BaseModel):
+    texts: list[list[str]]
+
+
+def _mirror(
+    conn: sqlite3.Connection, reader: Reader, request: AiRequest, *, now: datetime
+) -> int:
+    """Translate an approved CV's changed fields into the other language's approved
+    CV. A field changed there since the edit (it no longer holds `was`) is skipped:
+    the later edit wins."""
+    source = (
+        get_cv(conn, request.profile_id, request.source_cv_id)
+        if request.source_cv_id is not None
+        else None
+    )
+    target = mirror_target(conn, request.profile_id, source) if source else None
+    raw = request_input(conn, request.id)
+    if source is None or target is None or raw is None:
+        raise _Failed("cv.error.source_gone")
+    changes = [Change(**c) for c in json.loads(raw)]
+    texts: list[list[str]] = []
+    words: list[Change] = []
+    for change in changes:
+        if isinstance(change.value, str | list) and change.value:
+            words.append(change)
+            texts.append(
+                [change.value] if isinstance(change.value, str) else change.value
+            )
+    # Only these lines go to the AI, so the contact details must not be in them.
+    if contact_in_body(_Texts(texts=texts), source.contact):
+        raise _Failed("cv.error.contact_in_body")
+    to: Literal["hu", "en"] = target.language
+    translated = (
+        _called(
+            conn,
+            reader,
+            request,
+            now=now,
+            call=lambda: reader.translate_texts(texts, to=to),
+        )
+        if texts
+        else []
+    )
+    new = dict(zip([c.path for c in words], translated, strict=True))
+    current = get_cv(conn, request.profile_id, target.id)
+    if current is None:
+        raise _Failed("cv.error.source_gone")
+    cv = current.cv
+    for change in changes:
+        try:
+            if get_at(cv, change.path) != change.was:
+                continue  # edited (or moved) since: the later edit wins
+            if change.path in new:
+                lines = new[change.path]
+                value = lines[0] if isinstance(change.value, str) else lines
+            else:
+                value = change.value  # cleared: nothing to translate
+            cv = set_at(cv, change.path, value)
+        except BadPath:
+            continue  # the item is gone
+    with conn:
+        replace_body(conn, current, cv)
+    return target.id
 
 
 def _tailor(
@@ -490,6 +572,7 @@ def _called[T](
     version = {
         "cv_import": CV_IMPORT_VERSION,
         "cv_tailor": CV_TAILOR_VERSION,
+        "cv_mirror": CV_MIRROR_VERSION,
     }.get(request.kind, CV_TRANSLATE_VERSION)
     try:
         result, usage = call()

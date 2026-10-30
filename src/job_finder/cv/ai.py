@@ -1,5 +1,6 @@
 """Claude reads a CV into a master CV, and translates one (worker only)."""
 
+import json
 from collections.abc import Sequence
 from typing import Any, Literal
 
@@ -18,6 +19,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 CV_IMPORT_VERSION = "cv-import-v1"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
 CV_TAILOR_VERSION = "cv-tailor-v2"
+CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -55,6 +57,34 @@ current, every skill level and year.
 - Keep every item and its order. Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """
+
+MIRROR_PROMPT = """\
+You translate a few fields of one person's master CV into {language}. The message \
+gives them as JSON: "texts" is a list of fields, each a list of lines (a task list has \
+one line per task; a single field has one line). Answer the same shape: the same \
+number of fields, each with the same number of lines, in the same order.
+
+Rules:
+- Translate the wording: job titles, places, tasks, achievements, degrees, fields of \
+study, descriptions, the summary, language names and levels written as words, and \
+skills that are ordinary words (soft skills such as "pontosság" → "accuracy").
+- Keep exactly as they are: tool and technology names (Linux, Splunk, Active \
+Directory), names of employers, schools, projects and certificates, numbers and dates.
+- Add nothing and drop nothing.
+- Use the formal, professional wording good CVs in {language} use.
+"""
+
+_TEXTS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "texts": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "string"}},
+        }
+    },
+    "required": ["texts"],
+    "additionalProperties": False,
+}
 
 TAILOR_PROMPT = """\
 You write one person's CV for one job. Your goal is to get this person hired for this \
@@ -159,6 +189,26 @@ class CvReader:
             if not problems:
                 return out, used
         raise CvInvalid("translation changed facts: " + "; ".join(problems), used)
+
+    def translate_texts(
+        self, texts: list[list[str]], *, to: Literal["hu", "en"]
+    ) -> tuple[list[list[str]], Usage]:
+        """Each field as its lines (a text field is one line); the same shape back.
+        CvInvalid when the shape differs."""
+        system = MIRROR_PROMPT.format(language=_LANGUAGES[to])
+        message = json.dumps({"texts": texts}, ensure_ascii=False)
+        answer, usage = _ask(self._client, self.model, system, message, _TEXTS_SCHEMA)
+        try:
+            out = json.loads(answer)["texts"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise CvInvalid("no texts in the answer", usage) from exc
+        shape = [len(lines) for lines in texts]
+        if (
+            not isinstance(out, list)
+            or [len(lines) if isinstance(lines, list) else -1 for lines in out] != shape
+        ):
+            raise CvInvalid("the answer has another shape", usage)
+        return [[str(line) for line in lines] for lines in out], usage
 
 
 class Tailor:

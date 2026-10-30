@@ -141,3 +141,23 @@ def test_translate_never_sees_contact():
     sent = json.dumps(captured, ensure_ascii=False)
     for secret in ("Teszt Elek", "teszt@example.com", "+36 1 234 5678"):
         assert secret not in sent
+
+
+def test_translate_texts_ok():
+    captured: list[dict[str, Any]] = []
+    answer = json.dumps({"texts": [["Sysadmin"], ["Servers", "Backups"]]})
+    reader = reader_for([_message(answer)], captured)
+    out, usage = reader.translate_texts(
+        [["Rendszergazda"], ["Szerverek", "Mentések"]], to="en"
+    )
+    assert out == [["Sysadmin"], ["Servers", "Backups"]]
+    assert usage == Usage(1000, 200)
+    assert "Rendszergazda" in json.dumps(captured, ensure_ascii=False)
+
+
+def test_translate_texts_other_shape_is_invalid():
+    captured: list[dict[str, Any]] = []
+    answer = json.dumps({"texts": [["Sysadmin"], ["Servers"]]})
+    reader = reader_for([_message(answer)], captured)
+    with pytest.raises(CvInvalid):
+        reader.translate_texts([["Rendszergazda"], ["Szerverek", "Mentések"]], to="en")

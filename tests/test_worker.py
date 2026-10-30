@@ -26,7 +26,14 @@ from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.style import load_style
 from job_finder.cv.tailored import JobPick, TailorAnswer
 from job_finder.db.accounts import add_account, set_photo
-from job_finder.db.cv import approve, get_cv, save_draft
+from job_finder.db.cv import (
+    approve,
+    edit_field,
+    get_cv,
+    remove_item,
+    save_draft,
+    save_item,
+)
 from job_finder.db.decisions import add_decision
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import log_ai_call, save_extraction
@@ -73,6 +80,14 @@ class FakeReader:
             *cv.skills[1:],
         ]
         return cv.model_copy(update={"goal": "In English.", "skills": skills}), USAGE
+
+    def translate_texts(
+        self, texts: list[list[str]], *, to: str
+    ) -> tuple[list[list[str]], Usage]:
+        self.calls.append(f"texts:{to}")
+        if self.error:
+            raise self.error
+        return [[f"{line} ({to})" for line in lines] for lines in texts], USAGE
 
 
 def _settings(tmp_path: Path, **changes) -> Settings:
@@ -856,3 +871,131 @@ def test_render_headline_from_ad_title(db, tmp_path, monkeypatch):
     _tailor(db, tmp_path, FakeTailor())
 
     assert seen == ["Junior SOC Analyst"]
+
+
+# ---- Android step 15: cv_mirror ---------------------------------------------------
+
+
+def _pair(db) -> tuple[int, int, int]:
+    """An account with approved HU and EN CVs."""
+    a = add_account(db, "a").id
+    ids = []
+    for language in ("hu", "en"):
+        cv_id = save_draft(
+            db,
+            a,
+            language=language,
+            origin="import" if language == "hu" else "translation",
+            cv=sample_cv(),
+            contact=sample_contact(),
+            unsure=[],
+            at=NOW,
+        )
+        approve(db, a, cv_id, at=NOW)
+        ids.append(cv_id)
+    db.commit()
+    return a, ids[0], ids[1]
+
+
+def _edit_job(db, a: int, hu: int) -> None:
+    values = {"title": "Rendszergazda", "tasks": ["Szerverek", "Mentések"]}
+    save_item(db, a, hu, "experience[0]", values, at=NOW)
+    db.commit()
+
+
+def test_mirror_translates_into_the_other_language(db, tmp_path):
+    a, hu, en = _pair(db)
+    _edit_job(db, a, hu)
+    reader = FakeReader()
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None and (request.status, request.error) == ("done", None)
+    other = get_cv(db, a, en)
+    assert other is not None
+    assert other.cv.experience[0].title == "Rendszergazda (en)"
+    assert other.cv.experience[0].tasks == ["Szerverek (en)", "Mentések (en)"]
+    assert reader.calls == ["texts:en"]
+    assert _calls(db) == [("cv_mirror", "ok")]
+
+
+def test_mirror_skips_a_field_edited_since(db, tmp_path):
+    a, hu, en = _pair(db)
+    _edit_job(db, a, hu)
+    # The EN title is edited by hand before the worker runs: last write wins.
+    edit_field(db, a, en, "experience[0].title", "Sysadmin", at=NOW)
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    other = get_cv(db, a, en)
+    assert other is not None
+    assert other.cv.experience[0].title == "Sysadmin"
+    assert other.cv.experience[0].tasks == ["Szerverek (en)", "Mentések (en)"]
+
+
+def test_mirror_after_a_removed_item_writes_nothing_wrong(db, tmp_path):
+    a, hu, en = _pair(db)
+    _edit_job(db, a, hu)
+    remove_item(db, a, hu, "experience[0]")  # both lose it; [1] becomes [0]
+    db.commit()
+    before = get_cv(db, a, en)
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None and request.status == "done"
+    after = get_cv(db, a, en)
+    assert before is not None and after is not None and after.cv == before.cv
+
+
+def test_mirror_source_gone_fails(db, tmp_path):
+    a, hu, en = _pair(db)
+    _edit_job(db, a, hu)
+    db.execute("DELETE FROM master_cvs WHERE id = ?", (en,))
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.source_gone")
+
+
+def test_mirror_with_contact_details_fails_without_ai(db, tmp_path):
+    a, hu, _ = _pair(db)
+    save_item(db, a, hu, "experience[0]", {"title": "Írj: teszt@example.com"}, at=NOW)
+    db.commit()
+    reader = FakeReader()
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.contact_in_body")
+    assert reader.calls == []
+
+
+def test_mirror_over_the_cap_is_refused(db, tmp_path):
+    a, hu, _ = _pair(db)
+    _edit_job(db, a, hu)
+    reader = FakeReader()
+
+    process_next(db, reader, _settings(tmp_path, ai_monthly_cap_usd=0.0), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None and request.status == "refused"
+    assert reader.calls == []
+
+
+def test_mirror_invalid_answer_fails(db, tmp_path):
+    a, hu, _ = _pair(db)
+    _edit_job(db, a, hu)
+    reader = FakeReader(CvInvalid("shape", USAGE))
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.ai_invalid")
