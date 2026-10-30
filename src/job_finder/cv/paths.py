@@ -42,7 +42,7 @@ def get_at(cv: BaseModel, path: str) -> object:
     return _walk(cv.model_dump(), _steps(path), path)
 
 
-def set_at[M: BaseModel](cv: M, path: str, value: str | list[str] | None) -> M:
+def set_at[M: BaseModel](cv: M, path: str, value: str | list[str] | bool | None) -> M:
     """A new CV with the field changed; "" clears it (null)."""
     steps = _steps(path)
     data = cv.model_dump()
