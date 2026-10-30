@@ -20,11 +20,19 @@ from job_finder.db.requests import AiRequest, Kind, latest_request, worker_spend
 from job_finder.web.strings import t
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
-KINDS: tuple[Kind, ...] = ("cv_import", "cv_translate")
+KINDS: tuple[Kind, ...] = ("cv_import", "cv_translate", "cv_mirror")
 
 # Every key spelled out, so the strings tests see each one in use.
-_WORKING = {"cv_import": "cv.working.import", "cv_translate": "cv.working.translate"}
-_DONE = {"cv_import": "cv.done.import", "cv_translate": "cv.done.translate"}
+_WORKING = {
+    "cv_import": "cv.working.import",
+    "cv_translate": "cv.working.translate",
+    "cv_mirror": "cv.working.mirror",
+}
+_DONE = {
+    "cv_import": "cv.done.import",
+    "cv_translate": "cv.done.translate",
+    "cv_mirror": "cv.done.mirror",
+}
 LANGUAGES = {"hu": "cv.language_hu", "en": "cv.language_en"}
 _SECTIONS = {
     "contact": "cv.section.contact",
@@ -98,6 +106,19 @@ class PathIn(BaseModel):
     path: str
 
 
+type ItemValue = str | list[str] | bool | None
+
+
+class ItemIn(BaseModel):
+    item: str  # e.g. experience[1]
+    values: dict[str, ItemValue]  # field name → value; left-out fields stay
+
+
+class AddIn(BaseModel):
+    section: str  # a list section, e.g. skills
+    values: dict[str, ItemValue]  # left-out fields are empty
+
+
 class HighlightOut(BaseModel):
     path: str
     reason: str  # a strings key: cv.flag.*
@@ -150,10 +171,11 @@ def cv_out(stored: StoredCv, *, today: date) -> CvOut:
 def request_out(
     conn: sqlite3.Connection, request: AiRequest, *, cap: float, now: datetime
 ) -> RequestOut:
+    language = _mirror_language(conn, request)
     if request.status in ("queued", "running"):
-        message = t(_WORKING[request.kind])
+        message = t(_WORKING[request.kind], language=language)
     elif request.status == "done":
-        message = t(_DONE[request.kind])
+        message = t(_DONE[request.kind], language=language)
     elif request.error == "cv.error.cap":
         spent = worker_spend_usd(conn, now=now)
         message = t("cv.error.cap", cap=f"${cap:.2f}", spent=f"${spent:.2f}")
@@ -168,10 +190,26 @@ def request_out(
     )
 
 
+def _mirror_language(conn: sqlite3.Connection, request: AiRequest) -> str:
+    """The language a cv_mirror writes ("English"); "" for the other kinds."""
+    if request.kind != "cv_mirror" or request.source_cv_id is None:
+        return ""
+    row = conn.execute(
+        "SELECT language FROM master_cvs WHERE id = ?", (request.source_cv_id,)
+    ).fetchone()
+    if row is None:
+        return ""
+    return t(LANGUAGES["en" if row[0] == "hu" else "hu"])
+
+
 def cv_state(
     conn: sqlite3.Connection, profile_id: int, *, cap: float, now: datetime
 ) -> CvStateOut:
     requests = [latest_request(conn, profile_id, kind) for kind in KINDS]
+    # A mirror that landed needs no line: the CV shows it.
+    requests = [
+        r for r in requests if not (r and r.kind == "cv_mirror" and r.status == "done")
+    ]
     return CvStateOut(
         requests=[
             request_out(conn, r, cap=cap, now=now) for r in requests if r is not None
@@ -209,6 +247,8 @@ class FieldView:
 class ItemView:
     path: str  # e.g. experience[1]; "" for a section that is one record
     fields: list[FieldView]
+    title: str = ""  # the short lines the app shows for a closed item
+    subtitle: str = ""
 
 
 @dataclass(frozen=True)
@@ -218,30 +258,76 @@ class SectionView:
     items: list[ItemView]
     removable: bool  # its items are list items
     flag: str | None  # a highlight on the whole section (e.g. no skills)
+    blank: ItemView | None = None  # the empty fields + Add fills in (list sections)
 
 
 def cv_sections(stored: StoredCv, out: CvOut) -> list[SectionView]:
     flags = {h.path: h.text for h in out.highlights}
-    contact = ItemView("", _fields(stored.contact, "contact.", flags))
+    contact = ItemView(
+        "", _fields(stored.contact, "contact.", flags), stored.contact.name
+    )
     goal = FieldView(
         "goal", t(_FIELDS["goal"]), "text", stored.cv.goal, (), flags.get("goal")
     )
+    first_line = (stored.cv.goal or "").strip().split("\n")[0]
     sections = [
         SectionView("contact", t(_SECTIONS["contact"]), [contact], False, None),
-        SectionView("goal", t(_SECTIONS["goal"]), [ItemView("", [goal])], False, None),
+        SectionView(
+            "goal",
+            t(_SECTIONS["goal"]),
+            [ItemView("", [goal], first_line)],
+            False,
+            None,
+        ),
     ]
-    for name in MasterCV.model_fields:
+    for name, info in MasterCV.model_fields.items():
         value = getattr(stored.cv, name)
         if not isinstance(value, list):
             continue
         items = [
-            ItemView(f"{name}[{i}]", _fields(item, f"{name}[{i}].", flags))
+            ItemView(
+                f"{name}[{i}]",
+                _fields(item, f"{name}[{i}].", flags),
+                *item_lines(name, item),
+            )
             for i, item in enumerate(value)
         ]
+        model = get_args(info.annotation)[0]
+        empty = {
+            field: []
+            if get_origin(f.annotation) is list
+            else (False if f.annotation is bool else None)
+            for field, f in model.model_fields.items()
+        }
+        blank = ItemView("", _fields(model.model_construct(**empty), "", {}))
         sections.append(
-            SectionView(name, t(_SECTIONS[name]), items, True, flags.get(name))
+            SectionView(name, t(_SECTIONS[name]), items, True, flags.get(name), blank)
         )
     return sections
+
+
+def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
+    """An item's title and subtitle, as the app shows it closed."""
+    data = item.model_dump()
+
+    def joined(*names: str, sep: str) -> str:
+        return sep.join(str(data[n]) for n in names if data.get(n))
+
+    dates = ""
+    if data.get("start") or data.get("end") or data.get("current"):
+        end = t("cv.now") if data.get("current") else data.get("end") or ""
+        dates = f"{data.get('start') or ''} – {end}".strip(" –")
+    if section == "experience":
+        return joined("title", "employer", sep=" – "), dates
+    if section == "education":
+        return joined("degree", "school", sep=" – "), dates
+    if section == "skills":
+        return joined("name", "level", sep=" · "), ""
+    if section == "languages":
+        return joined("language", "level", sep=" · "), ""
+    if section == "projects":
+        return joined("name", sep=""), dates
+    return joined("name", "year", sep=" · "), ""  # qualifications
 
 
 def _fields(model: BaseModel, prefix: str, flags: dict[str, str]) -> list[FieldView]:
@@ -311,6 +397,8 @@ class CvFieldOut(BaseModel):
 class CvItemOut(BaseModel):
     path: str
     fields: list[CvFieldOut]
+    title: str
+    subtitle: str
 
 
 class CvSectionOut(BaseModel):
@@ -319,6 +407,7 @@ class CvSectionOut(BaseModel):
     items: list[CvItemOut]
     removable: bool
     flag: str | None
+    blank: CvItemOut | None
 
 
 class CvShownOut(BaseModel):

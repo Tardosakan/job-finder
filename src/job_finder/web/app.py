@@ -40,7 +40,15 @@ from job_finder.db.accounts import (
     set_photo,
 )
 from job_finder.db.connection import connect
-from job_finder.db.cv import approve, approved_cv, edit_field, get_cv, remove_item
+from job_finder.db.cv import (
+    add_item,
+    approve,
+    approved_cv,
+    edit_field,
+    get_cv,
+    remove_item,
+    save_item,
+)
 from job_finder.db.decisions import (
     AlreadyDecided,
     NotALike,
@@ -55,9 +63,11 @@ from job_finder.db.requests import (
     checkpoint_wal,
     drop_pdfs,
     latest_for_decisions,
+    latest_request,
     open_request,
     open_request_for,
     queue_request,
+    request_input,
 )
 from job_finder.db.runs import recent_runs
 from job_finder.db.tailored import (
@@ -109,11 +119,13 @@ from job_finder.web.api import (
 from job_finder.web.cv import (
     LANGUAGES,
     MAX_PDF_BYTES,
+    AddIn,
     CvOut,
     CvStateOut,
     CvViewOut,
     FieldIn,
     ImportIn,
+    ItemIn,
     PathIn,
     RequestOut,
     bad_value_text,
@@ -612,6 +624,56 @@ def create_app(settings: Settings) -> FastAPI:
             if stored is None:
                 raise HTTPException(404, t("cv.error.no_cv"))
             return cv_out(stored, today=today())
+
+    @app.post("/api/cv/{cv_id}/item")
+    def cv_item(request: Request, cv_id: int, change: ItemIn) -> CvOut:
+        # The app's edit page: one item's fields at once.
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            try:
+                stored = save_item(
+                    conn, profile_of(request), cv_id, change.item, change.values, at=now
+                )
+            except BadPath as exc:
+                raise HTTPException(422, bad_value_text(exc)) from None
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            return cv_out(stored, today=today())
+
+    @app.post("/api/cv/{cv_id}/add")
+    def cv_add(request: Request, cv_id: int, new: AddIn) -> CvOut:
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            try:
+                stored = add_item(
+                    conn, profile_of(request), cv_id, new.section, new.values, at=now
+                )
+            except BadPath as exc:
+                raise HTTPException(422, bad_value_text(exc)) from None
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            return cv_out(stored, today=today())
+
+    @app.post("/api/cv/mirror/retry")
+    def cv_mirror_retry(request: Request) -> RequestOut:
+        # A failed or refused mirror goes again with the same changes.
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            last = latest_request(conn, profile_id, "cv_mirror")
+            if last is None or last.status not in ("failed", "refused"):
+                raise HTTPException(409, t("cv.error.no_retry"))
+            request_id = queue_request(
+                conn,
+                profile_id,
+                "cv_mirror",
+                at=now,
+                input=request_input(conn, last.id),
+                source_cv_id=last.source_cv_id,
+            )
+            queued = latest_request(conn, profile_id, "cv_mirror")
+            assert queued is not None and queued.id == request_id
+            return request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)
 
     @app.post("/api/cv/{cv_id}/remove")
     def cv_remove(request: Request, cv_id: int, item: PathIn) -> CvOut:

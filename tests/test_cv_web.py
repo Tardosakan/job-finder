@@ -414,3 +414,151 @@ def test_api_cv_view_has_the_pages_sections(client, db_path):
     contact = shown["sections"][0]["items"][0]["fields"]
     assert any(f["value"] == "Teszt Elek" for f in contact)
     assert client.get("/api/cv/view", headers=B).json()["cvs"] == []
+
+
+# ---- Android step 15: item edits, adds and the mirror line ------------------------
+
+
+def _approved_pair(db_path: Path) -> tuple[int, int]:
+    conn = _db(db_path)
+    ids = []
+    for language in ("hu", "en"):
+        cv_id = save_draft(
+            conn,
+            1,
+            language=language,
+            origin="import" if language == "hu" else "translation",
+            cv=sample_cv(),
+            contact=sample_contact(),
+            unsure=[],
+            at=NOW,
+        )
+        approve(conn, 1, cv_id, at=NOW)
+        ids.append(cv_id)
+    conn.commit()
+    conn.close()
+    return ids[0], ids[1]
+
+
+def test_save_item_mirrors(client, db_path):
+    hu, en = _approved_pair(db_path)
+    body = {
+        "item": "experience[0]",
+        "values": {"employer": "Új Kft.", "title": "Rendszergazda"},
+    }
+    response = client.post(f"/api/cv/{hu}/item", json=body, headers=A)
+    assert response.status_code == 200
+    assert response.json()["cv"]["experience"][0]["title"] == "Rendszergazda"
+    conn = _db(db_path)
+    other = get_cv(conn, 1, en)
+    assert other is not None and other.cv.experience[0].employer == "Új Kft."
+    request = latest_request(conn, 1, "cv_mirror")
+    assert request is not None and request.status == "queued"
+    [line] = [
+        r
+        for r in client.get("/api/cv", headers=A).json()["requests"]
+        if r["kind"] == "cv_mirror"
+    ]
+    assert line["open"] and line["message"] == "English updating…"
+
+
+def test_save_item_bad_value_422(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    body = {"item": "experience[0]", "values": {"start": "05/2021"}}
+    response = client.post(f"/api/cv/{hu}/item", json=body, headers=A)
+    assert response.status_code == 422
+    assert "From" in response.json()["detail"]
+
+
+def test_add_item_in_both(client, db_path):
+    hu, en = _approved_pair(db_path)
+    body = {"section": "skills", "values": {"name": "Bash", "level": ""}}
+    response = client.post(f"/api/cv/{hu}/add", json=body, headers=A)
+    assert response.status_code == 200
+    assert response.json()["cv"]["skills"][-1]["name"] == "Bash"
+    conn = _db(db_path)
+    other = get_cv(conn, 1, en)
+    assert other is not None and other.cv.skills[-1].name == "Bash"
+
+
+def test_add_item_bad_section_422(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    body = {"section": "goal", "values": {}}
+    assert client.post(f"/api/cv/{hu}/add", json=body, headers=A).status_code == 422
+
+
+def test_item_and_add_other_account_404(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    item = {"item": "experience[0]", "values": {"title": "x"}}
+    assert client.post(f"/api/cv/{hu}/item", json=item, headers=B).status_code == 404
+    add = {"section": "skills", "values": {"name": "x"}}
+    assert client.post(f"/api/cv/{hu}/add", json=add, headers=B).status_code == 404
+
+
+def test_item_must_be_same_site_json(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    form = client.post(
+        f"/api/cv/{hu}/item",
+        data={"item": "experience[0]"},
+        headers={LOGIN_HEADER: "a@example.com"},
+    )
+    assert form.status_code in (400, 415, 422)
+    cross = client.post(
+        f"/api/cv/{hu}/item",
+        json={"item": "experience[0]", "values": {}},
+        headers={**A, "Sec-Fetch-Site": "cross-site"},
+    )
+    assert cross.status_code == 403
+
+
+def test_view_items_have_summaries_and_sections_a_blank(client, db_path):
+    _approved_pair(db_path)
+    [hu, _] = client.get("/api/cv/view", headers=A).json()["cvs"]
+    sections = {s["name"]: s for s in hu["sections"]}
+    job = sections["experience"]["items"][0]
+    assert (job["title"], job["subtitle"]) == (
+        "Helpdesk munkatárs – Példa Kft.",
+        "2023-03 – now",
+    )
+    assert sections["skills"]["items"][0]["title"] == "Linux · intermediate"
+    assert sections["contact"]["items"][0]["title"] == "Teszt Elek"
+    assert sections["goal"]["items"][0]["title"] == "Rendszergazda szeretnék lenni."
+    blank = sections["experience"]["blank"]
+    assert [f["path"] for f in blank["fields"]][:2] == ["title", "employer"]
+    assert all(f["value"] in (None, [], False) for f in blank["fields"])
+    assert sections["goal"]["blank"] is None
+
+
+def test_refused_mirror_retry(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    conn = _db(db_path)
+    request_id = queue_request(
+        conn, 1, "cv_mirror", at=NOW, input=b"[]", source_cv_id=hu
+    )
+    finish_request(conn, request_id, "refused", at=NOW, error="cv.error.cap")
+    conn.commit()
+    [line] = [
+        r
+        for r in client.get("/api/cv", headers=A).json()["requests"]
+        if r["kind"] == "cv_mirror"
+    ]
+    assert line["status"] == "refused" and "$5.00" in line["message"]
+
+    response = client.post("/api/cv/mirror/retry", json={}, headers=A)
+    assert response.status_code == 200 and response.json()["open"]
+    again = latest_request(_db(db_path), 1, "cv_mirror")
+    assert again is not None and again.id != request_id
+    assert request_input(_db(db_path), again.id) == b"[]"
+    assert client.post("/api/cv/mirror/retry", json={}, headers=A).status_code == 409
+
+
+def test_done_mirror_shows_no_line(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    conn = _db(db_path)
+    request_id = queue_request(
+        conn, 1, "cv_mirror", at=NOW, input=b"[]", source_cv_id=hu
+    )
+    finish_request(conn, request_id, "done", at=NOW)
+    conn.commit()
+    kinds = [r["kind"] for r in client.get("/api/cv", headers=A).json()["requests"]]
+    assert "cv_mirror" not in kinds
