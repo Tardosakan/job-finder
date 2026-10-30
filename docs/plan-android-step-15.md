@@ -240,6 +240,11 @@ Repo `job-finder-android`. **Files:** create `ui/cv/CvItemRoute.kt`,
 
 - [ ] Back up the DB (schema 12), deploy the server, run `job-finder init` to migrate,
   restart web and worker (`docs/plan-deploy-asus.md`).
+  - 2026-10-30 14:25: both repos pushed (server `3c8f35f`, app `f098c66`); on the Asus the
+    timers, web and worker were **stopped** and backed up → `job-finder-2026-10-30.db`
+    (schema 11, the rollback point). **Next:** `git pull`, `uv sync --frozen`, pytest
+    (expect 1460 passed), `job-finder init` → schema 12, then start
+    `job-finder.timer job-finder-backup.timer job-finder-web job-finder-worker` again.
 - [ ] Phone: switch EN/HU; edit a job's title in EN and see "Hungarian updating…", then the
   HU title translated; change a date and see it in HU at once; add a skill; remove it.
 - [ ] `docs/history.md` entry (rollback targets), roadmap §8 item 9, `docs/architecture.md`
