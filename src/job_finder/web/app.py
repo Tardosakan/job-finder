@@ -135,6 +135,7 @@ from job_finder.web.cv import (
     cv_state,
     me_line,
     request_out,
+    unsent_mirrors,
 )
 from job_finder.web.display import (
     FEED_LIST,
@@ -660,19 +661,23 @@ def create_app(settings: Settings) -> FastAPI:
         profile_id = profile_of(request)
         now = datetime.now().astimezone()
         with writing() as conn:
-            last = latest_request(conn, profile_id, "cv_mirror")
-            if last is None or last.status not in ("failed", "refused"):
+            unsent = unsent_mirrors(conn, profile_id)
+            if not unsent:
                 raise HTTPException(409, t("cv.error.no_retry"))
-            request_id = queue_request(
-                conn,
-                profile_id,
-                "cv_mirror",
-                at=now,
-                input=request_input(conn, last.id),
-                source_cv_id=last.source_cv_id,
-            )
+            for failed in unsent:  # every one, oldest first: no edit left behind
+                queue_request(
+                    conn,
+                    profile_id,
+                    "cv_mirror",
+                    at=now,
+                    input=request_input(conn, failed.id),
+                    source_cv_id=failed.source_cv_id,
+                )
+                conn.execute(
+                    "UPDATE ai_requests SET input = NULL WHERE id = ?", (failed.id,)
+                )
             queued = latest_request(conn, profile_id, "cv_mirror")
-            assert queued is not None and queued.id == request_id
+            assert queued is not None
             return request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)
 
     @app.post("/api/cv/{cv_id}/remove")

@@ -562,3 +562,79 @@ def test_done_mirror_shows_no_line(client, db_path):
     conn.commit()
     kinds = [r["kind"] for r in client.get("/api/cv", headers=A).json()["requests"]]
     assert "cv_mirror" not in kinds
+
+
+def _refused_mirror(db_path: Path, hu: int, error: str = "cv.error.cap") -> int:
+    conn = _db(db_path)
+    request_id = queue_request(
+        conn, 1, "cv_mirror", at=NOW, input=b"[]", source_cv_id=hu
+    )
+    finish_request(
+        conn,
+        request_id,
+        "refused" if error == "cv.error.cap" else "failed",
+        at=NOW,
+        error=error,
+    )
+    conn.commit()
+    conn.close()
+    return request_id
+
+
+def _mirror_lines(client) -> list[dict]:
+    return [
+        r
+        for r in client.get("/api/cv", headers=A).json()["requests"]
+        if r["kind"] == "cv_mirror"
+    ]
+
+
+def test_retry_sends_every_unsent_failure(client, db_path):
+    # I2: three saves over the cap, one Retry: all three go again.
+    hu, _ = _approved_pair(db_path)
+    first = [_refused_mirror(db_path, hu) for _ in range(3)]
+    assert client.post("/api/cv/mirror/retry", json={}, headers=A).status_code == 200
+    conn = _db(db_path)
+    queued = conn.execute(
+        "SELECT COUNT(*) FROM ai_requests WHERE kind = 'cv_mirror' AND status = 'queued'"
+    ).fetchone()[0]
+    assert queued == 3
+    assert all(request_input(conn, i) is None for i in first)  # sent on, not twice
+
+
+def test_an_older_failure_still_shows_after_a_newer_mirror_lands(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    _refused_mirror(db_path, hu)
+    conn = _db(db_path)
+    done = queue_request(conn, 1, "cv_mirror", at=NOW, input=b"[]", source_cv_id=hu)
+    finish_request(conn, done, "done", at=NOW)
+    conn.commit()
+    [line] = _mirror_lines(client)
+    assert line["status"] == "refused" and line["retry"] is True
+
+
+def test_a_failure_retry_cannot_fix_offers_no_retry(client, db_path):
+    # I3: contact details in the text: Retry would fail the same way.
+    hu, _ = _approved_pair(db_path)
+    _refused_mirror(db_path, hu, error="cv.error.mirror_contact")
+    [line] = _mirror_lines(client)
+    assert line["retry"] is False
+    assert "contact" in line["message"]
+
+
+def test_state_notes_why_edits_stay_in_one_language(client, db_path):
+    _approved_pair(db_path)
+    conn = _db(db_path)
+    save_draft(
+        conn,
+        1,
+        language="en",
+        origin="translation",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    conn.commit()
+    notes = client.get("/api/cv", headers=A).json()["notes"]
+    assert notes and "English" in notes[0]

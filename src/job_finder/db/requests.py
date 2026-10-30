@@ -1,6 +1,7 @@
 """AI request rows: the web app queues them, the worker claims and finishes them."""
 
 import sqlite3
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, cast
@@ -112,6 +113,21 @@ def latest_request(
         (profile_id, kind),
     ).fetchone()
     return _request(row) if row else None
+
+
+def unsent_mirrors(
+    conn: sqlite3.Connection, profile_id: int, *, final: Collection[str]
+) -> list[AiRequest]:
+    """Failed or refused cv_mirror requests that can still be sent again, oldest first:
+    not failed for a `final` reason, and their input still here (a retry takes it)."""
+    marks = ", ".join("?" * len(final)) or "''"
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests WHERE profile_id = ? AND kind = 'cv_mirror'"
+        " AND status IN ('failed', 'refused') AND input IS NOT NULL"
+        f" AND COALESCE(error, '') NOT IN ({marks}) ORDER BY id",
+        (profile_id, *sorted(final)),
+    ).fetchall()
+    return [_request(row) for row in rows]
 
 
 def claim_next(conn: sqlite3.Connection, *, at: datetime) -> AiRequest | None:

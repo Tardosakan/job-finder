@@ -15,8 +15,17 @@ from pydantic import BaseModel
 
 from job_finder.cv.checks import cv_flags
 from job_finder.cv.model import Contact, MasterCV
-from job_finder.db.cv import StoredCv, account_cvs
-from job_finder.db.requests import AiRequest, Kind, latest_request, worker_spend_usd
+from job_finder.db.cv import StoredCv, account_cvs, mirror_blocked
+from job_finder.db.requests import (
+    AiRequest,
+    Kind,
+    latest_request,
+    open_request,
+    worker_spend_usd,
+)
+from job_finder.db.requests import (
+    unsent_mirrors as failed_mirrors,
+)
 from job_finder.web.strings import t
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -89,6 +98,14 @@ STORED_KEYS = (
     "cv.error.contact_in_body",
     "cv.error.fact_field",
     "cv.error.unexpected",
+    "cv.error.mirror_contact",
+    "cv.error.mirror_moved",
+    "cv.mirror.draft_waiting",  # db.cv.mirror_blocked()
+    "cv.mirror.misaligned",
+)
+# A mirror that failed this way fails the same way again: no Retry.
+NO_RETRY = frozenset(
+    {"cv.error.mirror_contact", "cv.error.mirror_moved", "cv.error.source_gone"}
 )
 
 
@@ -141,11 +158,13 @@ class RequestOut(BaseModel):
     status: str
     open: bool
     message: str  # what the page says about it
+    retry: bool = False  # a failed cv_mirror that Retry can send again
 
 
 class CvStateOut(BaseModel):
     requests: list[RequestOut]
     cvs: list[CvOut]
+    notes: list[str] = []  # why edits stay in one language (mirror_blocked())
 
 
 def highlights(stored: StoredCv, *, today: date) -> list[HighlightOut]:
@@ -187,6 +206,9 @@ def request_out(
         status=request.status,
         open=request.status in ("queued", "running"),
         message=message,
+        retry=request.kind == "cv_mirror"
+        and request.status in ("failed", "refused")
+        and request.error not in NO_RETRY,
     )
 
 
@@ -205,17 +227,39 @@ def _mirror_language(conn: sqlite3.Connection, request: AiRequest) -> str:
 def cv_state(
     conn: sqlite3.Connection, profile_id: int, *, cap: float, now: datetime
 ) -> CvStateOut:
-    requests = [latest_request(conn, profile_id, kind) for kind in KINDS]
-    # A mirror that landed needs no line: the CV shows it.
-    requests = [
-        r for r in requests if not (r and r.kind == "cv_mirror" and r.status == "done")
-    ]
+    requests = [latest_request(conn, profile_id, kind) for kind in KINDS[:2]]
+    requests.append(mirror_line(conn, profile_id))
+    blocked = mirror_blocked(conn, profile_id)
+    notes = []
+    if blocked is not None:
+        key, language = blocked
+        notes.append(t(key, language=t(LANGUAGES[language]) if language else ""))
     return CvStateOut(
+        notes=notes,
         requests=[
             request_out(conn, r, cap=cap, now=now) for r in requests if r is not None
         ],
         cvs=[cv_out(s, today=now.date()) for s in account_cvs(conn, profile_id)],
     )
+
+
+def mirror_line(conn: sqlite3.Connection, profile_id: int) -> AiRequest | None:
+    """The cv_mirror the page shows: one under way, else the newest failure Retry can
+    still send, else the newest one when it failed for good. A landed one needs no line:
+    the CV shows it."""
+    under_way = open_request(conn, profile_id, "cv_mirror")
+    if under_way is not None:
+        return under_way
+    unsent = unsent_mirrors(conn, profile_id)
+    if unsent:
+        return unsent[-1]
+    latest = latest_request(conn, profile_id, "cv_mirror")
+    return latest if latest and latest.status in ("failed", "refused") else None
+
+
+def unsent_mirrors(conn: sqlite3.Connection, profile_id: int) -> list[AiRequest]:
+    """Failed or refused mirrors Retry can send, oldest first."""
+    return failed_mirrors(conn, profile_id, final=NO_RETRY)
 
 
 def me_line(state: CvStateOut) -> str:

@@ -292,6 +292,10 @@ import = "Your CV is read: check it below."
 translate = "The other language is ready: check it below."
 mirror = "The {language} CV is up to date."
 
+[cv.mirror]
+draft_waiting = "The {language} draft waits for your check: edits here don't reach it. Approve it first, then edit."
+misaligned = "The two languages no longer pair item for item, so edits stay in the language you make them in. Upload your CV again to line them up."
+
 [cv.me]
 none = "Not uploaded"
 working = "Being read…"
@@ -344,6 +348,8 @@ contact_in_body = "Contact details belong only in Contact details: remove them h
 
 [cv.error]
 no_retry = "There is nothing to retry."
+mirror_contact = "A changed field holds your contact details, so it was not translated. Take them out and save again."
+mirror_moved = "Some changes could not reach the other language because its items moved. Check them there and edit them by hand."
 scanned = "This PDF has no text, only an image of it (a scan). Upload the PDF your word processor saved."
 encrypted = "This PDF is password-protected. Upload one without a password."
 unreadable = "This file can't be read as a PDF."

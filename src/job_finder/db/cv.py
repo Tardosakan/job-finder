@@ -3,13 +3,19 @@
 import json
 import sqlite3
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from typing import Literal, cast, get_args
 
 import pydantic
 
-from job_finder.cv.mirror import Change, split_edit
+from job_finder.cv.mirror import (
+    Change,
+    aligned,
+    copied_fields,
+    item_path,
+    split_edit,
+)
 from job_finder.cv.model import Contact, MasterCV
 from job_finder.cv.paths import BadPath, get_at, remove_at, set_at, shifted_path
 from job_finder.db.requests import drop_pdfs, queue_request
@@ -226,10 +232,43 @@ def mirror_target(
     conn: sqlite3.Connection, profile_id: int, cv: StoredCv
 ) -> StoredCv | None:
     """The CV an edit of `cv` reaches: the other language's approved one, and only
-    when `cv` is approved too (a draft is the import review, which ends in approve)."""
-    if cv.status != "approved":
+    when `cv` is approved too (a draft is the import review, which ends in approve),
+    no draft waits for its check, and the two pair item for item (mirror_blocked())."""
+    if cv.status != "approved" or _draft_waiting(conn, profile_id) is not None:
         return None
-    return approved_cv(conn, profile_id, "en" if cv.language == "hu" else "hu")
+    target = approved_cv(conn, profile_id, "en" if cv.language == "hu" else "hu")
+    # `cv` is the CV before this edit: the pair must line up as it was.
+    if target is None or not aligned(cv.cv, target.cv):
+        return None
+    return target
+
+
+def mirror_blocked(conn: sqlite3.Connection, profile_id: int) -> tuple[str, str] | None:
+    """Why edits stay in one language (a strings key, and the language it is about),
+    when both languages are approved; None when they mirror (or there is one language).
+
+    A draft in either language was made before these edits, so they could never reach
+    it: "approve it first". Two CVs that don't pair item for item (imported separately,
+    or a new import beside an old translation) would get edits in the wrong item."""
+    hu, en = approved_cv(conn, profile_id, "hu"), approved_cv(conn, profile_id, "en")
+    if hu is None or en is None:
+        return None
+    draft = _draft_waiting(conn, profile_id)
+    if draft is not None:
+        return "cv.mirror.draft_waiting", draft
+    if not aligned(hu.cv, en.cv):
+        return "cv.mirror.misaligned", ""
+    return None
+
+
+def _draft_waiting(conn: sqlite3.Connection, profile_id: int) -> str | None:
+    """The language of a draft waiting for its check, if any."""
+    row = conn.execute(
+        "SELECT language FROM master_cvs WHERE profile_id = ? AND status = 'draft'"
+        " ORDER BY id DESC LIMIT 1",
+        (profile_id,),
+    ).fetchone()
+    return row[0] if row else None
 
 
 def _mirror(
@@ -244,6 +283,12 @@ def _mirror(
 ) -> None:
     """Copy the copied fields into target now; queue the translated ones."""
     target_cv, changes = split_edit(before, after, target.cv, item)
+    changes = [
+        replace(c, item=copied_fields(target_cv, where))
+        if (where := item_path(c.path))
+        else c
+        for c in changes
+    ]
     if target_cv != target.cv:
         _save(conn, target, target_cv, target.contact)
     if changes:

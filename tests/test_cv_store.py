@@ -14,6 +14,7 @@ from job_finder.db.cv import (
     approved_cv,
     edit_field,
     get_cv,
+    mirror_blocked,
     remove_item,
     save_draft,
     save_item,
@@ -261,6 +262,12 @@ def test_save_item_copies_names_and_queues_words(db):
             "path": "experience[0].title",
             "value": "Rendszergazda",
             "was": "Helpdesk assistant",
+            "item": {
+                "employer": "Új Kft.",
+                "start": "2023-03",
+                "end": None,
+                "current": True,
+            },
         }
     ]
 
@@ -325,6 +332,7 @@ def test_edit_field_words_are_queued(db):
             "path": "goal",
             "value": "Hálózati mérnök szeretnék lenni.",
             "was": "Rendszergazda szeretnék lenni.",
+            "item": None,
         }
     ]
 
@@ -370,7 +378,12 @@ def test_add_item_goes_last_in_lists_without_dates(db):
         stored = get_cv(db, a, cv_id)
         assert stored is not None and stored.cv.skills[-1].name == "Bash"
     assert _mirror_input(db, a) == [
-        {"path": "skills[2].name", "value": "Bash", "was": "Bash"}
+        {
+            "path": "skills[2].name",
+            "value": "Bash",
+            "was": "Bash",
+            "item": {"level": "basic"},
+        }
     ]
 
 
@@ -396,3 +409,67 @@ def test_drop_pdfs_keeps_a_failed_mirror_for_retry(db):
     db.execute("UPDATE ai_requests SET status = 'failed' WHERE id = ?", (mirror,))
     drop_pdfs(db, a)
     assert request_input(db, mirror) == b"[]"
+
+
+# ---- step 15 review fixes ----------------------------------------------------------
+
+
+def test_misaligned_cvs_do_not_mirror(db):
+    # C1: the EN CV has a skill the HU one lacks, so items no longer pair by index.
+    a = add_account(db, "a").id
+    hu, en = _approved_pair(db, a)
+    other = get_cv(db, a, en)
+    assert other is not None
+    extra = other.cv.model_copy(
+        update={"skills": [*other.cv.skills, other.cv.skills[0]]}
+    )
+    db.execute(
+        "UPDATE master_cvs SET cv = ? WHERE id = ?", (extra.model_dump_json(), en)
+    )
+    save_item(db, a, hu, "experience[0]", {"employer": "Új Kft."}, at=NOW)
+    remove_item(db, a, hu, "skills[0]")
+    after = get_cv(db, a, en)
+    assert after is not None
+    assert after.cv.experience[0].employer == "Példa Kft."
+    assert len(after.cv.skills) == 3
+    assert _mirror_input(db, a) is None
+    assert mirror_blocked(db, a) == ("cv.mirror.misaligned", "")
+
+
+def test_open_translation_draft_blocks_mirror(db):
+    # I4: the EN draft waiting for its check was made before this edit.
+    a = add_account(db, "a").id
+    hu, en = _approved_pair(db, a)
+    save_draft(
+        db,
+        a,
+        language="en",
+        origin="translation",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    save_item(db, a, hu, "experience[0]", {"employer": "Új Kft."}, at=NOW)
+    after = get_cv(db, a, en)
+    assert after is not None and after.cv.experience[0].employer == "Példa Kft."
+    assert mirror_blocked(db, a) == ("cv.mirror.draft_waiting", "en")
+
+
+def test_aligned_pair_is_not_blocked(db):
+    a = add_account(db, "a").id
+    _approved_pair(db, a)
+    assert mirror_blocked(db, a) is None
+
+
+def test_change_carries_the_items_copied_fields(db):
+    a = add_account(db, "a").id
+    hu, _ = _approved_pair(db, a)
+    save_item(db, a, hu, "experience[1]", {"achievements": ["Új leltár"]}, at=NOW)
+    [change] = _mirror_input(db, a) or []
+    assert change["item"] == {
+        "employer": "Minta Zrt.",
+        "start": "2022",
+        "end": "2023-02",
+        "current": False,
+    }

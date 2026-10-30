@@ -28,7 +28,7 @@ from job_finder.cv.ai import (
 )
 from job_finder.cv.checks import changed_words, contact_in_body
 from job_finder.cv.headline import short_title
-from job_finder.cv.mirror import Change
+from job_finder.cv.mirror import Change, copied_fields, item_path
 from job_finder.cv.model import Contact, ImportAnswer, MasterCV
 from job_finder.cv.paths import BadPath, get_at, set_at
 from job_finder.cv.pdf import PdfRefused, pdf_text
@@ -277,7 +277,7 @@ def _mirror(
             )
     # Only these lines go to the AI, so the contact details must not be in them.
     if contact_in_body(_Texts(texts=texts), source.contact):
-        raise _Failed("cv.error.contact_in_body")
+        raise _Failed("cv.error.mirror_contact")
     to: Literal["hu", "en"] = target.language
     translated = (
         _called(
@@ -295,10 +295,19 @@ def _mirror(
     if current is None:
         raise _Failed("cv.error.source_gone")
     cv = current.cv
+    moved = False
     for change in changes:
         try:
+            where = item_path(change.path)
+            if (
+                change.item is not None
+                and where is not None
+                and copied_fields(cv, where) != change.item
+            ):
+                moved = True  # another item sits at this path now
+                continue
             if get_at(cv, change.path) != change.was:
-                continue  # edited (or moved) since: the later edit wins
+                continue  # edited since: the later edit wins
             if change.path in new:
                 lines = new[change.path]
                 value = lines[0] if isinstance(change.value, str) else lines
@@ -306,9 +315,12 @@ def _mirror(
                 value = change.value  # cleared: nothing to translate
             cv = set_at(cv, change.path, value)
         except BadPath:
-            continue  # the item is gone
+            moved = True  # the item is gone
+            continue
     with conn:
         replace_body(conn, current, cv)
+    if moved:
+        raise _Failed("cv.error.mirror_moved")
     return target.id
 
 

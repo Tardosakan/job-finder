@@ -945,7 +945,8 @@ def test_mirror_after_a_removed_item_writes_nothing_wrong(db, tmp_path):
     process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
 
     request = latest_request(db, a, "cv_mirror")
-    assert request is not None and request.status == "done"
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.mirror_moved")
     after = get_cv(db, a, en)
     assert before is not None and after is not None and after.cv == before.cv
 
@@ -973,7 +974,7 @@ def test_mirror_with_contact_details_fails_without_ai(db, tmp_path):
 
     request = latest_request(db, a, "cv_mirror")
     assert request is not None
-    assert (request.status, request.error) == ("failed", "cv.error.contact_in_body")
+    assert (request.status, request.error) == ("failed", "cv.error.mirror_contact")
     assert reader.calls == []
 
 
@@ -999,3 +1000,51 @@ def test_mirror_invalid_answer_fails(db, tmp_path):
     request = latest_request(db, a, "cv_mirror")
     assert request is not None
     assert (request.status, request.error) == ("failed", "cv.error.ai_invalid")
+
+
+def test_mirror_into_a_moved_item_fails_instead(db, tmp_path):
+    # I1: an empty `was` matches the item that moved into the path; the item check stops it.
+    a = add_account(db, "a").id
+    cv = sample_cv()
+    third = cv.experience[1].model_copy(
+        update={"employer": "Harmadik Bt.", "achievements": []}
+    )
+    second = cv.experience[1].model_copy(update={"achievements": []})
+    cv = cv.model_copy(update={"experience": [cv.experience[0], second, third]})
+    ids = []
+    for language in ("hu", "en"):
+        cv_id = save_draft(
+            db,
+            a,
+            language=language,
+            origin="import" if language == "hu" else "translation",
+            cv=cv,
+            contact=sample_contact(),
+            unsure=[],
+            at=NOW,
+        )
+        approve(db, a, cv_id, at=NOW)
+        ids.append(cv_id)
+    hu, en = ids
+    save_item(db, a, hu, "experience[1]", {"achievements": ["Leltár"]}, at=NOW)
+    remove_item(db, a, hu, "experience[0]")  # [2] (Harmadik) becomes [1] in both
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    after = get_cv(db, a, en)
+    assert after is not None
+    assert after.cv.experience[1].employer == "Harmadik Bt."
+    assert after.cv.experience[1].achievements == []
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.mirror_moved")
+
+
+def test_mirror_contact_details_has_its_own_message(db, tmp_path):
+    a, hu, _ = _pair(db)
+    save_item(db, a, hu, "experience[0]", {"title": "Írj: teszt@example.com"}, at=NOW)
+    db.commit()
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None and request.error == "cv.error.mirror_contact"

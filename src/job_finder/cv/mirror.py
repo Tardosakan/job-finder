@@ -23,6 +23,9 @@ class Change:
     path: str  # a leaf, e.g. "experience[1].title"
     value: Value
     was: Value
+    # The target item's copied fields when queued: an empty `was` alone can't tell the
+    # item from another that moved into its path.
+    item: dict[str, object] | None = None
 
 
 def is_copied(path: str, value: object) -> bool:
@@ -37,6 +40,34 @@ def is_copied(path: str, value: object) -> bool:
     if section == "languages" and field == "level":
         return isinstance(value, str) and _cefr(value)
     return "." in path and field in _KEPT.get(section, ())
+
+
+def item_path(path: str) -> str | None:
+    """The item a leaf belongs to ("experience[1]"); None for goal."""
+    return path.rsplit(".", 1)[0] if "." in path else None
+
+
+def copied_fields(cv: MasterCV, item: str) -> dict[str, object]:
+    """An item's copied fields: what pairs it with its twin in the other language."""
+    found = get_at(cv, item)
+    assert isinstance(found, dict)
+    return {k: v for k, v in found.items() if is_copied(f"{item}.{k}", v)}
+
+
+def aligned(a: MasterCV, b: MasterCV) -> bool:
+    """Do the two languages pair item for item: the same number of items in each list,
+    and the same copied fields (names, dates) at each index? Edits mirror by index, so
+    only then."""
+    for name, value in a:
+        if not isinstance(value, list):
+            continue
+        other = getattr(b, name)
+        if len(other) != len(value):
+            return False
+        for i in range(len(value)):
+            if copied_fields(a, f"{name}[{i}]") != copied_fields(b, f"{name}[{i}]"):
+                return False
+    return True
 
 
 def split_edit(
