@@ -601,10 +601,11 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/cv/{cv_id}/field")
     def cv_field(request: Request, cv_id: int, change: FieldIn) -> CvOut:
+        now = datetime.now().astimezone()
         with writing() as conn:
             try:
                 stored = edit_field(
-                    conn, profile_of(request), cv_id, change.path, change.value
+                    conn, profile_of(request), cv_id, change.path, change.value, at=now
                 )
             except BadPath as exc:
                 raise HTTPException(422, bad_value_text(exc)) from None

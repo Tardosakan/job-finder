@@ -7,9 +7,9 @@ from typing import Literal, cast
 
 from job_finder.config import price_of
 
-Kind = Literal["cv_import", "cv_translate", "cv_tailor", "cv_render"]
+Kind = Literal["cv_import", "cv_translate", "cv_tailor", "cv_render", "cv_mirror"]
 # The kinds that call the AI; cv_render only draws a PDF.
-AI_KINDS = frozenset({"cv_import", "cv_translate", "cv_tailor"})
+AI_KINDS = frozenset({"cv_import", "cv_translate", "cv_tailor", "cv_mirror"})
 Status = Literal["queued", "running", "done", "failed", "refused"]
 
 _COLUMNS = (
@@ -159,7 +159,8 @@ def fail_stale(conn: sqlite3.Connection, *, at: datetime) -> int:
 
 
 def drop_pdfs(conn: sqlite3.Connection, profile_id: int) -> None:
-    """Delete the account's uploaded PDFs, except one still waiting to be read.
+    """Delete the account's uploaded PDFs, except one still waiting to be read
+    (a failed cv_mirror keeps its input: Retry sends it again).
 
     secure_delete zeroes the freed pages of the database file; the WAL still holds
     copies until `checkpoint_wal()` runs after the commit.
@@ -167,7 +168,7 @@ def drop_pdfs(conn: sqlite3.Connection, profile_id: int) -> None:
     conn.execute("PRAGMA secure_delete = ON")
     conn.execute(
         "UPDATE ai_requests SET input = NULL WHERE profile_id = ? AND input IS NOT NULL"
-        " AND status NOT IN ('queued', 'running')",
+        " AND kind = 'cv_import' AND status NOT IN ('queued', 'running')",
         (profile_id,),
     )
 
