@@ -50,7 +50,8 @@ def test_tailor_parses_answer():
     assert text.startswith("Master CV (indexes are positions in each list):")
     assert "Job ad:\nWe need an admin." in text
     assert (
-        "Write the CV in English. Sections, in this order: summary, experience, skills"
+        "Write the CV in English, the headline too: translate the ad's title if it is"
+        " in another language. Sections, in this order: summary, experience, skills"
         in text
     )
     assert "Your last version" not in text
@@ -115,7 +116,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v4"
+    assert CV_TAILOR_VERSION == "cv-tailor-v5"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -125,6 +126,13 @@ def test_prompt_shapes_the_summary():
     # the licence, and never named the job applied for.
     from job_finder.cv.ai import TAILOR_PROMPT
 
-    assert "at most 3 sentences" in TAILOR_PROMPT
-    assert "the role from the headline" in TAILOR_PROMPT
+    assert "under 50 words" in TAILOR_PROMPT
+    assert "Not the ad's job title" in TAILOR_PROMPT
+    # The author chose the classic Hungarian profile shape (2026-11-09, "V2").
+    assert "Erősségeim:" in TAILOR_PROMPT and "Key strengths:" in TAILOR_PROMPT
+    # …with the person's own goal, the job a step toward it (2026-11-09: "it presents
+    # me as if I only want to be a support worker").
+    assert "Célom:" in TAILOR_PROMPT and "Goal:" in TAILOR_PROMPT
+    assert "the master CV's goal" in TAILOR_PROMPT
+    assert "concrete work, not traits" in TAILOR_PROMPT  # proof, not claims
     assert "driving licence" in TAILOR_PROMPT  # shown elsewhere, never in the summary

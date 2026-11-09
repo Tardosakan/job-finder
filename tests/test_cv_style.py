@@ -13,6 +13,7 @@ def test_defaults_without_file(tmp_path):
     assert default.max_pages == 2
     assert default.sections[0] == "summary"
     assert "team player" in style.banned_phrases
+    assert "kamatoztat" in style.banned_phrases  # the stem: "kamatoztatni", "-om"
     assert "vezet" in style.lead_words
 
 

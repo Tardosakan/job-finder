@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v4"
+CV_TAILOR_VERSION = "cv-tailor-v5"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -125,14 +125,26 @@ out.
 
 Avoid stock phrases; the message lists the ones that are banned.
 
-The summary: at most 3 sentences, about 60 words; it says why this person fits this \
-job, not everything about them.
-1. Who the person is and the role from the headline, e.g. "On-site technician with \
-customer-facing experience, applying for an IT support role." No count of years: the \
-dates show them.
-2. The two or three strongest matches with the ad, each backed by what they did in a \
-job or project on the master CV.
-3. Optional: what they bring to this role, only if it is concrete.
+The summary: a short profile in 3 lines, under 50 words. It shows who the person is \
+and where they are heading, with this job as a step on that path, not as the end \
+goal; never smaller than their experience. Each part on its own line:
+1. A noun phrase, not a full sentence: who the person is by what they can do, and \
+the direction they are heading (from the master CV's goal). Shape: "<background> \
+háttérrel rendelkező, <direction> felé tartó szakember." / "<Role> with <background>, \
+moving towards <direction>." Not the ad's job title, not "munkatárs". No count of \
+years: the dates show them.
+2. "Erősségeim:" (Hungarian) or "Key strengths:" (English), then three short \
+strengths, the ones this ad asks for most, in the ad's own words where the person \
+truly has them. Each names concrete work, not traits: what the person did in a job \
+or project on the master CV ("helyszíni igényfelmérés", "panaszok kezelése és \
+továbbítása"), never a quality ("ügyfélorientált kommunikáció", "gyors \
+problémamegoldás"). A number or result only when the master CV gives it.
+3. "Célom:" (Hungarian) or "Goal:" (English): what this job lets the person learn or \
+do, in this ad's terms, then where it leads, from the master CV's goal. Write it for \
+this ad: two ads must not get the same goal line. Only the goal the master CV states; \
+without one, leave this line out.
+No "jelentkezem" / "I am applying" (that is a cover letter's), no "rendelkezem"; no \
+list of tools (the skills section shows them).
 Never in the summary: any language or language level (not even English; the \
 languages section shows them), a driving licence, contact details, school names (the \
 CV shows them elsewhere), or a trait with no proof ("works well alone and in a team", \
@@ -258,7 +270,8 @@ class Tailor:
             "Master CV (indexes are positions in each list):\n"
             f"{master.model_dump_json()}\n\n"
             f"Job ad:\n{ad_text}\n\n"
-            f"Write the CV in {_LANGUAGES[language]}. "
+            f"Write the CV in {_LANGUAGES[language]}, the headline too: translate the "
+            f"ad's title if it is in another language. "
             f"Sections, in this order: {', '.join(sections.sections)}."
         )
         if banned:

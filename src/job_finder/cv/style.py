@@ -75,6 +75,7 @@ _BANNED = (
     "csapatjátékos",
     "szorgalmas",
     "precíz és megbízható",
+    "kamatoztat",  # "tapasztalataimat kamatoztatni": a stock phrase
 )
 _LEAD = (
     "led",
