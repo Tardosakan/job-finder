@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v5"
+CV_TAILOR_VERSION = "cv-tailor-v6"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -138,7 +138,9 @@ strengths, the ones this ad asks for most, in the ad's own words where the perso
 truly has them. Each names concrete work, not traits: what the person did in a job \
 or project on the master CV ("helyszíni igényfelmérés", "panaszok kezelése és \
 továbbítása"), never a quality ("ügyfélorientált kommunikáció", "gyors \
-problémamegoldás"). A number or result only when the master CV gives it.
+problémamegoldás"). Each matches a task the master CV states, in its meaning: no \
+broader work ("hibaelhárítás" when the CV says "problémakezelés"). A number or result \
+only when the master CV gives it.
 3. "Célom:" (Hungarian) or "Goal:" (English): what this job lets the person learn or \
 do, in this ad's terms, then where it leads, from the master CV's goal. Write it for \
 this ad: two ads must not get the same goal line. Only the goal the master CV states; \
@@ -150,8 +152,13 @@ languages section shows them), a driving licence, contact details, school names 
 CV shows them elsewhere), or a trait with no proof ("works well alone and in a team", \
 "eager to learn").
 
-Skills: merge two master skills only when they are the same thing under two names, \
-never two different tools; never write a level into a skill's name.
+Skills: technical skills first (tools, methods, technical knowledge), the ones this \
+ad asks for at the front; then at most two personal skills, each only when a bullet \
+shows it (no "stress tolerance" with nothing behind it). Merge two master skills only \
+when they are the same thing under two names, never two different tools; never write \
+a level into a skill's name. In Hungarian, Hungarian words, not English loanwords \
+("Stakeholder-kommunikáció" becomes "Kapcsolattartás partnerekkel"), except names of \
+tools and fixed terms (Python, IT support).
 
 Length: each job has 2 to 5 bullets, each one line \
 where possible.
@@ -159,7 +166,8 @@ where possible.
 Voice: the person writes about themselves, in the first person, in the summary and the \
 bullets alike. Never describe them from outside. In Hungarian, use first person \
 singular verbs ("Helyszíni technikusként szereztem tapasztalatot …", "Automatizáltam \
-…"), never a third-person sentence about them ("Adatelemző, aki … szerzett"). In \
+…"); every bullet is a past tense verb sentence ("Kezeltem az ügyfélpanaszokat"), even \
+when the master CV uses nouns ("Ügyfélpanaszok kezelése"); never a third-person sentence about them ("Adatelemző, aki … szerzett"). In \
 English, leave the pronoun out as CVs do ("Data analyst with four years …", "Built \
 …"), with no "he", "she" or name.
 """

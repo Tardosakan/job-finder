@@ -46,7 +46,7 @@ def test_text_based_and_readable():
     assert pages == 1
     assert "Teszt Elek" in text
     assert HEADINGS["hu"]["experience"].upper() in text
-    assert "Gépek telepítése" in text
+    assert "Gépeket telepítettem" in text
     assert "2023.03" in text and "jelenleg" in text
 
 
@@ -254,7 +254,9 @@ def test_many_jobs_page_count():
     cv = sample_tailored()
     job = cv.experience[0]
     cv.experience = [
-        job.model_copy(update={"bullets": ["Felhasználók támogatása, hibajegyek"] * 5})
+        job.model_copy(
+            update={"bullets": ["Felhasználókat támogattam, hibajegyek"] * 5}
+        )
     ] * 8
     pdf, pages = _render(cv)
     assert pages == len(PdfReader(io.BytesIO(pdf)).pages) >= 1

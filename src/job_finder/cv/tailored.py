@@ -142,7 +142,7 @@ def build_tailored(
                 start=job.start,
                 end=job.end,
                 current=job.current,
-                bullets=answer.experience[pick].bullets,
+                bullets=[_no_full_stop(b) for b in answer.experience[pick].bullets],
             ),
         )
         for pick, job_index, job in jobs
@@ -240,6 +240,16 @@ def _newest_first[T: (TailoredJob, TailoredProject, School)](
         return (getattr(item, "current", False), item.end or "", item.start or "")
 
     return sorted(items, key=key, reverse=True)
+
+
+def _no_full_stop(bullet: str) -> str:
+    """A bullet without its closing full stop, for one style in every CV; a short last
+    word ("stb.", "Kft.") is an abbreviation and keeps it."""
+    text = bullet.rstrip()
+    last = text.rsplit(maxsplit=1)[-1] if text else ""
+    if text.endswith(".") and not text.endswith("..") and len(last) > 4:
+        return text[:-1]
+    return text
 
 
 def _lowest(levels: Sequence[SkillLevel | None]) -> SkillLevel | None:

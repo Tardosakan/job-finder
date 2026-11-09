@@ -312,7 +312,7 @@ def test_edit_lifts_line_stretches_to_the_field(db, world):
     a, _ = world
     tailored_id = _save(db, a, _like(db, a, 1))  # stretch on experience[0].bullets[1]
     edited = edit_tailored(
-        db, a, tailored_id, "experience[0].bullets", ["Gépek telepítése"]
+        db, a, tailored_id, "experience[0].bullets", ["Gépeket telepítettem"]
     )
     assert edited is not None
     assert [s.path for s in edited.cv.stretches] == ["experience[0].bullets"]

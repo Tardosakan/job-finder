@@ -52,7 +52,7 @@ def test_build_copies_facts():
     job = next(j for j in cv.experience if j.source == 1)
     assert (job.title, job.employer, job.place) == ("Gyakornok", "Minta Zrt.", None)
     assert (job.start, job.end, job.current) == ("2022", "2023-02", False)
-    assert job.bullets == ["Hálózati hibák keresése", "Leltár rendbetétele"]
+    assert job.bullets == ["Hálózati hibákat kerestem", "Leltárt rendeztem"]
     project = cv.projects[0]
     assert (project.name, project.tools, project.start) == (
         "Honeypot",
@@ -104,6 +104,23 @@ def test_skill_level_from_master():
     answer = _answer(skills=[SkillPick(name="Linux, Splunk basics", sources=[2, 0])])
     cv, _ = build_tailored(answer, sample_master_for_tailoring())
     assert cv.skills[0].level == "basic"  # Splunk basics (basic), not Linux's
+
+
+def test_bullets_lose_their_full_stop():
+    # One style in every CV: no full stop at the end of a bullet; an abbreviation
+    # ("stb.", "Kft.") keeps its own.
+    bullets = [
+        "Kezeltem a panaszokat.",
+        "Gépeket telepítettem",
+        "Szervert, hálózatot stb.",
+    ]
+    answer = _answer(experience=[JobPick(source=0, bullets=bullets)])
+    cv, _ = build_tailored(answer, sample_master_for_tailoring())
+    assert cv.experience[0].bullets == [
+        "Kezeltem a panaszokat",
+        "Gépeket telepítettem",
+        "Szervert, hálózatot stb.",
+    ]
 
 
 def test_merged_skill_never_gets_a_higher_level():
@@ -272,7 +289,7 @@ def test_inline_edit_new_employer_is_red():
     cv = _built()
     jobs = list(cv.experience)
     jobs[1] = jobs[1].model_copy(
-        update={"bullets": ["Hálózati hibák keresése az Acme Ltd. számára"]}
+        update={"bullets": ["Hálózati hibákat kerestem az Acme Ltd. számára"]}
     )
     marks = tailor_marks(
         _with(cv, experience=jobs), sample_master_for_tailoring(), STYLE
@@ -420,6 +437,22 @@ def test_wrong_language_text():
     ]
 
 
+def test_hungarian_bullets_need_a_first_person_verb():
+    # The author, 2026-11-09: verbs ("eszkaláltam"), not nouns ("eszkalálása"), and
+    # the same in every CV; the AI copied the master CV's noun style.
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[0] = jobs[0].model_copy(
+        update={"bullets": ["Ügyfélpanaszok eszkalálása", "Kezeltem a panaszokat"]}
+    )
+    assert _problems(_with(cv, experience=jobs)) == [
+        "cv.problem.voice: experience[0].bullets[0]"
+    ]
+    # English bullets have no such ending: not checked.
+    jobs[0] = jobs[0].model_copy(update={"bullets": ["Supported users"]})
+    assert "voice" not in " ".join(_problems(_with(cv, experience=jobs), "en"))
+
+
 def test_english_text_with_hungarian_name_is_english():
     # "Példa" alone would make this short text 3 % Hungarian-only letters; names are
     # left out of the language check.
@@ -429,7 +462,7 @@ def test_english_text_with_hungarian_name_is_english():
 
 def test_short_text_language_not_checked():
     cv = _built()
-    skills = [cv.skills[0].model_copy(update={"name": "Felhasználók támogatása"})]
+    skills = [cv.skills[0].model_copy(update={"name": "Felhasználókat támogattam"})]
     cv = _with(
         cv, skills=skills, summary="Helpdesk worker who wants to administer servers."
     )

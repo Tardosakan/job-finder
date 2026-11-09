@@ -58,7 +58,9 @@ def test_split_edit_a_list_is_one_change():
     _, changes = split_edit(before, after, _en(), "experience[1]")
     assert changes == [
         Change(
-            "experience[1].tasks", ["Kábelezés", "Leltár"], ["Hálózati hibák keresése"]
+            "experience[1].tasks",
+            ["Kábelezés", "Leltár"],
+            ["Hálózati hibákat kerestem"],
         )
     ]
 

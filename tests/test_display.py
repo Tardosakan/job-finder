@@ -793,12 +793,12 @@ def test_detail_tasks_posted_url_and_reasons(db):
     ]
     job = feed_job(
         db,
-        ai_facts(key_tasks=["Felhasználók támogatása", "Hálózat üzemeltetése"]),
+        ai_facts(key_tasks=["Felhasználókat támogattam", "Hálózat üzemeltetése"]),
         prefs=prefs,
         title="t1 t2 t3 t4 t5",
     )
     detail = detail_info(job)
-    assert detail.key_tasks == ("Felhasználók támogatása", "Hálózat üzemeltetése")
+    assert detail.key_tasks == ("Felhasználókat támogattam", "Hálózat üzemeltetése")
     assert detail.url == "https://www.profession.hu/allas/x-1"
     assert len(detail.reasons) == 5  # every reason, not the top 3
     assert detail.reasons[0] == ReasonLine("term 5: t5", "+5", "up")

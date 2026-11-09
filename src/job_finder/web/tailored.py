@@ -144,6 +144,7 @@ def saved_cv(
 PROBLEM_KEYS = (
     "cv.problem.banned",
     "cv.problem.language",
+    "cv.problem.voice",
     "cv.problem.contact",
     "cv.problem.no_summary",
     "cv.problem.too_long",
@@ -167,6 +168,7 @@ _RENDER_PROBLEMS = ("cv.problem.too_long", "cv.problem.render_failed")
 _LIVE_PROBLEMS = (
     "cv.problem.banned",
     "cv.problem.language",
+    "cv.problem.voice",
     "cv.problem.contact",
     "cv.problem.no_summary",
     "cv.problem.new_claim",

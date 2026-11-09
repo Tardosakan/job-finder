@@ -610,7 +610,7 @@ def test_detail_has_tasks_requirements_posted(tmp_path):
     two_days_ago = date.today() - timedelta(days=2)
     one_job_db(path, experience="1-3 év tapasztalat", posted_on=two_days_ago)
     facts = ai_facts(
-        key_tasks=["Felhasználók támogatása"],
+        key_tasks=["Felhasználókat támogattam"],
         min_years_experience=1,
         languages=[LanguageReq(language="english", level="basic", required=True)],
         education_required="secondary",
@@ -620,7 +620,7 @@ def test_detail_has_tasks_requirements_posted(tmp_path):
     page = TestClient(create_app(web_settings(path))).get("/", headers=ME).text
     text = detail(cards_of(page)["1"]).get_text(" ", strip=True)
     for shown in (
-        "Felhasználók támogatása",
+        "Felhasználókat támogattam",
         "At least 1 year",
         "English (basic, required)",
         "Secondary school required",

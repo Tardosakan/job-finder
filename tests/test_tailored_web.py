@@ -695,7 +695,7 @@ def test_edit_unconfirms_a_stretch_under_the_field(client, db_path):
         f"/api/tailored/{tid}/field",
         json={
             "path": "experience[0].bullets",
-            "value": ["Felhasználók támogatása", "Gépek kezelése"],
+            "value": ["Felhasználókat támogattam", "Gépek kezelése"],
         },
         headers=JSON,
     ).json()

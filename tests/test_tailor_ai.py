@@ -116,7 +116,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v5"
+    assert CV_TAILOR_VERSION == "cv-tailor-v6"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -135,4 +135,17 @@ def test_prompt_shapes_the_summary():
     assert "Célom:" in TAILOR_PROMPT and "Goal:" in TAILOR_PROMPT
     assert "the master CV's goal" in TAILOR_PROMPT
     assert "concrete work, not traits" in TAILOR_PROMPT  # proof, not claims
+    # "műszaki hibák helyszíni elhárítása" from a CV that only says problem handling.
+    assert "a task the master CV states" in TAILOR_PROMPT
+    assert "even when the master CV uses nouns" in TAILOR_PROMPT  # verbs, always
     assert "driving licence" in TAILOR_PROMPT  # shown elsewhere, never in the summary
+
+
+def test_prompt_shapes_the_skills():
+    # Research, 2026-11-09: hard skills in the list, soft skills shown by the bullets;
+    # Hungarian words, not loanwords ("Stakeholder-kommunikáció").
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "technical skills first" in TAILOR_PROMPT
+    assert "only when a bullet shows it" in TAILOR_PROMPT
+    assert "Stakeholder-kommunikáció" in TAILOR_PROMPT

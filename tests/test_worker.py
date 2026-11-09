@@ -485,7 +485,7 @@ def test_new_claim_retried_once(db, tmp_path):
         update={
             "experience": [
                 JobPick(
-                    source=1, bullets=["Hálózati hibák keresése Grafana segítségével"]
+                    source=1, bullets=["Hálózati hibákat kerestem Grafana segítségével"]
                 ),
                 *good.experience[1:],
             ]

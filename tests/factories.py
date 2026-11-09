@@ -84,7 +84,7 @@ def sample_cv() -> "MasterCV":
                 start="2023-03",
                 end=None,
                 current=True,
-                tasks=["Felhasználók támogatása", "Gépek telepítése"],
+                tasks=["Felhasználókat támogattam", "Gépeket telepítettem"],
                 achievements=[],
             ),
             Job(
@@ -94,8 +94,8 @@ def sample_cv() -> "MasterCV":
                 start="2022",
                 end="2023-02",
                 current=False,
-                tasks=["Hálózati hibák keresése"],
-                achievements=["Leltár rendbetétele"],
+                tasks=["Hálózati hibákat kerestem"],
+                achievements=["Leltárt rendeztem"],
             ),
         ],
         education=[
@@ -152,9 +152,11 @@ def sample_tailor_answer() -> "TailorAnswer":
         summary="Helpdesk munkatárs, aki rendszergazdai szerepre készül.",
         experience=[
             JobPick(
-                source=1, bullets=["Hálózati hibák keresése", "Leltár rendbetétele"]
+                source=1, bullets=["Hálózati hibákat kerestem", "Leltárt rendeztem"]
             ),
-            JobPick(source=0, bullets=["Felhasználók támogatása", "Gépek telepítése"]),
+            JobPick(
+                source=0, bullets=["Felhasználókat támogattam", "Gépeket telepítettem"]
+            ),
         ],
         projects=[
             ProjectPick(
@@ -249,7 +251,7 @@ def sample_tailored() -> "TailoredCV":
                 start="2023-03",
                 end=None,
                 current=True,
-                bullets=["Felhasználók támogatása", "Gépek telepítése"],
+                bullets=["Felhasználókat támogattam", "Gépeket telepítettem"],
             )
         ],
         projects=[
