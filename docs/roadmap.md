@@ -385,6 +385,9 @@ names.
 8. **Tailored CV** (10): done as 9c, `docs/plan-phase-9c-tailored-cv.md` (2026-10-28).
    The **cover letter** moved to later (the author, 2026-10-27: most employers don't ask
    for one); next here: **the photo upload** for the CV's photo slot.
+   **Layout B and the researched wording** (2026-11-10, `docs/plan-cv-layout.md`): the
+   classic Hungarian layout, birth date + licence, the profile-style summary, verb
+   bullets. Open: an English CV check, and results in the master CV.
 9. **The author's phone list (2026-10-29)**, after step 13 (`docs/plan-android-step-13.md`):
    in-app **Filters** (pick job types: a server endpoint that saves them; built as step 14,
    `docs/plan-android-step-14.md`, 2026-10-29); the **CV**: one

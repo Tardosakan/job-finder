@@ -195,14 +195,14 @@ Repo `job-finder-android`. The edit page draws the fields the server sends
 
 ### Task 6: on the Asus and the phone
 
-- [ ] Back up the DB, deploy (`docs/plan-deploy-asus.md`), restart web and worker. No
+- [x] Back up the DB, deploy (`docs/plan-deploy-asus.md`), restart web and worker. No
   schema change: the rollback target is the commit before Task 1.
-- [ ] Phone: CV → Contact → ✎ Edit: type the birth date and "B", save; the other
+- [x] Phone: CV → Contact → ✎ Edit: type the birth date and "B", save; the other
   language's CV has them too (mirror). A wrong date shows the error text.
-- [ ] Save a job with an English title and a Hungarian ad, make its CV: layout B, the
+- [x] (Hungarian half) Save a job with an English title and a Hungarian ad, make its CV: layout B, the
   title in Hungarian, the personal line in Hungarian. Then one in English.
 - [ ] If the old CV lists the driving licence under certificates, remove it there.
-- [ ] `docs/history.md` entry, `docs/roadmap.md` §8, CLAUDE.md's "written by me" list
+- [x] `docs/history.md` entry, `docs/roadmap.md` §8, CLAUDE.md's "written by me" list
   (`long_date()`), `docs/architecture.md` if a module's job changed.
 
 ## Log
@@ -218,3 +218,31 @@ Repo `job-finder-android`. The edit page draws the fields the server sends
   language; `test_many_jobs_page_count` is weak.
 - Known, older than this branch: `test_stale_rendering_back_to_draft_on_start` fails
   (fixed `NOW` vs the worker's real-clock hourly expiry).
+- 2026-11-09/10, Task 6: deployed (`1925e2d`, backup `job-finder-2026-11-09.db` at
+  18:20, rollback target `1169606`, no schema change); birth date and licence saved on
+  the phone; the English-titled ad got a Hungarian headline. Not yet: an English CV, and
+  the author still has to move the licence out of Képesítések in the master CV.
+- Afterwards, from the author's look at real CVs and previews (`local/preview_cv.py`,
+  git-ignored: the local prompt on the live master CV and saved ads, page 1 as PNG), and
+  a source check of what each CV part should hold (profession.hu, Jobseeker HU,
+  Europass, CareerBuilder/Harris 2013, Ladders 2018, university career guides):
+  - `4fe38af`: the AI never saw the ad's title (the page text starts at the tasks), so
+    it guessed the headline: the worker now sends "Title: …"; a merged skill takes its
+    sources' lowest level (Python + C++ showed "haladó").
+  - `9f666e7`, `57c0139`, `7c3b48e` (prompts `cv-tailor-v4` → `v7`): the summary is a
+    profile under 35 words: a noun phrase with the direction from the master CV's goal,
+    "Erősségeim:" with three pieces of concrete work, "Célom:" written for each ad with
+    the job as a step; no languages, licence, year counts, unproven traits,
+    "jelentkezem"; "kamatoztat" banned. Bullets: 2 to 3 per job, each fact in one place,
+    a past tense verb in every Hungarian bullet (`cv.problem.voice`, code check), no
+    closing full stop. Skills: technical first, at most two personal ones that a bullet
+    shows, Hungarian words. No brackets: levels as "C++ – haladó".
+  - `cfbda48`: the job header as the author chose in the browser (variant B): title in
+    bold, the employer alone under it in grey, the place under the dates.
+- For the author's master CV (not code): the licence out of Képesítések; the English
+  level with proof ("B2/C1 – 2 év amerikai középiskola"); "pályakezdő" out of the goal;
+  the MATE programme and whether it is ongoing; 1–2 results per job (the biggest gap
+  the sources point to: the bullets are duties because the master CV has no results).
+- Deferred: the headline's language is held only by the prompt (a code check would flag
+  Hungarian titles without accents); the summary's 3-line shape and word count are not
+  checked in code.

@@ -4,6 +4,20 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-10 — CV layout B and the researched CV wording (deployed)
+
+- **Deployed** `1925e2d` (2026-11-09, after a backup with the old code →
+  `/srv/job-finder-backups/job-finder-2026-11-09.db` at 18:20), then `4fe38af`,
+  `9f666e7`, `57c0139`, `7c3b48e`, `cfbda48` (2026-11-10) with `git pull` and a restart of
+  `job-finder-web` and `job-finder-worker`. No schema change, no dependency change.
+  **Rollback target:** `1169606` (code only; the backup is a spare).
+- What: the tailored CV's layout B (section names in a left column, dates in their own
+  column with the place under them), the line under the name in the CV's language,
+  birth date and driving licence as contact fields (phone app's CV screen), and the
+  summary, bullets and skills reworded after a source check. Details and rulings:
+  `docs/plan-cv-layout.md` (Log); design: `docs/superpowers/specs/2026-11-09-cv-layout-design.md`.
+- App repo: `d17d9b4` (a test only; the fields come from the server's field list).
+
 ## 2026-10-29 — Where we were after Android step 13 (the author's phone fixes, part 1) (from CLAUDE.md)
 
 - **Step 13 is on the phone** (app `f71b7ed`, rollback target `13e1995`; app only, no
