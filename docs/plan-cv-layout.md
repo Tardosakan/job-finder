@@ -206,3 +206,15 @@ Repo `job-finder-android`. The edit page draws the fields the server sends
   (`long_date()`), `docs/architecture.md` if a module's job changed.
 
 ## Log
+
+- 2026-11-09, Tasks 1–5 done on branch `cv-layout` (app repo: branch `cv-layout`, one
+  test). The author asked Claude to write `long_date()`, so it is not on CLAUDE.md's
+  "written by me" list. The date column is 27 mm (24 wrapped "2023.03 – jelenleg"); long
+  section names wrap in their column, as in the author's sample CV.
+- Final review: a partial birth date ("1990") failed the whole import; now it is left
+  empty and marked unsure (`ImportAnswer`), and the prompt asks for a full date only.
+  Deferred minors: a long place squeezes the job title; a very long skill can't wrap; a
+  licence still under certificates shows twice until removed; no check of the headline's
+  language; `test_many_jobs_page_count` is weak.
+- Known, older than this branch: `test_stale_rendering_back_to_draft_on_start` fails
+  (fixed `NOW` vs the worker's real-clock hourly expiry).
