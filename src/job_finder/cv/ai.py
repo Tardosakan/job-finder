@@ -36,7 +36,8 @@ the CV doesn't fill is an empty string or an empty list.
 written.
 - Contact details (name, email, phone, home town, profile links, birth date as \
 YYYY-MM-DD, driving licence categories) go only in contact, never in any other field. \
-A driving licence is never a qualification.
+A driving licence is never a qualification. A birth date only when the CV gives \
+the full date; otherwise leave it empty.
 - language: "hu" when the CV is in Hungarian, "en" when in English. A CV in another \
 language: write every field in English and answer "en".
 - unsure: the path of every field you read with doubt, e.g. experience[1].end or \

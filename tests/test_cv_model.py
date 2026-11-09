@@ -106,3 +106,14 @@ def test_load_contact_fills_missing_fields():
 def test_import_schema_has_birth_date_and_licence():
     contact = IMPORT_SCHEMA["$defs"]["Contact"]
     assert {"birth_date", "driving_licence"} <= set(contact["required"])
+
+
+def test_import_with_partial_birth_date_is_kept_unsure():
+    answer = ImportAnswer(
+        language="hu", contact=sample_contact(), cv=sample_cv(), unsure=[]
+    ).model_dump()
+    for partial in ("1990", "1990-05", "1990. május"):
+        answer["contact"]["birth_date"] = partial
+        read = ImportAnswer.model_validate(answer)
+        assert read.contact.birth_date is None
+        assert "contact.birth_date" in read.unsure

@@ -163,6 +163,27 @@ class ImportAnswer(_Record):
         description="Paths such as experience[1].end of fields read with doubt."
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def _partial_birth_date(cls, data: Any) -> Any:
+        """A birth date the CV gives only in part ("1990") is left empty and marked
+        unsure, so one minor field never fails the whole import."""
+        if not isinstance(data, dict) or not isinstance(data.get("contact"), dict):
+            return data
+        value = data["contact"].get("birth_date")
+        try:
+            _birth_date(value or None)
+        except ValueError:
+            unsure = list(data.get("unsure") or [])
+            if "contact.birth_date" not in unsure:
+                unsure.append("contact.birth_date")
+            return {
+                **data,
+                "contact": {**data["contact"], "birth_date": None},
+                "unsure": unsure,
+            }
+        return data
+
 
 def _without_nulls(node: Any) -> Any:
     """The schema with every "X or null" made plain X ("" stands for none).
