@@ -1,4 +1,7 @@
-from job_finder.cv.headline import short_title
+from factories import sample_cv, sample_tailor_answer
+
+from job_finder.cv.headline import headline_for, short_title
+from job_finder.cv.tailored import TailoredCV, build_tailored
 
 
 def test_drops_gender_tag():
@@ -44,3 +47,42 @@ def test_comma_in_the_role_stays():
 
 def test_title_that_is_all_tail_is_empty():
     assert short_title("- Budapest") == ""
+
+
+def test_headline_for_prefers_written():
+    assert (
+        headline_for(
+            "Alkalmazástámogatási specialista", "Application Support Specialist"
+        )
+        == "Alkalmazástámogatási specialista"
+    )
+
+
+def test_headline_for_falls_back_to_ad_title():
+    assert (
+        headline_for("", "Application Support Specialist (m/f)")
+        == "Application Support Specialist"
+    )
+    assert headline_for("   ", "Rendszergazda - Budapest") == "Rendszergazda"
+
+
+def test_headline_for_cuts_a_long_written_line():
+    written = "Informatikai rendszerüzemeltetési és felhasználótámogatási " * 2
+    short = headline_for(written, "Rendszergazda")
+    assert len(short) <= 60
+    assert written.startswith(short) and written[len(short)] == " "
+
+
+def test_build_tailored_keeps_the_headline():
+    answer = sample_tailor_answer().model_copy(
+        update={"headline": "Alkalmazástámogatási specialista"}
+    )
+    cv, _ = build_tailored(answer, sample_cv())
+    assert cv.headline == "Alkalmazástámogatási specialista"
+
+
+def test_old_tailored_row_loads_without_headline():
+    cv, _ = build_tailored(sample_tailor_answer(), sample_cv())
+    data = cv.model_dump()
+    del data["headline"]
+    assert TailoredCV.model_validate(data).headline == ""

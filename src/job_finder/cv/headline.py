@@ -21,3 +21,9 @@ def short_title(title: str) -> str:
     if len(text) > MAX_LENGTH:
         text = text[: MAX_LENGTH + 1].rsplit(" ", 1)[0]
     return text.rstrip(" -–—|,.:;(")
+
+
+def headline_for(written: str, ad_title: str) -> str:
+    """The line under the name: the AI's line in the CV's language, cut like
+    short_title(); when it is empty, the ad's own title, shortened."""
+    return short_title(written) or short_title(ad_title)

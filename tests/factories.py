@@ -148,6 +148,7 @@ def sample_tailor_answer() -> "TailorAnswer":
     from job_finder.cv.tailored import JobPick, ProjectPick, SkillPick, TailorAnswer
 
     return TailorAnswer(
+        headline="",
         summary="Helpdesk munkatárs, aki rendszergazdai szerepre készül.",
         experience=[
             JobPick(

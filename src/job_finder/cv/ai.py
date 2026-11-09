@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v2"
+CV_TAILOR_VERSION = "cv-tailor-v3"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -103,6 +103,8 @@ Allowed (green):
 - Stronger verbs.
 - The ad's own words for skills the person really has.
 - A summary written for this job.
+- headline: the job you write this CV for, as the ad names it, in short, in the CV's \
+language (translate an English title for a Hungarian CV, and the other way).
 
 Stretches (yellow): when you raise a level ("helped with" becomes "managed"), or give \
 a skill a broader name ("Splunk basics" becomes "SIEM tools"), list it in stretches \

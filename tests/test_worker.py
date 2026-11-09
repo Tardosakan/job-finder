@@ -860,6 +860,20 @@ def test_tailor_headline_from_ad_title(db, tmp_path, monkeypatch):
     assert seen and seen[-1] == "Junior SOC Analyst"
 
 
+def test_tailor_headline_from_answer(db, tmp_path, monkeypatch):
+    _liked(db)
+    db.execute("UPDATE postings SET title = 'Application Support Specialist'")
+    db.commit()
+    seen = _record_headlines(monkeypatch)
+    answer = sample_tailor_answer().model_copy(
+        update={"headline": "Alkalmazástámogatási specialista"}
+    )
+
+    _tailor(db, tmp_path, FakeTailor(answer))
+
+    assert seen and seen[-1] == "Alkalmazástámogatási specialista"
+
+
 def test_render_headline_from_ad_title(db, tmp_path, monkeypatch):
     a, decision = _liked(db)
     _tailor(db, tmp_path, FakeTailor())

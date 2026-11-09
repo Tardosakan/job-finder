@@ -27,7 +27,7 @@ from job_finder.cv.ai import (
     CvInvalid,
 )
 from job_finder.cv.checks import changed_words, contact_in_body
-from job_finder.cv.headline import short_title
+from job_finder.cv.headline import headline_for
 from job_finder.cv.mirror import Change, copied_fields, item_path
 from job_finder.cv.model import Contact, ImportAnswer, MasterCV
 from job_finder.cv.paths import BadPath, get_at, set_at
@@ -453,7 +453,7 @@ def _attempt(
         language=language,
         sections=sections,
         photo=photo_of(conn, request.profile_id),
-        headline=_headline(conn, request.decision_id),
+        headline=_headline(conn, request.decision_id, cv.headline),
     )
     if pages > sections.max_pages:
         problems.append(f"cv.problem.too_long: {pages} pages")
@@ -488,14 +488,15 @@ def _draw(
     )
 
 
-def _headline(conn: sqlite3.Connection, decision_id: int | None) -> str:
-    """The liked ad's title, shortened for the line under the name; "" without one."""
+def _headline(conn: sqlite3.Connection, decision_id: int | None, written: str) -> str:
+    """The line under the name: the AI's, in the CV's language; without one, the liked
+    ad's title, shortened; "" when there is neither."""
     row = conn.execute(
         "SELECT p.title FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.id = ?",
         (decision_id,),
     ).fetchone()
-    return short_title(row["title"]) if row else ""
+    return headline_for(written, row["title"] if row else "")
 
 
 _RENDER_FAILED = "cv.problem.render_failed"
@@ -553,7 +554,7 @@ def _render(
         language=stored.language,
         sections=sections,
         photo=photo_of(conn, request.profile_id),
-        headline=_headline(conn, stored.decision_id),
+        headline=_headline(conn, stored.decision_id, stored.cv.headline),
     )
     with conn:
         if pages <= sections.max_pages:

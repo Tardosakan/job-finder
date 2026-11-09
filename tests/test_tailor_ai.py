@@ -15,6 +15,7 @@ SECTIONS = SectionSet("default", (), ("summary", "experience", "skills"), 2)
 
 def _answer() -> TailorAnswer:
     return TailorAnswer(
+        headline="System administrator",
         summary="A careful administrator.",
         experience=[],
         projects=[],
@@ -114,4 +115,6 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v2"
+    assert CV_TAILOR_VERSION == "cv-tailor-v3"
+    assert "headline" in TAILOR_PROMPT
+    assert "in the CV's language" in TAILOR_PROMPT

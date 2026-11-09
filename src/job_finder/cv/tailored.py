@@ -47,6 +47,10 @@ class Stretch(_Record):
 class TailorAnswer(_Record):
     """What the tailoring call answers: picks from the master CV, newly worded."""
 
+    headline: str = Field(
+        description="The job applied for, in short, in the CV's language, e.g. "
+        "Alkalmazástámogatási specialista."
+    )
     summary: str
     experience: list[JobPick]
     projects: list[ProjectPick]
@@ -86,6 +90,8 @@ class TailoredSkill(_Record):
 
 
 class TailoredCV(_Record):
+    # Not in an AI schema, so it may have a default: rows saved before it load as "".
+    headline: str = ""
     summary: str
     experience: list[TailoredJob]
     projects: list[TailoredProject]
@@ -192,6 +198,7 @@ def build_tailored(
     moves["qualifications"] = {pick: i for i, (pick, _, _) in enumerate(qualifications)}
 
     cv = TailoredCV(
+        headline=answer.headline,
         summary=answer.summary,
         experience=[job for _, job in experience],
         projects=[project for _, project in projects],
