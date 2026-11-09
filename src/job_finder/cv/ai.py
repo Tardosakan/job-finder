@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v3"
+CV_TAILOR_VERSION = "cv-tailor-v4"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -105,7 +105,9 @@ Allowed (green):
 - The ad's own words for skills the person really has.
 - A summary written for this job.
 - headline: the job you write this CV for, as the ad names it, in short, in the CV's \
-language (translate an English title for a Hungarian CV, and the other way).
+language, always: keep the ad's own title when it is already in that language; \
+otherwise translate it (a Hungarian CV for "Application Support Specialist" says \
+"Alkalmazástámogatási specialista"). Never another role.
 
 Stretches (yellow): when you raise a level ("helped with" becomes "managed"), or give \
 a skill a broader name ("Splunk basics" becomes "SIEM tools"), list it in stretches \
@@ -123,7 +125,23 @@ out.
 
 Avoid stock phrases; the message lists the ones that are banned.
 
-Length: the summary is 2 to 4 sentences. Each job has 2 to 5 bullets, each one line \
+The summary: at most 3 sentences, about 60 words; it says why this person fits this \
+job, not everything about them.
+1. Who the person is and the role from the headline, e.g. "On-site technician with \
+customer-facing experience, applying for an IT support role." No count of years: the \
+dates show them.
+2. The two or three strongest matches with the ad, each backed by what they did in a \
+job or project on the master CV.
+3. Optional: what they bring to this role, only if it is concrete.
+Never in the summary: any language or language level (not even English; the \
+languages section shows them), a driving licence, contact details, school names (the \
+CV shows them elsewhere), or a trait with no proof ("works well alone and in a team", \
+"eager to learn").
+
+Skills: merge two master skills only when they are the same thing under two names, \
+never two different tools; never write a level into a skill's name.
+
+Length: each job has 2 to 5 bullets, each one line \
 where possible.
 
 Voice: the person writes about themselves, in the first person, in the summary and the \

@@ -176,7 +176,7 @@ def build_tailored(
         ]
         levels: list[SkillLevel | None] = [master.skills[i].level for i in sources]
         skills.append(
-            TailoredSkill(name=pick.name, level=_highest(levels), sources=sources)
+            TailoredSkill(name=pick.name, level=_lowest(levels), sources=sources)
         )
     moves["skills"] = {i: i for i in range(len(skills))}
 
@@ -242,14 +242,12 @@ def _newest_first[T: (TailoredJob, TailoredProject, School)](
     return sorted(items, key=key, reverse=True)
 
 
-def _highest(levels: Sequence[SkillLevel | None]) -> SkillLevel | None:
-    best: SkillLevel | None = None
-    for level in levels:
-        if level is not None and (
-            best is None or _LEVELS.index(level) > _LEVELS.index(best)
-        ):
-            best = level
-    return best
+def _lowest(levels: Sequence[SkillLevel | None]) -> SkillLevel | None:
+    """A merged skill's level: the lowest of its sources, so the CV never claims more
+    than the master CV; none when a source has none (its level is unknown)."""
+    if not levels or None in levels:
+        return None
+    return min(levels, key=lambda level: _LEVELS.index(level))  # pyright: ignore[reportArgumentType]
 
 
 def _moved(path: str, moves: dict[str, dict[int, int]]) -> str | None:

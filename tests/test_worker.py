@@ -362,6 +362,7 @@ class FakeTailor:
         self.answers = list(answers) or [sample_tailor_answer()]
         self.on_call = on_call
         self.problems: list[list[str]] = []
+        self.ads: list[str] = []
 
     @property
     def calls(self) -> int:
@@ -371,6 +372,7 @@ class FakeTailor:
         self, master, ad_text, *, language, sections, problems=(), banned=()
     ) -> tuple[TailorAnswer, Usage]:
         self.problems.append(list(problems))
+        self.ads.append(ad_text)
         if self.on_call:
             self.on_call()
         index = min(len(self.problems), len(self.answers)) - 1
@@ -872,6 +874,18 @@ def test_tailor_headline_from_answer(db, tmp_path, monkeypatch):
     _tailor(db, tmp_path, FakeTailor(answer))
 
     assert seen and seen[-1] == "Alkalmazástámogatási specialista"
+
+
+def test_tailor_sees_the_ad_title(db, tmp_path):
+    # The ad's page text has no title, so the AI guessed one for the headline.
+    _liked(db)
+    db.execute("UPDATE postings SET title = 'Biztonságtechnikai rendszerintegrátor'")
+    db.commit()
+    tailor = FakeTailor()
+
+    _tailor(db, tmp_path, tailor)
+
+    assert tailor.ads[0].startswith("Title: Biztonságtechnikai rendszerintegrátor\n")
 
 
 def test_render_headline_from_ad_title(db, tmp_path, monkeypatch):

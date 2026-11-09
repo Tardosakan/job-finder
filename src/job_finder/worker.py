@@ -350,6 +350,9 @@ def _tailor(
         raise _Failed("cv.error.ad_gone")
     ads = postings_with_ad(conn, [posting_id])
     ad_text = ads[0]["detail_text"] if ads else None
+    title = conn.execute(
+        "SELECT title FROM postings WHERE id = ?", (posting_id,)
+    ).fetchone()["title"]
     facts = latest_facts(conn, posting_id)
     key = ad_problem(ad_text, facts)
     if key is not None:
@@ -374,6 +377,7 @@ def _tailor(
             master=master,
             contact=contact,
             ad_text=ad_text,
+            title=title,
             language=language,
             sections=sections,
             last=last,
@@ -421,6 +425,7 @@ def _attempt(
     master: MasterCV,
     contact: Contact,
     ad_text: str,
+    title: str,
     language: Literal["hu", "en"],
     sections: SectionSet,
     last: list[str],
@@ -434,7 +439,8 @@ def _attempt(
         now=now,
         call=lambda: tailor.tailor_cv(
             master,
-            ad_text,
+            # The page text has no title; without it the AI guessed the headline.
+            f"Title: {title}\n{ad_text}",
             language=language,
             sections=sections,
             problems=last,

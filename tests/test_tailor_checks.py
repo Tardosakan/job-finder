@@ -103,7 +103,29 @@ def test_build_drops_bad_and_double_index():
 def test_skill_level_from_master():
     answer = _answer(skills=[SkillPick(name="Linux, Splunk basics", sources=[2, 0])])
     cv, _ = build_tailored(answer, sample_master_for_tailoring())
-    assert cv.skills[0].level == "intermediate"
+    assert cv.skills[0].level == "basic"  # Splunk basics (basic), not Linux's
+
+
+def test_merged_skill_never_gets_a_higher_level():
+    # "Python" (basic) merged with "C++" (advanced) once showed "advanced".
+    from job_finder.cv.model import Skill
+
+    master = sample_master_for_tailoring().model_copy(
+        update={
+            "skills": [
+                Skill(name="Python", level="basic"),
+                Skill(name="C++", level="advanced"),
+                Skill(name="Splunk", level=None),
+            ]
+        }
+    )
+    picks = [
+        SkillPick(name="Python, C++", sources=[0, 1]),
+        SkillPick(name="C++, Splunk", sources=[1, 2]),
+    ]
+    cv, _ = build_tailored(_answer(skills=picks), master)
+    # The lowest level; no level when one source has none.
+    assert [s.level for s in cv.skills] == ["basic", None]
 
 
 def test_build_moves_stretch_paths_with_the_sort():

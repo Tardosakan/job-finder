@@ -115,6 +115,16 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v3"
+    assert CV_TAILOR_VERSION == "cv-tailor-v4"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
+
+
+def test_prompt_shapes_the_summary():
+    # The author, 2026-11-09: the summary listed everything, repeated the languages and
+    # the licence, and never named the job applied for.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "at most 3 sentences" in TAILOR_PROMPT
+    assert "the role from the headline" in TAILOR_PROMPT
+    assert "driving licence" in TAILOR_PROMPT  # shown elsewhere, never in the summary
