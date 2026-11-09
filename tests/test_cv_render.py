@@ -262,11 +262,14 @@ def test_many_jobs_page_count():
     assert pages == len(PdfReader(io.BytesIO(pdf)).pages) >= 1
 
 
-def test_employer_and_place_on_one_line():
-    # The author, 2026-11-09: the job's header was crowded (place on its own, right).
+def test_place_under_the_dates_employer_alone():
+    # The author, 2026-11-10 (variant B): title, the employer alone under it in grey,
+    # the place under the dates; "employer · place" was crowded.
     cv = sample_tailored()
     job = cv.experience[0]
-    assert f"{job.employer} · {job.place}" in _text(_render(cv)[0])
+    text = _text(_render(cv)[0])
+    assert job.employer in text and job.place and job.place in text
+    assert f"{job.employer} · {job.place}" not in text
 
 
 def test_levels_without_brackets():

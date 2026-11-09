@@ -29,14 +29,17 @@
   v(0.35em)
 }
 
-// A job, project or school: the dates in their own column, the title in bold, the
-// employer and place (or degree, or tools) under it in grey, then more.
-#let entry(span, title, sub: "", more: none) = block(breakable: false, grid(
+// A job, project or school: the dates in their own column with the place under them;
+// the title in bold, the employer (or degree, or tools) under it in grey, then more.
+#let entry(span, title, place: "", sub: "", more: none) = block(breakable: false, grid(
   columns: (27mm, 1fr),
   column-gutter: 3mm,
   row-gutter: 0.35em,
   text(fill: grey, size: 0.92em, span), text(weight: "bold", title),
-  ..if sub != "" { ([], text(fill: grey, sub)) },
+  ..if sub != "" or place != "" {
+    // A little air between the title and the employer (the author, 2026-11-10).
+    (text(fill: grey, size: 0.92em, place), pad(top: 0.25em, text(fill: grey, sub)))
+  },
   ..if more != none { ([], more) },
 ))
 
@@ -79,7 +82,7 @@
     row(title, d.summary)
   } else if s == "experience" {
     row(title, stack(spacing: 0.8em, ..d.experience.map(j => entry(
-      j.span, j.title, sub: j.employer,
+      j.span, j.title, place: j.place, sub: j.employer,
       more: if j.bullets.len() > 0 { list(..j.bullets.map(b => [#b])) },
     ))))
   } else if s == "projects" {
