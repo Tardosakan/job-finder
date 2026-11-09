@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v6"
+CV_TAILOR_VERSION = "cv-tailor-v7"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -125,7 +125,7 @@ out.
 
 Avoid stock phrases; the message lists the ones that are banned.
 
-The summary: a short profile in 3 lines, under 50 words. It shows who the person is \
+The summary: a short profile in 3 lines, under 35 words. It shows who the person is \
 and where they are heading, with this job as a step on that path, not as the end \
 goal; never smaller than their experience. Each part on its own line:
 1. A noun phrase, not a full sentence: who the person is by what they can do, and \
@@ -133,8 +133,8 @@ the direction they are heading (from the master CV's goal). Shape: "<background>
 háttérrel rendelkező, <direction> felé tartó szakember." / "<Role> with <background>, \
 moving towards <direction>." Not the ad's job title, not "munkatárs". No count of \
 years: the dates show them.
-2. "Erősségeim:" (Hungarian) or "Key strengths:" (English), then three short \
-strengths, the ones this ad asks for most, in the ad's own words where the person \
+2. "Erősségeim:" (Hungarian) or "Key strengths:" (English), then three \
+strengths of 2 to 4 words each, the ones this ad asks for most, in the ad's own words where the person \
 truly has them. Each names concrete work, not traits: what the person did in a job \
 or project on the master CV ("helyszíni igényfelmérés", "panaszok kezelése és \
 továbbítása"), never a quality ("ügyfélorientált kommunikáció", "gyors \
@@ -160,8 +160,17 @@ a level into a skill's name. In Hungarian, Hungarian words, not English loanword
 ("Stakeholder-kommunikáció" becomes "Kapcsolattartás partnerekkel"), except names of \
 tools and fixed terms (Python, IT support).
 
-Length: each job has 2 to 5 bullets, each one line \
-where possible.
+Length: each job has 2 to 3 bullets, each one line where possible: the strongest \
+for this ad, each about a different thing.
+
+Say each thing once: a bullet must not repeat another bullet, and the summary's \
+strengths and the skills must not repeat a bullet in other words (one fact, one \
+place: the bullets prove, the summary points to them, the skills name tools and \
+methods).
+
+No brackets in anything you write: not in the headline (leave out the ad's \
+"(informatikus)", "(m/f/d)"), not in skill names ("Microsoft Office: Word, Excel" or \
+just "Microsoft Office", not "Microsoft Office (Word, Excel)"), not in bullets.
 
 Voice: the person writes about themselves, in the first person, in the summary and the \
 bullets alike. Never describe them from outside. In Hungarian, use first person \

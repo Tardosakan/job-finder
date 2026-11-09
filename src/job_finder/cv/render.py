@@ -179,8 +179,8 @@ def _data(
         "experience": [
             {
                 "title": j.title,
-                "employer": j.employer,
-                "place": j.place or "",
+                # One grey line under the title: less crowded than the place apart.
+                "employer": " · ".join(p for p in (j.employer, j.place) if p),
                 "span": _span(j.start, j.end, j.current, language),
                 "bullets": j.bullets,
             }

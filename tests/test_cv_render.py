@@ -103,8 +103,8 @@ def test_same_input_same_bytes():
 
 def test_skill_levels_in_the_cv_language():
     hu = _text(_render(language="hu")[0])
-    assert "Linux (középszintű)" in hu and "intermediate" not in hu
-    assert "Linux (intermediate)" in _text(_render(language="en")[0])
+    assert "Linux – középszintű" in hu and "intermediate" not in hu
+    assert "Linux – intermediate" in _text(_render(language="en")[0])
 
 
 def test_data_carries_language():
@@ -260,3 +260,17 @@ def test_many_jobs_page_count():
     ] * 8
     pdf, pages = _render(cv)
     assert pages == len(PdfReader(io.BytesIO(pdf)).pages) >= 1
+
+
+def test_employer_and_place_on_one_line():
+    # The author, 2026-11-09: the job's header was crowded (place on its own, right).
+    cv = sample_tailored()
+    job = cv.experience[0]
+    assert f"{job.employer} · {job.place}" in _text(_render(cv)[0])
+
+
+def test_levels_without_brackets():
+    # The author: the "( )" do not look good; a level reads like the languages' one.
+    text = _text(_render()[0])
+    assert "Linux – középszintű" in text
+    assert "(középszintű)" not in text

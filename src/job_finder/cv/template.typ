@@ -29,19 +29,18 @@
   v(0.35em)
 }
 
-// A job, project or school: the dates in their own column, the title in bold with the
-// place on the right, the employer (or degree, or tools) under it in grey, then more.
-#let entry(span, title, place: "", sub: "", more: none) = block(breakable: false, grid(
-  columns: (27mm, 1fr, auto),
+// A job, project or school: the dates in their own column, the title in bold, the
+// employer and place (or degree, or tools) under it in grey, then more.
+#let entry(span, title, sub: "", more: none) = block(breakable: false, grid(
+  columns: (27mm, 1fr),
   column-gutter: 3mm,
   row-gutter: 0.35em,
   text(fill: grey, size: 0.92em, span), text(weight: "bold", title),
-  text(fill: grey, size: 0.92em, place),
-  ..if sub != "" { ([], grid.cell(colspan: 2, text(fill: grey, sub))) },
-  ..if more != none { ([], grid.cell(colspan: 2, more)) },
+  ..if sub != "" { ([], text(fill: grey, sub)) },
+  ..if more != none { ([], more) },
 ))
 
-// Side by side, each kept whole on its line: "Linux (haladó)   SQL   Python".
+// Side by side, each kept whole on its line: "Linux – haladó   SQL   Python".
 #let side-by-side(items) = items.map(i => box(i)).join(h(1.2em))
 
 #let header = [
@@ -80,7 +79,7 @@
     row(title, d.summary)
   } else if s == "experience" {
     row(title, stack(spacing: 0.8em, ..d.experience.map(j => entry(
-      j.span, j.title, place: j.place, sub: j.employer,
+      j.span, j.title, sub: j.employer,
       more: if j.bullets.len() > 0 { list(..j.bullets.map(b => [#b])) },
     ))))
   } else if s == "projects" {
@@ -90,7 +89,7 @@
     ))))
   } else if s == "skills" {
     row(title, side-by-side(d.skills.map(k => if k.level == "" { k.name } else {
-      [#k.name #text(fill: grey, "(" + k.level + ")")]
+      [#k.name #text(fill: grey, "– " + k.level)]
     })))
   } else if s == "education" {
     row(title, stack(spacing: 0.6em, ..d.education.map(e => entry(
@@ -104,7 +103,7 @@
     row(title, stack(spacing: 0.4em, ..d.qualifications.map(q => if q.detail == "" {
       q.name
     } else {
-      [#q.name #text(fill: grey, "(" + q.detail + ")")]
+      [#q.name #text(fill: grey, "– " + q.detail)]
     })))
   }
 }

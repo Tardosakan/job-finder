@@ -116,7 +116,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v6"
+    assert CV_TAILOR_VERSION == "cv-tailor-v7"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -126,7 +126,7 @@ def test_prompt_shapes_the_summary():
     # the licence, and never named the job applied for.
     from job_finder.cv.ai import TAILOR_PROMPT
 
-    assert "under 50 words" in TAILOR_PROMPT
+    assert "under 35 words" in TAILOR_PROMPT
     assert "Not the ad's job title" in TAILOR_PROMPT
     # The author chose the classic Hungarian profile shape (2026-11-09, "V2").
     assert "Erősségeim:" in TAILOR_PROMPT and "Key strengths:" in TAILOR_PROMPT
@@ -149,3 +149,14 @@ def test_prompt_shapes_the_skills():
     assert "technical skills first" in TAILOR_PROMPT
     assert "only when a bullet shows it" in TAILOR_PROMPT
     assert "Stakeholder-kommunikáció" in TAILOR_PROMPT
+
+
+def test_prompt_keeps_it_short_and_unrepeated():
+    # The author, 2026-11-09: too many bullets, "as if I kept repeating myself"; a
+    # shorter summary; no "( )".
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "2 to 3 bullets" in TAILOR_PROMPT
+    assert "under 35 words" in TAILOR_PROMPT
+    assert "Say each thing once" in TAILOR_PROMPT
+    assert "No brackets" in TAILOR_PROMPT
