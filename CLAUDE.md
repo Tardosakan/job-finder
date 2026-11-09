@@ -11,26 +11,31 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-10-29, after Android step 14 (job types edited in the app))
+## Where we are (2026-11-10, after CV layout B and the researched CV wording)
 
-- **Step 14 is on the Asus** (server `48c0961`, app `5aa9dd4`; rollback target `0fab000`,
-  no schema change): Filters' job types are chips (✕ removes, a field + Add adds),
-  saved by `POST /api/filters/families`; the next morning run re-reads the open jobs
-  with the new list. `prefs import` still replaces them. Plan + Log:
-  `docs/plan-android-step-14.md`.
-- **Next: the phone check of step 14** (install from Android Studio, try ✕ and Add, then
-  `job-finder prefs list` on the Asus; after a morning run the reasons use the new list),
-  then **the author's change ideas** for it. Then the **CV** (one language at a time with
-  a switch, an edit that changes both, a visible edit button), later **sort by distance**
-  (`docs/roadmap.md` §8, item 9), then notifications (item 10).
-- **Still to try on a real application:** the 9e email marks the job applied, and the
-  step-12 file picker (profession.hu upload → ☰ → Job Finder → Approved CVs).
-- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
-  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
-  and record it in `docs/roadmap.md` §8.
-- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
-  numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
-  9b/9c/9d/step-12/9e/step-13 plans' deferred minors.
+- **CV layout B is on the Asus** (server `cfbda48`, app `d17d9b4`; rollback target
+  `1169606`, no schema change): the classic Hungarian layout, birth date + licence line,
+  the line under the name in the CV's language, a profile-style summary (who /
+  Erősségeim / Célom, under 35 words), 2–3 verb bullets per job, no brackets. Prompt
+  `cv-tailor-v7`. Plan + Log: `docs/plan-cv-layout.md`. Preview tool:
+  `uv run python local/preview_cv.py [--fixed-master] [decision]` (git-ignored; the local
+  prompt on the live master CV, page 1 as PNG in `local/preview/`).
+- **The author's master CV to-do** (phone): licence out of Képesítések, English level
+  with proof, "pályakezdő" out of the goal, the MATE programme + ongoing or not, 1–2
+  results per job (the biggest gap left). Then one English CV as a check.
+- **Step 15 (CV mirror) is deployed** (schema 12, 2026-10-31; rollback point
+  `job-finder-2026-10-30.db`), but its **phone check** and its docs (history entry,
+  roadmap item 9, architecture) are still open: Task 8 of `docs/plan-android-step-15.md`
+  (that file has an uncommitted deploy note).
+- **Next after that:** sort by distance (`docs/roadmap.md` §8, item 9), then
+  notifications (item 10). Still to try on a real application: the 9e email marks the job
+  applied, and the step-12 file picker.
+- **Open check: 8a step 3** (scraper vs. alerts count, method in `docs/history.md`,
+  2026-10-27), then decide on the profession.hu adapter (`docs/roadmap.md` §8).
+- Known failing test, older than this work: `test_stale_rendering_back_to_draft_on_start`
+  (fixed `NOW` vs the worker's real-clock hourly expiry).
+- Priority order and small open items: `docs/roadmap.md` §8. Small leftovers: the Logs of
+  Android steps 6–8, 10a and 10b, and the plans' deferred minors.
 
 ## Setup and commands
 

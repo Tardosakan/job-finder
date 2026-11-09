@@ -4,6 +4,27 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-10-29 — Where we were after Android step 14 (job types edited in the app) (from CLAUDE.md)
+
+- **Step 14 is on the Asus** (server `48c0961`, app `5aa9dd4`; rollback target `0fab000`,
+  no schema change): Filters' job types are chips (✕ removes, a field + Add adds),
+  saved by `POST /api/filters/families`; the next morning run re-reads the open jobs
+  with the new list. `prefs import` still replaces them. Plan + Log:
+  `docs/plan-android-step-14.md`.
+- **Next: the phone check of step 14** (install from Android Studio, try ✕ and Add, then
+  `job-finder prefs list` on the Asus; after a morning run the reasons use the new list),
+  then **the author's change ideas** for it. Then the **CV** (one language at a time with
+  a switch, an edit that changes both, a visible edit button), later **sort by distance**
+  (`docs/roadmap.md` §8, item 9), then notifications (item 10).
+- **Still to try on a real application:** the 9e email marks the job applied, and the
+  step-12 file picker (profession.hu upload → ☰ → Job Finder → Approved CVs).
+- **Open check: 8a step 3.** Re-run the scraper vs. alerts count on ~2026-10-31 (method in
+  `docs/history.md`, 2026-10-27), then decide whether the profession.hu adapter stays on
+  and record it in `docs/roadmap.md` §8.
+- Priority order and small open items: `docs/roadmap.md` §8; it overrides the phase
+  numbers. Small leftovers: the Logs of Android steps 6–8, 10a and 10b, and the
+  9b/9c/9d/step-12/9e/step-13 plans' deferred minors.
+
 ## 2026-11-10 — CV layout B and the researched CV wording (deployed)
 
 - **Deployed** `1925e2d` (2026-11-09, after a backup with the old code →
