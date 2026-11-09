@@ -413,6 +413,9 @@ def test_api_cv_view_has_the_pages_sections(client, db_path):
     assert level["flag"]
     contact = shown["sections"][0]["items"][0]["fields"]
     assert any(f["value"] == "Teszt Elek" for f in contact)
+    labels = {f["path"]: (f["kind"], f["label"]) for f in contact}
+    assert labels["contact.birth_date"] == ("text", "Birth date (YYYY-MM-DD)")
+    assert labels["contact.driving_licence"] == ("text", "Driving licence")
     assert client.get("/api/cv/view", headers=B).json()["cvs"] == []
 
 

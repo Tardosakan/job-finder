@@ -12,6 +12,7 @@ from job_finder.cv.model import (
     Job,
     MasterCV,
     Skill,
+    load_contact,
 )
 
 
@@ -77,9 +78,31 @@ def test_blank_means_none():
     )
     assert (job.place, job.start, job.end) == (None, None, "2020")
     assert Skill.model_validate({"name": "Linux", "level": ""}).level is None
-    assert (
-        Contact.model_validate(
-            {"name": "N", "email": "", "phone": "", "place": "", "links": []}
-        ).email
-        is None
+    blank = {"name": "N", "email": "", "phone": "", "place": "", "links": []}
+    contact = Contact.model_validate({**blank, "birth_date": "", "driving_licence": ""})
+    assert (contact.email, contact.birth_date, contact.driving_licence) == (
+        None,
+        None,
+        None,
     )
+
+
+def test_contact_birth_date_must_be_full_date():
+    base = sample_contact().model_dump()
+    assert Contact.model_validate({**base, "birth_date": "2002-10-28"}).birth_date == (
+        "2002-10-28"
+    )
+    for bad in ("2002.10.28", "2002-10", "2002-13-01"):
+        with pytest.raises(pydantic.ValidationError):
+            Contact.model_validate({**base, "birth_date": bad})
+
+
+def test_load_contact_fills_missing_fields():
+    old = {"name": "Teszt Elek", "email": None, "phone": None, "place": None}
+    contact = load_contact(json.dumps({**old, "links": []}))
+    assert contact.birth_date is None and contact.driving_licence is None
+
+
+def test_import_schema_has_birth_date_and_licence():
+    contact = IMPORT_SCHEMA["$defs"]["Contact"]
+    assert {"birth_date", "driving_licence"} <= set(contact["required"])

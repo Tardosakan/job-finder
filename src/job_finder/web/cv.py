@@ -59,6 +59,8 @@ _FIELDS = {
     "phone": "cv.field.phone",
     "place": "cv.field.place",
     "links": "cv.field.links",
+    "birth_date": "cv.field.birth_date",
+    "driving_licence": "cv.field.driving_licence",
     "goal": "cv.field.goal",
     "title": "cv.field.title",
     "employer": "cv.field.employer",

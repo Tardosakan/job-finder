@@ -139,6 +139,17 @@ def test_contact_edit(db):
         edit_field(db, a, cv_id, "contact.shoe_size", "42", at=NOW)
 
 
+def test_contact_birth_date_edit(db):
+    a = add_account(db, "a").id
+    cv_id = _draft(db, a)
+    with pytest.raises(BadPath, match="contact.birth_date"):
+        edit_field(db, a, cv_id, "contact.birth_date", "28/10/2002", at=NOW)
+    stored = edit_field(db, a, cv_id, "contact.birth_date", "2002-10-28", at=NOW)
+    assert stored is not None and stored.contact.birth_date == "2002-10-28"
+    stored = edit_field(db, a, cv_id, "contact.driving_licence", "B", at=NOW)
+    assert stored is not None and stored.contact.driving_licence == "B"
+
+
 def test_approve_replaces_old_and_drops_pdfs(db):
     a = add_account(db, "a").id
     pdf = queue_request(db, a, "cv_import", at=NOW, input=b"%PDF-1")

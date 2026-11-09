@@ -4,8 +4,10 @@ Pydantic only, so the web app may import it. Contact details are a model of thei
 and are stored apart from the CV body, so no later AI call gets them.
 """
 
+import json
 import re
 import types
+from datetime import date
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -55,6 +57,24 @@ CvDate = Annotated[
     AfterValidator(_cv_date),
     Field(description="YYYY or YYYY-MM; empty when the CV gives none."),
 ]
+
+
+def _birth_date(value: str | None) -> str | None:
+    if value is not None:
+        try:
+            ok = len(value) == 10 and date.fromisoformat(value).isoformat() == value
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError("a birth date is YYYY-MM-DD")
+    return value
+
+
+BirthDate = Annotated[
+    str | None,
+    AfterValidator(_birth_date),
+    Field(description="Birth date as YYYY-MM-DD; empty when the CV gives none."),
+]
 SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 
 
@@ -64,6 +84,18 @@ class Contact(_Record):
     phone: str | None
     place: str | None = Field(description="Town or city the person lives in.")
     links: list[str] = Field(description="LinkedIn, GitHub, portfolio URLs.")
+    birth_date: BirthDate
+    driving_licence: str | None = Field(
+        description="Driving licence categories as written, e.g. B."
+    )
+
+
+def load_contact(raw: str) -> Contact:
+    """A stored contact; a row saved before a field existed gets it empty."""
+    data = json.loads(raw)
+    for name in Contact.model_fields:
+        data.setdefault(name, None)
+    return Contact.model_validate(data)
 
 
 class Job(_Record):

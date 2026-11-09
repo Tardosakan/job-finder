@@ -180,6 +180,8 @@ def sample_contact() -> "Contact":
         phone="+36 1 234 5678",
         place="Budapest",
         links=[],
+        birth_date=None,
+        driving_licence=None,
     )
 
 

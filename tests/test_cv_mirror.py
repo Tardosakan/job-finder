@@ -78,3 +78,8 @@ def test_split_edit_new_item_queues_its_filled_words():
     _, changes = split_edit(None, after, after, "education[0]")
     assert [c.path for c in changes] == ["education[0].degree", "education[0].field"]
     assert changes[1].was == "Mérnökinformatikus"
+
+
+def test_birth_date_and_licence_are_copied():
+    assert is_copied("contact.birth_date", "2002-10-28")
+    assert is_copied("contact.driving_licence", "B")
