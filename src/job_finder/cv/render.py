@@ -67,6 +67,73 @@ def _date(value: str | None, language: str) -> str:
     return f"{year}.{month}" if language == "hu" else f"{month}/{year}"
 
 
+def long_date(value: str, language: str) -> str:
+    """A birth date written out the way the CV's language writes dates.
+
+    value is always a full date, "YYYY-MM-DD" (the contact field checks that).
+    language is "hu" or "en".
+
+        long_date("2002-10-28", "hu")  ->  "2002. október 28."
+        long_date("2002-10-28", "en")  ->  "28 October 2002"
+        long_date("2002-01-05", "hu")  ->  "2002. január 5."   (no leading zero)
+
+    The month names: _MONTHS[language][month - 1].
+    """
+    year, month, day = value.split("-")
+    name = _MONTHS[language][int(month) - 1]
+    if language == "hu":
+        return f"{year}. {name} {int(day)}."
+    return f"{int(day)} {name} {year}"
+
+
+_MONTHS = {
+    "hu": (
+        "január",
+        "február",
+        "március",
+        "április",
+        "május",
+        "június",
+        "július",
+        "augusztus",
+        "szeptember",
+        "október",
+        "november",
+        "december",
+    ),
+    "en": (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ),
+}
+_PERSONAL = {
+    "hu": ("Született", "Jogosítvány"),
+    "en": ("Born", "Driving licence"),
+}
+
+
+def personal_line(contact: Contact, language: str) -> str:
+    """The small line under the contact line: birth date and driving licence, in the
+    CV's language; an empty field is left out, "" when both are."""
+    born, licence = _PERSONAL[language]
+    parts = []
+    if contact.birth_date:
+        parts.append(f"{born}: {long_date(contact.birth_date, language)}")
+    if contact.driving_licence:
+        parts.append(f"{licence}: {contact.driving_licence}")
+    return " · ".join(parts)
+
+
 def _span(start: str | None, end: str | None, current: bool, language: str) -> str:
     first = _date(start, language)
     last = _PRESENT[language] if current else _date(end, language)
@@ -105,13 +172,15 @@ def _data(
         # title, already on the CV.
         "headline": headline or (cv.experience[0].title if cv.experience else ""),
         "contact": contact_line,
+        "personal": personal_line(contact, language),
         "headings": HEADINGS[language],
         "order": [s for s in sections.sections if present.get(s)],
         "summary": cv.summary.strip(),
         "experience": [
             {
                 "title": j.title,
-                "employer": ", ".join(p for p in (j.employer, j.place) if p),
+                "employer": j.employer,
+                "place": j.place or "",
                 "span": _span(j.start, j.end, j.current, language),
                 "bullets": j.bullets,
             }

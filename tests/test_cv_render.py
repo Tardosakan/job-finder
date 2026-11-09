@@ -20,7 +20,10 @@ DEFAULT = SectionSet("default", (), ALL, 2)
 
 
 def _text(pdf: bytes) -> str:
-    return "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    """The PDF's words in reading order, with runs of spaces and line breaks made one
+    space: a long section name may wrap in its narrow column."""
+    pages = (p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    return " ".join(" ".join(pages).split())
 
 
 def _render(cv=None, contact=None, language="hu", sections=DEFAULT):
@@ -175,3 +178,83 @@ def test_photo_when_given():
         photo=sample_png(),
     )
     assert _images(pdf) == 1 and pages == 1
+
+
+# ---- layout B: the birth date and licence line --------------------------------------
+
+
+def test_long_date_hungarian():
+    from job_finder.cv.render import long_date
+
+    assert long_date("2002-10-28", "hu") == "2002. október 28."
+
+
+def test_long_date_english():
+    from job_finder.cv.render import long_date
+
+    assert long_date("2002-10-28", "en") == "28 October 2002"
+
+
+def test_long_date_no_leading_zero():
+    from job_finder.cv.render import long_date
+
+    assert long_date("2002-01-05", "hu") == "2002. január 5."
+    assert long_date("2002-01-05", "en") == "5 January 2002"
+
+
+def _personal(birth_date=None, licence=None):
+    return sample_contact().model_copy(
+        update={"birth_date": birth_date, "driving_licence": licence}
+    )
+
+
+def test_personal_line_both_fields():
+    from job_finder.cv.render import personal_line
+
+    contact = _personal("2002-10-28", "B")
+    assert (
+        personal_line(contact, "hu") == "Született: 2002. október 28. · Jogosítvány: B"
+    )
+    assert personal_line(contact, "en") == "Born: 28 October 2002 · Driving licence: B"
+
+
+def test_personal_line_only_licence():
+    from job_finder.cv.render import personal_line
+
+    assert personal_line(_personal(licence="B"), "hu") == "Jogosítvány: B"
+
+
+def test_personal_line_empty():
+    from job_finder.cv.render import personal_line
+
+    assert personal_line(_personal(), "hu") == ""
+
+
+def test_personal_line_under_contact_in_pdf():
+    text = _text(_render(contact=_personal("2002-10-28", "B"))[0])
+    assert "Jogosítvány: B" in text
+    assert text.index("teszt@example.com") < text.index("Született")
+    assert text.index("Született") < text.index(HEADINGS["hu"]["summary"].upper())
+
+
+def test_no_personal_line_without_fields():
+    text = _text(_render()[0])
+    assert "Született" not in text and "Jogosítvány" not in text
+
+
+def test_label_reads_before_its_content():
+    cv = sample_tailored()
+    text = _text(_render(cv)[0])
+    label = text.index(HEADINGS["hu"]["experience"].upper())
+    employer = text.index(cv.experience[0].employer)
+    assert label < employer < text.index(cv.experience[0].bullets[0])
+
+
+def test_many_jobs_page_count():
+    cv = sample_tailored()
+    job = cv.experience[0]
+    cv.experience = [
+        job.model_copy(update={"bullets": ["Felhasználók támogatása, hibajegyek"] * 5})
+    ] * 8
+    pdf, pages = _render(cv)
+    assert pages == len(PdfReader(io.BytesIO(pdf)).pages) >= 1

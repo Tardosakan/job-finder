@@ -1,5 +1,8 @@
-// The tailored CV: A4, one column, no tables, icons or text boxes; one teal accent.
-// Lato from fonts/ only; every text comes from cv.json as a string, never as markup.
+// The tailored CV, layout B: A4; each section a row, its name in a narrow left column and
+// its content on the right (a label per row, so the text still reads top to bottom);
+// thin lines between rows; one teal accent, only on section names and the headline.
+// No tables, icons or text boxes. Lato from fonts/ only; every text comes from cv.json as
+// a string, never as markup.
 #let d = json("cv.json")
 #let ink = rgb("#1f2328")
 #let grey = rgb("#5b6470")
@@ -9,27 +12,37 @@
 #set page(paper: "a4", margin: (x: 17mm, y: 15mm))
 #set text(font: "Lato", size: 10pt, fill: ink, lang: d.lang, kerning: false) // kerned "Te" reads as "T e"
 #set par(justify: false, leading: 0.6em)
-#set list(indent: 0.4em, body-indent: 0.5em, spacing: 0.55em, marker: text(fill: accent, "•"))
+#set list(indent: 0em, body-indent: 0.5em, spacing: 0.5em, marker: text(fill: grey, "•"))
 
-#let heading-line(title) = {
-  v(1.0em)
-  text(size: 9.5pt, fill: accent, weight: "bold", upper(title))
-  v(-0.5em)
-  line(length: 100%, stroke: 0.5pt + rule)
-  v(0.3em)
-}
+#let thin-line = line(length: 100%, stroke: 0.5pt + rule)
 
-#let entry(left, right, sub: none) = {
+// One section: its name on the left, its content on the right, a thin line under it.
+#let row(title, body) = {
   grid(
-    columns: (1fr, auto),
-    column-gutter: 1em,
-    text(weight: "bold", size: 1.02em, left), text(fill: grey, size: 0.92em, right),
+    columns: (32mm, 1fr),
+    column-gutter: 5mm,
+    text(size: 8.5pt, fill: accent, weight: "bold", tracking: 0.08em, upper(title)),
+    body,
   )
-  if sub != none and sub != "" { v(-0.45em); text(fill: accent, sub) }
+  v(0.35em)
+  thin-line
+  v(0.35em)
 }
 
-// The label in bold, its level in grey: "SQL (advanced) · Python (intermediate)".
-#let inline(items) = items.join([#h(0.4em)·#h(0.4em)])
+// A job, project or school: the dates in their own column, the title in bold with the
+// place on the right, the employer (or degree, or tools) under it in grey, then more.
+#let entry(span, title, place: "", sub: "", more: none) = block(breakable: false, grid(
+  columns: (27mm, 1fr, auto),
+  column-gutter: 3mm,
+  row-gutter: 0.35em,
+  text(fill: grey, size: 0.92em, span), text(weight: "bold", title),
+  text(fill: grey, size: 0.92em, place),
+  ..if sub != "" { ([], grid.cell(colspan: 2, text(fill: grey, sub))) },
+  ..if more != none { ([], grid.cell(colspan: 2, more)) },
+))
+
+// Side by side, each kept whole on its line: "Linux (haladó)   SQL   Python".
+#let side-by-side(items) = items.map(i => box(i)).join(h(1.2em))
 
 #let header = [
   #text(size: 25pt, weight: "bold", d.name)
@@ -38,6 +51,9 @@
   ]
   #if d.contact.len() > 0 [
     \ #v(0.15em) #text(fill: grey, size: 0.95em, d.contact.join("   ·   "))
+  ]
+  #if d.personal != "" [
+    \ #text(fill: grey, size: 0.88em, d.personal)
   ]
 ]
 
@@ -54,43 +70,41 @@
 } else {
   header
 }
+#v(0.6em)
+#thin-line
+#v(0.5em)
 
 #for s in d.order {
-  heading-line(d.headings.at(s))
+  let title = d.headings.at(s)
   if s == "summary" {
-    d.summary
+    row(title, d.summary)
   } else if s == "experience" {
-    for j in d.experience {
-      block(breakable: false, {
-        entry(j.title, j.span, sub: j.employer)
-        if j.bullets.len() > 0 { v(0.15em); list(..j.bullets.map(b => [#b])) }
-      })
-      v(0.5em)
-    }
+    row(title, stack(spacing: 0.8em, ..d.experience.map(j => entry(
+      j.span, j.title, place: j.place, sub: j.employer,
+      more: if j.bullets.len() > 0 { list(..j.bullets.map(b => [#b])) },
+    ))))
   } else if s == "projects" {
-    for p in d.projects {
-      block(breakable: false, {
-        entry(p.name, p.span, sub: p.tools)
-        if p.description != "" { parbreak(); p.description }
-      })
-      v(0.4em)
-    }
+    row(title, stack(spacing: 0.8em, ..d.projects.map(p => entry(
+      p.span, p.name, sub: p.tools,
+      more: if p.description != "" { p.description },
+    ))))
   } else if s == "skills" {
-    inline(d.skills.map(k => if k.level == "" { strong(k.name) } else {
-      [#strong(k.name) #text(fill: grey, "(" + k.level + ")")]
-    }))
+    row(title, side-by-side(d.skills.map(k => if k.level == "" { k.name } else {
+      [#k.name #text(fill: grey, "(" + k.level + ")")]
+    })))
   } else if s == "education" {
-    for e in d.education {
-      block(breakable: false, entry(e.school, e.span, sub: e.degree))
-      v(0.3em)
-    }
+    row(title, stack(spacing: 0.6em, ..d.education.map(e => entry(
+      e.span, e.school, sub: e.degree,
+    ))))
   } else if s == "languages" {
-    inline(d.languages.map(x => if x.level == "" { strong(x.language) } else {
-      [#strong(x.language) #text(fill: grey, "– " + x.level)]
-    }))
+    row(title, side-by-side(d.languages.map(x => if x.level == "" { x.language } else {
+      [#x.language #text(fill: grey, "– " + x.level)]
+    })))
   } else if s == "qualifications" {
-    for q in d.qualifications {
-      list(if q.detail == "" { q.name } else { q.name + " (" + q.detail + ")" })
-    }
+    row(title, stack(spacing: 0.4em, ..d.qualifications.map(q => if q.detail == "" {
+      q.name
+    } else {
+      [#q.name #text(fill: grey, "(" + q.detail + ")")]
+    })))
   }
 }
