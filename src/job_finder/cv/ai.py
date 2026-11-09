@@ -16,7 +16,7 @@ from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
-CV_IMPORT_VERSION = "cv-import-v1"
+CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
 CV_TAILOR_VERSION = "cv-tailor-v2"
 CV_MIRROR_VERSION = "cv-mirror-v1"
@@ -34,8 +34,9 @@ the CV doesn't fill is an empty string or an empty list.
 - A skill's level only when the CV states it or clearly shows it; otherwise empty.
 - Names of tools, skills, employers, schools, certificates and projects exactly as \
 written.
-- Contact details (name, email, phone, home town, profile links) go only in contact, \
-never in any other field.
+- Contact details (name, email, phone, home town, profile links, birth date as \
+YYYY-MM-DD, driving licence categories) go only in contact, never in any other field. \
+A driving licence is never a qualification.
 - language: "hu" when the CV is in Hungarian, "en" when in English. A CV in another \
 language: write every field in English and answer "en".
 - unsure: the path of every field you read with doubt, e.g. experience[1].end or \

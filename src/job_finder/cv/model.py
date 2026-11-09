@@ -138,7 +138,7 @@ class Project(_Record):
 
 
 class Qualification(_Record):
-    name: str = Field(description="Certificate, licence, driving licence.")
+    name: str = Field(description="Certificate or licence (not a driving licence).")
     issuer: str | None
     year: str | None
 

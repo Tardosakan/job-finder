@@ -161,3 +161,14 @@ def test_translate_texts_other_shape_is_invalid():
     reader = reader_for([_message(answer)], captured)
     with pytest.raises(CvInvalid):
         reader.translate_texts([["Rendszergazda"], ["Szerverek", "Mentések"]], to="en")
+
+
+def test_import_prompt_puts_licence_in_contact():
+    from job_finder.cv.ai import CV_IMPORT_VERSION, IMPORT_PROMPT
+
+    assert "birth date as YYYY-MM-DD" in IMPORT_PROMPT
+    assert "driving licence categories" in IMPORT_PROMPT
+    assert "A driving licence is never a qualification." in IMPORT_PROMPT
+    qualification = IMPORT_SCHEMA["$defs"]["Qualification"]["properties"]["name"]
+    assert "not a driving licence" in qualification["description"]
+    assert CV_IMPORT_VERSION == "cv-import-v2"
