@@ -32,8 +32,6 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   applied, and the step-12 file picker.
 - **Open check: 8a step 3** (scraper vs. alerts count, method in `docs/history.md`,
   2026-10-27), then decide on the profession.hu adapter (`docs/roadmap.md` §8).
-- Known failing test, older than this work: `test_stale_rendering_back_to_draft_on_start`
-  (fixed `NOW` vs the worker's real-clock hourly expiry).
 - Priority order and small open items: `docs/roadmap.md` §8. Small leftovers: the Logs of
   Android steps 6–8, 10a and 10b, and the plans' deferred minors.
 
