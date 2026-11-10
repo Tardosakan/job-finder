@@ -86,3 +86,15 @@ def test_old_tailored_row_loads_without_headline():
     data = cv.model_dump()
     del data["headline"]
     assert TailoredCV.model_validate(data).headline == ""
+
+
+def test_looks_english():
+    from job_finder.cv.headline import looks_english
+
+    assert looks_english("Application Support Specialist")
+    assert looks_english("Junior IT Support Engineer")
+    # Hungarian titles, with or without accents, and mixed ones with Hungarian words.
+    assert not looks_english("Alkalmazástámogatási specialista")
+    assert not looks_english("Rendszergazda")
+    assert not looks_english("IT support és ügyfélszolgálati munkatárs")
+    assert not looks_english("")

@@ -259,7 +259,13 @@ def test_many_jobs_page_count():
         )
     ] * 8
     pdf, pages = _render(cv)
-    assert pages == len(PdfReader(io.BytesIO(pdf)).pages) >= 1
+    reader = PdfReader(io.BytesIO(pdf))
+    # Eight jobs of five bullets don't fit on one page: the count is real, not 1.
+    assert pages == len(reader.pages) >= 2
+    # A job is never split across pages: each page holds whole jobs (employer + 5).
+    for page in reader.pages:
+        text = page.extract_text()
+        assert text.count("hibajegyek") == 5 * text.count(job.employer)
 
 
 def test_place_under_the_dates_employer_alone():

@@ -45,7 +45,12 @@ from job_finder.db.requests import (
     queue_request,
     request_input,
 )
-from job_finder.db.tailored import get_tailored, save_tailored, set_status
+from job_finder.db.tailored import (
+    get_tailored,
+    save_tailored,
+    set_status,
+    tailored_for_decision,
+)
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 from job_finder.rank.ranker import Ranking
 from job_finder.sources.base import AdDetail
@@ -191,6 +196,7 @@ def test_stale_running_failed_on_start(db, tmp_path):
             reader=FakeReader(),
             tailor=FakeTailor(),
             style=STYLE,
+            clock=lambda: NOW,  # the real clock would expire the test data
         )
         == 0
     )
@@ -645,6 +651,7 @@ def test_expire_runs_at_start(db, tmp_path):
         reader=FakeReader(),
         tailor=FakeTailor(),
         style=STYLE,
+        clock=lambda: NOW,  # the real clock would expire the test data
     )
 
     assert db.execute("SELECT count(*) FROM tailored_cvs").fetchone()[0] == 0
@@ -691,6 +698,7 @@ def test_stale_rendering_back_to_draft_on_start(db, tmp_path):
         reader=FakeReader(),
         tailor=FakeTailor(),
         style=STYLE,
+        clock=lambda: NOW,  # the real clock would expire the test data
     )
 
     stored = get_tailored(db, a, stale)
@@ -874,6 +882,43 @@ def test_tailor_headline_from_answer(db, tmp_path, monkeypatch):
     _tailor(db, tmp_path, FakeTailor(answer))
 
     assert seen and seen[-1] == "Alkalmazástámogatási specialista"
+
+
+def test_english_headline_on_hungarian_cv_gets_one_retry(db, tmp_path):
+    # The headline can't be edited on the check screen, so this problem only asks
+    # the AI once more; it is never stored (a stored problem blocks approval).
+    a, decision = _liked(db)
+    english = sample_tailor_answer().model_copy(
+        update={"headline": "Application Support Specialist"}
+    )
+    hungarian = english.model_copy(
+        update={"headline": "Alkalmazástámogatási specialista"}
+    )
+    tailor = FakeTailor(english, hungarian)
+
+    _tailor(db, tmp_path, tailor)
+
+    assert tailor.calls == 2
+    assert any("headline" in p for p in tailor.problems[1])
+    stored = tailored_for_decision(db, a, decision)
+    assert (
+        stored is not None and stored.cv.headline == "Alkalmazástámogatási specialista"
+    )
+    assert not any("headline" in p for p in stored.problems)
+
+
+def test_english_headline_twice_is_saved_without_a_block(db, tmp_path):
+    a, decision = _liked(db)
+    english = sample_tailor_answer().model_copy(
+        update={"headline": "Application Support Specialist"}
+    )
+    tailor = FakeTailor(english, english)
+
+    _tailor(db, tmp_path, tailor)
+
+    stored = tailored_for_decision(db, a, decision)
+    assert stored is not None
+    assert not any("headline" in p for p in stored.problems)
 
 
 def test_tailor_sees_the_ad_title(db, tmp_path):

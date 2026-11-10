@@ -453,6 +453,20 @@ def test_hungarian_bullets_need_a_first_person_verb():
     assert "voice" not in " ".join(_problems(_with(cv, experience=jobs), "en"))
 
 
+def test_garbled_word_found():
+    # A preview, 2026-11-09: the AI wrote "eszkal—tam" for "eszkaláltam" (the font
+    # draws "á" fine): a dash inside a Hungarian word is never meant.
+    cv = _built()
+    jobs = list(cv.experience)
+    jobs[0] = jobs[0].model_copy(update={"bullets": ["Panaszokat eszkal—tam"]})
+    assert _problems(_with(cv, experience=jobs)) == [
+        "cv.problem.garbled: experience[0].bullets"
+    ]
+    # A spaced dash between words is fine.
+    ok = _with(cv, summary="Technikus – ügyfélkapcsolati háttérrel, IT felé tartó.")
+    assert "garbled" not in " ".join(_problems(ok))
+
+
 def test_english_text_with_hungarian_name_is_english():
     # "Példa" alone would make this short text 3 % Hungarian-only letters; names are
     # left out of the language check.

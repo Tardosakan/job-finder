@@ -27,7 +27,7 @@ from job_finder.cv.ai import (
     CvInvalid,
 )
 from job_finder.cv.checks import changed_words, contact_in_body
-from job_finder.cv.headline import headline_for
+from job_finder.cv.headline import headline_for, looks_english
 from job_finder.cv.mirror import Change, copied_fields, item_path
 from job_finder.cv.model import Contact, ImportAnswer, MasterCV
 from job_finder.cv.paths import BadPath, get_at, set_at
@@ -387,6 +387,9 @@ def _tailor(
     cv, pdf, pages, problems = attempt([])
     if problems:  # one retry, told what was wrong
         cv, pdf, pages, problems = attempt(problems)
+    # Asked for once, never stored: the headline can't be edited on the check screen,
+    # and a stored problem would block approval.
+    problems = [p for p in problems if not p.startswith(_HEADLINE_LANGUAGE)]
 
     try:
         with conn:
@@ -449,6 +452,8 @@ def _attempt(
     )
     cv, problems = build_tailored(answer, master)
     problems += rule_problems(cv, language=language, style=style, contact=contact)
+    if language == "hu" and looks_english(cv.headline):
+        problems.append(f"{_HEADLINE_LANGUAGE}: write the headline in Hungarian")
     for mark in tailor_marks(cv, master, style, ad_names=ad_names(ad_text)):
         if mark.zone == "red":
             kind = mark.reason.removeprefix("cv.mark.")
@@ -492,6 +497,9 @@ def _draw(
     return render_pdf(
         cv, contact, language=language, sections=sections, headline=headline
     )
+
+
+_HEADLINE_LANGUAGE = "cv.problem.headline_language"
 
 
 def _headline(conn: sqlite3.Connection, decision_id: int | None, written: str) -> str:
@@ -638,8 +646,11 @@ def run_worker(
     tailor: TailorLike,
     style: Style,
     sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], datetime] | None = None,
 ) -> int:
-    """Work the queue; `once` stops when it is empty. SIGTERM stops between requests."""
+    """Work the queue; `once` stops when it is empty. SIGTERM stops between requests.
+    `clock` is for tests: dated test data must not expire as the real days pass."""
+    now = clock or _now
     stopping = False
 
     def stop(signum: int, frame: object) -> None:
@@ -649,20 +660,20 @@ def run_worker(
     if not once:
         signal.signal(signal.SIGTERM, stop)
     with conn:
-        stale = fail_stale(conn, at=_now())
-        reset_stale_renders(conn, at=_now())
+        stale = fail_stale(conn, at=now())
+        reset_stale_renders(conn, at=now())
     if stale:
         log.warning("marked %d request(s) left running as failed", stale)
-    _expire(conn, _now())
-    last_expiry = _now()
+    _expire(conn, now())
+    last_expiry = now()
     while not stopping:
-        if process_next(conn, reader, settings, now=_now(), tailor=tailor, style=style):
+        if process_next(conn, reader, settings, now=now(), tailor=tailor, style=style):
             continue
         if once:
             break
-        if _now() - last_expiry >= timedelta(hours=1):
-            _expire(conn, _now())
-            last_expiry = _now()
+        if now() - last_expiry >= timedelta(hours=1):
+            _expire(conn, now())
+            last_expiry = now()
         sleep(settings.worker_poll_seconds)
     return 0
 

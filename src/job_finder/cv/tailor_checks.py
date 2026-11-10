@@ -301,6 +301,8 @@ def _raised(leads: Sequence[str], text: str, was: str) -> str:
 MIN_LANGUAGE_WORDS = 6
 
 
+# A dash glued inside a Hungarian word: the AI once wrote "eszkal—tam".
+_GARBLED = re.compile(r"[^\W\d_]—[^\W\d_]")
 # "kezeltem", "eszkaláltam", "rendbe tettem": the author's chosen bullet voice.
 _FIRST_PERSON_PAST = re.compile(r"\wt[ae]m\b", re.IGNORECASE)
 
@@ -318,7 +320,8 @@ def rule_problems(
     text of 6 words or more in the other language → `cv.problem.language: <path>`
     (names are left out of the language test, so "Példa Kft." doesn't make English
     look Hungarian); a Hungarian bullet with no first person past verb ("kezeltem")
-    → `cv.problem.voice: <path>`; contact details anywhere → `cv.problem.contact`; an empty summary
+    → `cv.problem.voice: <path>`; in Hungarian, a dash inside a word ("eszkal—tam")
+    → `cv.problem.garbled: <path>`; contact details anywhere → `cv.problem.contact`; an empty summary
     → `cv.problem.no_summary`.
     """
     texts = _free_texts(cv)
@@ -339,9 +342,13 @@ def rule_problems(
         if looks_hungarian(plain) != (language == "hu"):
             problems.append(f"cv.problem.language: {path}")
     if language == "hu":
+        for path, text, _ in texts:
+            if _GARBLED.search(text):
+                problems.append(f"cv.problem.garbled: {path}")
         for i, job in enumerate(cv.experience):
-            if f"cv.problem.language: experience[{i}].bullets" in problems:
-                continue  # wrong language says it already
+            path = f"experience[{i}].bullets"
+            if any(p.endswith(f": {path}") for p in problems):
+                continue  # wrong language or garbled says it already
             for k, bullet in enumerate(job.bullets):
                 if not _FIRST_PERSON_PAST.search(bullet):
                     problems.append(f"cv.problem.voice: experience[{i}].bullets[{k}]")
