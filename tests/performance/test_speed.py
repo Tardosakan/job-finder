@@ -1,8 +1,8 @@
 """Speed limits: a change that makes ranking or the feed much slower fails CI.
 
-Each limit is to be about 3x the mean that GitHub's machine measures (README, "Testing"):
-loose enough not to fail at random, tight enough to catch a change that makes the feed
-many times slower. Until the first CI runs set them, both are a loose 10 s.
+Each limit is about 3x the mean GitHub's machine measured (Ubuntu 24.04, 2026-11-11:
+ranking 0.55 s, the feed 0.65 s): loose enough not to fail at random, tight enough to
+catch a change that makes ranking or the feed several times slower.
 """
 
 from datetime import datetime
@@ -20,8 +20,8 @@ from job_finder.db.searches import ensure_default_profile
 from job_finder.rank.feed import ranked_jobs
 from job_finder.web.app import create_app
 
-RANK_LIMIT_S = 10.0  # set from CI's numbers in Task 5, Step 5
-FEED_LIMIT_S = 10.0
+RANK_LIMIT_S = 2.0  # CI mean 0.55 s
+FEED_LIMIT_S = 2.5  # CI mean 0.65 s (3x is 1.97, rounded up with room)
 
 
 def mean_s(benchmark: BenchmarkFixture) -> float:
