@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from job_finder.cv.links import display_url
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import (
     Mark,
@@ -489,6 +490,10 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
         "qualifications": [
             item(f"qualifications[{i}]", q.name, _join(q.issuer, q.year), [])
             for i, q in enumerate(cv.qualifications)
+        ],
+        "portfolio": [
+            item(f"portfolio[{i}]", p.name, display_url(p.url), [])
+            for i, p in enumerate(cv.portfolio)
         ],
     }
     titles = {"summary": "cv.section.goal"}

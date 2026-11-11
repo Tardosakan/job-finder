@@ -19,6 +19,7 @@ from typing import Any
 import typst
 from pypdf import PdfReader
 
+from job_finder.cv.links import display_url, href
 from job_finder.cv.model import Contact, ongoing
 from job_finder.cv.style import SectionSet
 from job_finder.cv.tailored import TailoredCV
@@ -142,24 +143,6 @@ def _span(start: str | None, end: str | None, current: bool, language: str) -> s
     if first and last and first != last:
         return f"{first} – {last}"
     return first or last
-
-
-def href(url: str) -> str:
-    """Where a link goes when clicked: as written, with https:// in front when the
-    person typed the bare address (github.com/szabo)."""
-    return url if "://" in url else f"https://{url}"
-
-
-def display_url(url: str) -> str:
-    """A link as a person reads it on paper: without "https://" or "http://" at the
-    front, without "www.", without a "/" at the end.
-
-    "https://www.example.hu/galeria/" → "example.hu/galeria";
-    "behance.net/szabo" stays as it is.
-    """
-    for front in ("https://", "http://", "www."):
-        url = url.removeprefix(front)
-    return url.removesuffix("/")
 
 
 def _data(

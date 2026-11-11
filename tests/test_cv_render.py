@@ -5,8 +5,9 @@ import pytest
 from factories import sample_contact, sample_png, sample_tailored
 from pypdf import PdfReader
 
+from job_finder.cv.links import display_url, href
 from job_finder.cv.model import PortfolioItem
-from job_finder.cv.render import HEADINGS, display_url, href, render_pdf
+from job_finder.cv.render import HEADINGS, render_pdf
 from job_finder.cv.style import SectionSet
 
 ALL = (

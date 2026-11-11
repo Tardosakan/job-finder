@@ -1041,3 +1041,20 @@ def test_pdf_name_without_a_master(client, db_path):
     _requests_done(db_path, decision)
     [row] = client.get("/api/saved", headers=ME).json()["jobs"]
     assert row["cv"]["pdf_name"] == "CV.pdf"
+
+
+def test_check_screen_lists_picked_portfolio(client, db_path):
+    # 2026-11-11: a picked portfolio item shows on the check screen, name and link.
+    _, tid = _check_setup(db_path, client)
+    conn = _db(db_path)
+    cv = sample_tailored()
+    cv.portfolio = [sample_cv().portfolio[0]]
+    conn.execute(
+        "UPDATE tailored_cvs SET cv = ? WHERE id = ?", (cv.model_dump_json(), tid)
+    )
+    conn.commit()
+    conn.close()
+    view = client.get(f"/api/tailored/{tid}/view", headers=ME).json()
+    portfolio = next(s for s in view["sections"] if s["name"] == "portfolio")
+    [item] = portfolio["items"]
+    assert (item["head"], item["sub"]) == ("Saját weboldal", "example.hu/minta")

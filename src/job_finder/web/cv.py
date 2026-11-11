@@ -14,6 +14,7 @@ from typing import Literal, Union, get_args, get_origin
 from pydantic import BaseModel
 
 from job_finder.cv.checks import cv_flags
+from job_finder.cv.links import display_url
 from job_finder.cv.model import Contact, MasterCV
 from job_finder.db.cv import StoredCv, account_cvs, mirror_blocked
 from job_finder.db.requests import (
@@ -375,6 +376,8 @@ def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
         return joined("language", "level", sep=" · "), ""
     if section == "projects":
         return joined("name", sep=""), dates
+    if section == "portfolio":
+        return joined("name", sep=""), display_url(data["url"])
     return joined("name", "year", sep=" · "), ""  # qualifications
 
 

@@ -641,3 +641,39 @@ def test_state_notes_why_edits_stay_in_one_language(client, db_path):
     conn.commit()
     notes = client.get("/api/cv", headers=A).json()["notes"]
     assert notes and "English" in notes[0]
+
+
+def test_cv_view_has_portfolio_section(client, db_path):
+    # 2026-11-11: the new section on the Master CV page and in the app's view.
+    _draft(db_path)
+    [shown] = client.get("/api/cv/view", headers=A).json()["cvs"]
+    portfolio = next(s for s in shown["sections"] if s["name"] == "portfolio")
+    assert portfolio["title"] == "Portfolio & links"
+    item = portfolio["items"][0]
+    assert item["title"] == sample_cv().portfolio[0].name
+    assert item["subtitle"] == "example.hu/minta"
+    labels = {f["path"]: f["label"] for f in item["fields"]}
+    assert labels["portfolio[0].url"] == "Link (web address)"
+
+
+def test_add_portfolio_item_refuses_bad_link(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    body = {
+        "section": "portfolio",
+        "values": {"name": "Galéria", "url": "javascript:x", "description": ""},
+    }
+    response = client.post(f"/api/cv/{hu}/add", json=body, headers=A)
+    assert response.status_code == 422
+    assert "Link" in response.json()["detail"]
+
+
+def test_add_portfolio_item_in_both(client, db_path):
+    hu, en = _approved_pair(db_path)
+    body = {
+        "section": "portfolio",
+        "values": {"name": "Galéria", "url": "example.hu/galeria", "description": ""},
+    }
+    response = client.post(f"/api/cv/{hu}/add", json=body, headers=A)
+    assert response.status_code == 200
+    other = get_cv(_db(db_path), 1, en)
+    assert other is not None and other.cv.portfolio[-1].url == "example.hu/galeria"
