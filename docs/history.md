@@ -4,6 +4,29 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-11 — Where we were after CI and the four kinds of tests (from CLAUDE.md)
+
+- **CI is on `main`** (merge `248854a`, green): GitHub Actions runs the five checks, then
+  the e2e (Playwright) and performance (benchmarks) jobs on Ubuntu 24.04 (pinned:
+  `ubuntu-latest` = 26.04 broke Chromium's install). Speed limits from CI: ranking 2 s,
+  feed 2.5 s. `load` is a default uv group (Locust). Plan + Log: `docs/plan-ci.md`.
+  The repo is still private; making it public is the author's step for later.
+- **Not on the Asus yet:** `1003c15` (backups 600, quiet closed pipe) and `d03ce71`
+  (#146, place filter reads countries outside Europe). `git pull` + restart, no schema
+  change. The CI merge changes no app code.
+- **Uncommitted in the main folder:** the CV file-name work (`web/app.py`,
+  `web/tailored.py`, `tests/test_tailored_web.py`, also in the Android repo) and the
+  step-15 deploy note. Open bug: the applied email doesn't mark the job applied.
+- **Found by the load test:** feed requests at the same time slow each other down
+  (roadmap §8 small item 9; start at `ranked_jobs()` in `rank/feed.py`).
+- **Still open from before:** the master CV to-do (licence, English proof, goal, MATE,
+  results per job), step 15's phone check and docs (Task 8 of
+  `docs/plan-android-step-15.md`), then sort by distance (roadmap §8 item 9) and
+  notifications (item 10); the 8a step 3 check. Previous note: `docs/history.md`,
+  2026-11-10.
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-10 — Where we were after CV layout B and the researched CV wording (from CLAUDE.md)
 
 - **CV layout B is on the Asus** (server `cfbda48`, app `d17d9b4`; rollback target

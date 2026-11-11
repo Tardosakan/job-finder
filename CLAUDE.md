@@ -11,26 +11,27 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-11, after CI and the four kinds of tests)
+## Where we are (2026-11-11, after the feed slowdown fix)
 
-- **CI is on `main`** (merge `248854a`, green): GitHub Actions runs the five checks, then
-  the e2e (Playwright) and performance (benchmarks) jobs on Ubuntu 24.04 (pinned:
-  `ubuntu-latest` = 26.04 broke Chromium's install). Speed limits from CI: ranking 2 s,
-  feed 2.5 s. `load` is a default uv group (Locust). Plan + Log: `docs/plan-ci.md`.
-  The repo is still private; making it public is the author's step for later.
-- **Not on the Asus yet:** `1003c15` (backups 600, quiet closed pipe) and `d03ce71`
-  (#146, place filter reads countries outside Europe). `git pull` + restart, no schema
-  change. The CI merge changes no app code.
+- **Feed slowdown fixed and pushed** (`0d4bb4a`, CI green): Python's sqlite3 lets go of
+  the GIL on every row, so feeds ranked in threads at once fought over it. The web app now
+  ranks one feed at a time (a lock in `create_app`). Load test, 10,000 jobs: 4 phones
+  13 s → 1.3 s; 20 phones all finish (10.6 s, a queue at about 1.3 feeds a second).
+  Roadmap §8 small item 9.
+- **Not on the Asus yet:** `0d4bb4a` (the lock), `1003c15` (backups 600, quiet closed
+  pipe) and `d03ce71` (#146, place filter reads countries outside Europe). `git pull` +
+  restart, no schema change.
 - **Uncommitted in the main folder:** the CV file-name work (`web/app.py`,
   `web/tailored.py`, `tests/test_tailored_web.py`, also in the Android repo) and the
   step-15 deploy note. Open bug: the applied email doesn't mark the job applied.
-- **Found by the load test:** feed requests at the same time slow each other down
-  (roadmap §8 small item 9; start at `ranked_jobs()` in `rank/feed.py`).
+- **CI** (`docs/plan-ci.md`): five checks, e2e and performance on every push; speed
+  limits ranking 2 s, feed 2.5 s. Warning to clear some day: `actions/checkout@v4` and
+  `astral-sh/setup-uv@v6` target the deprecated Node 20. The repo is still private.
 - **Still open from before:** the master CV to-do (licence, English proof, goal, MATE,
   results per job), step 15's phone check and docs (Task 8 of
   `docs/plan-android-step-15.md`), then sort by distance (roadmap §8 item 9) and
   notifications (item 10); the 8a step 3 check. Previous note: `docs/history.md`,
-  2026-11-10.
+  2026-11-11.
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 
