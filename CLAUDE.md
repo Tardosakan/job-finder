@@ -11,23 +11,19 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-11, after the CV rules and portfolio)
+## Where we are (2026-11-12, after the step 15 phone check)
 
-- **Everything is on the Asus** (2026-11-11): pulled to `e50ecbc`, web and worker
-  restarted. No schema change. Rollback target for the CV work: `94c34ba`.
-- **CV work live** (`docs/plan-cv-portfolio.md`, spec
-  `docs/superpowers/specs/2026-11-11-cv-rules-and-links-design.md`): a "Portfólió és
-  linkek" section (the AI picks items, code copies links), project links, school
-  "– jelenleg", languages in columns; summary rules without samples
-  (`cv-tailor-v12`); Opus writes the tailored CVs; the goal line is never a new claim;
-  a root said twice ("Technical Technician") gets a yellow mark. History: 2026-11-11.
+- **Everything is on the Asus**: pulled to `e50ecbc` (2026-11-11), web and worker
+  running; since then only docs. Rollback target for the CV work: `94c34ba`.
+- **Step 15 done** (`docs/plan-android-step-15.md`): the CV in one language with the
+  EN | HU switch, edits mirrored to the other language; checked on the phone 2026-11-12.
+  Open: the mirror translates too word for word (it sees only the changed lines; Log).
 - **The author's master CV:** change the English title "Technical Technician" (e.g.
   Field Service Technician) and check the Hungarian one after the mirror; results per
   job would help most. Android editor for the portfolio: later (web first).
-- **Step 15 done** (2026-11-12): checked on the phone; open: the CV mirror translates too
-  word for word (`docs/plan-android-step-15.md` Log).
-- **Next:** sort by distance (roadmap §8 priority item 9), notifications (priority item 10), the
-  8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV file name).
+- **Next:** sort by distance (roadmap §8 priority item 9), notifications (priority item
+  10), the 8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV
+  rules and portfolio).
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 
