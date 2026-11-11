@@ -299,10 +299,17 @@ def _mirror(
     for change in changes:
         try:
             where = item_path(change.path)
+            # Only the fields the change knew: one queued before a copied field
+            # existed (projects' url, 2026-11-11) still finds its item.
             if (
                 change.item is not None
                 and where is not None
-                and copied_fields(cv, where) != change.item
+                and {
+                    k: v
+                    for k, v in copied_fields(cv, where).items()
+                    if k in change.item
+                }
+                != change.item
             ):
                 moved = True  # another item sits at this path now
                 continue

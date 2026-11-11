@@ -82,8 +82,10 @@ def _web_url(value: str) -> str:
     """A link a CV may print: a web address, typed with or without http(s)://."""
     if not value or any(c.isspace() for c in value):
         raise ValueError("a link is a web address, without spaces")
-    # A scheme is written as "x://" or "x:" before the first "/"; a bare address has none.
-    has_scheme = "://" in value or ":" in value.split("/")[0]
+    # A scheme is "x://" or a dotless "x:" at the start ("mailto:"); a bare address has
+    # none, and "example.hu:8080" is a host with a port.
+    head = value.split("/")[0].split(":")[0]
+    has_scheme = "://" in value or (":" in value.split("/")[0] and "." not in head)
     scheme = urllib.parse.urlsplit(value).scheme.casefold()
     if has_scheme and scheme not in ("http", "https"):
         raise ValueError("a link starts with https://, http:// or the address")
@@ -210,6 +212,54 @@ class ImportAnswer(_Record):
     unsure: list[str] = Field(
         description="Paths such as experience[1].end of fields read with doubt."
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _untidy_links(cls, data: Any) -> Any:
+        """A link the PDF text broke ("github.com/ szabo") is mended and marked unsure;
+        one that is no web address is dropped and marked unsure, so one link never
+        fails the whole import (final review, 2026-11-11)."""
+        if not isinstance(data, dict) or not isinstance(data.get("cv"), dict):
+            return data
+        cv = dict(data["cv"])
+        unsure = list(data.get("unsure") or [])
+
+        def mended(url: object, path: str) -> str | None:
+            if not isinstance(url, str) or not url:
+                return None
+            for candidate in (url, "".join(url.split())):
+                try:
+                    _web_url(candidate)
+                except ValueError:
+                    continue
+                if candidate != url:
+                    unsure.append(path)
+                return candidate
+            return None
+
+        projects = []
+        for i, project in enumerate(cv.get("projects") or []):
+            if isinstance(project, dict) and project.get("url"):
+                url = mended(project["url"], f"projects[{i}].url")
+                if url is None:
+                    unsure.append(f"projects[{i}].url")
+                project = {**project, "url": url}
+            projects.append(project)
+        portfolio = []
+        for i, item in enumerate(cv.get("portfolio") or []):
+            if isinstance(item, dict):
+                url = mended(item.get("url"), f"portfolio[{len(portfolio)}].url")
+                if url is None:
+                    if "portfolio" not in unsure:
+                        unsure.append("portfolio")
+                    continue
+                item = {**item, "url": url}
+            portfolio.append(item)
+        if "projects" in cv:
+            cv["projects"] = projects
+        if "portfolio" in cv:
+            cv["portfolio"] = portfolio
+        return {**data, "cv": cv, "unsure": unsure}
 
     @model_validator(mode="before")
     @classmethod

@@ -7,6 +7,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from job_finder.cv.links import display_url
 from job_finder.cv.model import Contact, Job, MasterCV, Project, School
 
 
@@ -91,15 +92,26 @@ def contact_in_body(cv: BaseModel, contact: Contact) -> list[str]:
     """Paths of CV fields (master or tailored) that hold the name, email, phone or a
     link."""
     words = [w.casefold() for w in (contact.name, contact.email, *contact.links) if w]
+    profiles = {_same_link(link) for link in contact.links}
     phone = _digits(contact.phone or "")
     found = []
     for path, text in _texts(cv.model_dump()):
+        if path.endswith(".url"):
+            # A link to the person's work may sit under a profile link (a repo under
+            # github.com/szabo); only the same link counts, however it is written.
+            if _same_link(text) in profiles:
+                found.append(path)
+            continue
         folded = text.casefold()
         if any(w in folded for w in words) or (
             len(phone) >= 7 and phone in _digits(text)
         ):
             found.append(path)
     return found
+
+
+def _same_link(url: str) -> str:
+    return display_url(url).casefold()
 
 
 def _texts(data: object, path: str = "") -> list[tuple[str, str]]:

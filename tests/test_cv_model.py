@@ -146,3 +146,44 @@ def test_portfolio_url_refuses_non_web(url):
 )
 def test_portfolio_url_takes_web_addresses(url):
     assert PortfolioItem(name="X", url=url, description=None).url == url
+
+
+def _import_with(portfolio_url: str, project_url: str) -> ImportAnswer:
+    answer = ImportAnswer(
+        language="hu", contact=sample_contact(), cv=sample_cv(), unsure=[]
+    ).model_dump()
+    answer["cv"]["portfolio"][0]["url"] = portfolio_url
+    answer["cv"]["projects"][0]["url"] = project_url
+    return ImportAnswer.model_validate(answer)
+
+
+def test_import_mends_a_link_broken_by_a_space():
+    # Final review, 2026-11-11: PDF text often breaks a link ("github.com/ szabo");
+    # one such link failed the whole import.
+    read = _import_with("github.com/ szabo", "example.org/ minta")
+    assert read.cv.portfolio[0].url == "github.com/szabo"
+    assert read.cv.projects[0].url == "example.org/minta"
+    assert {"portfolio[0].url", "projects[0].url"} <= set(read.unsure)
+
+
+def test_import_drops_a_link_it_cannot_use():
+    read = _import_with("javascript:alert(1)", "mailto:x@example.hu")
+    assert read.cv.portfolio == []
+    assert read.cv.projects[0].url is None
+    assert {"portfolio", "projects[0].url"} <= set(read.unsure)
+
+
+@pytest.mark.parametrize("url", ["example.hu:8080/x", "example.hu/?q=a:b"])
+def test_portfolio_url_takes_port_and_query_colons(url):
+    assert PortfolioItem(name="X", url=url, description=None).url == url
+
+
+def test_dropped_link_leaves_no_mark_on_the_next_item():
+    answer = ImportAnswer(
+        language="hu", contact=sample_contact(), cv=sample_cv(), unsure=[]
+    ).model_dump()
+    good = dict(answer["cv"]["portfolio"][0])
+    answer["cv"]["portfolio"] = [{**good, "url": "javascript:x"}, good]
+    read = ImportAnswer.model_validate(answer)
+    assert [p.url for p in read.cv.portfolio] == [good["url"]]
+    assert "portfolio[0].url" not in read.unsure

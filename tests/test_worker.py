@@ -1,4 +1,5 @@
 import io
+import json
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -1121,3 +1122,31 @@ def test_mirror_contact_details_has_its_own_message(db, tmp_path):
     process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
     request = latest_request(db, a, "cv_mirror")
     assert request is not None and request.error == "cv.error.mirror_contact"
+
+
+def test_mirror_queued_before_project_links_still_applies(db, tmp_path):
+    # Final review, 2026-11-11: a mirror queued before the deploy holds a project's
+    # copied fields without "url"; after it, the item never matched and failed for
+    # good ("mirror_moved"), retry included.
+    a, hu, _en = _pair(db)
+    save_item(db, a, hu, "projects[0]", {"description": "Csapda"}, at=NOW)
+    db.commit()
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    raw = db.execute(
+        "SELECT input FROM ai_requests WHERE id = ?", (request.id,)
+    ).fetchone()[0]
+    payload = json.loads(raw)
+    for change in payload:
+        if change.get("item"):
+            change["item"].pop("url", None)
+    db.execute(
+        "UPDATE ai_requests SET input = ? WHERE id = ?",
+        (json.dumps(payload).encode(), request.id),
+    )
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    done = latest_request(db, a, "cv_mirror")
+    assert done is not None and done.status == "done"

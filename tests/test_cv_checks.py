@@ -222,3 +222,23 @@ def test_translation_may_reword_portfolio_name():
     out.portfolio[0].name = "Personal website"
     out.portfolio[0].description = "Notes on the home lab"
     assert translation_problems(sample_cv(), out) == []
+
+
+def test_repo_under_profile_link_is_not_contact():
+    # Final review, 2026-11-11: contact github.com/szabo, portfolio
+    # github.com/szabo/helpdesk-bot was "contact in body" and blocked every tailoring.
+    contact = sample_contact().model_copy(update={"links": ["github.com/szabo"]})
+    cv = sample_cv().model_copy(deep=True)
+    cv.portfolio[0].url = "https://github.com/szabo/helpdesk-bot"
+    cv.projects[0].url = "github.com/szabo/honeypot"
+    assert contact_in_body(cv, contact) == []
+
+
+def test_same_link_in_contact_and_portfolio_is_flagged():
+    # The same link written with another scheme would print twice.
+    contact = sample_contact().model_copy(
+        update={"links": ["https://behance.net/szabo"]}
+    )
+    cv = sample_cv().model_copy(deep=True)
+    cv.portfolio[0].url = "www.behance.net/szabo/"
+    assert contact_in_body(cv, contact) == ["portfolio[0].url"]
