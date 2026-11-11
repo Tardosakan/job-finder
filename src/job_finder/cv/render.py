@@ -19,7 +19,7 @@ from typing import Any
 import typst
 from pypdf import PdfReader
 
-from job_finder.cv.model import Contact
+from job_finder.cv.model import Contact, ongoing
 from job_finder.cv.style import SectionSet
 from job_finder.cv.tailored import TailoredCV
 
@@ -137,7 +137,7 @@ def personal_line(contact: Contact, language: str) -> str:
 def _span(start: str | None, end: str | None, current: bool, language: str) -> str:
     first = _date(start, language)
     last = _PRESENT[language] if current else _date(end, language)
-    if first and last:
+    if first and last and first != last:
         return f"{first} – {last}"
     return first or last
 
@@ -203,7 +203,7 @@ def _data(
             {
                 "school": e.school,
                 "degree": ", ".join(p for p in (e.degree, e.field) if p),
-                "span": _span(e.start, e.end, False, language),
+                "span": _span(e.start, e.end, ongoing(e), language),
             }
             for e in cv.education
         ],

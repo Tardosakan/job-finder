@@ -19,7 +19,7 @@
 // One section: its name on the left, its content on the right, a thin line under it.
 #let row(title, body) = {
   grid(
-    columns: (32mm, 1fr),
+    columns: (31mm, 1fr),
     column-gutter: 5mm,
     text(size: 8.5pt, fill: accent, weight: "bold", tracking: 0.08em, upper(title)),
     body,
@@ -32,7 +32,7 @@
 // A job, project or school: the dates in their own column with the place under them;
 // the title in bold, the employer (or degree, or tools) under it in grey, then more.
 #let entry(span, title, place: "", sub: "", more: none) = block(breakable: false, grid(
-  columns: (27mm, 1fr),
+  columns: (31mm, 1fr),
   column-gutter: 3mm,
   row-gutter: 0.35em,
   text(fill: grey, size: 0.92em, span), text(weight: "bold", title),
@@ -99,9 +99,10 @@
       e.span, e.school, sub: e.degree,
     ))))
   } else if s == "languages" {
-    row(title, side-by-side(d.languages.map(x => if x.level == "" { x.language } else {
-      [#x.language #text(fill: grey, "– " + x.level)]
-    })))
+    // Two columns: the language in bold, its level in grey lined up with the dates
+    // (the author, 2026-11-11, variant D).
+    row(title, grid(columns: (31mm, 1fr), column-gutter: 3mm, row-gutter: 0.45em,
+      ..d.languages.map(x => (text(weight: "bold", x.language), text(fill: grey, x.level))).flatten()))
   } else if s == "qualifications" {
     row(title, stack(spacing: 0.4em, ..d.qualifications.map(q => if q.detail == "" {
       q.name

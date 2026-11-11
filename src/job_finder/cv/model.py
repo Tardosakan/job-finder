@@ -117,6 +117,12 @@ class School(_Record):
     end: CvDate
 
 
+def ongoing(school: School) -> bool:
+    """A school has no "current" flag: a start with no end is one the person still
+    attends (the author, 2026-11-11). The CV prints "– jelenleg" and sorts it first."""
+    return bool(school.start and not school.end)
+
+
 class Skill(_Record):
     name: str = Field(description="As written in the CV, e.g. Linux, Active Directory.")
     level: SkillLevel | None = Field(

@@ -75,6 +75,23 @@ def test_build_sorts_newest_first():
     assert [s.school for s in cv.education] == ["Teszt Egyetem", "Régi Iskola"]
 
 
+def test_build_puts_an_ongoing_school_first():
+    # A school with a start and no end is one the person attends now (render.py prints
+    # "– jelenleg"), so it goes before a finished one; it went last (a made-up CV,
+    # 2026-11-11: "2015 – 2017" above "2023 – jelenleg").
+    master = sample_cv()
+    school = master.education[0]
+    finished = school.model_copy(
+        update={"school": "Régi Iskola", "start": "2015", "end": "2017"}
+    )
+    ongoing = school.model_copy(
+        update={"school": "Új Egyetem", "start": "2023", "end": None}
+    )
+    master = master.model_copy(update={"education": [finished, ongoing]})
+    cv, _ = build_tailored(_answer(education=[0, 1]), master)
+    assert [s.school for s in cv.education] == ["Új Egyetem", "Régi Iskola"]
+
+
 def test_build_drops_bad_and_double_index():
     answer = _answer(
         experience=[

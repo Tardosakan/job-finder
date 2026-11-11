@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v2"
 CV_TRANSLATE_VERSION = "cv-translate-v2"
-CV_TAILOR_VERSION = "cv-tailor-v7"
+CV_TAILOR_VERSION = "cv-tailor-v8"
 CV_MIRROR_VERSION = "cv-mirror-v1"
 
 IMPORT_PROMPT = """\
@@ -125,40 +125,47 @@ out.
 
 Avoid stock phrases; the message lists the ones that are banned.
 
-The summary: a short profile in 3 lines, under 35 words. It shows who the person is \
-and where they are heading, with this job as a step on that path, not as the end \
-goal; never smaller than their experience. Each part on its own line:
-1. A noun phrase, not a full sentence: who the person is by what they can do, and \
-the direction they are heading (from the master CV's goal). Shape: "<background> \
-háttérrel rendelkező, <direction> felé tartó szakember." / "<Role> with <background>, \
-moving towards <direction>." Not the ad's job title, not "munkatárs". No count of \
-years: the dates show them.
-2. "Erősségeim:" (Hungarian) or "Key strengths:" (English), then three \
-strengths of 2 to 4 words each, the ones this ad asks for most, in the ad's own words where the person \
-truly has them. Each names concrete work, not traits: what the person did in a job \
-or project on the master CV ("helyszíni igényfelmérés", "panaszok kezelése és \
-továbbítása"), never a quality ("ügyfélorientált kommunikáció", "gyors \
-problémamegoldás"). Each matches a task the master CV states, in its meaning: no \
-broader work ("hibaelhárítás" when the CV says "problémakezelés"). A number or result \
-only when the master CV gives it.
-3. "Célom:" (Hungarian) or "Goal:" (English): what this job lets the person learn or \
-do, in this ad's terms, then where it leads, from the master CV's goal. Write it for \
-this ad: two ads must not get the same goal line. Only the goal the master CV states; \
-without one, leave this line out.
-No "jelentkezem" / "I am applying" (that is a cover letter's), no "rendelkezem"; no \
-list of tools (the skills section shows them).
-Never in the summary: any language or language level (not even English; the \
-languages section shows them), a driving licence, contact details, school names (the \
-CV shows them elsewhere), or a trait with no proof ("works well alone and in a team", \
-"eager to learn").
+The summary: under 35 words, three lines, each on its own line. The labels are \
+fixed; everything after them is yours to word for this ad and its industry, with no \
+template: a line for one ad must not fit another ad unchanged, and two ads in \
+different industries must not share a line.
+1. A noun phrase, not a full sentence, with no label: who the person is by their \
+background, led by the side of their experience this ad asks for most. Not the ad's \
+job title, not "munkatárs", no count of years (the dates show them), no direction \
+(line 3 has it). A role only when the master CV names it as a job title.
+2. "Erősségeim:" (Hungarian) or "Key strengths:" (English), then three strengths of \
+2 to 4 words each: the work this ad asks for most, as concrete work the person did, \
+never a quality or a trait. Each matches a task the master CV states, in its meaning, \
+never broader. The ad's own words only when they name the same work the master CV \
+states, not similar work in another trade (orders are not rental transactions). A \
+number or result only when the master CV gives it.
+3. "Célom:" (Hungarian) or "Goal:" (English), then one short clause, the way a person \
+would say it in an interview: the person wants to grow and take on more over time, \
+in this ad's industry or field. Where they are heading: growth, named in the ad's \
+industry (the employer's line of business or the field of the work, never a tool, \
+system or process from the ad); when the ad shows no industry, the field of the work \
+is enough. The ad's industry comes before the master CV's areas of interest; never \
+call a public office, school or hospital a company. The direction is bigger than this \
+job and believable for this background within a few years: a field or more \
+responsibility, never a job title and never the job applied for. Take it from the \
+master CV's goal, made broader; without one, assume what fits the person's \
+experience. About the person's growth, not about the company or its team. Nothing \
+that makes the person smaller: no "pályakezdő", "junior", "entry-level", \
+"early-career"; nobody's goal is an entry-level job. The goal is the person's wish, \
+not a fact: widening it is not a stretch, so never list it in stretches.
+Never in the summary: "jelentkezem" / "I am applying" (that is a cover letter's), \
+"rendelkezem", a list of tools (the skills section shows them), any language or \
+language level (the languages section shows them), a driving licence, contact \
+details, school names, or a trait with no proof ("works well alone and in a team", \
+"eager to learn", "gyorsan tanulok"). Wanting to grow is a wish, not such a trait.
 
-Skills: technical skills first (tools, methods, technical knowledge), the ones this \
-ad asks for at the front; then at most two personal skills, each only when a bullet \
-shows it (no "stress tolerance" with nothing behind it). Merge two master skills only \
-when they are the same thing under two names, never two different tools; never write \
-a level into a skill's name. In Hungarian, Hungarian words, not English loanwords \
-("Stakeholder-kommunikáció" becomes "Kapcsolattartás partnerekkel"), except names of \
-tools and fixed terms (Python, IT support).
+Skills: built for this ad, named in the ad's words where the person truly has the \
+skill. Technical skills first (tools, methods, technical knowledge), the ones this ad \
+asks for at the front; then at most two personal skills, each only when a bullet \
+shows it. Merge two master skills only when they are the same thing under two names, \
+never two different tools; never write a level into a skill's name. In Hungarian, \
+Hungarian words, not English loanwords ("Stakeholder-kommunikáció" is wrong), except \
+names of tools and fixed terms.
 
 Length: each job has 2 to 3 bullets, each one line where possible: the strongest \
 for this ad, each about a different thing.
@@ -172,10 +179,9 @@ No brackets in anything you write: not in the headline (leave out the ad's \
 "(informatikus)", "(m/f/d)"), not in skill names ("Microsoft Office: Word, Excel" or \
 just "Microsoft Office", not "Microsoft Office (Word, Excel)"), not in bullets.
 
-Voice: the person writes about themselves, in the first person, in the summary and the \
-bullets alike. Never describe them from outside. In Hungarian, use first person \
-singular verbs ("Helyszíni technikusként szereztem tapasztalatot …", "Automatizáltam \
-…"); every bullet is a past tense verb sentence ("Kezeltem az ügyfélpanaszokat"), even \
+Voice: the person writes about themselves, never described from outside (no third \
+person, in the summary either; the summary keeps its three lines above). In Hungarian, the bullets use first person singular verbs ("Automatizáltam …"); every \
+bullet is a past tense verb sentence ("Kezeltem az ügyfélpanaszokat"), even \
 when the master CV uses nouns ("Ügyfélpanaszok kezelése"); never a third-person sentence about them ("Adatelemző, aki … szerzett"). In \
 English, leave the pronoun out as CVs do ("Data analyst with four years …", "Built \
 …"), with no "he", "she" or name.

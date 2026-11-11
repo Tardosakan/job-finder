@@ -283,3 +283,44 @@ def test_levels_without_brackets():
     text = _text(_render()[0])
     assert "Linux – középszintű" in text
     assert "(középszintű)" not in text
+
+
+def test_school_without_end_is_ongoing():
+    # The author, 2026-11-11: MATE showed only "2023", as if it had ended; a school
+    # with a start and no end is one the person still attends.
+    cv = sample_tailored()
+    cv.education[0].end = None
+    assert "2018 – jelenleg" in _text(_render(cv)[0])
+    assert "2018 – present" in _text(_render(cv, language="en")[0])
+
+
+def test_finished_school_keeps_its_years():
+    assert "2018 – 2022" in _text(_render()[0])
+
+
+def test_languages_in_two_columns():
+    # The author, 2026-11-11 (variant D): the language in bold on the left, the level
+    # in grey in a column lined up with the dates, no "–" between them.
+    text = _text(_render()[0])
+    assert "angol B2" in text
+    assert "angol – B2" not in text
+
+
+def test_same_start_and_end_year_once():
+    # A made-up CV, 2026-11-11: a project showed "2024 – 2024".
+    cv = sample_tailored()
+    cv.projects[0].start, cv.projects[0].end = "2024", "2024"
+    text = _text(_render(cv)[0])
+    assert "2024 – 2024" not in text and "2024" in text
+
+
+def test_full_month_span_fits_on_one_line():
+    # A made-up CV, 2026-11-11: "2019.07 – 2022.02" wrapped in the date column and
+    # pushed the employer a line down.
+    cv = sample_tailored()
+    cv.experience[0].start, cv.experience[0].end = "2019-07", "2022-02"
+    cv.experience[0].current = False
+    for language, span in (("hu", "2019.07 – 2022.02"), ("en", "07/2019 – 02/2022")):
+        pdf, _ = _render(cv, language=language)
+        raw = "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+        assert span in raw

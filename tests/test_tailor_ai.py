@@ -116,27 +116,34 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v7"
+    assert CV_TAILOR_VERSION == "cv-tailor-v8"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
 
 def test_prompt_shapes_the_summary():
     # The author, 2026-11-09: the summary listed everything, repeated the languages and
-    # the licence, and never named the job applied for.
+    # the licence, and never named the job applied for. 2026-11-11: "nothing concrete,
+    # just rules": the AI copied every sample, so the shape is free and built per ad.
     from job_finder.cv.ai import TAILOR_PROMPT
 
     assert "under 35 words" in TAILOR_PROMPT
-    assert "Not the ad's job title" in TAILOR_PROMPT
-    # The author chose the classic Hungarian profile shape (2026-11-09, "V2").
+    # The labels stay ("free prose repeats the job section", the author, 2026-11-11);
+    # the words after them are the AI's, for this ad.
     assert "Erősségeim:" in TAILOR_PROMPT and "Key strengths:" in TAILOR_PROMPT
-    # …with the person's own goal, the job a step toward it (2026-11-09: "it presents
-    # me as if I only want to be a support worker").
     assert "Célom:" in TAILOR_PROMPT and "Goal:" in TAILOR_PROMPT
+    assert "no template" in TAILOR_PROMPT
+    assert "only when they name the same work" in TAILOR_PROMPT  # "rendelések"
+    assert "The ad's industry comes before" in TAILOR_PROMPT
+    assert (
+        "A role only when the master CV names it" in TAILOR_PROMPT
+    )  # projektadminisztrátor
+    assert "must not fit another ad unchanged" in TAILOR_PROMPT
+    assert "Not the ad's job title" in TAILOR_PROMPT
     assert "the master CV's goal" in TAILOR_PROMPT
-    assert "concrete work, not traits" in TAILOR_PROMPT  # proof, not claims
+    assert "never a quality or a trait" in TAILOR_PROMPT  # proof, not claims
     # "műszaki hibák helyszíni elhárítása" from a CV that only says problem handling.
-    assert "a task the master CV states" in TAILOR_PROMPT
+    assert "matches a task the master CV states" in TAILOR_PROMPT
     assert "even when the master CV uses nouns" in TAILOR_PROMPT  # verbs, always
     assert "driving licence" in TAILOR_PROMPT  # shown elsewhere, never in the summary
 
@@ -146,7 +153,7 @@ def test_prompt_shapes_the_skills():
     # Hungarian words, not loanwords ("Stakeholder-kommunikáció").
     from job_finder.cv.ai import TAILOR_PROMPT
 
-    assert "technical skills first" in TAILOR_PROMPT
+    assert "Technical skills first" in TAILOR_PROMPT
     assert "only when a bullet shows it" in TAILOR_PROMPT
     assert "Stakeholder-kommunikáció" in TAILOR_PROMPT
 
@@ -160,3 +167,29 @@ def test_prompt_keeps_it_short_and_unrepeated():
     assert "under 35 words" in TAILOR_PROMPT
     assert "Say each thing once" in TAILOR_PROMPT
     assert "No brackets" in TAILOR_PROMPT
+
+
+def test_prompt_makes_the_goal_bigger():
+    # The author, 2026-11-11: the goal named one job ("IT projektkoordinátori
+    # munkában") and the ad's tools; "no one would say this, too specific"; "no one's
+    # goal is to work an entry level job"; growth, not the company ("version 3"); with a
+    # touch of the ad's industry ("it's pretty plain").
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "never a job title" in TAILOR_PROMPT
+    assert "nobody's goal is an" in TAILOR_PROMPT
+    assert "pályakezdő" in TAILOR_PROMPT  # named as banned
+    assert "Where they are heading: growth" in TAILOR_PROMPT
+    assert "not about the company" in TAILOR_PROMPT
+    assert "this ad's industry or field" in TAILOR_PROMPT
+
+
+def test_prompt_rules_do_not_pull_apart():
+    # The rule check, 2026-11-11: the widened goal came back as a stretch; "eager to
+    # learn" vs a growth goal; first person verbs vs the summary's shape.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "never list it in stretches" in TAILOR_PROMPT
+    assert "Wanting to grow is a wish, not such a trait" in TAILOR_PROMPT
+    assert "szereztem tapasztalatot" not in TAILOR_PROMPT
+    assert "felé tartó" not in TAILOR_PROMPT  # no fill-in shapes to copy

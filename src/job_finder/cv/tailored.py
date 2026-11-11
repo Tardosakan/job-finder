@@ -19,6 +19,7 @@ from job_finder.cv.model import (
     SkillLevel,
     _Record,
     _without_nulls,
+    ongoing,
 )
 
 
@@ -237,7 +238,12 @@ def _newest_first[T: (TailoredJob, TailoredProject, School)](
 ) -> list[tuple[int, T]]:
     def key(pair: tuple[int, T]) -> tuple[bool, str, str]:
         item = pair[1]
-        return (getattr(item, "current", False), item.end or "", item.start or "")
+        now = (
+            ongoing(item)
+            if isinstance(item, School)
+            else getattr(item, "current", False)
+        )
+        return (now, item.end or "", item.start or "")
 
     return sorted(items, key=key, reverse=True)
 
