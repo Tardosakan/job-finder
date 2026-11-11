@@ -79,6 +79,9 @@ _BANNED = (
     "szorgalmas",
     "precíz és megbízható",
     "kamatoztat",  # "tapasztalataimat kamatoztatni": a stock phrase
+    # "egyre nagyobb felelősséget vállalni": in nearly every goal (the author, 2026-11-11)
+    "felelősséget vállal",
+    "more responsibility",
 )
 _LEAD = (
     "led",

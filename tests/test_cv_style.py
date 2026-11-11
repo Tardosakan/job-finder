@@ -14,6 +14,10 @@ def test_defaults_without_file(tmp_path):
     assert default.sections[0] == "summary"
     assert "team player" in style.banned_phrases
     assert "kamatoztat" in style.banned_phrases  # the stem: "kamatoztatni", "-om"
+    # The author, 2026-11-11: "egyre nagyobb felelősséget vállalni", "I don't really
+    # like" it; it came back in nearly every goal.
+    assert "felelősséget vállal" in style.banned_phrases
+    assert "more responsibility" in style.banned_phrases
     assert "vezet" in style.lead_words
 
 

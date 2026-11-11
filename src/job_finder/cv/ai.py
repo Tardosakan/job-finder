@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v3"
 CV_TRANSLATE_VERSION = "cv-translate-v3"
-CV_TAILOR_VERSION = "cv-tailor-v10"
+CV_TAILOR_VERSION = "cv-tailor-v11"
 CV_MIRROR_VERSION = "cv-mirror-v2"
 
 IMPORT_PROMPT = """\
@@ -158,8 +158,8 @@ in this ad's industry or field. Where they are heading: growth, named in the ad'
 industry (the employer's line of business or the field of the work, never a tool, \
 system or process from the ad); when the ad shows no industry, the field of the work \
 is enough; never call a public office, school or hospital a company. The direction is bigger than this \
-job and believable for this background within a few years: a field or more \
-responsibility, never a job title and never the job applied for. Build it from the \
+job and believable for this background within a few years: deeper or wider work in \
+that field, said plainly and concretely, not a stock phrase; never a job title and never the job applied for. Build it from the \
 person's experience and this ad's industry, not from the master CV's goal: that is \
 old wording, so never take a job title, a career plan or an area of interest from \
 it. About the person's growth, not about the company or its team; nobody's goal is \

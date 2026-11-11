@@ -117,7 +117,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v10"
+    assert CV_TAILOR_VERSION == "cv-tailor-v11"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -232,3 +232,11 @@ def test_prompt_wants_correct_language_over_new_wording():
     assert "must not share a line" not in TAILOR_PROMPT
     assert "a good wording may come back" in TAILOR_PROMPT
     assert "every verb fits its object" in TAILOR_PROMPT
+
+
+def test_prompt_does_not_steer_the_goal_to_responsibility():
+    # The author, 2026-11-11, on "egyre nagyobb felelősséget vállalni": not liked.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "more responsibility" not in TAILOR_PROMPT
+    assert "not a stock phrase" in TAILOR_PROMPT
