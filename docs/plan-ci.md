@@ -254,3 +254,17 @@ job_finder; job_finder.main()", "web", "--port", port])` with `JOB_FINDER_DB` se
   effect). Not fixed here (this plan adds tests only): roadmap §8, small open items, 9.
 - Task 5: a uvicorn server stuck on "Waiting for background tasks" ignored SIGTERM; the
   E2E fixture now kills it after 10 s.
+- First CI runs: run 1 failed on pyright (Locust only in the optional `load` group, so not
+  installed on a clean machine) → `load` is now a default uv group. Run 2 failed on
+  "Install Chromium": `ubuntu-latest` had become Ubuntu 26.04 and apt couldn't resolve
+  the Ubuntu mirrors → all jobs pinned to `ubuntu-24.04`. Run 3 green.
+- Limits from CI (Ubuntu 24.04): ranking mean 0.55 s → limit 2 s; feed mean 0.65 s →
+  limit 2.5 s (3× is 1.97, rounded up with room for noisy shared machines). Run 4 and the
+  merge run on `main` (`248854a`) green. E2E 5 tests in 9.5 s.
+- Deferred minors (final review): `kinds.py` reads absolute path parts (a checkout under a
+  folder named `e2e` or `performance` mislabels everything); the source scan mislabels a
+  few tests (`cli.main` tests as unit, `test_email_alerts` and `test_kinds` as
+  integration); the swipe waits for any POST, not the decision's; the addopts `-m`
+  deselects a lone e2e node id unless `-m e2e` is given, and a user's own `-m` replaces
+  the default; the E2E server's stdout pipe could fill after ~800 requests; CI runs twice
+  on a same-repo PR.

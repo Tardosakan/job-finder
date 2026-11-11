@@ -11,29 +11,28 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-10, after CV layout B and the researched CV wording)
+## Where we are (2026-11-11, after CI and the four kinds of tests)
 
-- **CV layout B is on the Asus** (server `cfbda48`, app `d17d9b4`; rollback target
-  `1169606`, no schema change): the classic Hungarian layout, birth date + licence line,
-  the line under the name in the CV's language, a profile-style summary (who /
-  Erősségeim / Célom, under 35 words), 2–3 verb bullets per job, no brackets. Prompt
-  `cv-tailor-v7`. Plan + Log: `docs/plan-cv-layout.md`. Preview tool:
-  `uv run python local/preview_cv.py [--fixed-master] [decision]` (git-ignored; the local
-  prompt on the live master CV, page 1 as PNG in `local/preview/`).
-- **The author's master CV to-do** (phone): licence out of Képesítések, English level
-  with proof, "pályakezdő" out of the goal, the MATE programme + ongoing or not, 1–2
-  results per job (the biggest gap left). Then one English CV as a check.
-- **Step 15 (CV mirror) is deployed** (schema 12, 2026-10-31; rollback point
-  `job-finder-2026-10-30.db`), but its **phone check** and its docs (history entry,
-  roadmap item 9, architecture) are still open: Task 8 of `docs/plan-android-step-15.md`
-  (that file has an uncommitted deploy note).
-- **Next after that:** sort by distance (`docs/roadmap.md` §8, item 9), then
-  notifications (item 10). Still to try on a real application: the 9e email marks the job
-  applied, and the step-12 file picker.
-- **Open check: 8a step 3** (scraper vs. alerts count, method in `docs/history.md`,
-  2026-10-27), then decide on the profession.hu adapter (`docs/roadmap.md` §8).
-- Priority order and small open items: `docs/roadmap.md` §8. Small leftovers: the Logs of
-  Android steps 6–8, 10a and 10b, and the plans' deferred minors.
+- **CI is on `main`** (merge `248854a`, green): GitHub Actions runs the five checks, then
+  the e2e (Playwright) and performance (benchmarks) jobs on Ubuntu 24.04 (pinned:
+  `ubuntu-latest` = 26.04 broke Chromium's install). Speed limits from CI: ranking 2 s,
+  feed 2.5 s. `load` is a default uv group (Locust). Plan + Log: `docs/plan-ci.md`.
+  The repo is still private; making it public is the author's step for later.
+- **Not on the Asus yet:** `1003c15` (backups 600, quiet closed pipe) and `d03ce71`
+  (#146, place filter reads countries outside Europe). `git pull` + restart, no schema
+  change. The CI merge changes no app code.
+- **Uncommitted in the main folder:** the CV file-name work (`web/app.py`,
+  `web/tailored.py`, `tests/test_tailored_web.py`, also in the Android repo) and the
+  step-15 deploy note. Open bug: the applied email doesn't mark the job applied.
+- **Found by the load test:** feed requests at the same time slow each other down
+  (roadmap §8 small item 9; start at `ranked_jobs()` in `rank/feed.py`).
+- **Still open from before:** the master CV to-do (licence, English proof, goal, MATE,
+  results per job), step 15's phone check and docs (Task 8 of
+  `docs/plan-android-step-15.md`), then sort by distance (roadmap §8 item 9) and
+  notifications (item 10); the 8a step 3 check. Previous note: `docs/history.md`,
+  2026-11-10.
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
 
 ## Setup and commands
 

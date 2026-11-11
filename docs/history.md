@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-10 — Where we were after CV layout B and the researched CV wording (from CLAUDE.md)
+
+- **CV layout B is on the Asus** (server `cfbda48`, app `d17d9b4`; rollback target
+  `1169606`, no schema change): the classic Hungarian layout, birth date + licence line,
+  the line under the name in the CV's language, a profile-style summary (who /
+  Erősségeim / Célom, under 35 words), 2–3 verb bullets per job, no brackets. Prompt
+  `cv-tailor-v7`. Plan + Log: `docs/plan-cv-layout.md`. Preview tool:
+  `uv run python local/preview_cv.py [--fixed-master] [decision]` (git-ignored; the local
+  prompt on the live master CV, page 1 as PNG in `local/preview/`).
+- **The author's master CV to-do** (phone): licence out of Képesítések, English level
+  with proof, "pályakezdő" out of the goal, the MATE programme + ongoing or not, 1–2
+  results per job (the biggest gap left). Then one English CV as a check.
+- **Step 15 (CV mirror) is deployed** (schema 12, 2026-10-31; rollback point
+  `job-finder-2026-10-30.db`), but its **phone check** and its docs (history entry,
+  roadmap item 9, architecture) are still open: Task 8 of `docs/plan-android-step-15.md`
+  (that file has an uncommitted deploy note).
+- **Next after that:** sort by distance (`docs/roadmap.md` §8, item 9), then
+  notifications (item 10). Still to try on a real application: the 9e email marks the job
+  applied, and the step-12 file picker.
+- **Open check: 8a step 3** (scraper vs. alerts count, method in `docs/history.md`,
+  2026-10-27), then decide on the profession.hu adapter (`docs/roadmap.md` §8).
+- Priority order and small open items: `docs/roadmap.md` §8. Small leftovers: the Logs of
+  Android steps 6–8, 10a and 10b, and the plans' deferred minors.
+
 ## 2026-11-11 — CI and the four kinds of tests
 
 - GitHub Actions runs the five checks on every push, then the end-to-end tests (Chromium
