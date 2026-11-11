@@ -98,6 +98,14 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   the name is the liked ad's title, shortened by `headline.py`'s `short_title()`, else
   the first job's title). `photo.py`
   (9d, web-safe): `photo_problem()`, is an upload a JPEG/PNG of at most `MAX_PHOTO_BYTES`.
+  `mirror.py` (Android step 15, web-safe): an edit in one approved CV reaching the other
+  language. `split_edit()` splits it into copied fields (`is_copied()`: contact, names,
+  dates, levels, CEFR levels; `cv_translate`'s split) written at once, and translated
+  ones queued as one `cv_mirror` request (`Change`: path, value, was); `aligned()`: the
+  two CVs pair item for item. `db/cv.py`'s `mirror_target()` finds the other approved CV
+  (none while a draft waits or the two don't pair). Schema 12 (migration `0012`) adds the
+  request kind `cv_mirror`; the worker translates with `CvReader.translate_texts()`
+  (`MIRROR_PROMPT`, `CV_MIRROR_VERSION`) and skips a field changed in the target since.
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
   (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; only `cv_*` calls count), logs every call

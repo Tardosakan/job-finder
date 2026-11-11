@@ -245,9 +245,9 @@ Repo `job-finder-android`. **Files:** create `ui/cv/CvItemRoute.kt`,
     (schema 11, the rollback point).
   - 2026-10-31: `git pull` (`bfea359..1169606`), `uv sync --frozen`, pytest 1460 passed,
     `job-finder init` → `user_version` 12; all four units started and `active`.
-- [ ] Phone: switch EN/HU; edit a job's title in EN and see "Hungarian updating…", then the
+- [x] Phone: switch EN/HU; edit a job's title in EN and see "Hungarian updating…", then the
   HU title translated; change a date and see it in HU at once; add a skill; remove it.
-- [ ] `docs/history.md` entry (rollback targets), roadmap §8 item 9, `docs/architecture.md`
+- [x] `docs/history.md` entry (rollback targets), roadmap §8 item 9, `docs/architecture.md`
   (`cv/mirror.py`, `cv_mirror`, schema 12), CLAUDE.md's "written by me" list.
 
 ## Log
@@ -274,3 +274,9 @@ Repo `job-finder-android`. **Files:** create `ui/cv/CvItemRoute.kt`,
   that millisecond is lost); an empty Add form adds an empty item; the edit page compares
   against the last loaded view; `0012` uses `INSERT … SELECT *`; stored text with spaces
   at its ends is resent once.
+- 2026-11-12, Task 8: phone check passed (EN/HU switch, a title edit showed "Hungarian
+  updating…" then the translation, a date reached HU at once, a skill added and removed).
+  Open, from the author: the mirror translates too word for word. Likely cause: it gets
+  only the changed lines, without the item around them (employer, tasks), so it has no
+  context for a natural wording (`MIRROR_PROMPT`, `translate_texts()` in `cv/ai.py`).
+  `is_copied()` was written by Claude (Task 1), so CLAUDE.md's list is unchanged.

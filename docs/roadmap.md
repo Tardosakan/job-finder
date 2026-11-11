@@ -395,7 +395,9 @@ names.
    in-app **Filters** (pick job types: a server endpoint that saves them; built as step 14,
    `docs/plan-android-step-14.md`, 2026-10-29); the **CV**: one
    language at a time with a switch, an edit that changes both (the server translates it),
-   an edit button you can see; **sort by distance** (a home place, each job's place as a
+   an edit button you can see (*done as step 15, `docs/plan-android-step-15.md`, deployed
+   2026-10-31, checked on the phone 2026-11-12; open: the mirror translates too word for
+   word*); **sort by distance** (a home place, each job's place as a
    distance).
 10. **Application tracking** (11). Started: the "you applied" email marks a liked job
    applied (9e, `docs/plan-phase-9e-applied-email.md`, 2026-10-29).

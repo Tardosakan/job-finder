@@ -24,8 +24,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **The author's master CV:** change the English title "Technical Technician" (e.g.
   Field Service Technician) and check the Hungarian one after the mirror; results per
   job would help most. Android editor for the portfolio: later (web first).
-- **Next:** step 15's phone check and docs (Task 8 of `docs/plan-android-step-15.md`),
-  sort by distance (roadmap §8 priority item 9), notifications (priority item 10), the
+- **Step 15 done** (2026-11-12): checked on the phone; open: the CV mirror translates too
+  word for word (`docs/plan-android-step-15.md` Log).
+- **Next:** sort by distance (roadmap §8 priority item 9), notifications (priority item 10), the
   8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV file name).
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.

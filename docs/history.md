@@ -4,6 +4,22 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Android step 15 checked on the phone
+
+Plan `docs/plan-android-step-15.md`, spec
+`docs/superpowers/specs/2026-10-30-cv-one-language-design.md`. Deployed 2026-10-31
+(server `1169606`, app `f098c66`, schema 12); rollback: server `bfea359` with the DB
+backup `job-finder-2026-10-30.db` (schema 11).
+
+- The app's master CV shows one language with an EN | HU switch, fold-out sections, ✎ Edit
+  per item on its own page, and + Add. An edit in one approved CV reaches the other:
+  names, dates and levels at once, wording through a `cv_mirror` request the worker
+  translates (Opus).
+- Phone check 2026-11-12: switch, title edit (translated after "Hungarian updating…"),
+  date (at once), add and remove a skill: all fine.
+- Open: the mirror translates too word for word; it sees only the changed lines, without
+  their item (plan Log). Deferred minors: the plan's Log.
+
 ## 2026-11-11 — Where we were after the CV file name (from CLAUDE.md)
 
 - **Everything is on the Asus** (2026-11-11): pulled to `0b43b73`, 1519 passed, web and
