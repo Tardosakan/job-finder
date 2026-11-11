@@ -120,6 +120,9 @@ school: a portfolio, projects, a gallery, "anything really that can be relevant"
   skills already differ per ad.
 - The new section's description is the author's text, translated, never reworded by
   the tailoring AI.
+- In code the list is `portfolio` (not `links`: `Contact.links` already exists and the
+  two would mix up in paths and labels). Its `name` is translated like other wording
+  ("Fotógaléria" is a word); only the URL is copied unchanged.
 
 ## The author's answers
 

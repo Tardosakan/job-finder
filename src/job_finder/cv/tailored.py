@@ -103,7 +103,8 @@ class TailoredCV(_Record):
     education: list[School]
     languages: list[Language]
     qualifications: list[Qualification]
-    portfolio: list[PortfolioItem] = []  # a default: older saved rows load
+    # A default: tailored CVs saved before the portfolio existed load with none.
+    portfolio: list[PortfolioItem] = Field(default_factory=list)
     stretches: list[Stretch]
 
 
