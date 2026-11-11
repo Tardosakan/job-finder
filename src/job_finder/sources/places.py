@@ -32,7 +32,9 @@ DEFAULT_RULE = PlaceRule(frozenset({"HU"}), ("EU", "EMEA", "Europe"))
 # Region words that include every country, so any rule's countries.
 EVERYWHERE = ("Worldwide", "Anywhere", "Global")
 
-# Names and codes looked for in place text: the EU members, the UK, the US and Canada.
+# Names and codes looked for in place text: the EU members, the rest of Europe, and the
+# countries ATS boards often name elsewhere. A country missing here leaves a text-only
+# place (Greenhouse, Teamtailor) "unclear", so it is kept: #146, "Shenzhen, China".
 _COUNTRIES: dict[str, tuple[str, ...]] = {
     "AT": ("Austria", "Österreich"),
     "BE": ("Belgium",),
@@ -64,7 +66,48 @@ _COUNTRIES: dict[str, tuple[str, ...]] = {
     "GB": ("United Kingdom", "UK", "England", "Scotland", "Wales"),
     "US": ("United States", "USA", "U.S."),
     "CA": ("Canada",),
+    # The rest of Europe
+    "CH": ("Switzerland", "Schweiz"),
+    "NO": ("Norway",),
+    "IS": ("Iceland",),
+    "RS": ("Serbia", "Srbija"),
+    "UA": ("Ukraine",),
+    "BA": ("Bosnia and Herzegovina", "Bosnia"),
+    "ME": ("Montenegro",),
+    "MK": ("North Macedonia",),
+    "AL": ("Albania",),
+    "MD": ("Moldova",),
+    "TR": ("Turkey", "Türkiye"),
+    # Elsewhere
+    "CN": ("China",),
+    "HK": ("Hong Kong",),
+    "TW": ("Taiwan",),
+    "JP": ("Japan",),
+    "KR": ("South Korea", "Korea"),
+    "IN": ("India",),
+    "SG": ("Singapore",),
+    "MY": ("Malaysia",),
+    "ID": ("Indonesia",),
+    "PH": ("Philippines",),
+    "VN": ("Vietnam", "Viet Nam"),
+    "TH": ("Thailand",),
+    "AU": ("Australia",),
+    "NZ": ("New Zealand",),
+    "IL": ("Israel",),
+    "AE": ("United Arab Emirates", "UAE", "Dubai"),
+    "SA": ("Saudi Arabia",),
+    "EG": ("Egypt",),
+    "ZA": ("South Africa",),
+    "NG": ("Nigeria",),
+    "MX": ("Mexico",),
+    "BR": ("Brazil",),
+    "AR": ("Argentina",),
+    "CL": ("Chile",),
+    "CO": ("Colombia",),
 }
+
+# Codes that are also English words ("Remote IN Europe"): found only by name.
+_NAME_ONLY = frozenset({"IN", "NO", "ID", "ME", "IS"})
 
 
 @cache
@@ -80,6 +123,7 @@ def mentions(text: str, words: Iterable[str]) -> bool:
 def countries_in(text: str) -> frozenset[str]:
     """Country codes named in free place text, by name or as an upper-case code."""
     codes = set(re.findall(r"(?<![\w.])[A-Z]{2}(?!\w)", text)) & _COUNTRIES.keys()
+    codes -= _NAME_ONLY
     codes |= {code for code, names in _COUNTRIES.items() if mentions(text, names)}
     return frozenset(codes)
 

@@ -494,8 +494,10 @@ gaps. Neither is planned yet.
 
 Each is too small for its own phase; fix one when it is next to other work.
 
-1. **#146 (Shenzhen, China) got past the place filter.** Find which part of the card's
-   `CardPlace` let it through (`places.py`, `place_verdict()`).
+1. ~~**#146 (Shenzhen, China) got past the place filter.**~~ *Fixed 2026-11-11: Greenhouse
+   and Teamtailor give text only, and `countries_in()` knew no country outside the EU, UK,
+   US and Canada, so "China" left it "unclear" (kept). `place_verdict()` was right; the
+   country list now covers the rest of Europe and the countries ATS boards often name.*
 2. ~~**`ranked --hidden` doesn't print reason lines.**~~ *Checked 2026-10-23 (R3): it
    does, the same loop prints both piles; `test_ranked_hidden_lists_hide_reason` covers it.*
 3. **"developer role" rule vs the "software development" family:** the keyword rule and the

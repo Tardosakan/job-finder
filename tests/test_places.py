@@ -61,6 +61,12 @@ def test_default_rule() -> None:
         ("London, United Kingdom", {"GB"}),
         ("Berlin, Germany; Vienna, Austria", {"DE", "AT"}),
         ("Toronto, Canada", {"CA"}),
+        ("Shenzhen, China", {"CN"}),  # #146: no country found, so it was kept
+        ("Bengaluru, India", {"IN"}),
+        ("Singapore", {"SG"}),
+        ("Zürich, Switzerland", {"CH"}),
+        ("Belgrade, Serbia", {"RS"}),
+        ("Remote IN Europe", set()),  # a code that is also a word counts only by name
         ("Remote - EMEA", set()),
         ("Hungarian speaking", set()),  # a word that starts like a name is not it
         ("", set()),
@@ -68,6 +74,13 @@ def test_default_rule() -> None:
 )
 def test_countries_in(text: str, countries: set[str]) -> None:
     assert places.countries_in(text) == frozenset(countries)
+
+
+def test_greenhouse_style_place_outside_europe_is_dropped() -> None:
+    # Greenhouse gives only text: a named country outside the rule must drop the job.
+    text = "Shenzhen, China"
+    place = CardPlace(places.countries_in(text), text, None)
+    assert places.place_verdict(place, DEFAULT_RULE) == "drop"
 
 
 def test_mentions_whole_words_only() -> None:
