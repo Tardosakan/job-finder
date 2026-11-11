@@ -29,7 +29,12 @@ from job_finder.db.tailored import (
 )
 from job_finder.web.app import create_app
 from job_finder.web.strings import t
-from job_finder.web.tailored import ERROR_KEYS, error_text, tailored_stage
+from job_finder.web.tailored import (
+    ERROR_KEYS,
+    error_text,
+    pdf_filename,
+    tailored_stage,
+)
 
 NOW = datetime(2026, 10, 28, 9, 0).astimezone()
 OTHER = {"Tailscale-User-Login": "b@example.com", "Content-Type": "application/json"}
@@ -613,9 +618,7 @@ def test_pdf_only_when_approved(client, db_path):
     assert response.headers["content-type"] == "application/pdf"
     assert response.headers["cache-control"] == "no-store"
     disposition = response.headers["content-disposition"]
-    assert (
-        disposition == 'inline; filename="CV - Eva & Fiai Kft. - Rendszergazda 1.pdf"'
-    )
+    assert disposition == 'inline; filename="Teszt Elek - CV - Eva & Fiai Kft.pdf"'
     assert response.content.startswith(b"%PDF")
 
 
@@ -990,7 +993,7 @@ def test_saved_row_carries_cv(client, db_path):
     by_decision = {r["decision_id"]: r["cv"] for r in rows}
     approved = by_decision[first]
     assert approved["stage"] == "approved"
-    assert approved["pdf_name"] == "CV - - - Rendszergazda 1.pdf"
+    assert approved["pdf_name"] == "Teszt Elek - CV.pdf"
     other = next(cv for d, cv in by_decision.items() if d != first)
     assert other["stage"] in ("queued", "none") and other["pdf_name"] is None
 
@@ -1001,3 +1004,40 @@ def test_saved_row_draft_has_no_pdf_name(client, db_path):
     [row] = client.get("/api/saved", headers=ME).json()["jobs"]
     assert (row["cv"]["stage"], row["cv"]["tailored_id"]) == ("draft", tid)
     assert row["cv"]["pdf_name"] is None
+
+
+@pytest.mark.parametrize(
+    ("person", "company", "expected"),
+    [
+        ("Teszt Elek", "Veeva", "Teszt Elek - CV - Veeva.pdf"),
+        ("Kovács Éva", "Árvíztűrő Kft.", "Kovacs Eva - CV - Arvizturo Kft.pdf"),
+        ("Teszt Elek", None, "Teszt Elek - CV.pdf"),
+        (None, "Veeva", "CV - Veeva.pdf"),
+        ("  ", "  ", "CV.pdf"),
+        ("Teszt Elek", 'A/B "C"', "Teszt Elek - CV - AB C.pdf"),
+    ],
+)
+def test_pdf_filename(person, company, expected):
+    assert pdf_filename(person, company) == expected
+
+
+def test_pdf_name_uses_the_other_language_master(client, db_path):
+    # Only an English master CV: the Hungarian tailored CV still gets the name.
+    _master(db_path)
+    conn = _db(db_path)
+    conn.execute("UPDATE master_cvs SET language = 'en'")
+    conn.commit()
+    conn.close()
+    decision = _swipe(client, 1)
+    _stored(db_path, decision, "approved")
+    _requests_done(db_path, decision)
+    [row] = client.get("/api/saved", headers=ME).json()["jobs"]
+    assert row["cv"]["pdf_name"] == "Teszt Elek - CV.pdf"
+
+
+def test_pdf_name_without_a_master(client, db_path):
+    decision = _swipe(client, 1)
+    _stored(db_path, decision, "approved")
+    _requests_done(db_path, decision)
+    [row] = client.get("/api/saved", headers=ME).json()["jobs"]
+    assert row["cv"]["pdf_name"] == "CV.pdf"

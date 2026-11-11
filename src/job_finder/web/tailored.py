@@ -20,7 +20,7 @@ from job_finder.cv.tailor_checks import (
     tailor_marks,
 )
 from job_finder.cv.tailored import TailoredCV
-from job_finder.db.cv import approved_cv
+from job_finder.db.cv import CvLanguage, approved_cv
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
@@ -126,13 +126,13 @@ def saved_cv(
     *,
     cap: float,
     now: datetime,
+    person: str | None,
     company: str | None,
-    title: str,
 ) -> SavedCv:
     text = None
     if state.stage in ("failed", "refused"):
         text = error_text(conn, state.error, cap=cap, now=now)
-    name = pdf_filename(company, title) if state.stage == "approved" else None
+    name = pdf_filename(person, company) if state.stage == "approved" else None
     return SavedCv(
         stage=state.stage, text=text, tailored_id=state.tailored_id, pdf_name=name
     )
@@ -301,12 +301,31 @@ def fresh_pdf(checked: Checked) -> bool:
     )
 
 
-def pdf_filename(company: str | None, title: str) -> str:
-    """ "CV - <company> - <title>.pdf" in plain ASCII: accents folded, the rest dropped."""
-    name = f"CV - {company or '-'} - {title}"
-    folded = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+def person_name(
+    conn: sqlite3.Connection, profile_id: int, language: CvLanguage
+) -> str | None:
+    """The name on the approved master CV in that language, else in the other one."""
+    other: CvLanguage = "en" if language == "hu" else "hu"
+    for lang in (language, other):
+        if master := approved_cv(conn, profile_id, lang):
+            return master.contact.name
+    return None
+
+
+def pdf_filename(person: str | None, company: str | None) -> str:
+    """ "<person> - CV - <company>.pdf" in plain ASCII (what the employer sees).
+
+    Accents are folded, quotes and slashes dropped; a missing part is left out.
+    """
+    parts = [_ascii(p) for p in (person, "CV", company) if p]
+    stem = " - ".join(p for p in parts if p)
+    return stem.rstrip(".") + ".pdf"
+
+
+def _ascii(text: str) -> str:
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     clean = "".join(c for c in folded if c.isprintable() and c not in '"\\/')
-    return " ".join(clean.split()) + ".pdf"
+    return " ".join(clean.split())
 
 
 # ---- The page: each section of the CV, in the set's order ------------------------

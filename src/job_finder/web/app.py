@@ -160,6 +160,7 @@ from job_finder.web.tailored import (
     check,
     fresh_pdf,
     pdf_filename,
+    person_name,
     saved_cv,
     tailored_sections,
     tailored_stage,
@@ -392,14 +393,15 @@ def create_app(settings: Settings) -> FastAPI:
         requests = latest_for_decisions(conn, profile_id)
         stored = account_tailored(conn, profile_id)
         now = datetime.now().astimezone()
+        names = {lang: person_name(conn, profile_id, lang) for lang in ("hu", "en")}
         return {
             (d := job["decision_id"]): saved_cv(
-                tailored_stage(requests.get(d), stored.get(d), decision_id=d),
+                tailored_stage(requests.get(d), (cv := stored.get(d)), decision_id=d),
                 conn,
                 cap=settings.ai_monthly_cap_usd,
                 now=now,
+                person=names[cv.language] if cv else None,
                 company=job["company"],
-                title=job["title"],
             )
             for job in jobs
         }
@@ -951,7 +953,8 @@ def create_app(settings: Settings) -> FastAPI:
             if pdf is None or stored is None:
                 raise HTTPException(404, t("cv.tailored.gone"))
             job = check(conn, stored, style).out
-        filename = pdf_filename(job.company, job.title)
+            person = person_name(conn, profile_id, stored.language)
+        filename = pdf_filename(person, job.company)
         return Response(
             pdf,
             media_type="application/pdf",
