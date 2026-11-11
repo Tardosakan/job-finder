@@ -112,6 +112,9 @@ Allowed (green):
 - Stronger verbs.
 - The ad's own words for skills the person really has.
 - A summary written for this job.
+- Portfolio: pick the items that show work this ad cares about, best first; none \
+when none fits; never pick one only to fill the section. Links, names and \
+descriptions are filled in by code: never write a link.
 - headline: the job you write this CV for, as the ad names it, in short, in the CV's \
 language, always: keep the ad's own title when it is already in that language; \
 otherwise translate it (a Hungarian CV for "Application Support Specialist" says \

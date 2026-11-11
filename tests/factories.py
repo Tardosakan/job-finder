@@ -186,6 +186,7 @@ def sample_tailor_answer() -> "TailorAnswer":
         education=[0],
         languages=[0],
         qualifications=[],
+        portfolio=[0],
         stretches=[],
     )
 

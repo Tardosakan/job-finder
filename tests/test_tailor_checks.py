@@ -92,6 +92,36 @@ def test_build_puts_an_ongoing_school_first():
     assert [s.school for s in cv.education] == ["Új Egyetem", "Régi Iskola"]
 
 
+def test_build_copies_portfolio_by_index():
+    cv, problems = build_tailored(_answer(portfolio=[0]), sample_cv())
+    assert problems == []
+    assert cv.portfolio == [sample_cv().portfolio[0]]
+
+
+def test_build_portfolio_may_be_empty():
+    assert build_tailored(_answer(portfolio=[]), sample_cv())[0].portfolio == []
+
+
+def test_build_reports_bad_portfolio_index():
+    _, problems = build_tailored(_answer(portfolio=[7]), sample_cv())
+    assert problems == ["portfolio: no item 7"]
+
+
+def test_build_copies_project_url():
+    cv, _ = build_tailored(sample_tailor_answer(), sample_cv())
+    assert cv.projects[0].url == sample_cv().projects[cv.projects[0].source].url
+
+
+def test_old_saved_tailored_cv_loads():
+    # Tailored CVs saved before the portfolio existed (2026-11-11).
+    raw = _built().model_dump()
+    del raw["portfolio"]
+    for project in raw["projects"]:
+        del project["url"]
+    cv = TailoredCV.model_validate(raw)
+    assert cv.portfolio == [] and all(p.url is None for p in cv.projects)
+
+
 def test_build_drops_bad_and_double_index():
     answer = _answer(
         experience=[

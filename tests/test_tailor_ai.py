@@ -23,6 +23,7 @@ def _answer() -> TailorAnswer:
         education=[],
         languages=[],
         qualifications=[],
+        portfolio=[],
         stretches=[],
     )
 
@@ -193,3 +194,11 @@ def test_prompt_rules_do_not_pull_apart():
     assert "Wanting to grow is a wish, not such a trait" in TAILOR_PROMPT
     assert "szereztem tapasztalatot" not in TAILOR_PROMPT
     assert "felé tartó" not in TAILOR_PROMPT  # no fill-in shapes to copy
+
+
+def test_prompt_picks_portfolio_without_writing_links():
+    # 2026-11-11: the AI picks portfolio items by index; code copies the links.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "Portfolio: pick" in TAILOR_PROMPT
+    assert "never write a link" in TAILOR_PROMPT

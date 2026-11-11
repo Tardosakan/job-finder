@@ -14,6 +14,7 @@ from job_finder.cv.model import (
     CvDate,
     Language,
     MasterCV,
+    PortfolioItem,
     Qualification,
     School,
     SkillLevel,
@@ -59,6 +60,7 @@ class TailorAnswer(_Record):
     education: list[int]
     languages: list[int]
     qualifications: list[int]
+    portfolio: list[int]
     stretches: list[Stretch] = Field(
         description="Every wording that claims more than the master CV does."
     )
@@ -82,6 +84,7 @@ class TailoredProject(_Record):
     start: CvDate
     end: CvDate
     description: str
+    url: str | None = None  # a default: rows saved before project links load
 
 
 class TailoredSkill(_Record):
@@ -100,6 +103,7 @@ class TailoredCV(_Record):
     education: list[School]
     languages: list[Language]
     qualifications: list[Qualification]
+    portfolio: list[PortfolioItem] = []  # a default: older saved rows load
     stretches: list[Stretch]
 
 
@@ -161,6 +165,7 @@ def build_tailored(
                 start=project.start,
                 end=project.end,
                 description=answer.projects[pick].description,
+                url=project.url,
             ),
         )
         for pick, index, project in _picked(
@@ -197,6 +202,8 @@ def build_tailored(
         "qualifications", answer.qualifications, master.qualifications, problems
     )
     moves["qualifications"] = {pick: i for i, (pick, _, _) in enumerate(qualifications)}
+    portfolio = _picked("portfolio", answer.portfolio, master.portfolio, problems)
+    moves["portfolio"] = {pick: i for i, (pick, _, _) in enumerate(portfolio)}
 
     cv = TailoredCV(
         headline=answer.headline,
@@ -207,6 +214,7 @@ def build_tailored(
         education=[school for _, school in education],
         languages=[language for _, _, language in languages],
         qualifications=[q for _, _, q in qualifications],
+        portfolio=[item for _, _, item in portfolio],
         stretches=[
             Stretch(path=path, before=s.before)
             for s in answer.stretches
