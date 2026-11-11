@@ -266,3 +266,10 @@ The full usage guide (preferences, health checks, backups, the systemd timers) i
 - Cross-source dedup matches titles word for word, so an English and a Hungarian title
   for the same job stay two cards.
 - I'm not a lawyer: the terms findings record what the documents say, not legal advice.
+
+## Data credits
+
+- Settlement names and counties: the KSH settlement list (Helységnévtár, 2025),
+  Hungarian Central Statistical Office.
+- Coordinates: [GeoNames](https://www.geonames.org/), CC BY 4.0. Both were joined into
+  `src/job_finder/data/hu_towns.csv` by `scripts/build_towns.py`.
