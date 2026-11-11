@@ -367,6 +367,26 @@ def test_new_claim_in_summary_and_description():
     ]
 
 
+def test_the_goal_line_is_a_wish_not_a_claim():
+    # The author, 2026-11-11: "Goal: to grow in DevOps" was a red new claim and the CV
+    # could not be approved; the goal names where the person wants to go, not what
+    # they have done. A name in the other lines still counts.
+    cv = _with(
+        _built(),
+        summary="Expert in Kubernetes.\nGoal: to grow in DevOps and Terraform.",
+    )
+    marks = tailor_marks(cv, sample_master_for_tailoring(), STYLE)
+    assert marks == [Mark("summary", "red", "cv.mark.new_claim", "Kubernetes")]
+    hu = _with(_built(), summary="Célom: a DevOps területén fejlődni.")
+    assert tailor_marks(hu, sample_master_for_tailoring(), STYLE) == []
+
+
+def test_a_banned_phrase_in_the_goal_line_still_counts():
+    # The goal skips only the new-claims check, not the rules.
+    cv = _with(_built(), summary="Célom: egyre nagyobb felelősséget vállalni.")
+    assert "cv.problem.banned: felelősséget vállal" in _problems(cv)
+
+
 def test_skill_without_source_red():
     cv = _built()
     skill = cv.skills[0].model_copy(update={"sources": []})

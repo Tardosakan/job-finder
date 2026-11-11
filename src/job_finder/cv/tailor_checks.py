@@ -208,6 +208,20 @@ def _known_name(word: str, start: bool, known: set[str]) -> bool:
     )
 
 
+# The summary's goal line: a wish, not a claim (the author, 2026-11-11: "Goal: to grow
+# in DevOps" blocked the approval). The prompt says so too: never a stretch.
+_GOAL_LABELS = ("célom:", "goal:")
+
+
+def _without_goal(summary: str) -> str:
+    """The summary without its goal line, for the new-claims check."""
+    return "\n".join(
+        line
+        for line in summary.splitlines()
+        if not line.strip().casefold().startswith(_GOAL_LABELS)
+    )
+
+
 def _free_texts(cv: TailoredCV) -> list[tuple[str, str, bool]]:
     """(path, text, lone) for every field the AI or the author writes."""
     return [
@@ -247,6 +261,8 @@ def tailor_marks(
     for path, text, lone in _free_texts(cv):
         if path.startswith("skills["):
             continue
+        if path == "summary":
+            text = _without_goal(text)
         claims = new_claims(text, known, lone=lone, ad_names=ad_names)
         if claims:
             marks.append(Mark(path, "red", "cv.mark.new_claim", ", ".join(claims)))
