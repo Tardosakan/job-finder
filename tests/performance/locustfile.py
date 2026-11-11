@@ -8,9 +8,9 @@
 -u: how many phones at once; -r: how many start per second; -t: how long.
 
 What it found (2026-11-11, dev PC, 10,000 jobs): one phone gets the feed in about 0.9 s,
-but requests at the same time slow each other down far more than they should (4 at once:
-13 s each; 20 at once: none finish). Not a problem for one person on one phone; noted in
-docs/roadmap.md §8 (small open items).
+but requests at the same time slowed each other down far more than they should (4 at once:
+13 s each; 20 at once: none finished). Fixed the same day (docs/roadmap.md §8, small open
+items, 9): 4 at once 1.3 s, 20 at once 10.6 s, waiting in line for one ranking at a time.
 """
 
 from locust import HttpUser, between, task

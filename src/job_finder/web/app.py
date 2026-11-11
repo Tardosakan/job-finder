@@ -9,6 +9,7 @@ import binascii
 import hashlib
 import json
 import sqlite3
+import threading
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -286,13 +287,24 @@ def create_app(settings: Settings) -> FastAPI:
         """The account the middleware found for this request's login."""
         return request.state.account_id
 
+    # One whole feed is ranked at a time. Python's sqlite3 lets go of the GIL on
+    # every row and takes it back, so feeds read in threads at the same time fight
+    # over it on each of their thousands of rows: 4 at once took 13 s each, one
+    # after another about 3 s for the last (roadmap §8, small open items).
+    ranking = threading.Lock()
+
+    def ranked_now(
+        conn: sqlite3.Connection, profile_id: int, prefs: Sequence[Preference]
+    ) -> FeedResult:
+        with ranking:
+            return ranked_jobs(conn, profile_id, prefs, now=datetime.now().astimezone())
+
     def feed_now(
         conn: sqlite3.Connection, profile_id: int
     ) -> tuple[FeedResult, list[Preference]]:
         """The ranked feed and the enabled preferences it was ranked by."""
         prefs = list_preferences(conn, profile_id, enabled_only=True)
-        now = datetime.now().astimezone()
-        return ranked_jobs(conn, profile_id, prefs, now=now), prefs
+        return ranked_now(conn, profile_id, prefs), prefs
 
     def page(request: Request, name: str, conn: sqlite3.Connection, **context):
         theme = request.cookies.get(THEME_COOKIE)
@@ -416,12 +428,7 @@ def create_app(settings: Settings) -> FastAPI:
         """Read-only: every rule with what it does, and for a hide rule how many of
         the feed's jobs it hides (counted as if on when it is switched off)."""
         prefs = list_preferences(conn, profile_id)
-        result = ranked_jobs(
-            conn,
-            profile_id,
-            [p for p in prefs if p.enabled],
-            now=datetime.now().astimezone(),
-        )
+        result = ranked_now(conn, profile_id, [p for p in prefs if p.enabled])
         counts = hide_counts(result.visible + result.hidden, prefs)
         return filter_lines(prefs, counts, len(result.hidden))
 

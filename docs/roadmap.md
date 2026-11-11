@@ -513,11 +513,13 @@ Each is too small for its own phase; fix one when it is next to other work.
 8. **A `weekly_hours` fact** for part-time hourly jobs, so the card can show their monthly
    estimate (`docs/plan-restyle.md`, R4, "Salary, hourly jobs"). A prompt change: optional
    `Facts` field, `PROMPT_VERSION` bump, re-read, fact check.
-9. **Feed requests at the same time slow each other down far too much** (found by the
-   load test, 2026-11-11, `tests/performance/locustfile.py`): with 10,000 jobs one
-   `/api/feed` takes 0.8 s, 4 at once take 13 s each, 20 at once never finish. Ranking
-   alone in threads scales normally, and a shorter GIL switch interval changed nothing,
-   so the cause is elsewhere in the request. No problem for one phone; matters for stage B.
+9. ~~**Feed requests at the same time slow each other down far too much**~~ (found by the
+   load test, 2026-11-11, `tests/performance/locustfile.py`). *Fixed 2026-11-11: Python's
+   sqlite3 lets go of the GIL on every row and takes it back, so feeds read in threads at
+   once fought over it on each row (processes and one long query scaled fine). The web app
+   now ranks one feed at a time (a lock around `ranked_jobs`). Load test, 10,000 jobs:
+   4 phones 13 s → 1.3 s average; 20 phones now all finish (10.6 s, a queue: the server
+   ranks about 1.3 feeds a second). More than that needs a faster feed or a cache.*
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

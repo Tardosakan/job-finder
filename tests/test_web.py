@@ -1730,3 +1730,43 @@ def test_web_never_imports_costly_modules():
             del sys.modules[name]
         sys.modules.update(saved)
     assert loaded == []
+
+
+# --- ranking one feed at a time ----------------------------------------------------
+
+
+def test_feeds_at_the_same_time_rank_one_after_another(client, monkeypatch):
+    # Python's sqlite3 hands the GIL back on every row, so feeds ranked in threads at
+    # the same time fight over it on each row: 4 at once took 13 s each instead of
+    # about 3 (the load test, roadmap §8 small item 9). One at a time is faster.
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    import job_finder.web.app as web_app
+
+    real = web_app.ranked_jobs
+    guard = threading.Lock()
+    running = most = 0
+
+    def slow_ranked_jobs(*args, **kwargs):
+        nonlocal running, most
+        with guard:
+            running += 1
+            most = max(most, running)
+        try:
+            threading.Event().wait(0.2)  # long enough for the others to arrive
+            return real(*args, **kwargs)
+        finally:
+            with guard:
+                running -= 1
+
+    monkeypatch.setattr(web_app, "ranked_jobs", slow_ranked_jobs)
+    with ThreadPoolExecutor(3) as pool:
+        codes = list(
+            pool.map(
+                lambda path: client.get(path, headers=ME).status_code,
+                ["/", "/api/feed", "/filters"],
+            )
+        )
+    assert codes == [200, 200, 200]
+    assert most == 1
