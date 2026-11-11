@@ -37,3 +37,14 @@ dev = [
 
 [tool.ruff]
 extend-exclude = ["docs"]
+
+[tool.pytest.ini_options]
+# The plain `uv run pytest` runs unit and integration tests only; e2e and performance
+# have their own commands (a `-m` on the command line replaces this one).
+addopts = "--strict-markers -m 'not e2e and not performance'"
+markers = [
+    "unit: one piece on its own, made-up input",
+    "integration: real parts together (a real SQLite file, the real web app, a process)",
+    "e2e: the whole app as a user drives it (tests/e2e/)",
+    "performance: speed limits (tests/performance/)",
+]
