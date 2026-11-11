@@ -1,5 +1,7 @@
 # job-finder
 
+[![CI](https://github.com/Tardosakan/job-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/Tardosakan/job-finder/actions/workflows/ci.yml)
+
 I'm a business administration student moving into IT and cybersecurity.
 Searching for entry-level jobs meant checking several sites every day,
 reading every ad, and then rewriting my CV and a cover letter for each

@@ -1,0 +1,36 @@
+# Runs on GitHub's machines for every push: the five checks from CLAUDE.md, then the
+# end-to-end and performance tests. A red run here means: don't deploy to the Asus yet.
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Read the code, nothing more: the runs never write to the repo.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Five checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install (exactly from uv.lock)
+        run: uv sync --frozen
+      - name: Unit and integration tests
+        run: uv run pytest
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Types
+        run: uv run pyright
+      - name: JavaScript syntax
+        run: sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'
