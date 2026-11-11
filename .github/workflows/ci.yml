@@ -34,3 +34,26 @@ jobs:
         run: uv run pyright
       - name: JavaScript syntax
         run: sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'
+
+  e2e:
+    name: End-to-end (real browser)
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install (exactly from uv.lock)
+        run: uv sync --frozen
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: uv run pytest tests/e2e -m e2e --tracing retain-on-failure
+      - name: Keep the browser traces of a failed test
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
