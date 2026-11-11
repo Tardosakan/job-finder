@@ -4,6 +4,63 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-11 — Where we were after the CV file name (from CLAUDE.md)
+
+- **Everything is on the Asus** (2026-11-11): pulled to `0b43b73`, 1519 passed, web and
+  worker restarted. No schema change. Live: the feed lock (`0d4bb4a`), backups 600 and
+  quiet closed pipe (`1003c15`), #146 place filter (`d03ce71`), and the CV file name.
+- **CV file name** `<name> - CV - <company>.pdf` (server `eb205b2`, app `0af7634`): the
+  name comes from the approved master CV; the picker shows it, with the job title as its
+  summary. Checked on the phone. Wish for later: roadmap §8 small item 10 (CVs in the
+  picker's Recent view).
+- **The applied email was not a bug:** it is read only by the 07:00 collect; the user
+  had marked the job by hand before that, so the match was skipped as already applied.
+  The author keeps the daily check (no hourly inbox check).
+- **CI** (`docs/plan-ci.md`): five checks, e2e and performance on every push; speed
+  limits ranking 2 s, feed 2.5 s. Warning to clear some day: `actions/checkout@v4` and
+  `astral-sh/setup-uv@v6` target the deprecated Node 20. The repo is still private.
+- **Next:** step 15's phone check and docs (Task 8 of `docs/plan-android-step-15.md`).
+  Then the master CV to-do (licence, English proof, goal, MATE, results per job), sort by
+  distance (roadmap §8 priority item 9), notifications (priority item 10), the 8a step 3
+  check.
+  Previous note: `docs/history.md`, 2026-11-11 (after the feed slowdown fix).
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
+## 2026-11-11 — CV rules, portfolio and links, the summary fixes
+
+Plan `docs/plan-cv-portfolio.md`, spec
+`docs/superpowers/specs/2026-11-11-cv-rules-and-links-design.md`. Deployed in five pulls
+the same day (`8695ddd`, `ae3abe2`, `de8a1b4`, `ed3e3ab`, `e50ecbc`); rollback target
+`94c34ba` (what the Asus ran before). No schema change: the CV is JSON, old rows load
+with an empty portfolio (`load_master`).
+
+- **Portfolio & links:** `MasterCV.portfolio` (name, url, description), `Project.url`;
+  the AI picks by index, code copies every link (`cv/links.py`: `href`, `display_url`).
+  An item with no description counts only when its name alone fits the ad. The import
+  sorts profile links (contact) from work links (portfolio) and mends a link the PDF
+  broke. Android: no change (it ignores unknown keys); its editor for the section later.
+- **Layout:** a school with a start and no end prints "– jelenleg" / "– present" and
+  sorts first (`ongoing()`); languages in two columns, levels grey; date column 31 mm.
+- **Summary rules, rules only** (the author: "nothing concrete in it, just rules"): three
+  labelled lines kept; the goal is growth in the ad's industry, built from the
+  experience and the ad, never from the old master goal (it named one career and
+  "pályakezdő"). Fitting the ad matters, not new wording each time (the author: "you
+  don't have to change it in every CV"); "felelősséget vállal" banned.
+- **Opus writes the tailored CVs** (`TAILOR_MODEL`): Sonnet wrote "feladatokat vinni" and
+  claimed an industry the person never worked in; Opus 4 of 4 right. Code ends every
+  summary line with a full stop.
+- **Checks:** the goal line is a wish, not a new claim ("Goal: to grow in DevOps" had
+  blocked the approval); `doubled_word()` finds a root said twice ("Technical
+  Technician", from a word-for-word translation of "Műszaki technikus"): a yellow mark on
+  a tailored CV, a highlight on a translated draft; the translate and mirror prompts name
+  titles as CVs do.
+- **Versions:** `cv-tailor-v12`, `cv-import-v3`, `cv-translate-v4`, `cv-mirror-v3`.
+- **Deferred minors** (final review): edge links (`https:x.hu`, `https://` with no host,
+  `//x`, `HTTPS://` not stripped for display); a `cv-style.toml` whose section sets
+  lack "portfolio" hides it (none on the Asus); `ongoing()` trusts the import to put a
+  lone year in `end`.
+
 ## 2026-11-11 — Where we were after the feed slowdown fix (from CLAUDE.md)
 
 - **Feed slowdown fixed and pushed** (`0d4bb4a`, CI green): Python's sqlite3 lets go of

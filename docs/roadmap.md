@@ -387,7 +387,10 @@ names.
    for one); next here: **the photo upload** for the CV's photo slot.
    **Layout B and the researched wording** (2026-11-10, `docs/plan-cv-layout.md`): the
    classic Hungarian layout, birth date + licence, the profile-style summary, verb
-   bullets. Open: an English CV check, and results in the master CV.
+   bullets. **Rules, portfolio and links** (2026-11-11, `docs/plan-cv-portfolio.md`):
+   summary rules without samples, a "Portfólió és linkek" section, Opus writes the CVs,
+   a root said twice is caught. Open: results in the master CV; the Android editor for
+   the portfolio.
 9. **The author's phone list (2026-10-29)**, after step 13 (`docs/plan-android-step-13.md`):
    in-app **Filters** (pick job types: a server endpoint that saves them; built as step 14,
    `docs/plan-android-step-14.md`, 2026-10-29); the **CV**: one
@@ -524,6 +527,10 @@ Each is too small for its own phase; fix one when it is next to other work.
     Android's picker opens on its own sources (e.g. "Photos & videos"), so Job Finder takes
     one extra tap. App only: `CvDocumentsProvider` sets `FLAG_SUPPORTS_RECENTS` on its root
     and answers `queryRecentDocuments()` with the newest approved CVs.
+11. **CV links, the deferred minors** (final review, 2026-11-11): edge links pass or
+    print oddly (`https:x.hu`, `https://` with no host, `//x`, `HTTPS://` not stripped
+    for display); `ongoing()` trusts the import to put a lone year in `end` (an import
+    prompt line could say so).
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

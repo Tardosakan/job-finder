@@ -11,26 +11,22 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-11, after the CV file name)
+## Where we are (2026-11-11, after the CV rules and portfolio)
 
-- **Everything is on the Asus** (2026-11-11): pulled to `0b43b73`, 1519 passed, web and
-  worker restarted. No schema change. Live: the feed lock (`0d4bb4a`), backups 600 and
-  quiet closed pipe (`1003c15`), #146 place filter (`d03ce71`), and the CV file name.
-- **CV file name** `<name> - CV - <company>.pdf` (server `eb205b2`, app `0af7634`): the
-  name comes from the approved master CV; the picker shows it, with the job title as its
-  summary. Checked on the phone. Wish for later: roadmap §8 small item 10 (CVs in the
-  picker's Recent view).
-- **The applied email was not a bug:** it is read only by the 07:00 collect; the user
-  had marked the job by hand before that, so the match was skipped as already applied.
-  The author keeps the daily check (no hourly inbox check).
-- **CI** (`docs/plan-ci.md`): five checks, e2e and performance on every push; speed
-  limits ranking 2 s, feed 2.5 s. Warning to clear some day: `actions/checkout@v4` and
-  `astral-sh/setup-uv@v6` target the deprecated Node 20. The repo is still private.
-- **Next:** step 15's phone check and docs (Task 8 of `docs/plan-android-step-15.md`).
-  Then the master CV to-do (licence, English proof, goal, MATE, results per job), sort by
-  distance (roadmap §8 priority item 9), notifications (priority item 10), the 8a step 3
-  check.
-  Previous note: `docs/history.md`, 2026-11-11 (after the feed slowdown fix).
+- **Everything is on the Asus** (2026-11-11): pulled to `e50ecbc`, web and worker
+  restarted. No schema change. Rollback target for the CV work: `94c34ba`.
+- **CV work live** (`docs/plan-cv-portfolio.md`, spec
+  `docs/superpowers/specs/2026-11-11-cv-rules-and-links-design.md`): a "Portfólió és
+  linkek" section (the AI picks items, code copies links), project links, school
+  "– jelenleg", languages in columns; summary rules without samples
+  (`cv-tailor-v12`); Opus writes the tailored CVs; the goal line is never a new claim;
+  a root said twice ("Technical Technician") gets a yellow mark. History: 2026-11-11.
+- **The author's master CV:** change the English title "Technical Technician" (e.g.
+  Field Service Technician) and check the Hungarian one after the mirror; results per
+  job would help most. Android editor for the portfolio: later (web first).
+- **Next:** step 15's phone check and docs (Task 8 of `docs/plan-android-step-15.md`),
+  sort by distance (roadmap §8 priority item 9), notifications (priority item 10), the
+  8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV file name).
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 
