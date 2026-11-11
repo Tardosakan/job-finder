@@ -59,6 +59,10 @@ uv run pyright
 sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'
 ```
 
+The end-to-end and performance tests are not among the five (they are slower; CI runs them
+on every push): `uv run pytest tests/e2e -m e2e` and
+`uv run pytest tests/performance -m performance`. Plan: `docs/plan-ci.md`.
+
 `node --check` takes one file per call (extra arguments go to the script), hence the loop that
 stops at the first error.
 

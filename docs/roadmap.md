@@ -513,6 +513,11 @@ Each is too small for its own phase; fix one when it is next to other work.
 8. **A `weekly_hours` fact** for part-time hourly jobs, so the card can show their monthly
    estimate (`docs/plan-restyle.md`, R4, "Salary, hourly jobs"). A prompt change: optional
    `Facts` field, `PROMPT_VERSION` bump, re-read, fact check.
+9. **Feed requests at the same time slow each other down far too much** (found by the
+   load test, 2026-11-11, `tests/performance/locustfile.py`): with 10,000 jobs one
+   `/api/feed` takes 0.8 s, 4 at once take 13 s each, 20 at once never finish. Ranking
+   alone in threads scales normally, and a shorter GIL switch interval changed nothing,
+   so the cause is elsewhere in the request. No problem for one phone; matters for stage B.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

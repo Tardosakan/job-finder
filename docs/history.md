@@ -4,6 +4,17 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-11 — CI and the four kinds of tests
+
+- GitHub Actions runs the five checks on every push, then the end-to-end tests (Chromium
+  through Playwright on the real server: feed order, swipe right → Saved, swipe left,
+  the detail; and the collect from an alert email) and the benchmarks (ranking and
+  `/api/feed` on 10,000 made-up jobs). Badge and "Testing" section in the README.
+  Design `docs/superpowers/specs/2026-11-11-ci-and-test-kinds-design.md`, plan + Log
+  `docs/plan-ci.md`. No app code changed, no deploy needed.
+- The Locust load test found that feed requests at the same time slow each other down
+  far too much (roadmap §8, small open items, 9).
+
 ## 2026-10-29 — Where we were after Android step 14 (job types edited in the app) (from CLAUDE.md)
 
 - **Step 14 is on the Asus** (server `48c0961`, app `5aa9dd4`; rollback target `0fab000`,
