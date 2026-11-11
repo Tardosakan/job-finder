@@ -18,6 +18,7 @@ SECTIONS = frozenset(
         "education",
         "languages",
         "qualifications",
+        "portfolio",
     }
 )
 
@@ -44,6 +45,7 @@ _DEFAULT = SectionSet(
         "summary",
         "experience",
         "projects",
+        "portfolio",
         "skills",
         "education",
         "languages",
@@ -59,6 +61,7 @@ _ACADEMIC = SectionSet(
         "education",
         "experience",
         "projects",
+        "portfolio",
         "qualifications",
         "languages",
         "skills",

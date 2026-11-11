@@ -32,6 +32,7 @@ HEADINGS: dict[str, dict[str, str]] = {
         "education": "Tanulmányok",
         "languages": "Nyelvek",
         "qualifications": "Képesítések",
+        "portfolio": "Portfólió és linkek",
     },
     "en": {
         "summary": "Summary",
@@ -41,6 +42,7 @@ HEADINGS: dict[str, dict[str, str]] = {
         "education": "Education",
         "languages": "Languages",
         "qualifications": "Qualifications",
+        "portfolio": "Portfolio & links",
     },
 }
 _LEVELS = {
@@ -142,6 +144,24 @@ def _span(start: str | None, end: str | None, current: bool, language: str) -> s
     return first or last
 
 
+def href(url: str) -> str:
+    """Where a link goes when clicked: as written, with https:// in front when the
+    person typed the bare address (github.com/szabo)."""
+    return url if "://" in url else f"https://{url}"
+
+
+def display_url(url: str) -> str:
+    """A link as a person reads it on paper: without "https://" or "http://" at the
+    front, without "www.", without a "/" at the end.
+
+    "https://www.example.hu/galeria/" → "example.hu/galeria";
+    "behance.net/szabo" stays as it is.
+    """
+    for front in ("https://", "http://", "www."):
+        url = url.removeprefix(front)
+    return url.removesuffix("/")
+
+
 def _data(
     cv: TailoredCV,
     contact: Contact,
@@ -159,6 +179,7 @@ def _data(
         "education": bool(cv.education),
         "languages": bool(cv.languages),
         "qualifications": bool(cv.qualifications),
+        "portfolio": bool(cv.portfolio),
     }
     contact_line = [
         part
@@ -192,6 +213,8 @@ def _data(
                 "tools": ", ".join(p.tools),
                 "span": _span(p.start, p.end, False, language),
                 "description": p.description,
+                "href": href(p.url) if p.url else "",
+                "shown": display_url(p.url) if p.url else "",
             }
             for p in cv.projects
         ],
@@ -216,6 +239,15 @@ def _data(
                 "detail": ", ".join(p for p in (q.issuer, q.year) if p),
             }
             for q in cv.qualifications
+        ],
+        "portfolio": [
+            {
+                "name": x.name,
+                "href": href(x.url),
+                "shown": display_url(x.url),
+                "description": x.description or "",
+            }
+            for x in cv.portfolio
         ],
     }
 

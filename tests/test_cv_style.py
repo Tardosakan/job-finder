@@ -70,3 +70,10 @@ def test_section_set_for_family(tmp_path):
 def test_example_file_is_the_defaults(tmp_path):
     example = Path(__file__).parents[1] / "cv-style.example.toml"
     assert load_style(example) == load_style(tmp_path / "missing.toml")
+
+
+def test_portfolio_comes_right_after_projects():
+    # 2026-11-11: the new "Portfólió és linkek" row sits after the projects.
+    for sections in load_style(Path("/nonexistent")).section_sets:
+        order = list(sections.sections)
+        assert order.index("portfolio") == order.index("projects") + 1

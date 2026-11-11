@@ -14,14 +14,15 @@ lead_words = []
 # A section set: which sections a CV has, in order, and how many pages it may take.
 # A set is picked by the job's role family. A table with a built-in name replaces only
 # the keys it gives; a new name starts from the default set.
-# Sections: summary, experience, projects, skills, education, languages, qualifications.
+# Sections: summary, experience, projects, portfolio, skills, education, languages,
+# qualifications.
 [section_sets.default]
 families = []
-sections = ["summary", "experience", "projects", "skills", "education", "languages", "qualifications"]
+sections = ["summary", "experience", "projects", "portfolio", "skills", "education", "languages", "qualifications"]
 max_pages = 2
 
 # Gets no families until you add some, e.g. families = ["research"].
 [section_sets.academic]
 families = []
-sections = ["summary", "education", "experience", "projects", "qualifications", "languages", "skills"]
+sections = ["summary", "education", "experience", "projects", "portfolio", "qualifications", "languages", "skills"]
 max_pages = 3

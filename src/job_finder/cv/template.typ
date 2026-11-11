@@ -88,8 +88,24 @@
   } else if s == "projects" {
     row(title, stack(spacing: 0.8em, ..d.projects.map(p => entry(
       p.span, p.name, sub: p.tools,
-      more: if p.description != "" { p.description },
+      more: if p.description != "" or p.href != "" {
+        stack(spacing: 0.35em,
+          ..if p.description != "" { (p.description,) },
+          ..if p.href != "" { (link(p.href, text(fill: accent, p.shown)),) },
+        )
+      },
     ))))
+  } else if s == "portfolio" {
+    // Work the person shows: the name in bold, lined up like Nyelvek; the link
+    // (clickable) and what it shows on the right.
+    row(title, grid(columns: (31mm, 1fr), column-gutter: 3mm, row-gutter: 0.6em,
+      ..d.portfolio.map(x => (
+        text(weight: "bold", x.name),
+        stack(spacing: 0.3em,
+          link(x.href, text(fill: accent, x.shown)),
+          ..if x.description != "" { (text(fill: grey, x.description),) },
+        ),
+      )).flatten()))
   } else if s == "skills" {
     row(title, side-by-side(d.skills.map(k => if k.level == "" { k.name } else {
       [#k.name #text(fill: grey, "– " + k.level)]

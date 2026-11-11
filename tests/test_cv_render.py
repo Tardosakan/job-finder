@@ -1,10 +1,12 @@
 import io
 from importlib import resources
 
+import pytest
 from factories import sample_contact, sample_png, sample_tailored
 from pypdf import PdfReader
 
-from job_finder.cv.render import HEADINGS, render_pdf
+from job_finder.cv.model import PortfolioItem
+from job_finder.cv.render import HEADINGS, display_url, href, render_pdf
 from job_finder.cv.style import SectionSet
 
 ALL = (
@@ -15,6 +17,7 @@ ALL = (
     "education",
     "languages",
     "qualifications",
+    "portfolio",
 )
 DEFAULT = SectionSet("default", (), ALL, 2)
 
@@ -324,3 +327,78 @@ def test_full_month_span_fits_on_one_line():
         pdf, _ = _render(cv, language=language)
         raw = "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
         assert span in raw
+
+
+def _links(pdf: bytes) -> list[str]:
+    """The targets of the PDF's clickable links."""
+    return [
+        a.get_object()["/A"]["/URI"]
+        for page in PdfReader(io.BytesIO(pdf)).pages
+        for a in page.get("/Annots", [])
+    ]
+
+
+def test_portfolio_row_with_clickable_links():
+    # 2026-11-11: work the person shows, picked per ad; a gallery, not only code.
+    cv = sample_tailored()
+    cv.portfolio = [
+        PortfolioItem(
+            name="Fotógaléria",
+            url="www.example.hu/galeria/",
+            description="Esküvői és portréfotók",
+        )
+    ]
+    pdf, _ = _render(cv)
+    text = _text(pdf)
+    assert "PORTFÓLIÓ ÉS LINKEK" in text and "Fotógaléria" in text
+    assert "Esküvői és portréfotók" in text
+    assert "example.hu/galeria" in text and "www." not in text
+    assert "https://www.example.hu/galeria/" in _links(pdf)
+
+
+def test_english_portfolio_heading():
+    cv = sample_tailored()
+    cv.portfolio = [PortfolioItem(name="Blog", url="example.com", description=None)]
+    assert "PORTFOLIO & LINKS" in _text(_render(cv, language="en")[0])
+
+
+def test_no_portfolio_no_row():
+    assert "PORTFÓLIÓ" not in _text(_render()[0])
+
+
+def test_long_link_stays_on_one_page():
+    cv = sample_tailored()
+    cv.portfolio = [
+        PortfolioItem(
+            name="Blog", url="https://example.com/" + "a" * 100, description=None
+        )
+    ]
+    assert _render(cv)[1] == 1
+
+
+def test_project_link_is_clickable():
+    cv = sample_tailored()
+    cv.projects[0].url = "example.org/minta/honeypot"
+    pdf, _ = _render(cv)
+    assert "example.org/minta/honeypot" in _text(pdf)
+    assert "https://example.org/minta/honeypot" in _links(pdf)
+
+
+def test_href_adds_https_only_when_missing():
+    assert href("github.com/szabo") == "https://github.com/szabo"
+    assert href("http://example.hu") == "http://example.hu"
+    assert href("https://example.hu/a") == "https://example.hu/a"
+
+
+@pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        ("https://github.com/szabo", "github.com/szabo"),
+        ("http://www.example.hu/galeria/", "example.hu/galeria"),
+        ("behance.net/szabo", "behance.net/szabo"),
+        ("https://www.example.com/", "example.com"),
+        ("www.example.hu", "example.hu"),
+    ],
+)
+def test_display_url(url, shown):
+    assert display_url(url) == shown
