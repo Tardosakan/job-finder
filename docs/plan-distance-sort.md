@@ -160,7 +160,7 @@ def test_job_km_takes_the_nearest_settlement():
   (it waits for Task 3).
 - [ ] **Step 5: Commit:** `feat(geo): find a town, read home, measure km`.
 
-### Task 3: `nearest_km()`: your function
+### Task 3: `nearest_km()` (written by Claude at the author's request)
 
 **Files:** `src/job_finder/geo.py`, `tests/test_geo.py`
 

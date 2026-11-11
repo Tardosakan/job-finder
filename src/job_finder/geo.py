@@ -96,10 +96,11 @@ def km(a: Town, b: Town) -> int:
 
 def nearest_km(work_mode: str, kms: Sequence[int | None]) -> int | None:
     """The km a card shows: None for a remote job, else the smallest known figure;
-    None when no place has one. kms: one per place, None where the town wasn't found.
-
-    Your function (docs/plan-distance-sort.md, Task 3)."""
-    raise NotImplementedError
+    None when no place has one. kms: one per place, None where the town wasn't found."""
+    if work_mode == "remote":
+        return None
+    numbers = [k for k in kms if k is not None]  # 0 km (home town) stays in
+    return min(numbers) if numbers else None
 
 
 def job_km(home: Town | None, places: Sequence[Place], work_mode: str) -> int | None:
