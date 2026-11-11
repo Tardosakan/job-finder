@@ -104,3 +104,9 @@ def test_backup_is_one_self_contained_file(db, tmp_path):
     finally:
         conn.close()
     assert sorted(p.name for p in result.path.parent.iterdir()) == [result.path.name]
+
+
+def test_backup_is_readable_by_the_owner_only(db, tmp_path):
+    # The DB holds personal data: 600, whatever the umask (the default makes 644).
+    result = backup_database(db, tmp_path / "backups", today=TODAY, keep=14)
+    assert result.path.stat().st_mode & 0o777 == 0o600

@@ -502,10 +502,10 @@ Each is too small for its own phase; fix one when it is next to other work.
    job-type rule now score the same thing. Decide which one wins (drop or reweight the
    keyword rule).
 4. **Phone: a list view** to see more than the top card. Part of the design pass.
-5. **Backups are 644, should be 600.** `backup_database()` writes with the default umask;
-   the DB holds personal data.
-6. **`ranked | head` prints a BrokenPipeError** when the pipe closes early: exit quietly
-   on a closed pipe.
+5. ~~**Backups are 644, should be 600.**~~ *Fixed 2026-11-11: `backup_database()` creates
+   the file as 600 before SQLite writes it.*
+6. ~~**`ranked | head` prints a BrokenPipeError.**~~ *Fixed 2026-11-11: the entry point
+   (`job_finder/__init__.py`) exits quietly on a closed pipe.*
 7. **The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
    liked ads 30–60 days old get pushed down, move the first step to 45–60 days.
 8. **A `weekly_hours` fact** for part-time hourly jobs, so the card can show their monthly

@@ -1,5 +1,6 @@
 """Daily database backup with SQLite's online backup API (safe while in WAL mode)."""
 
+import os
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -33,6 +34,9 @@ def backup_database(
     partial = target.with_name(target.name + ".partial")
     partial.unlink(missing_ok=True)
     try:
+        # The DB holds personal data: create the file as 600 first, SQLite keeps the mode
+        # (left to SQLite, the umask makes it 644).
+        os.close(os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
         copy = sqlite3.connect(partial)
         try:
             conn.backup(copy)
