@@ -15,7 +15,7 @@ permissions:
 jobs:
   checks:
     name: Five checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
   e2e:
     name: End-to-end (real browser)
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
   performance:
     name: Performance (speed limits)
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
