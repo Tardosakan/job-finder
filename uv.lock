@@ -866,6 +866,7 @@ wheels = [
 name = "job-finder"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "load"]
 dependencies = [
     { name = "anthropic" },
     { name = "beautifulsoup4" },

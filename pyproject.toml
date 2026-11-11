@@ -40,6 +40,10 @@ load = [
     "locust>=2.47.0",
 ]
 
+[tool.uv]
+# A plain `uv sync` installs both, so pyright can check the locustfile on every machine.
+default-groups = ["dev", "load"]
+
 [tool.ruff]
 extend-exclude = ["docs"]
 
