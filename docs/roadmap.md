@@ -520,6 +520,10 @@ Each is too small for its own phase; fix one when it is next to other work.
    now ranks one feed at a time (a lock around `ranked_jobs`). Load test, 10,000 jobs:
    4 phones 13 s → 1.3 s average; 20 phones now all finish (10.6 s, a queue: the server
    ranks about 1.3 feeds a second). More than that needs a faster feed or a cache.*
+10. **Approved CVs in the file picker's "Recent" view** (the author's wish, 2026-11-11).
+    Android's picker opens on its own sources (e.g. "Photos & videos"), so Job Finder takes
+    one extra tap. App only: `CvDocumentsProvider` sets `FLAG_SUPPORTS_RECENTS` on its root
+    and answers `queryRecentDocuments()` with the newest approved CVs.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 
