@@ -16,6 +16,7 @@ jobs:
   checks:
     name: Five checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -39,6 +40,7 @@ jobs:
     name: End-to-end (real browser)
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -62,6 +64,7 @@ jobs:
     name: Performance (speed limits)
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

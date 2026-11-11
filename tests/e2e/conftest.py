@@ -49,7 +49,10 @@ def server(tmp_path: Path) -> Iterator[str]:
     process = subprocess.Popen(
         [sys.executable, "-c", "import job_finder; job_finder.main()"]
         + ["web", "--port", str(port)],
-        cwd=tmp_path,  # no .env here either
+        # `python -c` has no script file, so load_dotenv() looks for .env from the cwd:
+        # the empty temp folder. (With `-m` or the `job-finder` script it would look up
+        # from config.py and find the repo's .env; server_env's empty keys still win.)
+        cwd=tmp_path,
         env=server_env(tmp_path),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

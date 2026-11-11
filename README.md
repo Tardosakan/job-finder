@@ -219,9 +219,10 @@ another process is integration. The browser tests use
 [Playwright](https://playwright.dev/python/) (run `uv run playwright install chromium`
 once).
 
-**Performance limits.** Each limit is about three times the mean time GitHub's machine
-measured, loose enough not to fail at random and tight enough to catch a change that
-makes the feed several times slower (the numbers are in
+**Performance limits.** Each limit will be about three times the mean time GitHub's
+machine measures: loose enough not to fail at random, tight enough to catch a change that
+makes the feed several times slower. Until the first runs on GitHub set them, both are a
+loose 10 s (on my PC: ranking 0.67 s, the feed 0.75 s;
 [`tests/performance/test_speed.py`](tests/performance/test_speed.py)).
 
 **Load test, by hand.** [Locust](https://locust.io/) plays several phones opening the feed

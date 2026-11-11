@@ -1,8 +1,8 @@
 """Speed limits: a change that makes ranking or the feed much slower fails CI.
 
-Each limit is about 3x the mean that GitHub's machine measured (see the README's
-"Testing" section): loose enough not to fail at random, tight enough to catch a change
-that makes the feed many times slower.
+Each limit is to be about 3x the mean that GitHub's machine measures (README, "Testing"):
+loose enough not to fail at random, tight enough to catch a change that makes the feed
+many times slower. Until the first CI runs set them, both are a loose 10 s.
 """
 
 from datetime import datetime
