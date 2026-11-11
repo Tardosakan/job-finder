@@ -117,7 +117,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v8"
+    assert CV_TAILOR_VERSION == "cv-tailor-v9"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -135,13 +135,11 @@ def test_prompt_shapes_the_summary():
     assert "Célom:" in TAILOR_PROMPT and "Goal:" in TAILOR_PROMPT
     assert "no template" in TAILOR_PROMPT
     assert "only when they name the same work" in TAILOR_PROMPT  # "rendelések"
-    assert "The ad's industry comes before" in TAILOR_PROMPT
     assert (
         "A role only when the master CV names it" in TAILOR_PROMPT
     )  # projektadminisztrátor
     assert "must not fit another ad unchanged" in TAILOR_PROMPT
     assert "Not the ad's job title" in TAILOR_PROMPT
-    assert "the master CV's goal" in TAILOR_PROMPT
     assert "never a quality or a trait" in TAILOR_PROMPT  # proof, not claims
     # "műszaki hibák helyszíni elhárítása" from a CV that only says problem handling.
     assert "matches a task the master CV states" in TAILOR_PROMPT
@@ -202,3 +200,26 @@ def test_prompt_picks_portfolio_without_writing_links():
 
     assert "Portfolio: pick" in TAILOR_PROMPT
     assert "never write a link" in TAILOR_PROMPT
+
+
+def test_prompt_does_not_take_the_direction_from_the_old_goal():
+    # The author, 2026-11-11: the master goal names one career ("IT projektkoordinátori
+    # karrier") and "pályakezdő", and the AI kept pulling toward it; rewriting it by
+    # hand "defeats the point". The direction comes from the experience and the ad.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "not from the master CV's goal" in TAILOR_PROMPT
+    assert "never take a job title, a career plan or an area of interest" in (
+        TAILOR_PROMPT
+    )
+    assert "Take it from the master CV's goal" not in TAILOR_PROMPT
+    # Not only in the goal line: anywhere in the summary.
+    never = TAILOR_PROMPT.split("Never in the summary")[1].split("Skills:")[0]
+    assert "pályakezdő" in never
+
+
+def test_prompt_skips_a_portfolio_item_it_cannot_judge():
+    # The author, 2026-11-11: a link with no description, leave it out unless it fits.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "An item with no description" in TAILOR_PROMPT

@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v3"
 CV_TRANSLATE_VERSION = "cv-translate-v3"
-CV_TAILOR_VERSION = "cv-tailor-v8"
+CV_TAILOR_VERSION = "cv-tailor-v9"
 CV_MIRROR_VERSION = "cv-mirror-v2"
 
 IMPORT_PROMPT = """\
@@ -113,7 +113,8 @@ Allowed (green):
 - The ad's own words for skills the person really has.
 - A summary written for this job.
 - Portfolio: pick the items that show work this ad cares about, best first; none \
-when none fits; never pick one only to fill the section. Links, names and \
+when none fits; never pick one only to fill the section. An item with no description \
+counts only when its name alone shows work this ad asks for. Links, names and \
 descriptions are filled in by code: never write a link.
 - headline: the job you write this CV for, as the ad names it, in short, in the CV's \
 language, always: keep the ad's own title when it is already in that language; \
@@ -155,17 +156,17 @@ would say it in an interview: the person wants to grow and take on more over tim
 in this ad's industry or field. Where they are heading: growth, named in the ad's \
 industry (the employer's line of business or the field of the work, never a tool, \
 system or process from the ad); when the ad shows no industry, the field of the work \
-is enough. The ad's industry comes before the master CV's areas of interest; never \
-call a public office, school or hospital a company. The direction is bigger than this \
+is enough; never call a public office, school or hospital a company. The direction is bigger than this \
 job and believable for this background within a few years: a field or more \
-responsibility, never a job title and never the job applied for. Take it from the \
-master CV's goal, made broader; without one, assume what fits the person's \
-experience. About the person's growth, not about the company or its team. Nothing \
-that makes the person smaller: no "pályakezdő", "junior", "entry-level", \
-"early-career"; nobody's goal is an entry-level job. The goal is the person's wish, \
+responsibility, never a job title and never the job applied for. Build it from the \
+person's experience and this ad's industry, not from the master CV's goal: that is \
+old wording, so never take a job title, a career plan or an area of interest from \
+it. About the person's growth, not about the company or its team; nobody's goal is \
+an entry-level job. The goal is the person's wish, \
 not a fact: widening it is not a stretch, so never list it in stretches.
 Never in the summary: "jelentkezem" / "I am applying" (that is a cover letter's), \
-"rendelkezem", a list of tools (the skills section shows them), any language or \
+"rendelkezem", a word that makes the person smaller ("pályakezdő", "junior", \
+"entry-level", "early-career"), a list of tools (the skills section shows them), any language or \
 language level (the languages section shows them), a driving licence, contact \
 details, school names, or a trait with no proof ("works well alone and in a team", \
 "eager to learn", "gyorsan tanulok"). Wanting to grow is a wish, not such a trait.
