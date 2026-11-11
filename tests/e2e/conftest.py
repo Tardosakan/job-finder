@@ -71,7 +71,11 @@ def server(tmp_path: Path) -> Iterator[str]:
         yield url
     finally:
         process.terminate()
-        process.wait(timeout=10)
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()  # a server stuck on stopping must not outlive the test
+            process.wait()
 
 
 @pytest.fixture

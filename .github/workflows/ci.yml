@@ -57,3 +57,18 @@ jobs:
         with:
           name: playwright-traces
           path: test-results/
+
+  performance:
+    name: Performance (speed limits)
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install (exactly from uv.lock)
+        run: uv sync --frozen
+      - name: Benchmarks
+        run: uv run pytest tests/performance -m performance
