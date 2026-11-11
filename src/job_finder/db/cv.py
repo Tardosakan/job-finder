@@ -16,7 +16,7 @@ from job_finder.cv.mirror import (
     item_path,
     split_edit,
 )
-from job_finder.cv.model import Contact, MasterCV, load_contact
+from job_finder.cv.model import Contact, MasterCV, load_contact, load_master
 from job_finder.cv.paths import BadPath, get_at, remove_at, set_at, shifted_path
 from job_finder.db.requests import drop_pdfs, queue_request
 
@@ -414,7 +414,7 @@ def _stored(row: sqlite3.Row) -> StoredCv:
         language=cast(CvLanguage, row["language"]),
         status=row["status"],
         origin=cast(Origin, row["origin"]),
-        cv=MasterCV.model_validate_json(row["cv"]),
+        cv=load_master(row["cv"]),
         contact=load_contact(row["contact"]),
         unsure=json.loads(row["unsure"]),
         created_at=row["created_at"],

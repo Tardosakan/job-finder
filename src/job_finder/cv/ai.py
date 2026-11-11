@@ -16,10 +16,10 @@ from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
-CV_IMPORT_VERSION = "cv-import-v2"
-CV_TRANSLATE_VERSION = "cv-translate-v2"
+CV_IMPORT_VERSION = "cv-import-v3"
+CV_TRANSLATE_VERSION = "cv-translate-v3"
 CV_TAILOR_VERSION = "cv-tailor-v8"
-CV_MIRROR_VERSION = "cv-mirror-v1"
+CV_MIRROR_VERSION = "cv-mirror-v2"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -38,6 +38,11 @@ written.
 YYYY-MM-DD, driving licence categories) go only in contact, never in any other field. \
 A driving licence is never a qualification. A birth date only when the CV gives \
 the full date; otherwise leave it empty.
+- Profile links (LinkedIn, a personal profile page) go in contact. Links to work the \
+person shows (a portfolio, code repositories, a gallery, a blog, published work, \
+online certificates) go in portfolio, each with the CV's own name for it; a \
+project's own link goes in that project's url. Never invent a link: only links the \
+CV text holds, exactly as written.
 - language: "hu" when the CV is in Hungarian, "en" when in English. A CV in another \
 language: write every field in English and answer "en".
 - unsure: the path of every field you read with doubt, e.g. experience[1].end or \
@@ -56,6 +61,8 @@ that are ordinary words (soft skills such as "pontosság" → "accuracy").
 - Keep exactly as they are: employers, schools, tool and technology names (Linux, \
 Splunk, Active Directory), project names, certificate names, issuers, every date, \
 current, every skill level and year.
+- Keep every URL exactly as it is; a portfolio item's name and description are \
+wording.
 - Keep every item and its order. Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """
@@ -72,6 +79,7 @@ study, descriptions, the summary, language names and levels written as words, an
 skills that are ordinary words (soft skills such as "pontosság" → "accuracy").
 - Keep exactly as they are: tool and technology names (Linux, Splunk, Active \
 Directory), names of employers, schools, projects and certificates, numbers and dates.
+- Keep every URL exactly as it is.
 - Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """

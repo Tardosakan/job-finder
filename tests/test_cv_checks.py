@@ -62,8 +62,12 @@ def test_missing_dates_no_flag():
 
 def test_paths_name_the_section_and_index():
     projects = [
-        Project(name="A", description=None, tools=[], start="2020", end="2021"),
-        Project(name="B", description=None, tools=[], start="2022", end="2021"),
+        Project(
+            name="A", description=None, tools=[], start="2020", end="2021", url=None
+        ),
+        Project(
+            name="B", description=None, tools=[], start="2022", end="2021", url=None
+        ),
     ]
     schools = [School(school="S", degree=None, field=None, start="2019", end="2018")]
     assert date_flags("projects", projects, today=TODAY) == [
@@ -199,3 +203,22 @@ def test_cv_flags_with_contact():
     cv = sample_cv().model_copy(update={"goal": "teszt@example.com"})
     flags = cv_flags(cv, today=TODAY, contact=sample_contact())
     assert Flag("goal", "cv.flag.contact_in_body") in flags
+
+
+def test_translation_must_keep_urls():
+    # A link is a fact: a translation that changes it is a problem, like a date.
+    out = sample_cv().model_copy(deep=True)
+    out.portfolio[0].url = "https://other.example"
+    out.projects[0].url = "other.example/x"
+    was = sample_cv()
+    assert translation_problems(was, out) == [
+        f"projects[0].url: 'other.example/x', was {was.projects[0].url!r}",
+        f"portfolio[0].url: 'https://other.example', was {was.portfolio[0].url!r}",
+    ]
+
+
+def test_translation_may_reword_portfolio_name():
+    out = sample_cv().model_copy(deep=True)
+    out.portfolio[0].name = "Personal website"
+    out.portfolio[0].description = "Notes on the home lab"
+    assert translation_problems(sample_cv(), out) == []

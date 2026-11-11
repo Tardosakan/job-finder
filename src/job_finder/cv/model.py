@@ -7,6 +7,7 @@ and are stored apart from the CV body, so no later AI call gets them.
 import json
 import re
 import types
+import urllib.parse
 from datetime import date
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
@@ -75,6 +76,25 @@ BirthDate = Annotated[
     AfterValidator(_birth_date),
     Field(description="Birth date as YYYY-MM-DD; empty when the CV gives none."),
 ]
+
+
+def _web_url(value: str) -> str:
+    """A link a CV may print: a web address, typed with or without http(s)://."""
+    if not value or any(c.isspace() for c in value):
+        raise ValueError("a link is a web address, without spaces")
+    # A scheme is written as "x://" or "x:" before the first "/"; a bare address has none.
+    has_scheme = "://" in value or ":" in value.split("/")[0]
+    scheme = urllib.parse.urlsplit(value).scheme.casefold()
+    if has_scheme and scheme not in ("http", "https"):
+        raise ValueError("a link starts with https://, http:// or the address")
+    return value
+
+
+WebUrl = Annotated[
+    str,
+    AfterValidator(_web_url),
+    Field(description="A web address as written, e.g. https://example.com/work."),
+]
 SkillLevel = Literal["basic", "intermediate", "advanced", "expert"]
 
 
@@ -141,12 +161,21 @@ class Project(_Record):
     tools: list[str]
     start: CvDate
     end: CvDate
+    url: WebUrl | None = Field(description="The project's own link; empty when none.")
 
 
 class Qualification(_Record):
     name: str = Field(description="Certificate or licence (not a driving licence).")
     issuer: str | None
     year: str | None
+
+
+class PortfolioItem(_Record):
+    """Work the person shows: a portfolio, code, a gallery, a blog, published work."""
+
+    name: str = Field(description="What the link is, as the CV names it.")
+    url: WebUrl
+    description: str | None = Field(description="What it shows; empty when none.")
 
 
 class MasterCV(_Record):
@@ -157,6 +186,19 @@ class MasterCV(_Record):
     languages: list[Language]
     projects: list[Project]
     qualifications: list[Qualification]
+    portfolio: list[PortfolioItem] = Field(
+        description="Links to work the person shows (not profile links)."
+    )
+
+
+def load_master(raw: str) -> MasterCV:
+    """A stored master CV; a row saved before the portfolio and project links existed
+    (2026-11-11) gets them empty."""
+    data = json.loads(raw)
+    data.setdefault("portfolio", [])
+    for project in data.get("projects", []):
+        project.setdefault("url", None)
+    return MasterCV.model_validate(data)
 
 
 class ImportAnswer(_Record):

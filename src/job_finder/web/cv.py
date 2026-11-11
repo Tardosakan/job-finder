@@ -52,6 +52,7 @@ _SECTIONS = {
     "languages": "cv.section.languages",
     "projects": "cv.section.projects",
     "qualifications": "cv.section.qualifications",
+    "portfolio": "cv.section.portfolio",
 }
 _FIELDS = {
     "name": "cv.field.name",
@@ -78,6 +79,7 @@ _FIELDS = {
     "tools": "cv.field.tools",
     "issuer": "cv.field.issuer",
     "year": "cv.field.year",
+    "url": "cv.field.url",
 }
 # The keys checks.py, cv/pdf.py and the worker store (Flag.reason, ai_requests.error).
 STORED_KEYS = (

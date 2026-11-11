@@ -311,6 +311,7 @@ skills = "Skills"
 languages = "Languages"
 projects = "Projects"
 qualifications = "Certificates and licences"
+portfolio = "Portfolio & links"
 
 [cv.field]
 name = "Name"
@@ -337,6 +338,7 @@ description = "Description"
 tools = "Tools (one per line)"
 issuer = "Issued by"
 year = "Year"
+url = "Link (web address)"
 
 [cv.flag]
 unsure = "Check this: the reader wasn't sure"

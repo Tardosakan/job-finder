@@ -72,7 +72,15 @@ class FakeFetcher:
 
 def sample_cv() -> "MasterCV":
     """A made-up person's master CV (never a real one)."""
-    from job_finder.cv.model import Job, Language, MasterCV, Project, School, Skill
+    from job_finder.cv.model import (
+        Job,
+        Language,
+        MasterCV,
+        PortfolioItem,
+        Project,
+        School,
+        Skill,
+    )
 
     return MasterCV(
         goal="Rendszergazda szeretnék lenni.",
@@ -119,9 +127,17 @@ def sample_cv() -> "MasterCV":
                 tools=["Docker"],
                 start="2024",
                 end=None,
+                url="example.org/minta/honeypot",
             )
         ],
         qualifications=[],
+        portfolio=[
+            PortfolioItem(
+                name="Saját weboldal",
+                url="https://www.example.hu/minta/",
+                description="Leírások az otthoni laborról",
+            )
+        ],
     )
 
 

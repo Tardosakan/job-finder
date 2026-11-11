@@ -11,8 +11,10 @@ from job_finder.cv.model import (
     ImportAnswer,
     Job,
     MasterCV,
+    PortfolioItem,
     Skill,
     load_contact,
+    load_master,
 )
 
 
@@ -117,3 +119,30 @@ def test_import_with_partial_birth_date_is_kept_unsure():
         read = ImportAnswer.model_validate(answer)
         assert read.contact.birth_date is None
         assert "contact.birth_date" in read.unsure
+
+
+def test_old_master_row_loads_with_empty_portfolio():
+    # Rows saved before the portfolio existed (2026-11-11): no "portfolio", no
+    # project "url".
+    raw = sample_cv().model_dump()
+    del raw["portfolio"]
+    for project in raw["projects"]:
+        del project["url"]
+    cv = load_master(json.dumps(raw))
+    assert cv.portfolio == []
+    assert all(p.url is None for p in cv.projects)
+
+
+@pytest.mark.parametrize(
+    "url", ["javascript:alert(1)", "file:///etc/passwd", "a b.hu", ""]
+)
+def test_portfolio_url_refuses_non_web(url):
+    with pytest.raises(pydantic.ValidationError):
+        PortfolioItem(name="Galéria", url=url, description=None)
+
+
+@pytest.mark.parametrize(
+    "url", ["https://example.hu/galeria", "github.com/szabo", "www.example.com"]
+)
+def test_portfolio_url_takes_web_addresses(url):
+    assert PortfolioItem(name="X", url=url, description=None).url == url

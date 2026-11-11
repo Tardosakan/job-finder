@@ -171,4 +171,27 @@ def test_import_prompt_puts_licence_in_contact():
     assert "A driving licence is never a qualification." in IMPORT_PROMPT
     qualification = IMPORT_SCHEMA["$defs"]["Qualification"]["properties"]["name"]
     assert "not a driving licence" in qualification["description"]
-    assert CV_IMPORT_VERSION == "cv-import-v2"
+    assert CV_IMPORT_VERSION == "cv-import-v3"
+
+
+def test_prompts_know_the_portfolio():
+    # 2026-11-11: profile links stay in contact, work to show goes in portfolio; a
+    # translation never touches a URL.
+    from job_finder.cv.ai import (
+        CV_IMPORT_VERSION,
+        CV_MIRROR_VERSION,
+        CV_TRANSLATE_VERSION,
+        IMPORT_PROMPT,
+        MIRROR_PROMPT,
+        TRANSLATE_PROMPT,
+    )
+
+    assert "portfolio" in IMPORT_PROMPT
+    assert "Never invent a link" in IMPORT_PROMPT
+    assert "Keep every URL exactly" in TRANSLATE_PROMPT
+    assert "Keep every URL exactly" in MIRROR_PROMPT
+    assert (CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CV_MIRROR_VERSION) == (
+        "cv-import-v3",
+        "cv-translate-v3",
+        "cv-mirror-v2",
+    )

@@ -131,8 +131,9 @@ _KEPT = {
     "education": ("school", "start", "end"),
     "skills": ("level",),
     "languages": (),
-    "projects": ("name", "tools", "start", "end"),
+    "projects": ("name", "tools", "start", "end", "url"),
     "qualifications": ("name", "issuer", "year"),
+    "portfolio": ("url",),
 }
 _COUNTED = {"experience": ("tasks", "achievements")}
 
