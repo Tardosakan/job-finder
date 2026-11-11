@@ -39,6 +39,7 @@
     <a class="jf-chip" href="/?view=list&amp;sort={{ name }}"{% if name == sort %} aria-current="true"{% endif %}>{% if name == sort %}{{ icon("check") }}{% endif %}{{ t(label) }}</a>
     {% endfor %}
   </div>
+  {% if sort == "distance" and no_home %}<p class="jf-note">{{ t("list.no_home") }}</p>{% endif %}
   {% if summary %}
   <div class="list-box">
     <p><strong>{{ t("list.box_title") }}</strong> {{ summary.text }}</p>

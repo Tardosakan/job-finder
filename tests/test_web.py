@@ -1366,7 +1366,7 @@ def test_list_under_the_cap_has_no_line(client):
 
 
 def test_list_sort_chips_mark_the_current(client):
-    for sort in ("score", "salary", "newest", "experience"):
+    for sort in ("score", "salary", "newest", "experience", "distance"):
         soup = feed_soup(client, f"?view=list&sort={sort}")
         for icon_span in soup.select(".jf-chips .jf-icon"):
             icon_span.decompose()  # the current chip's check mark is an icon, not text
@@ -1376,6 +1376,7 @@ def test_list_sort_chips_mark_the_current(client):
             "Salary",
             "Newest",
             "Less experience",
+            "Distance",
         ]
         assert [a.get("aria-current") for a in chips].count("true") == 1
         current = next(a for a in chips if a.get("aria-current") == "true")

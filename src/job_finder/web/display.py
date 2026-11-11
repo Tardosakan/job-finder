@@ -9,12 +9,13 @@ import json
 import sqlite3
 import statistics
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
+from job_finder.geo import Town, job_km
 from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import (
     AdAge,
@@ -67,12 +68,13 @@ HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's e
 NET_SHARE = 0.665  # net of gross: 15 % income tax and 18.5 % contributions taken off
 TASKS_ON_CARD = 3
 # List's sort chips, in order, score (rank order) first; their catalogue keys.
-SORTS = ("score", "salary", "newest", "experience")
+SORTS = ("score", "salary", "newest", "experience", "distance")
 SORT_LABELS = {
     "score": "list.sort.score",
     "salary": "list.sort.salary",
     "newest": "list.sort.newest",
     "experience": "list.sort.experience",
+    "distance": "list.sort.distance",
 }
 BAR_MIN = 3.0  # % of the track: one figure still shows as a mark
 FEED_LIST = 100  # List's rows (and /api/feed's), after its sort
@@ -135,6 +137,8 @@ class DetailInfo:
 def card_info(job: FeedJob) -> CardInfo:
     row, view, ranking = job
     place = _place(view.facts)
+    if view.distance_km is not None:
+        place = f"{place} · {t('place.km', km=view.distance_km)}"
     work_mode = t(_WORK_MODES[view.facts.work_mode])
     employment_items = json.loads(row["employment"])
     employment = _employment(employment_items)
@@ -534,7 +538,23 @@ _SORT_KEYS: dict[str, Callable[[FeedJob], float | None]] = {
     "salary": _salary_key,
     "newest": _newest_key,
     "experience": _experience_key,
+    "distance": lambda job: job.view.distance_km,
 }
+
+
+def with_distances(jobs: Sequence[FeedJob], home: Town | None) -> list[FeedJob]:
+    """The jobs with each one's km from home stamped on its view (geo.job_km)."""
+    return [
+        job._replace(
+            view=replace(
+                job.view,
+                distance_km=job_km(
+                    home, job.view.facts.places, job.view.facts.work_mode
+                ),
+            )
+        )
+        for job in jobs
+    ]
 
 
 def _comparable(job: FeedJob) -> ComparableSalary | None:

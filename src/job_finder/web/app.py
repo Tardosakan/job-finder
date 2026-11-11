@@ -6,6 +6,7 @@ or calls the AI, so nothing done from the phone can cost money.
 
 import base64
 import binascii
+import dataclasses
 import hashlib
 import json
 import sqlite3
@@ -83,6 +84,7 @@ from job_finder.db.tailored import (
     tailored_for_decision,
     tailored_pdf,
 )
+from job_finder.geo import Town, home_town
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -150,6 +152,7 @@ from job_finder.web.display import (
     row_info,
     salary_summary,
     saved_row,
+    with_distances,
 )
 from job_finder.web.strings import js_strings, t, t_html, tn_html
 from job_finder.web.tailored import (
@@ -209,6 +212,16 @@ class SwipeIn(BaseModel):
 
     posting_id: int
     swipe: Swipe
+
+
+def home_of(conn: sqlite3.Connection, profile_id: int) -> Town | None:
+    """Home for distances: the approved master CV's town, Hungarian CV first. A draft
+    doesn't count until it is approved (docs/plan-distance-sort.md)."""
+    for language in ("hu", "en"):
+        cv = approved_cv(conn, profile_id, language)
+        if cv is not None and cv.contact.place:
+            return home_town(cv.contact.place)
+    return None
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -302,10 +315,18 @@ def create_app(settings: Settings) -> FastAPI:
 
     def feed_now(
         conn: sqlite3.Connection, profile_id: int
-    ) -> tuple[FeedResult, list[Preference]]:
-        """The ranked feed and the enabled preferences it was ranked by."""
+    ) -> tuple[FeedResult, list[Preference], Town | None]:
+        """The ranked feed with each job's km from home, the enabled preferences it
+        was ranked by, and home (None: no approved CV with a town that is found)."""
         prefs = list_preferences(conn, profile_id, enabled_only=True)
-        return ranked_now(conn, profile_id, prefs), prefs
+        result = ranked_now(conn, profile_id, prefs)
+        home = home_of(conn, profile_id)
+        result = dataclasses.replace(
+            result,
+            visible=with_distances(result.visible, home),
+            hidden=with_distances(result.hidden, home),
+        )
+        return result, prefs, home
 
     def page(request: Request, name: str, conn: sqlite3.Connection, **context):
         theme = request.cookies.get(THEME_COOKIE)
@@ -334,7 +355,7 @@ def create_app(settings: Settings) -> FastAPI:
         sort = request.query_params.get("sort")
         sort = sort if sort in SORTS else SORTS[0]
         with reading() as conn:
-            result, prefs = feed_now(conn, profile_of(request))
+            result, prefs, home = feed_now(conn, profile_of(request))
             visible = result.visible
             shown, capped = list_rows(visible, sort) if view == "list" else ([], False)
             summary = salary_summary(shown)
@@ -349,6 +370,7 @@ def create_app(settings: Settings) -> FastAPI:
                 summary=summary,
                 sorts=[(s, SORT_LABELS[s]) for s in SORTS],
                 sort=sort,
+                no_home=home is None,
                 capped=capped,
                 feed_list=FEED_LIST,
                 next_run=next_run(datetime.now().astimezone()),
@@ -358,7 +380,7 @@ def create_app(settings: Settings) -> FastAPI:
     def api_feed(request: Request, sort: Sort = "score") -> FeedOut:
         # List's rows as JSON for the Android app; an unknown sort is FastAPI's 422.
         with reading() as conn:
-            result, prefs = feed_now(conn, profile_of(request))
+            result, prefs, _ = feed_now(conn, profile_of(request))
             return feed_out(result, prefs, sort)
 
     @app.get("/api/jobs/{posting_id}")

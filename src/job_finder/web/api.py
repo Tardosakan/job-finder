@@ -30,7 +30,7 @@ from job_finder.web.strings import t
 from job_finder.web.tailored import SavedCv
 
 # List's sorts, display.SORTS (a test keeps the two the same).
-Sort = Literal["score", "salary", "newest", "experience"]
+Sort = Literal["score", "salary", "newest", "experience", "distance"]
 
 
 class FactOut(BaseModel):
@@ -61,6 +61,7 @@ class FeedRowOut(BaseModel):
     tasks: list[str]  # the first display.TASKS_ON_CARD key tasks; [] before the AI read
     requirements: list[RequirementOut]  # the same rows on every card
     salary_lines: list[str]  # the card foot's salary block, as salary_lines()
+    distance_km: int | None  # from home; None: no home, remote or no town found
 
 
 class FeedOut(BaseModel):
@@ -97,6 +98,7 @@ def feed_out(
                 tasks=list(card.tasks),
                 requirements=requirements_out(card.requirements),
                 salary_lines=salary_lines(card.salary),
+                distance_km=job.view.distance_km,
             )
         )
     return FeedOut(

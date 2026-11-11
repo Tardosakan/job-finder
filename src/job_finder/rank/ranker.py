@@ -49,6 +49,9 @@ class JobView:
     # Every account's role families, the list the AI reads each ad against (9a): a
     # family in it but not in this account's own list is "other" for this account.
     families_read: tuple[str, ...] = ()
+    # Straight-line km from the account's home (web only, never ranked on):
+    # docs/plan-distance-sort.md. None: no home, remote, or no town found.
+    distance_km: int | None = None
 
 
 def job_view(

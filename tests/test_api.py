@@ -1,4 +1,5 @@
 import sqlite3
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import get_args
@@ -87,6 +88,7 @@ def test_a_row_has_exactly_the_apps_fields(db):
                 {"label": label, "text": text} for label, text in card.requirements
             ],
             "salary_lines": ["650\u00a0000 Ft", t("salary.basis.gross_month")],
+            "distance_km": None,
         }
     ]
 
@@ -611,3 +613,11 @@ def test_api_families_needs_json_the_login_and_our_site(tmp_path):
     response = client.post("/api/filters/families", content="families=x", headers=form)
     assert response.status_code == 415
     assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
+
+
+def test_a_row_carries_its_distance(db):
+    (job,) = jobs_of(db, {"location": "Hibrid • Budaörs"})
+    job = job._replace(view=replace(job.view, distance_km=23))
+    (row,) = feed_out(result_of([job]), [], "distance").jobs
+    assert row.distance_km == 23
+    assert "Budaörs · 23 km" in row.meta

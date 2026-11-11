@@ -165,6 +165,7 @@ unknown = "Hours not stated"
 
 [place]
 unknown = "Place not given"
+km = "{km} km"
 
 [requirements]
 experience = "Experience"
@@ -222,12 +223,14 @@ capped = "Showing the first {n}"
 undo = "Undo"
 box_range = "{low} – {high} Ft · middle {middle}"
 net_note = "Net: worth more than it looks"
+no_home = "No distances yet: add the town you live in to your CV (Me → CV)."
 
 [list.sort]
 score = "Score"
 salary = "Salary"
 newest = "Newest"
 experience = "Less experience"
+distance = "Distance"
 
 [salary.short_basis]
 gross = "gross"

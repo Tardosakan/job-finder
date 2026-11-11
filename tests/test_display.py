@@ -8,6 +8,7 @@ from factories import ai_facts, card
 
 from job_finder.db.postings import active_postings, upsert_cards
 from job_finder.extract.facts import Facts, LanguageReq, Place
+from job_finder.geo import home_town
 from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import Keywords, Languages, Preference
 from job_finder.rank.ranker import job_view, rank
@@ -32,6 +33,7 @@ from job_finder.web.display import (
     salary_view,
     signed,
     sort_jobs,
+    with_distances,
 )
 from job_finder.web.strings import t_html
 
@@ -872,3 +874,51 @@ def _render_card(job: FeedJob) -> str:
         card_info=card_info, detail_info=detail_info, t=t_html, icon=icon
     )
     return env.get_template("_card.html").render(job=job, tab="feed.html")
+
+
+# --- the distance (docs/plan-distance-sort.md) ---------------------------------------
+
+
+def at_km(job: FeedJob, km: int | None) -> FeedJob:
+    return job._replace(view=replace(job.view, distance_km=km))
+
+
+def test_card_place_shows_the_km(db):
+    (job,) = jobs_of(db, {"company": "Minta Kft.", "location": "Hibrid • Budaörs"})
+    job = at_km(job, 23)
+    assert card_info(job).place == "Budaörs · 23 km"
+    assert Fact("location_on", "Budaörs · 23 km") in card_info(job).facts
+    assert row_info(job, None, []).meta == "Minta Kft. · Budaörs · 23 km · Hybrid"
+
+
+def test_card_place_without_km_is_unchanged(db):
+    (job,) = jobs_of(db, {"location": "Hibrid • Budaörs"})
+    assert card_info(job).place == "Budaörs"
+
+
+def test_card_place_at_home_is_zero_km(db):
+    (job,) = jobs_of(db, {"location": "Budaörs"})
+    assert card_info(at_km(job, 0)).place == "Budaörs · 0 km"
+
+
+def test_distance_sort_nearest_first_missing_last(db):
+    a, b, c, d = jobs_of(db, *({"title": n} for n in "abcd"))
+    jobs = [at_km(a, 40), at_km(b, None), at_km(c, 5), at_km(d, None)]
+    assert titles(sort_jobs(jobs, "distance")) == ["c", "a", "b", "d"]
+
+
+def test_with_distances_stamps_each_job(db):
+    near, far, remote, nowhere = jobs_of(
+        db,
+        {"location": "Budaörs"},
+        {"location": "Hibrid • Debrecen"},
+        {"location": "Távmunka • Budapest"},
+        {"location": None},
+    )
+    home = home_town("Budapest")
+    stamped = with_distances([near, far, remote, nowhere], home)
+    kms = [job.view.distance_km for job in stamped]
+    assert kms[0] is not None and kms[0] < 20
+    assert kms[1] is not None and 190 < kms[1] < 200
+    assert kms[2:] == [None, None]
+    assert [j.view.distance_km for j in with_distances([near], None)] == [None]
