@@ -17,9 +17,9 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v3"
-CV_TRANSLATE_VERSION = "cv-translate-v3"
-CV_TAILOR_VERSION = "cv-tailor-v11"
-CV_MIRROR_VERSION = "cv-mirror-v2"
+CV_TRANSLATE_VERSION = "cv-translate-v4"
+CV_TAILOR_VERSION = "cv-tailor-v12"
+CV_MIRROR_VERSION = "cv-mirror-v3"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -63,6 +63,9 @@ Splunk, Active Directory), project names, certificate names, issuers, every date
 current, every skill level and year.
 - Keep every URL exactly as it is; a portfolio item's name and description are \
 wording.
+- A job title, degree or field of study becomes the name CVs in {language} use for \
+that job or study, not word for word: never the same root twice ("Technical \
+Technician" is wrong).
 - Keep every item and its order. Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """
@@ -80,6 +83,9 @@ skills that are ordinary words (soft skills such as "pontosság" → "accuracy")
 - Keep exactly as they are: tool and technology names (Linux, Splunk, Active \
 Directory), names of employers, schools, projects and certificates, numbers and dates.
 - Keep every URL exactly as it is.
+- A job title, degree or field of study becomes the name CVs in {language} use for \
+that job or study, not word for word: never the same root twice ("Technical \
+Technician" is wrong).
 - Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """
@@ -141,7 +147,8 @@ The summary: under 35 words, three lines, each on its own line. The labels are \
 fixed; everything after them is yours to word for this ad and its industry. Fitting \
 this ad matters, not being new: a good wording may come back in another CV. Each \
 line is correct, natural language a native speaker would write: every verb fits its \
-object, nothing is left unfinished.
+object, nothing is left unfinished, never the same root twice in a row \
+("technical technician").
 1. A noun phrase, not a full sentence, with no label: who the person is by their \
 background, led by the side of their experience this ad asks for most. Not the ad's \
 job title, not "munkatárs", no count of years (the dates show them), no direction \

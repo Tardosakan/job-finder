@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from job_finder.cv.ad import looks_hungarian
-from job_finder.cv.checks import _texts, contact_in_body
+from job_finder.cv.checks import _texts, contact_in_body, doubled_word
 from job_finder.cv.model import Contact, MasterCV
 from job_finder.cv.paths import valid_paths
 from job_finder.cv.style import Style
@@ -266,6 +266,11 @@ def tailor_marks(
         claims = new_claims(text, known, lone=lone, ad_names=ad_names)
         if claims:
             marks.append(Mark(path, "red", "cv.mark.new_claim", ", ".join(claims)))
+    # A root said twice ("Technical technician"): 🟡, the author rewords or confirms.
+    for path, text, _ in _free_texts(cv):
+        doubled = doubled_word(text)
+        if doubled:
+            marks.append(Mark(path, "yellow", "cv.mark.doubled", doubled))
     leads = [word.casefold() for word in style.lead_words]
     for i, job in enumerate(cv.experience):
         source = (

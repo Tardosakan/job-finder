@@ -8,6 +8,7 @@ from job_finder.cv.checks import (
     contact_in_body,
     cv_flags,
     date_flags,
+    doubled_word,
     translation_problems,
 )
 from job_finder.cv.model import Job, Project, Qualification, School, Skill
@@ -242,3 +243,30 @@ def test_same_link_in_contact_and_portfolio_is_flagged():
     cv = sample_cv().model_copy(deep=True)
     cv.portfolio[0].url = "www.behance.net/szabo/"
     assert contact_in_body(cv, contact) == ["portfolio[0].url"]
+
+
+def test_doubled_word_finds_a_root_said_twice():
+    # The author, 2026-11-11: "Műszaki technikus" became "Technical Technician".
+    assert doubled_word("Technical Technician") == "Technical Technician"
+    assert doubled_word("Senior informatikai informatikus") == (
+        "informatikai informatikus"
+    )
+    assert doubled_word("Management Manager, Budapest") == "Management Manager"
+
+
+def test_doubled_word_leaves_good_wording_alone():
+    # Compounds share a head and are fine; so are short words and words far apart.
+    assert doubled_word("Field Service Technician") is None
+    assert doubled_word("Ügyfélszolgálati és ügyfélkapcsolati munkatárs") is None
+    assert doubled_word("ügyfélkapcsolati ügyfélszolgálat") is None
+    assert doubled_word("Data Database Administrator") is None
+    assert doubled_word("Technical support for technicians") is None
+    assert doubled_word("") is None
+
+
+def test_translation_marks_a_doubled_title():
+    out = _translated()
+    jobs = [out.experience[0].model_copy(update={"title": "Technical Technician"})]
+    jobs += out.experience[1:]
+    doubled = out.model_copy(update={"experience": jobs})
+    assert "experience[0].title" in changed_words(sample_cv(), doubled)

@@ -192,6 +192,16 @@ def test_prompts_know_the_portfolio():
     assert "Keep every URL exactly" in MIRROR_PROMPT
     assert (CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CV_MIRROR_VERSION) == (
         "cv-import-v3",
-        "cv-translate-v3",
-        "cv-mirror-v2",
+        "cv-translate-v4",
+        "cv-mirror-v3",
     )
+
+
+def test_translation_names_a_title_as_cvs_do():
+    # The author, 2026-11-11: "Műszaki technikus" became "Technical Technician".
+    from job_finder.cv.ai import MIRROR_PROMPT, TAILOR_PROMPT, TRANSLATE_PROMPT
+
+    for prompt in (TRANSLATE_PROMPT, MIRROR_PROMPT):
+        assert "not word for word" in prompt
+        assert "Technical Technician" in prompt  # named as the wrong form
+    assert "the same root twice" in TAILOR_PROMPT

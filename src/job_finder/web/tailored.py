@@ -161,6 +161,7 @@ MARK_KEYS = (
     "cv.mark.broader_name",
     "cv.mark.raised_level",
     "cv.mark.stretch",
+    "cv.mark.doubled",
 )
 MASTER_GONE = "cv.problem.master_gone"
 # The worker's own problems: they go only when a new render replaces them, so they
@@ -512,6 +513,8 @@ def _notes(reason: str, detail: str) -> list[str]:
         return []
     if reason == "cv.mark.stretch":
         return [t("cv.tailored.was", text=detail)]
+    if reason == "cv.mark.doubled":
+        return [detail]
     if reason == "cv.mark.raised_level":
         return [t("cv.tailored.new_words", text=detail)]
     if reason == "cv.mark.broader_name":

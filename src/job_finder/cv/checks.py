@@ -1,5 +1,7 @@
 """Code checks on a master CV: they add to what the AI marked as unsure."""
 
+import itertools
+import os
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -176,8 +178,33 @@ def translation_problems(source: MasterCV, out: MasterCV) -> list[str]:
     return problems
 
 
+_WORD = re.compile(r"[^\W\d_]+")
+
+
+def doubled_word(text: str) -> str | None:
+    """Two neighbouring words with the same root, as written ("Technical Technician",
+    "informatikai informatikus"); None when there are none.
+
+    The same root: both words 5 letters or more, sharing a head of 5 letters or more
+    that is at least 60% of the shorter word, so compounds that only share a head
+    ("ügyfélkapcsolati ügyfélszolgálat") pass.
+    """
+    words = list(_WORD.finditer(text))
+    for a, b in itertools.pairwise(words):
+        if text[a.end() : b.start()].strip():
+            continue  # not neighbours: something stands between them
+        x, y = a.group().casefold(), b.group().casefold()
+        if min(len(x), len(y)) < 5:
+            continue
+        head = len(os.path.commonprefix([x, y]))
+        if head >= 5 and head >= 0.6 * min(len(x), len(y)):
+            return text[a.start() : b.end()]
+    return None
+
+
 def changed_words(source: MasterCV, out: MasterCV) -> list[str]:
-    """Paths of the skill names and worded language levels a translation changed:
+    """Paths of the skill names and worded language levels a translation changed, and
+    of every title, degree and field with a root said twice ("Technical Technician"):
     the draft highlights them for the author to confirm."""
     paths = [
         f"skills[{i}].name"
@@ -189,6 +216,17 @@ def changed_words(source: MasterCV, out: MasterCV) -> list[str]:
         for i, (a, b) in enumerate(zip(source.languages, out.languages, strict=False))
         if a.level != b.level and not _cefr(a.level)
     ]
+    paths += [
+        f"experience[{i}].title"
+        for i, job in enumerate(out.experience)
+        if doubled_word(job.title)
+    ]
+    for i, school in enumerate(out.education):
+        paths += [
+            f"education[{i}].{name}"
+            for name in ("degree", "field")
+            if doubled_word(getattr(school, name) or "")
+        ]
     return paths
 
 

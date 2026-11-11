@@ -418,6 +418,7 @@ no_source = "Not in your CV: remove this skill"
 broader_name = "Named more broadly than in your CV"
 raised_level = "Stronger wording than in your CV"
 stretch = "Claims more than your CV does"
+doubled = "The same word twice: reword it"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
 [js]

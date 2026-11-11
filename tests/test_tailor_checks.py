@@ -387,6 +387,14 @@ def test_a_banned_phrase_in_the_goal_line_still_counts():
     assert "cv.problem.banned: felelősséget vállal" in _problems(cv)
 
 
+def test_a_doubled_word_is_yellow():
+    # The author, 2026-11-11: "Technical technician and customer relations associate"
+    # sounded weird; the check names it, in either language.
+    cv = _with(_built(), summary="Technical technician with hands-on work.")
+    marks = tailor_marks(cv, sample_master_for_tailoring(), STYLE)
+    assert Mark("summary", "yellow", "cv.mark.doubled", "Technical technician") in marks
+
+
 def test_skill_without_source_red():
     cv = _built()
     skill = cv.skills[0].model_copy(update={"sources": []})
