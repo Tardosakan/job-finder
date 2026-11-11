@@ -92,7 +92,7 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   names not in the master), 🟡 changed or broader wording; `rule_problems()`; computed on
   every read, so an edit is checked at once), `style.py` (section sets per role family,
   banned phrases, lead words; built-ins plus an optional `cv-style.toml`). Worker only:
-  `ai.py`'s `Tailor` (`TAILOR_MODEL` = Sonnet 5.5, `CV_TAILOR_VERSION`) and `render.py`
+  `ai.py`'s `Tailor` (`TAILOR_MODEL` = Opus 5.5, `CV_TAILOR_VERSION`) and `render.py`
   (`render_pdf()` with Typst: `template.typ`, Lato from `cv/fonts/`, an optional round
   photo; kerning and letter spacing off, so the PDF's text reads right; the line under
   the name is the liked ad's title, shortened by `headline.py`'s `short_title()`, else

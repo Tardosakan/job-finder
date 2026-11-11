@@ -18,7 +18,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v3"
 CV_TRANSLATE_VERSION = "cv-translate-v3"
-CV_TAILOR_VERSION = "cv-tailor-v9"
+CV_TAILOR_VERSION = "cv-tailor-v10"
 CV_MIRROR_VERSION = "cv-mirror-v2"
 
 IMPORT_PROMPT = """\
@@ -138,9 +138,10 @@ out.
 Avoid stock phrases; the message lists the ones that are banned.
 
 The summary: under 35 words, three lines, each on its own line. The labels are \
-fixed; everything after them is yours to word for this ad and its industry, with no \
-template: a line for one ad must not fit another ad unchanged, and two ads in \
-different industries must not share a line.
+fixed; everything after them is yours to word for this ad and its industry. Fitting \
+this ad matters, not being new: a good wording may come back in another CV. Each \
+line is correct, natural language a native speaker would write: every verb fits its \
+object, nothing is left unfinished.
 1. A noun phrase, not a full sentence, with no label: who the person is by their \
 background, led by the side of their experience this ad asks for most. Not the ad's \
 job title, not "munkatárs", no count of years (the dates show them), no direction \

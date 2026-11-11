@@ -117,7 +117,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v9"
+    assert CV_TAILOR_VERSION == "cv-tailor-v10"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -133,12 +133,10 @@ def test_prompt_shapes_the_summary():
     # the words after them are the AI's, for this ad.
     assert "Erősségeim:" in TAILOR_PROMPT and "Key strengths:" in TAILOR_PROMPT
     assert "Célom:" in TAILOR_PROMPT and "Goal:" in TAILOR_PROMPT
-    assert "no template" in TAILOR_PROMPT
     assert "only when they name the same work" in TAILOR_PROMPT  # "rendelések"
     assert (
         "A role only when the master CV names it" in TAILOR_PROMPT
     )  # projektadminisztrátor
-    assert "must not fit another ad unchanged" in TAILOR_PROMPT
     assert "Not the ad's job title" in TAILOR_PROMPT
     assert "never a quality or a trait" in TAILOR_PROMPT  # proof, not claims
     # "műszaki hibák helyszíni elhárítása" from a CV that only says problem handling.
@@ -223,3 +221,14 @@ def test_prompt_skips_a_portfolio_item_it_cannot_judge():
     from job_finder.cv.ai import TAILOR_PROMPT
 
     assert "An item with no description" in TAILOR_PROMPT
+
+
+def test_prompt_wants_correct_language_over_new_wording():
+    # The author, 2026-11-11: "you don't have to change it in every CV", only fit the
+    # ad; forcing new wording per ad gave broken phrases ("feladatokat vinni").
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "must not fit another ad" not in TAILOR_PROMPT
+    assert "must not share a line" not in TAILOR_PROMPT
+    assert "a good wording may come back" in TAILOR_PROMPT
+    assert "every verb fits its object" in TAILOR_PROMPT

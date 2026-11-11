@@ -12,7 +12,7 @@ EXTRACT_MODEL = "claude-haiku-5-5"
 # The worker reads the CV once and translates it once; every later check rests on it.
 CV_MODEL = "claude-opus-5-5"
 # Writes one tailored CV per liked job, from the master CV and the ad.
-TAILOR_MODEL = "claude-sonnet-5-5"
+TAILOR_MODEL = "claude-opus-5-5"
 MIN_REQUEST_INTERVAL = 5.0
 
 # USD per million tokens (input, output), for estimates and the worker's cost cap.

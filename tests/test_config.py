@@ -87,3 +87,11 @@ def test_backup_values_from_env():
 def test_web_settings():
     assert load_settings({}).web_port == 8765
     assert load_settings({"JOB_FINDER_WEB_PORT": "9000"}).web_port == 9000
+
+
+def test_cvs_are_tailored_by_opus():
+    # 2026-11-11: Sonnet wrote broken Hungarian in the summary ("feladatokat vinni")
+    # and claimed an industry the person had never worked in; Opus did not, 4 of 4.
+    from job_finder.config import TAILOR_MODEL
+
+    assert TAILOR_MODEL == "claude-opus-5-5"

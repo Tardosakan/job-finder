@@ -170,6 +170,16 @@ def test_bullets_lose_their_full_stop():
     ]
 
 
+def test_every_summary_line_ends_with_a_full_stop():
+    # The author, 2026-11-11: line 1 had none, "Célom" had one, "the sentence just
+    # ends without ending". Each line gets one; "!" and "?" stay; blank lines go.
+    summary = "Helyszíni technikus\n\nErősségeim: telepítés, javítás.\nCélom: fejlődni!"
+    cv, _ = build_tailored(_answer(summary=summary), sample_master_for_tailoring())
+    assert cv.summary == (
+        "Helyszíni technikus.\nErősségeim: telepítés, javítás.\nCélom: fejlődni!"
+    )
+
+
 def test_merged_skill_never_gets_a_higher_level():
     # "Python" (basic) merged with "C++" (advanced) once showed "advanced".
     from job_finder.cv.model import Skill

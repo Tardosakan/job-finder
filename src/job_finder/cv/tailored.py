@@ -208,7 +208,7 @@ def build_tailored(
 
     cv = TailoredCV(
         headline=answer.headline,
-        summary=answer.summary,
+        summary=_full_stops(answer.summary),
         experience=[job for _, job in experience],
         projects=[project for _, project in projects],
         skills=skills,
@@ -265,6 +265,13 @@ def _no_full_stop(bullet: str) -> str:
     if text.endswith(".") and not text.endswith("..") and len(last) > 4:
         return text[:-1]
     return text
+
+
+def _full_stops(summary: str) -> str:
+    """The summary with a full stop at the end of every line, for one style ("the
+    sentence just ends without ending", the author, 2026-11-11); blank lines go."""
+    lines = [line.strip() for line in summary.splitlines() if line.strip()]
+    return "\n".join(line if line[-1] in ".!?" else f"{line}." for line in lines)
 
 
 def _lowest(levels: Sequence[SkillLevel | None]) -> SkillLevel | None:
