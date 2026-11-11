@@ -241,5 +241,16 @@ job_finder; job_finder.main()", "web", "--port", port])` with `JOB_FINDER_DB` se
 
 ## Log
 
-(Filled in while building: the CI times, the measured means and the limits, the Locust
-numbers, anything that only failed on GitHub.)
+- 2026-11-11, built on branch `ci` (worktree). Task 1: the five checks passed in a fresh
+  clone with `TZ=UTC` (1505 tests), so no test depended on the dev PC.
+- Task 2: 733 unit + 777 integration = 1510; the unit tests take 3.6 s, the integration
+  tests 23 s.
+- Tasks 3–4: each E2E test was broken on purpose once and failed as expected.
+- Task 5, dev PC means: ranking 10,000 jobs 0.67 s, `/api/feed` 0.75 s. Limits from CI:
+  see below.
+- Task 5, Locust: 1 phone, about 0.9 s per feed. Several at once slow each other down far
+  too much: 2 → 2.2 s, 4 → 13 s each, 20 → none finish in 30 s. Threads ranking alone
+  scale normally; `sys.setswitchinterval(0.0005)` changed nothing (so not the GIL convoy
+  effect). Not fixed here (this plan adds tests only): roadmap §8, small open items, 9.
+- Task 5: a uvicorn server stuck on "Waiting for background tasks" ignored SIGTERM; the
+  E2E fixture now kills it after 10 s.

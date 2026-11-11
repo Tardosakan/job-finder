@@ -180,3 +180,12 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   failure via `job-finder-alert@.service`. Deployment to the Asus home server:
   `docs/plan-deploy-asus.md` (read-only deploy key; everything outside the
   eCryptfs-encrypted home; Tailscale and `tailscale serve` for the phone).
+
+## Tests and CI
+
+`tests/` holds the unit and integration tests, labelled automatically by
+`tests/kinds.py` (a `conftest.py` hook); `tests/e2e/` the end-to-end tests (the real
+server and Chromium through Playwright, and the collect from an alert email);
+`tests/performance/` the benchmarks, `seed.py` (10,000 made-up jobs) and the Locust file.
+The plain `uv run pytest` leaves out e2e and performance (`pyproject.toml` `addopts`).
+`.github/workflows/ci.yml` runs the five checks, then e2e and performance, on every push.

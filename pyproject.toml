@@ -32,8 +32,28 @@ build-backend = "uv_build"
 dev = [
     "pyright>=1.1.414",
     "pytest>=9.1.1",
+    "pytest-benchmark>=5.3.1",
+    "pytest-playwright>=0.10.0",
     "ruff>=0.17.1",
 ]
+load = [
+    "locust>=2.47.0",
+]
+
+[tool.uv]
+# A plain `uv sync` installs both, so pyright can check the locustfile on every machine.
+default-groups = ["dev", "load"]
 
 [tool.ruff]
 extend-exclude = ["docs"]
+
+[tool.pytest.ini_options]
+# The plain `uv run pytest` runs unit and integration tests only; e2e and performance
+# have their own commands (a `-m` on the command line replaces this one).
+addopts = "--strict-markers -m 'not e2e and not performance'"
+markers = [
+    "unit: one piece on its own, made-up input",
+    "integration: real parts together (a real SQLite file, the real web app, a process)",
+    "e2e: the whole app as a user drives it (tests/e2e/)",
+    "performance: speed limits (tests/performance/)",
+]

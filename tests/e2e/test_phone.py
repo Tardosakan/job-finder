@@ -1,0 +1,56 @@
+"""End to end in a real browser: the phone app as its user drives it.
+
+Each test starts the real server (conftest.py), opens Chromium at phone size, and does
+what a person does: looks at the feed, swipes a card, opens Saved, taps a card.
+"""
+
+from playwright.sync_api import Locator, Page, expect
+
+TOP_CARD = ".jf-stack .jf-card"  # the card on top of the stack (detail.js, top())
+
+
+def swipe(page: Page, card: Locator, direction: int) -> None:
+    """Drag the card 60% of its width (+1 right, -1 left) and wait for the decision POST."""
+    box = card.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    with page.expect_response(lambda r: r.request.method == "POST") as response:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        for step in range(1, 11):  # several moves, like a finger
+            page.mouse.move(x + direction * box["width"] * 0.06 * step, y)
+        page.mouse.up()
+    assert response.value.ok
+
+
+def test_feed_shows_the_best_job_first_and_hides_senior(phone: Page) -> None:
+    expect(phone.locator(TOP_CARD).first.locator(".jf-card__title")).to_have_text(
+        "Linux rendszergazda"
+    )
+    expect(phone.get_by_text("Senior Linux mérnök")).to_have_count(0)
+
+
+def test_swipe_right_saves_the_job(phone: Page) -> None:
+    swipe(phone, phone.locator(TOP_CARD).first, +1)
+    phone.goto("/saved")
+    expect(phone.locator(".jf-row__title")).to_contain_text(["Linux rendszergazda"])
+
+
+def test_swipe_left_takes_it_out_of_the_feed(phone: Page) -> None:
+    swipe(phone, phone.locator(TOP_CARD).first, -1)
+    phone.reload()
+    expect(phone.locator(".jf-card__title")).not_to_contain_text(
+        ["Linux rendszergazda"]
+    )
+    expect(phone.locator(TOP_CARD).first.locator(".jf-card__title")).to_have_text(
+        "Rendszergazda"
+    )
+    phone.goto("/saved")
+    expect(phone.get_by_text("Linux rendszergazda")).to_have_count(0)
+
+
+def test_tap_opens_the_detail(phone: Page) -> None:
+    phone.locator(TOP_CARD).first.click()
+    dialog = phone.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    expect(dialog).to_contain_text("Linux rendszergazda")

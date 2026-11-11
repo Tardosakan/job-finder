@@ -19,3 +19,6 @@ graphify-out/
 sources.toml
 .superpowers/
 cv-style.toml
+
+# Playwright traces of failed browser tests
+test-results/

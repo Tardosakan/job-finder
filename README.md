@@ -1,5 +1,7 @@
 # job-finder
 
+[![CI](https://github.com/Tardosakan/job-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/Tardosakan/job-finder/actions/workflows/ci.yml)
+
 I'm a business administration student moving into IT and cybersecurity.
 Searching for entry-level jobs meant checking several sites every day,
 reading every ad, and then rewriting my CV and a cover letter for each
@@ -195,6 +197,44 @@ and wrote these myself where the rule was my own judgement:
   high-score passes and low-score likes, the report that shows where the ranking is
   wrong.
 
+## Testing
+
+Every push runs on GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+first the five checks (tests, lint, format, types, JavaScript syntax), then the
+end-to-end and performance tests. The badge at the top shows the latest result. No test
+touches a job site, the AI, a real mailbox or my real data: every job, email and account
+in them is made up.
+
+| Kind | What it covers here | Command |
+|---|---|---|
+| **Unit** | One function on its own, with made-up input: `countries_in("Shenzhen, China")` must find China, so the place filter drops the job. | `uv run pytest -m unit` |
+| **Integration** | Real parts together: a real SQLite file, the real FastAPI app answering a request, the CLI as a process. | `uv run pytest -m integration` |
+| **End-to-end** | The whole app as its user drives it. A real browser at phone size opens the feed, swipes a card right and finds the job in Saved; and a job-alert email goes through the daily collect and comes out ranked. | `uv run pytest tests/e2e -m e2e` |
+| **Performance** | Speed limits on 10,000 made-up jobs: ranking them, and the feed request. | `uv run pytest tests/performance -m performance` |
+
+`uv run pytest` runs the unit and integration tests (about 1,500, in under half a
+minute). Each test is labelled unit or integration automatically
+([`tests/kinds.py`](tests/kinds.py)): a test that uses a real database, the web app or
+another process is integration. The browser tests use
+[Playwright](https://playwright.dev/python/) (run `uv run playwright install chromium`
+once).
+
+**Performance limits.** Each limit is about three times the mean time GitHub's machine
+measured: loose enough not to fail at random, tight enough to catch a change that makes
+ranking or the feed several times slower
+([`tests/performance/test_speed.py`](tests/performance/test_speed.py)):
+
+- ranking 10,000 jobs: limit 2 s (GitHub's mean 0.55 s)
+- the feed request over 10,000 jobs: limit 2.5 s (GitHub's mean 0.65 s)
+
+**Load test, by hand.** [Locust](https://locust.io/) plays several phones opening the feed
+at once ([`tests/performance/locustfile.py`](tests/performance/locustfile.py), with the
+commands). It runs by hand, not in CI: timings on shared machines vary too much to pass
+or fail on. Its first run found something: one phone gets the feed in under a second,
+but requests at the same time slow each other down far more than they should (four at
+once take 13 s each). That doesn't matter for one person on one phone, so it is on the
+list in [`docs/roadmap.md`](docs/roadmap.md) rather than fixed.
+
 ## Running it yourself
 
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12.
@@ -207,7 +247,7 @@ cp sources.example.toml sources.toml           # choose sources (none run withou
 uv run job-finder init --example               # database + an example profile
 uv run job-finder collect                      # collect, read and store new ads
 uv run job-finder ranked                       # best jobs first, with reasons
-uv run pytest                                  # 700+ tests, no network
+uv run pytest                                  # 1,500 tests, no network
 ```
 
 The full usage guide (preferences, health checks, backups, the systemd timers) is in

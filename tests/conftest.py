@@ -3,8 +3,20 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
+from kinds import kind_of
 
 PROFESSION_FIXTURES = Path(__file__).parent / "fixtures" / "profession"
+
+
+@pytest.hookimpl(tryfirst=True)  # before pytest's own -m filter reads the marks
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark each test unit, integration, e2e or performance (`tests/kinds.py`)."""
+    sources: dict[Path, str] = {}
+    for item in items:
+        if item.path not in sources:
+            sources[item.path] = item.path.read_text(encoding="utf-8")
+        fixtures = getattr(item, "fixturenames", ())
+        item.add_marker(kind_of(item.path, sources[item.path], fixtures))
 
 
 class FakeTime:
