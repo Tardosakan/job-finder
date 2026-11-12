@@ -4,6 +4,24 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Where we were after sort by distance (from CLAUDE.md)
+
+- **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
+  schema change; app `13bde46` on the phone. Rollback target: server `6231c8b`, app
+  `0af7634`.
+- **Sort by distance done** (`docs/plan-distance-sort.md`): straight-line km from the
+  approved CV's town (`geo.py`, KSH + GeoNames town table); a coloured km circle in front
+  of every List row (near < 20, mid ≤ 60, far; remote a house) on web and app, which
+  replaces the score on the web List; a Distance sort. Checked on the phone 2026-11-12.
+  Deferred minors: the plan's Log.
+- **The author's master CV:** change the English title "Technical Technician" (e.g.
+  Field Service Technician) and check the Hungarian one after the mirror; results per
+  job would help most. Android editor for the portfolio: later (web first).
+- **Next:** notifications (roadmap §8 priority item 10), the 8a step 3 check. Previous
+  note: `docs/history.md`, 2026-11-12 (after the step 15 phone check).
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-12 — Sort by distance
 
 Plan `docs/plan-distance-sort.md`, spec

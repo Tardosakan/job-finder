@@ -11,21 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, after sort by distance)
+## Where we are (2026-11-12, filters form started)
 
-- **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
-  schema change; app `13bde46` on the phone. Rollback target: server `6231c8b`, app
-  `0af7634`.
-- **Sort by distance done** (`docs/plan-distance-sort.md`): straight-line km from the
-  approved CV's town (`geo.py`, KSH + GeoNames town table); a coloured km circle in front
-  of every List row (near < 20, mid ≤ 60, far; remote a house) on web and app, which
-  replaces the score on the web List; a Distance sort. Checked on the phone 2026-11-12.
-  Deferred minors: the plan's Log.
-- **The author's master CV:** change the English title "Technical Technician" (e.g.
-  Field Service Technician) and check the Hungarian one after the mirror; results per
-  job would help most. Android editor for the portfolio: later (web first).
-- **Next:** notifications (roadmap §8 priority item 10), the 8a step 3 check. Previous
-  note: `docs/history.md`, 2026-11-12 (after the step 15 phone check).
+- **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
+  target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
+  (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
+- **In progress: Filters as a form** each person sets in the app (Where, Job types, My
+  level, Languages, Hide titles), filled in from the approved CV. Spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`, plan `docs/plan-filters-form.md`,
+  branch `feat/filters-form` (pushed). Subagent-driven; Task 1 done (`30c250c`); ledger
+  `.superpowers/sdd/plan-filters-form/progress.md`: **resume at Task 2**. Claude writes
+  `cv_level()` too (the author asked). Tasks 7 (Android) and 8 (deploy) are done together.
+- **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 
