@@ -199,6 +199,8 @@ class SavedRowOut(BaseModel):
     score: int  # the score swiped on, not today's ranking
     stage: Literal["applied", "closed", "open"]  # only "open" offers Mark applied
     applied: str | None  # "Applied 21 Oct"
+    applied_by: Literal["email", "hand"] | None  # None: not applied, or before 14
+    company: str | None  # for the "Marked applied" notification
     url: str  # the ad on its site
     cv: SavedCv  # where its tailored CV stands
 
@@ -221,6 +223,8 @@ def saved_out(rows: Sequence[sqlite3.Row], cvs: Mapping[int, SavedCv]) -> SavedO
                 score=row["score"],
                 stage=view.stage,
                 applied=view.applied,
+                applied_by=row["applied_by"],
+                company=row["company"],
                 url=row["url"],
                 cv=cvs[row["decision_id"]],
             )

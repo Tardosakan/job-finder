@@ -387,6 +387,8 @@ def test_api_saved_rows_have_exactly_the_apps_fields(client):
         "score",
         "stage",
         "applied",
+        "applied_by",
+        "company",
         "url",
         "cv",
     }
@@ -425,6 +427,31 @@ def test_api_saved_stages(tmp_path):
         ("Applied", "applied", "Applied 21 Oct"),
         ("Closed", "closed", None),
         ("Open", "open", None),
+    ]
+
+
+def test_api_saved_sends_who_applied(tmp_path):
+    db_path = tmp_path / "three.db"
+    make_db(db_path, "By email", "By hand", "Not applied")
+    client = TestClient(create_app(web_settings(db_path)))
+    for posting_id in (1, 2, 3):
+        assert api_decide(client, posting_id, "like").status_code == 200
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-11-12T10:00:00+01:00',"
+        " applied_by = CASE posting_id WHEN 1 THEN 'email' ELSE 'hand' END"
+        " WHERE posting_id IN (1, 2)"
+    )
+    conn.execute("UPDATE postings SET company = 'Minta Kft.' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    rows = [
+        (row["title"], row["applied_by"], row["company"]) for row in api_saved(client)
+    ]
+    assert rows == [
+        ("Not applied", None, None),
+        ("By hand", "hand", None),
+        ("By email", "email", "Minta Kft."),
     ]
 
 
