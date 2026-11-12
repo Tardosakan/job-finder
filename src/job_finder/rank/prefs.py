@@ -199,23 +199,30 @@ MAX_FAMILIES = 12
 MAX_FAMILY_LENGTH = 60
 
 
-def clean_families(raw: Sequence[str]) -> tuple[str, ...]:
-    """The job types as typed in the app, tidied: spaces trimmed and runs of spaces made
-    one, empty ones dropped, a repeat (same words, any case) dropped, keeping the first,
-    in the order given. PreferenceError when none is left, more than MAX_FAMILIES, or one
-    is longer than MAX_FAMILY_LENGTH."""
+def tidy_words(raw: Sequence[str], max_length: int, what: str) -> list[str]:
+    """Spaces trimmed and runs made one, empty ones dropped, a repeat (any case) dropped
+    keeping the first, in order. PreferenceError when one is over max_length."""
     kept: list[str] = []
     seen: set[str] = set()
     for name in raw:
         name = " ".join(name.split())
         if not name or name.lower() in seen:
             continue
-        if len(name) > MAX_FAMILY_LENGTH:
+        if len(name) > max_length:
             raise PreferenceError(
-                f"a job type is at most {MAX_FAMILY_LENGTH} characters: {name!r}"
+                f"{what} is at most {max_length} characters: {name!r}"
             )
         seen.add(name.lower())
         kept.append(name)
+    return kept
+
+
+def clean_families(raw: Sequence[str]) -> tuple[str, ...]:
+    """The job types as typed in the app, tidied: spaces trimmed and runs of spaces made
+    one, empty ones dropped, a repeat (same words, any case) dropped, keeping the first,
+    in the order given. PreferenceError when none is left, more than MAX_FAMILIES, or one
+    is longer than MAX_FAMILY_LENGTH."""
+    kept = tidy_words(raw, MAX_FAMILY_LENGTH, "a job type")
     if not kept:
         raise PreferenceError("at least one job type")
     if len(kept) > MAX_FAMILIES:
