@@ -839,6 +839,10 @@ def _filters_convert(
         print("Dropped:")
         for note in notes:
             print(f"  {note}")
+        print(
+            "  (a skills rule or an education rule listed here is not lost: both"
+            " come back live from the approved CV)"
+        )
     if changes:
         print("Points change:")
         for change in changes:

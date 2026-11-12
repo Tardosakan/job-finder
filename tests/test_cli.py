@@ -962,6 +962,7 @@ def test_filters_convert_dry_run_prints_and_writes_nothing(tmp_path, capsys):
     assert "linux: the form has no place for it" in out
     assert "my junior: 4 -> 6" in out
     assert "dry run" in out.lower()
+    assert "come back live from the approved CV" in out
     form, state = account_state(s)
     assert form is None and state == "confirmed"
 

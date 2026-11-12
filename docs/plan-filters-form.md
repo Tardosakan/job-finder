@@ -302,3 +302,14 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
   old code refuses schema 13), roadmap §8 item 4 updated, the "Where we are" offer.
 
 ## Log
+
+- 2026-11-12, built on branch `feat/filters-form`. Claude wrote `cv_level()` at the
+  author's request (the author said to).
+- 2026-11-12, final review fixes: a CV skill over 60 characters is dropped, not an
+  error; counties go to the app as "<name> megye"; the CV fill-in always has the CV's
+  own language; the first app save over hand-imported rules is refused (run
+  `filters convert` first).
+- 2026-11-12, deferred minors left as they are: `cv_education` can misread a word,
+  `filters convert` matches "points change" only by meaning, `_months_worked` has no +1
+  (a one-year job counts 11 months; waits for the author), some pyright ignores and
+  docstrings are cosmetic, and a few edge cases have no test yet.

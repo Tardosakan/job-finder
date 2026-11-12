@@ -33,6 +33,6 @@
   <ul class="filter-rules is-off">{% for line in view.off %}{{ rule(line, quiet=true) }}{% endfor %}</ul>
 </section>
 {% endif %}
-<p class="filter-note">{{ t("filters.how_to_change", file="<code>my-preferences.toml</code>" | safe, command="<code>job-finder prefs import my-preferences.toml</code>" | safe) }}</p>
+<p class="filter-note">{% if has_form %}{{ t("filters.set_in_app") }}{% else %}{{ t("filters.how_to_change", file="<code>my-preferences.toml</code>" | safe, command="<code>job-finder prefs import my-preferences.toml</code>" | safe) }}{% endif %}</p>
 {% endif %}
 {% endblock %}

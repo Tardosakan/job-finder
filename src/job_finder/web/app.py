@@ -485,6 +485,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "filters.html",
                 conn,
                 view=filters_now(conn, profile_of(request)),
+                has_form=get_form(conn, profile_of(request))[0] is not None,
             )
 
     def filters_reply(conn: sqlite3.Connection, profile_id: int) -> FiltersOut:

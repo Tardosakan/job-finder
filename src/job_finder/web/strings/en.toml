@@ -88,6 +88,7 @@ rules = "Rules"
 off = "Switched off"
 empty = "No rules yet: import them with {command} on the Asus."
 how_to_change = "To change a rule, edit {file} on the Asus and run {command}."
+set_in_app = "These rules are made from the filters you set in the app: change them there."
 
 [filters.error]
 form = "Check the filters: {problem}."

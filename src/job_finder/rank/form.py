@@ -441,8 +441,11 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
             and set(m.fields) <= {"title", "categories"}
             and not m.unless
         ):
-            for term in m.terms:
-                if term.lower() not in {h.lower() for h in hide}:
+            for raw in m.terms:
+                term = " ".join(raw.split())  # the same tidying clean_form does
+                if len(term) > MAX_HIDE_LENGTH:
+                    notes.append(f"{p.label}: {term!r} is too long for a title word")
+                elif term and term.lower() not in {h.lower() for h in hide}:
                     hide.append(term)
             kept = True
         elif m == _SALARY_SHOWN and p.action == "boost":

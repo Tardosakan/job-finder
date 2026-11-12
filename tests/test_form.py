@@ -449,6 +449,18 @@ def test_form_from_the_authors_rules():
     assert len(notes) == 5
 
 
+def test_form_from_preferences_tidies_hide_terms_so_the_form_can_be_saved():
+    rule = Preference(
+        "hide words", "other", Keywords(("  sales   rep ", "x" * 61, "Sales Rep", " "),
+                                        ("title",)), "hide", 1,
+    )  # fmt: skip
+    form, notes = form_from_preferences([rule])
+    assert form.hide_titles == ("sales rep",)
+    assert len(notes) == 1 and "x" * 61 in notes[0]
+    # What comes out can be cleaned by the form's own rules without an error.
+    assert _clean(hide_titles=list(form.hide_titles)).hide_titles == form.hide_titles
+
+
 def _parse_toml():
     import tomllib
 
