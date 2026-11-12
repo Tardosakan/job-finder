@@ -90,6 +90,8 @@ empty = "No rules yet: import them with {command} on the Asus."
 how_to_change = "To change a rule, edit {file} on the Asus and run {command}."
 
 [filters.error]
+form = "Check the filters: {problem}."
+no_form = "There is no filter form to confirm yet."
 families = "Give 1 to {most} job types, each at most {length} characters."
 no_job_types = "No job-type rule to change: add a role_families rule with {command} on the Asus."
 

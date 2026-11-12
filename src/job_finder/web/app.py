@@ -64,6 +64,8 @@ from job_finder.db.preferences import (
     account_preferences,
     get_form,
     list_preferences,
+    save_form,
+    set_filter_state,
     set_role_families,
 )
 from job_finder.db.requests import (
@@ -99,6 +101,7 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
+from job_finder.rank.form import clean_form
 from job_finder.rank.prefs import (
     MAX_FAMILIES,
     MAX_FAMILY_LENGTH,
@@ -200,6 +203,18 @@ class FamiliesIn(BaseModel):
     """The account's job types, the whole list (the app's Filters screen)."""
 
     families: list[str]
+
+
+class FormIn(BaseModel):
+    """The whole filter form (the app's Filters screen); places are one list of chips."""
+
+    places: list[str]
+    remote_ok: bool
+    job_types: list[str]
+    level: str | None
+    max_years: int | None
+    languages: list[str]
+    hide_titles: list[str]
 
 
 class PhotoIn(BaseModel):
@@ -472,10 +487,48 @@ def create_app(settings: Settings) -> FastAPI:
                 view=filters_now(conn, profile_of(request)),
             )
 
+    def filters_reply(conn: sqlite3.Connection, profile_id: int) -> FiltersOut:
+        form, state = get_form(conn, profile_id)
+        return filters_out(filters_now(conn, profile_id), form, state)
+
     @app.get("/api/filters")
     def api_filters(request: Request) -> FiltersOut:
         with reading() as conn:
-            return filters_out(filters_now(conn, profile_of(request)))
+            return filters_reply(conn, profile_of(request))
+
+    @app.post("/api/filters/form")
+    def api_filters_form(request: Request, change: FormIn) -> FiltersOut:
+        try:
+            form = clean_form(
+                change.places,
+                change.remote_ok,
+                change.job_types,
+                change.level,
+                change.max_years,
+                change.languages,
+                change.hide_titles,
+            )
+        except PreferenceError as error:
+            raise HTTPException(422, t("filters.error.form", problem=error)) from None
+        with writing() as conn:
+            profile_id = profile_of(request)
+            _, state = get_form(conn, profile_id)
+            # A save by hand settles an empty form; a filled one waits for its check.
+            save_form(
+                conn, profile_id, form, "confirmed" if state == "empty" else state
+            )
+            return filters_reply(conn, profile_id)
+
+    @app.post("/api/filters/confirm")
+    def api_filters_confirm(request: Request) -> FiltersOut:
+        with writing() as conn:
+            profile_id = profile_of(request)
+            form, state = get_form(conn, profile_id)
+            if form is None:
+                raise HTTPException(409, t("filters.error.no_form"))
+            if state != "confirmed":
+                set_filter_state(conn, profile_id, "confirmed")
+            return filters_reply(conn, profile_id)
 
     @app.post("/api/filters/families")
     def api_families(request: Request, change: FamiliesIn) -> FiltersOut:
@@ -492,12 +545,31 @@ def create_app(settings: Settings) -> FastAPI:
                 ),
             ) from None
         with writing() as conn:
-            if not set_role_families(conn, profile_of(request), families):
+            profile_id = profile_of(request)
+            form, state = get_form(conn, profile_id)
+            if form is not None:
+                # An account with a form changes only its job types, state unchanged.
+                try:
+                    changed = clean_form(
+                        [*form.settlements, *form.counties],
+                        form.remote_ok,
+                        families,
+                        form.level,
+                        form.max_years,
+                        form.languages,
+                        form.hide_titles,
+                    )
+                except PreferenceError as error:
+                    raise HTTPException(
+                        422, t("filters.error.form", problem=error)
+                    ) from None
+                save_form(conn, profile_id, changed, state)
+            elif not set_role_families(conn, profile_id, families):
                 raise HTTPException(
                     409,
                     t("filters.error.no_job_types", command="job-finder prefs import"),
                 )
-            return filters_out(filters_now(conn, profile_of(request)))
+            return filters_reply(conn, profile_id)
 
     @app.get("/api/status")
     def api_status() -> StatusOut:
