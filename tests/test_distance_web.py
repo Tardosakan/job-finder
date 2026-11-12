@@ -131,3 +131,19 @@ def test_list_rows_show_the_km(client, db_path):
     page = html.unescape(client.get("/?view=list&sort=distance", headers=ME).text)
     assert "Budaörs · " in page and " km" in page
     assert t("list.no_home") not in page
+
+
+def test_the_apps_detail_shows_the_km_too(client, db_path):
+    approve_home(db_path, "Budapest")
+    rows = client.get("/api/feed", headers=ME).json()["jobs"]
+    near = next(r for r in rows if r["title"] == "Near")
+    detail = client.get(f"/api/jobs/{near['posting_id']}", headers=ME).json()
+    place = next(f["text"] for f in detail["facts"] if f["icon"] == "location_on")
+    assert place == f"Budaörs · {near['distance_km']} km"
+
+
+def test_a_town_that_is_not_found_gets_the_note_with_how_to_fix_it(client, db_path):
+    approve_home(db_path, "Wien")  # on the CV, but not a Hungarian town
+    page = html.unescape(client.get("/?view=list&sort=distance", headers=ME).text)
+    assert t("list.no_home") in page
+    assert "Szentendre, Pest" in t("list.no_home")  # how to write it so it is found

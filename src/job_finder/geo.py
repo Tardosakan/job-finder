@@ -19,7 +19,8 @@ from job_finder.extract.facts import Place, normalise_county
 TOWNS_CSV = Path(__file__).parent / "data" / "hu_towns.csv"
 EARTH_KM = 6371.0
 
-_POSTCODE = re.compile(r"^\d{4}\s+")
+# "2040 Budaörs", "H-2040 Budaörs", "HU-2040 Budaörs", "Budaörs 2040".
+_POSTCODE = re.compile(r"^(?:HU?-\s*)?\d{4}\s+|\s+\d{4}$", re.IGNORECASE)
 # "XI. kerület", "XI. ker.", "11. kerület": a Budapest district, never a county.
 _DISTRICT = re.compile(
     r"\s*,?\s*(?:[IVXLC]+|\d{1,2})\.?\s*ker(?:ület|\.)?\s*$", re.IGNORECASE

@@ -103,3 +103,9 @@ def test_job_km_takes_the_nearest_settlement():
 )
 def test_nearest_km(mode, kms, want):
     assert nearest_km(mode, kms) == want
+
+
+def test_home_town_reads_other_postcode_spellings():
+    assert home_town("H-2040 Budaörs") == _town("Budaörs")
+    assert home_town("HU-2040 Budaörs") == _town("Budaörs")
+    assert home_town("Budaörs 2040") == _town("Budaörs")

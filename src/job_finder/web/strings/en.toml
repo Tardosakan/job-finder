@@ -223,7 +223,7 @@ capped = "Showing the first {n}"
 undo = "Undo"
 box_range = "{low} – {high} Ft · middle {middle}"
 net_note = "Net: worth more than it looks"
-no_home = "No distances yet: add the town you live in to your CV (Me → CV)."
+no_home = "No distances: put the town you live in on your CV (Me → CV), as on a map, e.g. \"Budaörs\" or \"Szentendre, Pest\"."
 
 [list.sort]
 score = "Score"

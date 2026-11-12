@@ -393,6 +393,7 @@ def create_app(settings: Settings) -> FastAPI:
             job = active_job(conn, posting_id, prefs, now=now)
             if job is None or job.ranking.hidden:
                 raise HTTPException(404, t("error.job_gone"))
+            (job,) = with_distances([job], home_of(conn, profile_of(request)))
             return job_out(job)
 
     @app.get("/saved", response_class=HTMLResponse)
