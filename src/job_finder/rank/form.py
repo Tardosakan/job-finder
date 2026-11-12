@@ -96,6 +96,26 @@ def _places(raw: Sequence[str]) -> tuple[list[str], list[str]]:
     return settlements, county_list
 
 
+def form_places(form: FilterForm) -> list[str]:
+    """The form's places as clean_form reads them back: towns by name, each county as
+    "<name> megye" (a bare "Heves" would be read as the town)."""
+    return [*form.settlements, *(f"{c} megye" for c in form.counties)]
+
+
+def form_with(form: FilterForm, **changes) -> FilterForm:
+    """The form with some fields changed, cleaned again by clean_form (a PreferenceError
+    names the first bad entry). `changes` use FilterForm's field names."""
+    return clean_form(
+        places=form_places(form),
+        remote_ok=changes.get("remote_ok", form.remote_ok),
+        job_types=changes.get("job_types", form.job_types),
+        level=changes.get("level", form.level),
+        max_years=changes.get("max_years", form.max_years),
+        languages=changes.get("languages", form.languages),
+        hide_titles=changes.get("hide_titles", form.hide_titles),
+    )
+
+
 def clean_form(
     places: Sequence[str],
     remote_ok: bool,

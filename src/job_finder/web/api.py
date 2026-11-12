@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from job_finder.rank.feed import FeedJob, FeedResult
-from job_finder.rank.form import FilterForm, FilterState
+from job_finder.rank.form import FilterForm, FilterState, form_places
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
     Band,
@@ -270,7 +270,7 @@ class FilterLineOut(BaseModel):
 class FormOut(BaseModel):
     """The account's filter form; every field empty for an account without one."""
 
-    places: list[str]  # towns, then counties, as one list of chips
+    places: list[str]  # towns, then counties as "<name> megye", one list of chips
     remote_ok: bool
     job_types: list[str]
     level: str | None  # entry, junior, medior, senior
@@ -291,7 +291,7 @@ def form_out(form: FilterForm | None) -> FormOut:
             hide_titles=[],
         )
     return FormOut(
-        places=[*form.settlements, *form.counties],
+        places=form_places(form),
         remote_ok=form.remote_ok,
         job_types=list(form.job_types),
         level=form.level,

@@ -25,6 +25,7 @@ from test_web import (
 
 from job_finder.db import open_db
 from job_finder.db.preferences import get_form, list_preferences, save_form
+from job_finder.geo import counties
 from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
 from job_finder.rank.form import FilterForm, clean_form
@@ -695,7 +696,7 @@ def test_api_form_save_then_get_shows_it(tmp_path):
     assert body["state"] == "confirmed"
     assert body["form"] == {
         **FORM,
-        "places": ["Budapest", "Pest"],
+        "places": ["Budapest", "Pest megye"],
         "languages": ["english"],
     }
     form, state = stored(path)
@@ -824,3 +825,27 @@ def test_api_form_needs_json_the_login_and_our_site(tmp_path):
         == 415
     )
     assert stored(path) == (None, "empty")
+
+
+def every_county_form() -> dict:
+    return {**FORM, "places": [f"{c} megye" for c in counties()]}
+
+
+def test_api_every_county_survives_the_form_round_trip(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    saved = give_form(path, "confirmed", places=every_county_form()["places"])
+    assert saved.counties == tuple(counties()) and not saved.settlements
+    sent = api_filters(client)["form"]
+    assert post_form(client, sent).status_code == 200
+    assert stored(path) == (saved, "confirmed")
+
+
+def test_api_families_keeps_counties_that_share_a_town_name(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    saved = give_form(path, "filled", places=every_county_form()["places"])
+    assert save_families(client, ["data"]).status_code == 200
+    after, state = stored(path)
+    assert state == "filled"
+    assert after == replace(saved, job_types=("data",))

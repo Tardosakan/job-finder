@@ -101,7 +101,7 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.form import clean_form
+from job_finder.rank.form import clean_form, form_with
 from job_finder.rank.prefs import (
     MAX_FAMILIES,
     MAX_FAMILY_LENGTH,
@@ -550,15 +550,7 @@ def create_app(settings: Settings) -> FastAPI:
             if form is not None:
                 # An account with a form changes only its job types, state unchanged.
                 try:
-                    changed = clean_form(
-                        [*form.settlements, *form.counties],
-                        form.remote_ok,
-                        families,
-                        form.level,
-                        form.max_years,
-                        form.languages,
-                        form.hide_titles,
-                    )
+                    changed = form_with(form, job_types=families)
                 except PreferenceError as error:
                     raise HTTPException(
                         422, t("filters.error.form", problem=error)
