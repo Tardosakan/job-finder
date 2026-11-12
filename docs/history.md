@@ -4,6 +4,27 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Filters as a form, deployed
+
+- **Built** (`docs/plan-filters-form.md`, spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`): every account sets its
+  filters as one five-section form in the app (Where, Job types, My level, Languages I
+  speak, Hide titles with), stored as preferences rows (schema 13). The CV worker fills in
+  an empty form after the first approved CV (`filled`, "Looks right" → `confirmed`); only
+  confirmed accounts count for the card check. Skills and education come live from the
+  approved CV. `prefs import/enable/disable` are refused for an account with a form;
+  `job-finder filters convert` turns hand-imported rules into the form once.
+- **Deployed:** server `feat/filters-form` `934f1fc` (merged to `main` after),
+  `filters convert --write` on the author's account (Budapest town + county, Pest county,
+  remote; 8 job types; Entry, up to 3 years; hungarian, english; 13 title words; dropped:
+  the AI student-job rule, hand-written skills and education). `ranked` looked as
+  expected. App `456ffc5` installed from Android Studio.
+- **Rollback:** the old code refuses schema 13, so: stop the timers, web and worker,
+  restore `/srv/job-finder-backups/job-finder-2026-11-12.db` (taken with the old code just
+  before), `git checkout 0b7e9b3`, `uv sync --frozen`, start again; app `13bde46`.
+- **Open:** the next morning run's skipped count to check; the Asus moves back to `main`
+  (`git switch main && git pull`). Deferred minors: the plan's Log.
+
 ## 2026-11-12 — Where we were when the filters form started (from CLAUDE.md)
 
 - **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback

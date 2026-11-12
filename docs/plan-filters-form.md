@@ -290,15 +290,15 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
 
 ### Task 8: on the Asus and the phone
 
-- [ ] Deploy as usual (`docs/plan-deploy-asus.md`): write down `git rev-parse --short
+- [x] Deploy as usual (`docs/plan-deploy-asus.md`): write down `git rev-parse --short
   HEAD`, stop the timers and web, `backup`, pull, `uv sync --frozen`, tests.
-- [ ] `uv run --frozen job-finder filters convert` (migrates to 13): check the form and
+- [x] `uv run --frozen job-finder filters convert` (migrates to 13): check the form and
   the notes with the author; then `--write`.
-- [ ] `uv run --frozen job-finder ranked | head -20`: the top looks as before, apart from
+- [x] `uv run --frozen job-finder ranked | head -20`: the top looks as before, apart from
   the skill and education changes the spec accepts.
 - [ ] Start the timers, web and worker; install the app; on the phone: change a title
   word, check the feed; next morning, check the run log's skipped count looks normal.
-- [ ] `docs/history.md` entry (rollback: the backup + the written-down commit, since the
+- [x] `docs/history.md` entry (rollback: the backup + the written-down commit, since the
   old code refuses schema 13), roadmap §8 item 4 updated, the "Where we are" offer.
 
 ## Log
@@ -320,3 +320,7 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
   from. Tapping the picked level unpicks it. The years are saved with Set or Done, not on
   each keystroke. Language chips show "English" but send back "english". The new app
   needs the new server: deploy the server first (Task 8 already does).
+- 2026-11-12, Task 8: deployed (`934f1fc`, convert `--write` on the author's account,
+  `ranked` as expected, app `456ffc5` on the phone). Left: the next morning's skipped
+  count. The form keeps Budapest as both town and county (the old rules had both); same
+  jobs, two chips; the author can drop "Budapest megye" in the app.

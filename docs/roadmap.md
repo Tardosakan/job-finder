@@ -371,6 +371,9 @@ names.
    restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
    **filter settings screen**: the profile's wanted job types (role families), and later
    its other filters, edited in the app instead of in TOML; the CV step (9d) pre-fills it.
+   *The filter screen is done: Filters as a form (Where, Job types, My level, Languages,
+   Hide titles), filled in from the approved CV, `docs/plan-filters-form.md`; deployed
+   2026-11-12. The design system, mockups and restyle are still open.*
 5. **Native Android app** (the author's choice, 2026-10-23): **Kotlin + Jetpack Compose**,
    built together so the author learns it (their pieces marked "your function", as here).
    It replaces the PWA as the phone app; phase 7's "PWA, not native" was right for the
