@@ -530,14 +530,16 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
 ) -> EnrichReport:
+    # The AI reads every account's job types; only the card check waits for confirmed.
     pref_sets = card_check_sets(conn)
+    families = union_role_families(enabled_preference_sets(conn))
     extractor = None
     if settings.anthropic_api_key:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         extractor = ClaudeExtractor(
             client,
             model=settings.extract_model,
-            families=union_role_families(pref_sets),
+            families=families,
         )
     return run_enrich(
         conn,

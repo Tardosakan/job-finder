@@ -855,3 +855,47 @@ def test_prefs_enable_other_accounts_id_refused(tmp_path, capsys):
     assert cli.main(["--account", "anna", "prefs", "disable", pref_id], settings=s) == 2
     assert "anna" in capsys.readouterr().err
     assert cli.main(["prefs", "disable", pref_id], settings=s) == 0
+
+
+def test_enrich_extractor_reads_unconfirmed_accounts_families(tmp_path, monkeypatch):
+    # The AI reads every account's job types (and the prompt version follows them),
+    # while the card check leaves an account out until it is confirmed.
+    from dataclasses import replace
+
+    from job_finder.db import open_db
+    from job_finder.db.preferences import (
+        enabled_preference_sets,
+        replace_preferences,
+    )
+    from job_finder.db.searches import ensure_default_profile
+    from job_finder.rank.prefs import Preference, RoleFamilies, union_role_families
+
+    s = replace(settings(tmp_path), anthropic_api_key="test-key")
+    conn = open_db(s.db_path)
+    rule = Preference(
+        label="job types",
+        group="other",
+        match=RoleFamilies(("network",)),
+        action="boost",
+        weight=1,
+    )
+    replace_preferences(conn, ensure_default_profile(conn), [rule])  # state: empty
+    seen: dict = {}
+
+    class FakeExtractor:
+        def __init__(self, client, *, model, families):
+            seen["families"] = families
+
+    captured: dict = {}
+
+    def fake_run_enrich(*args, **kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr(cli, "ClaudeExtractor", FakeExtractor)
+    monkeypatch.setattr(cli, "run_enrich", fake_run_enrich)
+    cli._run_enrich(conn, 1, s, {})
+
+    assert seen["families"] == ("network",)
+    assert seen["families"] == union_role_families(enabled_preference_sets(conn))
+    assert captured["pref_sets"] == []  # the card check skips the unconfirmed account
+    conn.close()
