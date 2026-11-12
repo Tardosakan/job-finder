@@ -277,16 +277,16 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
 `ui/filters/FiltersScreen.kt`, `res/values/strings.xml`; tests `FeedApiTest.kt`,
 `FiltersViewModelTest.kt`, `FiltersScreenTest.kt`.
 
-- [ ] **Step 1: Tests:** the API posts the whole form to `api/filters/form` and calls
+- [x] **Step 1: Tests:** the API posts the whole form to `api/filters/form` and calls
   `api/filters/confirm`; ViewModel: each change (add or remove a chip, toggle remote, pick
   a level, change the years) sends the whole form, shows the server's answer, keeps the
   old one with a "Couldn't save" line on failure (422 shows the server's text), and
   ignores a change while one saves; Screen: the five sections in order; the years line
   only with Entry or Junior; the banner and "Looks right" only in `filled`; an `empty`
   account shows every section empty.
-- [ ] **Step 2: Implement** with the step 14 chips and field; the level as four
+- [x] **Step 2: Implement** with the step 14 chips and field; the level as four
   `FilterChip`s; the years as a number field. The old rule list goes.
-- [ ] **Step 3: Run** the app checks. **Commit:** `feat: Filters as a form`.
+- [x] **Step 3: Run** the app checks. **Commit:** `feat: Filters as a form`.
 
 ### Task 8: on the Asus and the phone
 
@@ -314,3 +314,9 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
   docstrings are cosmetic, and a few edge cases have no test yet.
 - 2026-11-12, `cv_level()` counts both the first and the last month (the author's
   call): a job from 2024-01 to 2024-12 is a full year, so junior.
+- 2026-11-12, Task 7 built in `job-finder-android` on `feat/filters-form` (`456ffc5`, not
+  merged; `cf67c4b` before it only wraps long lines). One `FormDto` serves both the
+  answer and the POST body (same fields). A failed save shows under the section it came
+  from. Tapping the picked level unpicks it. The years are saved with Set or Done, not on
+  each keystroke. Language chips show "English" but send back "english". The new app
+  needs the new server: deploy the server first (Task 8 already does).
