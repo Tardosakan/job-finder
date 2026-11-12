@@ -234,9 +234,21 @@ Repo `job-finder-android`. **Files:** `work/CvWatcher.kt`, `work/Notifier.kt`,
   the app): one "Marked applied" notification, a tap opens Saved.
 - [ ] Docs: `docs/history.md` entry (rollback: server `79b579b` **and** the pre-migration
   backup, app `a728b84`), roadmap §8 item 10, `docs/architecture.md` (`applied_by`,
-  `SavedRowOut`), CLAUDE.md's "written by me" list (`appliedNews()`).
+  `SavedRowOut`). Not on CLAUDE.md's "written by me" list: Claude wrote `appliedNews()`
+  (see the Log).
 
 ## Log
 
 - 2026-11-12, plan: written after the author's three answers (server remembers, one per
   job, own switch).
+- 2026-11-12, build: Tasks 1–6 done. Server `7929c9b`, `1732cfd`; app `b8139b2`, `9345fd7`,
+  `e145336`, `cf9f2cd`. Rulings: Task 5 before Task 4, so the hand-over was one pause; the
+  author asked Claude to write `appliedNews()`, so it is not on the "written by me" list;
+  the store test is `data/AppliedSeenTest.kt`; `MeScreenTest` picks the morning switch's
+  "Off" as the first of two.
+- Final review (fresh reviewer): no Critical, no Important. **Deferred minors:** (1) the
+  applied part waits for `/api/cv` in the same try (a failing CV call delays it); (2) a
+  DataStore `IOException` is logged as "couldn't reach the server"; (3) the app-open look
+  and a 15-minute look can buzz twice (`setOnlyAlertOnce(true)`, as step 16's minor 1);
+  (4) without the permission, the news is remembered and gone (as the CV news); (5) no
+  CHECK ties `applied_by` to `applied_at` (the only writer sets both).
