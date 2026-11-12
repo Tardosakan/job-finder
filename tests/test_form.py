@@ -23,6 +23,7 @@ from job_finder.rank.prefs import (
     FieldCheck,
     Keywords,
     Languages,
+    Preference,
     PreferenceError,
     RoleFamilies,
     RoleFamilyOther,
@@ -460,3 +461,15 @@ def test_form_round_trips_through_preferences():
     for level in (None, "entry", "medior", "senior"):
         f = FilterForm(level=level)
         assert form_from_preferences(form_preferences(f)) == (f, [])
+
+
+def test_negated_rules_stay_out_of_the_form():
+    prefs = [
+        Preference("not these", "job_type", Keywords(("sales",), ("title",)),
+                   "hide", 1, negate=True, on_card=True),
+        Preference("no salary", "salary", FieldCheck("salary_shown", "==", True),
+                   "boost", 1, negate=True),
+    ]  # fmt: skip
+    form, notes = form_from_preferences(prefs)
+    assert form == FilterForm()
+    assert len(notes) == 2 and "not these" in notes[0] and "no salary" in notes[1]

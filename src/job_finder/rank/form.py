@@ -1,6 +1,6 @@
 """The filter form a person sets in the app, and its cleaning (docs/plan-filters-form.md).
 
-Web-safe: only geo and prefs are imported.
+Web-safe: imports only geo, prefs, extract.facts and cv.model (pydantic).
 """
 
 import json
@@ -366,7 +366,9 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
             continue
         m = p.match
         kept = False
-        if isinstance(m, Area) and p.action == "hide" and p.negate:
+        if p.negate and not isinstance(m, Area):
+            pass  # only the places rule is a negation; any other is a note
+        elif isinstance(m, Area) and p.action == "hide" and p.negate:
             if take("area"):
                 settlements, county_list, remote_ok = (
                     m.settlements, m.counties, m.include_remote,
