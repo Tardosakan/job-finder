@@ -249,6 +249,7 @@ class RunOut(BaseModel):
     time: str  # "Today 07:00", "Tue 21 Oct 07:00"; not "when", a Kotlin keyword
     new: int
     problems: list[str]
+    started: str  # ISO 8601 with offset, "2026-11-13T07:00:12+01:00"
 
 
 class NextRunOut(BaseModel):

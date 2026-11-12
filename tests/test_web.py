@@ -350,7 +350,9 @@ def test_run_time_keeps_the_runs_own_dst_offset():
 def test_run_status_ok_today(tmp_path):
     started = NOW.replace(hour=7, minute=0)
     conn = run_db(tmp_path / "x.db", started, status="ok", new=14, problems=[])
-    assert run_status(conn, now=NOW) == RunStatus("ok", "Today 07:00", 14, [])
+    assert run_status(conn, now=NOW) == RunStatus(
+        "ok", "Today 07:00", 14, [], started.isoformat(timespec="seconds")
+    )
 
 
 def test_run_status_none_before_the_first_run(tmp_path):
@@ -365,7 +367,11 @@ def test_run_status_older_day_with_a_warning(tmp_path):
         tmp_path / "x.db", started, status="warning", new=1, problems=[problem]
     )
     assert run_status(conn, now=NOW) == RunStatus(
-        "warning", "Wed 21 Oct 07:06", 1, ["left 9 email(s) in the inbox"]
+        "warning",
+        "Wed 21 Oct 07:06",
+        1,
+        ["left 9 email(s) in the inbox"],
+        started.isoformat(timespec="seconds"),
     )
 
 
