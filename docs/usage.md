@@ -218,6 +218,24 @@ The same goes for the job types edited in the app's Filters screen: an import re
 them with the file's `role_families`, so copy the app's list into the file first
 (`prefs list` shows it).
 
+**An account with a filters form** (the Filters screen in the app) gets its rules from the
+form on every save, so `prefs import`, `prefs enable` and `prefs disable` are refused for
+it: the filters for that account are set in the app. `prefs list` still works. A
+`prefs import` on an account without a form marks its filters as confirmed.
+
+**To turn an account's existing rules into a form** (done once, for an account that was
+set up with a TOML file):
+
+```bash
+uv run job-finder --account anna filters convert           # dry run: shows, saves nothing
+uv run job-finder --account anna filters convert --write   # saves the form as confirmed
+```
+
+It reads the enabled rules, prints the form, lists every rule the form has no place for
+(these are dropped on `--write`) and every kept rule whose points change (old -> new).
+`--write` replaces the account's rules with the form's. On an account that already has a
+form, both are refused.
+
 Each `[[preference]]` has a `label`, a `group` (location, experience, language, job_type,
 category, skill, salary, other), an `action` and one kind of match:
 

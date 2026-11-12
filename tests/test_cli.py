@@ -899,3 +899,95 @@ def test_enrich_extractor_reads_unconfirmed_accounts_families(tmp_path, monkeypa
     assert seen["families"] == union_role_families(enabled_preference_sets(conn))
     assert captured["pref_sets"] == []  # the card check skips the unconfirmed account
     conn.close()
+
+
+FORMABLE_TOML = """
+[[preference]]
+label = "my junior"
+group = "experience"
+action = "boost"
+weight = 4
+keywords = ["junior"]
+in = ["title"]
+
+[[preference]]
+label = "hide manager"
+group = "job_type"
+action = "hide"
+keywords = ["manager"]
+in = ["title", "categories"]
+
+[[preference]]
+label = "linux"
+group = "skill"
+action = "boost"
+weight = 2
+keywords = ["linux"]
+in = ["title"]
+"""
+
+
+def converted_db(tmp_path: Path, capsys) -> Settings:
+    s = settings(tmp_path)
+    (tmp_path / "formable.toml").write_text(FORMABLE_TOML, "utf-8")
+    assert (
+        cli.main(["prefs", "import", str(tmp_path / "formable.toml")], settings=s) == 0
+    )
+    capsys.readouterr()
+    return s
+
+
+def account_state(s: Settings):
+    from job_finder.db import open_db
+    from job_finder.db.preferences import get_form
+
+    conn = open_db(s.db_path)
+    try:
+        return get_form(conn, 1)
+    finally:
+        conn.close()
+
+
+def test_prefs_import_without_a_form_marks_confirmed(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    form, state = account_state(s)
+    assert form is None and state == "confirmed"
+
+
+def test_filters_convert_dry_run_prints_and_writes_nothing(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    assert cli.main(["filters", "convert"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "junior" in out and "manager" in out
+    assert "linux: the form has no place for it" in out
+    assert "my junior: 4 -> 6" in out
+    assert "dry run" in out.lower()
+    form, state = account_state(s)
+    assert form is None and state == "confirmed"
+
+
+def test_filters_convert_write_saves_confirmed_then_refuses(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 0
+    capsys.readouterr()
+    form, state = account_state(s)
+    assert form is not None and form.level == "junior" and state == "confirmed"
+    assert form.hide_titles == ("manager",)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 2
+    assert "set in the app" in capsys.readouterr().err
+    assert cli.main(["filters", "convert"], settings=s) == 2
+    assert "set in the app" in capsys.readouterr().err
+
+
+def test_prefs_commands_refused_for_an_account_with_a_form(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    cli.main(["filters", "convert", "--write"], settings=s)
+    capsys.readouterr()
+    for argv in (
+        ["prefs", "import", str(tmp_path / "formable.toml")],
+        ["prefs", "enable", "1"],
+        ["prefs", "disable", "1"],
+    ):
+        assert cli.main(argv, settings=s) == 2
+        assert "set in the app" in capsys.readouterr().err
+    assert cli.main(["prefs", "list"], settings=s) == 0
