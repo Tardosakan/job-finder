@@ -359,7 +359,13 @@ This order decides what comes next. It overrides the phase numbers below, which 
 names.
 
 1. **README / portfolio write-up** (was 12): for a recruiter or hiring manager.
+   *Pushed back (the author, 2026-11-12): until the more important items are done. The
+   README is mostly written; to catch up: "Limitations and what's next" (profiles and the
+   master/tailored CV are done; check the ranking plans), the newer features (accounts,
+   CV, distance, applied email, Filters), made-up names in `tests/fixtures/alerts/` and
+   `docs/plan-phase-8a-2.md` before going public, maybe a second screenshot.*
 2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
+   *Done 2026-10-22: `docs/plan-ranking-families.md`, `docs/plan-ad-age.md`.*
 3. **Share-to-app** (8d).
 4. **Design pass:** a design system, mockups of every existing and planned screen, then a
    restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
@@ -506,9 +512,10 @@ Each is too small for its own phase; fix one when it is next to other work.
    country list now covers the rest of Europe and the countries ATS boards often name.*
 2. ~~**`ranked --hidden` doesn't print reason lines.**~~ *Checked 2026-10-23 (R3): it
    does, the same loop prints both piles; `test_ranked_hidden_lists_hide_reason` covers it.*
-3. **"developer role" rule vs the "software development" family:** the keyword rule and the
-   job-type rule now score the same thing. Decide which one wins (drop or reweight the
-   keyword rule).
+3. ~~**"developer role" rule vs the "software development" family.**~~ *Decided
+   2026-11-12: the job types decide (developer jobs are wanted exactly when "software
+   development" is in Filters). The keyword rule (−3, which cancelled the family's +3)
+   is disabled on the Asus (#15) and goes out of `my-preferences.toml` there.*
 4. **Phone: a list view** to see more than the top card. Part of the design pass.
 5. ~~**Backups are 644, should be 600.**~~ *Fixed 2026-11-11: `backup_database()` creates
    the file as 600 before SQLite writes it.*
