@@ -77,6 +77,11 @@ def _applied_at(db, decision_id: int) -> str | None:
     return row.fetchone()[0]
 
 
+def _applied_by(db, decision_id: int) -> str | None:
+    row = db.execute("SELECT applied_by FROM decisions WHERE id = ?", (decision_id,))
+    return row.fetchone()[0]
+
+
 def test_marks_the_one_liked_match(db, world) -> None:
     decision = _decide(db, world["me"], 1)
     _decide(db, world["me"], 2)
@@ -96,6 +101,7 @@ def test_marks_the_one_liked_match(db, world) -> None:
     set_status(db, tailored, "approved", at=AT)
     assert record_applications(db, [_application()], OWNERS) == 1
     assert _applied_at(db, decision) == SENT.isoformat(timespec="seconds")
+    assert _applied_by(db, decision) == "email"
     row = db.execute("SELECT status, pdf, cv, sent_at FROM tailored_cvs").fetchone()
     assert (row["status"], row["pdf"]) == ("sent", None)
     assert row["cv"] and row["sent_at"]
@@ -109,6 +115,14 @@ def test_read_twice_keeps_the_first_date(db, world) -> None:
     assert _applied_at(db, decision) == SENT.isoformat(timespec="seconds")
 
 
+def test_second_mark_keeps_who_and_when(db, world) -> None:
+    decision = _decide(db, world["me"], 1)
+    record_applications(db, [_application()], OWNERS)
+    mark_applied(db, world["me"], decision, at=SENT + timedelta(days=1), by="hand")
+    assert _applied_by(db, decision) == "email"
+    assert _applied_at(db, decision) == SENT.isoformat(timespec="seconds")
+
+
 def test_two_matches_mark_nothing(db, world) -> None:
     db.execute("UPDATE postings SET title = ? WHERE id = 2", (TITLE,))  # a repost
     first, second = _decide(db, world["me"], 1), _decide(db, world["me"], 2)
@@ -119,7 +133,9 @@ def test_two_matches_mark_nothing(db, world) -> None:
 def test_repost_marked_by_hand_keeps_the_other_open(db, world) -> None:
     db.execute("UPDATE postings SET title = ? WHERE id = 2", (TITLE,))  # a repost
     first, second = _decide(db, world["me"], 1), _decide(db, world["me"], 2)
-    mark_applied(db, world["me"], first, at=AT)  # tapped "Mark applied" on one
+    mark_applied(
+        db, world["me"], first, at=AT, by="hand"
+    )  # tapped "Mark applied" on one
     assert record_applications(db, [_application()], OWNERS) == 0
     assert _applied_at(db, second) is None
 

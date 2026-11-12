@@ -901,6 +901,7 @@ def test_mark_applied_sets_date(client, db_path):
         "applied": f"Applied {short_date(row['applied_at'])}",  # for the Android app
     }
     assert row["applied_at"].startswith(date.today().isoformat())
+    assert row["applied_by"] == "hand"
     page = client.get("/saved", headers=ME).text
     assert f"Applied {short_date(date.today().isoformat())}" in page
     assert "data-applied=" not in page

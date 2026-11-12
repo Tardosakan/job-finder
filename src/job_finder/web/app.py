@@ -1095,7 +1095,9 @@ def create_app(settings: Settings) -> FastAPI:
         now = datetime.now().astimezone()
         with writing() as conn:
             try:
-                applied_at = mark_applied(conn, profile_id, decision_id, at=now)
+                applied_at = mark_applied(
+                    conn, profile_id, decision_id, at=now, by="hand"
+                )
             except NotALike:
                 raise HTTPException(409, t("error.applied_not_like")) from None
             if applied_at is None:

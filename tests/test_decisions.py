@@ -110,15 +110,18 @@ def test_undo_last_refuses_another_profiles_decision(db, profile):
 
 def test_mark_applied_sets_date_once(db, profile):
     decision_id = like(db, profile, 1)
-    assert mark_applied(db, profile, decision_id, at=AT) == "2026-10-19T09:00:00+02:00"
+    assert (
+        mark_applied(db, profile, decision_id, at=AT, by="hand")
+        == "2026-10-19T09:00:00+02:00"
+    )
     later = AT + timedelta(days=2)
-    assert mark_applied(db, profile, decision_id, at=later) == AT.isoformat()
+    assert mark_applied(db, profile, decision_id, at=later, by="hand") == AT.isoformat()
 
 
 def test_mark_applied_refuses_a_pass(db, profile):
     decision_id = like(db, profile, 1, "pass")
     with pytest.raises(NotALike):
-        mark_applied(db, profile, decision_id, at=AT)
+        mark_applied(db, profile, decision_id, at=AT, by="hand")
 
 
 def test_mark_applied_unknown_or_other_profile(db, profile):
@@ -128,8 +131,8 @@ def test_mark_applied_unknown_or_other_profile(db, profile):
     ).lastrowid
     assert other is not None
     theirs = like(db, other, 1)
-    assert mark_applied(db, profile, theirs, at=AT) is None
-    assert mark_applied(db, profile, 999, at=AT) is None
+    assert mark_applied(db, profile, theirs, at=AT, by="hand") is None
+    assert mark_applied(db, profile, 999, at=AT, by="hand") is None
     row = db.execute("SELECT applied_at FROM decisions WHERE id = ?", (theirs,))
     assert row.fetchone()[0] is None
 
@@ -160,7 +163,7 @@ def test_all_decisions_newest_first_with_title(db, profile):
 def test_swipe_counts(db, profile):
     like(db, profile, 1)
     applied = like(db, profile, 2)
-    mark_applied(db, profile, applied, at=AT)
+    mark_applied(db, profile, applied, at=AT, by="hand")
     add_decision(
         db, profile, 3, "like", Ranking(0, True, ()), "card", "abc123def456", at=AT
     )
@@ -171,7 +174,7 @@ def test_swipe_counts(db, profile):
 def test_clear_decisions_keeps_applied_unless_asked(db, profile):
     like(db, profile, 1, "pass")
     applied = like(db, profile, 2)
-    mark_applied(db, profile, applied, at=AT)
+    mark_applied(db, profile, applied, at=AT, by="hand")
     assert clear_decisions(db, profile, include_applied=False) == 1
     assert [r["id"] for r in all_decisions(db, profile)] == [applied]
     assert clear_decisions(db, profile, include_applied=True) == 1
