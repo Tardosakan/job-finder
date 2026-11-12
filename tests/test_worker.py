@@ -39,6 +39,7 @@ from job_finder.db.decisions import add_decision
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import log_ai_call, save_extraction
 from job_finder.db.postings import upsert_cards
+from job_finder.db.preferences import get_form, list_preferences, save_form
 from job_finder.db.requests import (
     Kind,
     claim_next,
@@ -53,6 +54,7 @@ from job_finder.db.tailored import (
     tailored_for_decision,
 )
 from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.rank.form import FilterForm, FilterSuggestion
 from job_finder.rank.ranker import Ranking
 from job_finder.sources.base import AdDetail
 from job_finder.worker import process_next, run_worker
@@ -94,6 +96,12 @@ class FakeReader:
         if self.error:
             raise self.error
         return [[f"{line} ({to})" for line in lines] for lines in texts], USAGE
+
+    def suggest_filters(self, cv: MasterCV) -> tuple[FilterSuggestion, Usage]:
+        self.calls.append("filters")
+        if self.error:
+            raise self.error
+        return FilterSuggestion(["rendszergazda"], ["angol", "klingon"]), USAGE
 
 
 def _settings(tmp_path: Path, **changes) -> Settings:
@@ -1150,3 +1158,103 @@ def test_mirror_queued_before_project_links_still_applies(db, tmp_path):
 
     done = latest_request(db, a, "cv_mirror")
     assert done is not None and done.status == "done"
+
+
+def _approved_account(db) -> tuple[int, int]:
+    a = add_account(db, "a").id
+    cv_id = save_draft(
+        db,
+        a,
+        language="hu",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(db, a, cv_id, at=NOW)
+    queue_request(db, a, "filters_draft", at=NOW, source_cv_id=cv_id)
+    db.commit()
+    return a, cv_id
+
+
+def test_filters_draft_saves_a_filled_form(db, tmp_path):
+    a, _ = _approved_account(db)
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None and request.status == "done"
+    form, state = get_form(db, a)
+    assert state == "filled" and form is not None
+    assert form.settlements == ("Budapest",)
+    assert form.job_types == ("rendszergazda",)
+    assert form.languages == ("english",)  # "klingon" is dropped
+    assert form.level == "medior"  # 13 months + 43 months
+    assert list_preferences(db, a)  # the rows the form makes are saved too
+    assert _calls(db) == [("filters_draft", "ok")]
+
+
+def test_filters_draft_reader_error_leaves_the_account_empty(db, tmp_path):
+    a, _ = _approved_account(db)
+    reader = FakeReader(ExtractorUnavailable("HTTP 529", fatal=False))
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.ai_down")
+    assert get_form(db, a) == (None, "empty")
+    assert list_preferences(db, a) == []
+
+
+def test_filters_draft_invalid_answer_leaves_the_account_empty(db, tmp_path):
+    a, _ = _approved_account(db)
+
+    process_next(db, FakeReader(CvInvalid("bad", USAGE)), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None and request.error == "cv.error.ai_invalid"
+    assert get_form(db, a) == (None, "empty")
+    assert _calls(db) == [("filters_draft", "invalid")]
+
+
+def test_filters_draft_for_an_account_no_longer_empty_changes_nothing(db, tmp_path):
+    a, _ = _approved_account(db)
+    mine = FilterForm(job_types=("my own",))
+    save_form(db, a, mine, "confirmed")
+    db.commit()
+    reader = FakeReader()
+
+    process_next(db, reader, _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None and request.status == "done"
+    assert get_form(db, a) == (mine, "confirmed")
+    assert reader.calls == []  # no call, no cost
+
+
+def test_filters_draft_without_an_approved_cv_fails(db, tmp_path):
+    a = add_account(db, "a").id
+    queue_request(db, a, "filters_draft", at=NOW)
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None
+    assert (request.status, request.error) == ("failed", "cv.error.source_gone")
+    assert get_form(db, a) == (None, "empty")
+
+
+def test_filters_draft_counts_toward_the_monthly_cap(db, tmp_path):
+    a, _ = _approved_account(db)
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+    again = queue_request(db, a, "filters_draft", at=NOW)
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path, ai_monthly_cap_usd=0.0), now=NOW)
+
+    request = latest_request(db, a, "filters_draft")
+    assert request is not None and request.id == again
+    assert (request.status, request.error) == ("refused", "cv.error.cap")

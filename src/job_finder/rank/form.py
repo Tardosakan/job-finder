@@ -7,11 +7,12 @@ import json
 import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from datetime import date
 from typing import Literal, get_args
 
-from job_finder.cv.model import MasterCV
+from job_finder.cv.model import Contact, Job, MasterCV
 from job_finder.extract.facts import Education, normalise_county
-from job_finder.geo import counties, find_town, fold
+from job_finder.geo import counties, find_town, fold, home_town
 from job_finder.rank.prefs import (
     MAX_FAMILIES,
     MAX_FAMILY_LENGTH,
@@ -444,3 +445,74 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
         hide_titles=tuple(hide),
     )
     return form, notes
+
+
+# --- the first draft, from the approved CV ------------------------------------
+
+# Words an entry or junior person usually does not want in a title (the author's list).
+_STARTING_HIDE = ("senior", "szenior", "lead", "vezető", "manager")
+_STARTING_MAX_YEARS = 3
+
+
+@dataclass(frozen=True)
+class FilterSuggestion:
+    """What the CV reader's model suggests; draft_form checks it."""
+
+    job_types: list[str]
+    languages: list[str]
+
+
+def _month_number(text: str | None) -> int | None:
+    """ "2023-03" -> months since year 0; "2023" counts as January; None if empty."""
+    if not text:
+        return None
+    year, _, month = text.partition("-")
+    return int(year) * 12 + (int(month) - 1 if month else 0)
+
+
+def _months_worked(job: Job, today: date) -> int:
+    start = _month_number(job.start)
+    if start is None:
+        return 0
+    end = today.year * 12 + today.month - 1 if job.current else _month_number(job.end)
+    if end is None:
+        return 0
+    return max(end - start, 0)
+
+
+def cv_level(jobs: Sequence[Job], today: date) -> Level:
+    """The person's level from their work history: add up the length of every job
+    (`start` to `end`, or to `today` when `current`); under 1 year → entry, under 3 →
+    junior, under 6 → medior, otherwise senior. A job with no start date counts as 0."""
+    years = sum(_months_worked(job, today) for job in jobs) / 12
+    if years < 1:
+        return "entry"
+    if years < 3:
+        return "junior"
+    if years < 6:
+        return "medior"
+    return "senior"
+
+
+def draft_form(
+    cv: MasterCV, contact: Contact, suggestion: FilterSuggestion, today: date
+) -> FilterForm:
+    """The first form for an account, from its approved CV and the model's suggestion.
+    Never raises: what the form cannot hold (an unknown language, a job type that is
+    too long, more than the limit) is left out."""
+    town = home_town(contact.place)
+    level = cv_level(cv.experience, today)
+    starting = level in ("entry", "junior")
+    types = [
+        t for t in suggestion.job_types if len(" ".join(t.split())) <= MAX_FAMILY_LENGTH
+    ]
+    languages = [n for n in suggestion.languages if language_name(n) is not None]
+    return clean_form(
+        places=[town.name] if town else [],
+        remote_ok=True,
+        job_types=tidy_words(types, MAX_FAMILY_LENGTH, "a job type")[:MAX_FAMILIES],
+        level=level,
+        max_years=_STARTING_MAX_YEARS if starting else None,
+        languages=languages,
+        hide_titles=_STARTING_HIDE if starting else (),
+    )

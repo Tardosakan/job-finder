@@ -206,6 +206,54 @@ def test_approve_queues_translation_once(client, db_path):
     assert [tuple(r) for r in rows] == [("cv_translate", cv_id)]
 
 
+def _filters_requests(db_path) -> list[tuple]:
+    conn = _db(db_path)
+    rows = conn.execute(
+        "SELECT kind, source_cv_id FROM ai_requests WHERE kind = 'filters_draft'"
+    ).fetchall()
+    return [tuple(r) for r in rows]
+
+
+def test_first_approval_of_an_empty_account_queues_a_filters_draft_once(
+    client, db_path
+):
+    cv_id = _draft(db_path)
+    assert (
+        client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A).status_code == 200
+    )
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)  # still queued
+    assert _filters_requests(db_path) == [("filters_draft", cv_id)]
+
+
+@pytest.mark.parametrize("state", ["filled", "confirmed"])
+def test_approving_again_queues_no_draft_once_the_form_exists(client, db_path, state):
+    conn = _db(db_path)
+    conn.execute("UPDATE profiles SET filters_state = ? WHERE id = 1", (state,))
+    conn.commit()
+    cv_id = _draft(db_path)
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)
+    again = _draft(db_path)  # a re-import
+    client.post(f"/api/cv/{again}/approve", json={}, headers=A)
+    assert _filters_requests(db_path) == []
+
+
+def test_approving_a_translation_queues_no_filters_draft(client, db_path):
+    conn = _db(db_path)
+    en = save_draft(
+        conn, 1, language="en", origin="translation", cv=sample_cv(),
+        contact=sample_contact(), unsure=[], at=NOW,
+    )  # fmt: skip
+    conn.commit()
+    client.post(f"/api/cv/{en}/approve", json={}, headers=A)
+    assert _filters_requests(db_path) == []
+
+
+def test_filters_draft_is_for_the_approving_account_only(client, db_path):
+    cv_id = _draft(db_path)
+    client.post(f"/api/cv/{cv_id}/approve", json={}, headers=B)  # not B's CV: 404
+    assert _filters_requests(db_path) == []
+
+
 def test_approve_again_retries_failed_translation(client, db_path):
     cv_id = _draft(db_path)
     client.post(f"/api/cv/{cv_id}/approve", json={}, headers=A)

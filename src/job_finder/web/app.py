@@ -62,6 +62,7 @@ from job_finder.db.decisions import (
 )
 from job_finder.db.preferences import (
     account_preferences,
+    get_form,
     list_preferences,
     set_role_families,
 )
@@ -741,6 +742,16 @@ def create_app(settings: Settings) -> FastAPI:
             ):
                 queue_request(
                     conn, profile_id, "cv_translate", at=now, source_cv_id=stored.id
+                )
+            # The first approved import of an account with no filters fills the form
+            # in; once a draft is made (or the person saved a form) it is theirs.
+            if (
+                stored.origin == "import"
+                and get_form(conn, profile_id)[1] == "empty"
+                and open_request(conn, profile_id, "filters_draft") is None
+            ):
+                queue_request(
+                    conn, profile_id, "filters_draft", at=now, source_cv_id=stored.id
                 )
             out = cv_out(stored, today=now.date())
         empty_wal()  # approving deleted the uploaded PDF

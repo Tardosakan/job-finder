@@ -205,3 +205,35 @@ def test_translation_names_a_title_as_cvs_do():
         assert "not word for word" in prompt
         assert "Technical Technician" in prompt  # named as the wrong form
     assert "the same root twice" in TAILOR_PROMPT
+
+
+def test_suggest_filters_parses_and_sends_the_cv_without_contact():
+    captured: list[dict[str, Any]] = []
+    answer = json.dumps({"job_types": ["rendszergazda"], "languages": ["english"]})
+    reader = reader_for([_message(answer)], captured)
+    suggestion, usage = reader.suggest_filters(sample_cv())
+    assert (suggestion.job_types, suggestion.languages) == (
+        ["rendszergazda"],
+        ["english"],
+    )
+    assert usage == Usage(1000, 200)
+    sent = json.dumps(captured, ensure_ascii=False)
+    assert "Helpdesk munkatárs" in sent and "teszt@example.com" not in sent
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["not json", '{"job_types": ["a"]}', '{"job_types": [1], "languages": []}'],
+)
+def test_suggest_filters_unusable_answer_is_invalid(answer):
+    reader = reader_for([_message(answer)], [])
+    with pytest.raises(CvInvalid):
+        reader.suggest_filters(sample_cv())
+
+
+def test_filters_prompt_is_field_neutral():
+    from job_finder.cv.ai import FILTERS_PROMPT
+
+    text = FILTERS_PROMPT.lower()
+    for word in ("developer", "software", "engineer", "helpdesk"):
+        assert word not in text

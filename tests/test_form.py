@@ -1,15 +1,20 @@
 """The filter form and its cleaning (docs/plan-filters-form.md)."""
 
-import pytest
-from factories import sample_cv
+from datetime import date
 
-from job_finder.cv.model import School, Skill
+import pytest
+from factories import sample_contact, sample_cv
+
+from job_finder.cv.model import Job, School, Skill
 from job_finder.geo import counties
 from job_finder.rank.form import (
     FilterForm,
+    FilterSuggestion,
     clean_form,
     cv_education,
+    cv_level,
     cv_preferences,
+    draft_form,
     form_from_json,
     form_from_preferences,
     form_preferences,
@@ -473,3 +478,104 @@ def test_negated_rules_stay_out_of_the_form():
     form, notes = form_from_preferences(prefs)
     assert form == FilterForm()
     assert len(notes) == 2 and "not these" in notes[0] and "no salary" in notes[1]
+
+
+# --- the level from the work history ------------------------------------------
+
+TODAY = date(2026, 11, 12)
+
+
+def _job(start, end, current=False) -> Job:
+    return Job(
+        title="t", employer="e", place=None, start=start, end=end, current=current,
+        tasks=[], achievements=[],
+    )  # fmt: skip
+
+
+def test_cv_level_no_jobs_is_entry():
+    assert cv_level([], TODAY) == "entry"
+
+
+@pytest.mark.parametrize(
+    ("jobs", "level"),
+    [
+        ([("2024-01", "2024-09")], "entry"),  # 8 months
+        ([("2022-01", "2024-01")], "junior"),  # 2 years
+        ([("2020-01", "2022-01"), ("2022-06", "2024-06")], "medior"),  # 2 + 2 years
+        ([("2015-01", "2022-01")], "senior"),  # 7 years
+        ([("2022", "2024")], "junior"),  # year only: 24 months
+        ([("2024-01", "2024-12"), ("2025-01", "2025-12")], "junior"),  # 11 + 11
+    ],
+)
+def test_cv_level_adds_up_the_jobs(jobs, level):
+    assert cv_level([_job(s, e) for s, e in jobs], TODAY) == level
+
+
+def test_cv_level_a_current_job_counts_to_today():
+    # 2023-03 to 2026-11 is 44 months: medior (to a past end it would be junior).
+    assert cv_level([_job("2023-03", None, current=True)], TODAY) == "medior"
+
+
+def test_cv_level_a_job_without_start_adds_nothing():
+    jobs = [_job(None, "2024-01"), _job(None, None, current=True)]
+    assert cv_level(jobs, TODAY) == "entry"
+    assert cv_level([*jobs, _job("2022-01", "2024-01")], TODAY) == "junior"
+
+
+def test_cv_level_a_job_with_end_before_start_adds_nothing():
+    assert cv_level([_job("2024-06", "2023-01")], TODAY) == "entry"
+
+
+# --- the draft from the CV ----------------------------------------------------
+
+STARTING_WORDS = ("senior", "szenior", "lead", "vezető", "manager")
+
+
+def _cv_with(jobs, place: str | None = "Szeged"):
+    cv = sample_cv().model_copy(update={"experience": jobs})
+    return cv, sample_contact().model_copy(update={"place": place})
+
+
+def test_draft_form_for_an_entry_cv():
+    cv, contact = _cv_with([_job("2026-01", "2026-06")])
+    suggestion = FilterSuggestion(["rendszergazda", " Helpdesk "], ["angol", "Magyar"])
+    form = draft_form(cv, contact, suggestion, TODAY)
+    assert form.settlements == ("Szeged",) and form.counties == ()
+    assert form.remote_ok is True
+    assert form.job_types == ("rendszergazda", "Helpdesk")
+    assert (form.level, form.max_years) == ("entry", 3)
+    assert form.languages == ("english", "hungarian")
+    assert form.hide_titles == STARTING_WORDS
+
+
+def test_draft_form_for_a_junior_cv_has_years_and_title_words():
+    cv, contact = _cv_with([_job("2024-01", "2026-01")])
+    form = draft_form(cv, contact, FilterSuggestion([], []), TODAY)
+    assert (form.level, form.max_years) == ("junior", 3)
+    assert form.hide_titles == STARTING_WORDS
+
+
+@pytest.mark.parametrize(
+    ("start", "level"), [("2022-01", "medior"), ("2010-01", "senior")]
+)
+def test_draft_form_for_medior_and_senior_has_no_years_or_title_words(start, level):
+    cv, contact = _cv_with([_job(start, "2026-01")])
+    form = draft_form(cv, contact, FilterSuggestion(["x"], []), TODAY)
+    assert (form.level, form.max_years, form.hide_titles) == (level, None, ())
+
+
+def test_draft_form_without_a_found_place_has_none():
+    for place in (None, "Nowhereville"):
+        cv, contact = _cv_with([], place=place)
+        form = draft_form(cv, contact, FilterSuggestion([], []), TODAY)
+        assert form.settlements == () and form.counties == ()
+        assert form.remote_ok is True
+
+
+def test_draft_form_drops_unknown_languages_and_bad_job_types():
+    cv, contact = _cv_with([])
+    suggestion = FilterSuggestion(["", "a", "a"] + [f"t{i}" for i in range(20)],
+                                  ["klingon", "német", "German"])  # fmt: skip
+    form = draft_form(cv, contact, suggestion, TODAY)
+    assert form.languages == ("german",)
+    assert form.job_types[0] == "a" and len(form.job_types) == 12
