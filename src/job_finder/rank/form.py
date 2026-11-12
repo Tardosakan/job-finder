@@ -4,20 +4,35 @@ Web-safe: only geo and prefs are imported.
 """
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Literal, get_args
 
-from job_finder.extract.facts import normalise_county
+from job_finder.cv.model import MasterCV
+from job_finder.extract.facts import Education, normalise_county
 from job_finder.geo import counties, find_town, fold
-from job_finder.rank.prefs import MAX_FAMILIES, PreferenceError, tidy_words
+from job_finder.rank.prefs import (
+    MAX_FAMILIES,
+    MAX_FAMILY_LENGTH,
+    AdAge,
+    Area,
+    FieldCheck,
+    Keywords,
+    Languages,
+    Preference,
+    PreferenceError,
+    RoleFamilies,
+    RoleFamilyOther,
+    tidy_words,
+)
 
 Level = Literal["entry", "junior", "medior", "senior"]
 FilterState = Literal["empty", "filled", "confirmed"]
 
-MAX_FAMILY_LENGTH = 60
 MAX_HIDE_TITLES = 30
 MAX_HIDE_LENGTH = 60
+MAX_SKILL_LENGTH = 60
 MIN_YEARS, MAX_YEARS = 1, 30
 
 # English name -> its Hungarian name: the EU languages plus a few more.
@@ -150,3 +165,280 @@ def form_from_json(text: str) -> FilterForm:
         languages=tuple(data["languages"]),
         hide_titles=tuple(data["hide_titles"]),
     )
+
+
+# --- the form as preferences -------------------------------------------------
+
+_ENTRY_OK = FieldCheck("entry_level_ok", "==", True)
+_JUNIOR = Keywords(("junior",), ("title",))
+_MEDIOR = Keywords(("medior", "mid-level", "mid level"), ("title",))
+_SENIOR = Keywords(("senior", "szenior", "lead"), ("title",))
+_SALARY_SHOWN = FieldCheck("salary_shown", "==", True)
+_OLD_AD_STEPS = (30, 90, 365)
+_SKILL_FIELDS = (
+    "title", "description", "skills_required", "skills_preferred", "tags",
+    "key_tasks",
+)  # fmt: skip
+
+_LABEL_AREA = "outside my places"
+_LABEL_TYPE = "my job type"
+_LABEL_TYPE_OTHER = "other job type"
+_LABEL_YEARS = "years of experience required"
+_LABEL_LANG_REQUIRED = "other language required"
+_LABEL_LANG_MENTIONED = "other language mentioned"
+_LABEL_HIDE = "hidden title words"
+_LABEL_SKILLS = "my skills"
+_LABEL_EDUCATION = "more education than mine"
+
+
+def _level_rows(level: Level) -> list[Preference]:
+    def entry(weight: int) -> Preference:
+        return Preference("entry level", "experience", _ENTRY_OK, "boost", weight)
+
+    def junior(weight: int) -> Preference:
+        return Preference("junior title", "experience", _JUNIOR, "boost", weight)
+
+    if level == "entry":
+        return [entry(6), junior(2)]
+    if level == "junior":
+        return [junior(6), entry(2)]
+    if level == "medior":
+        return [Preference("medior title", "experience", _MEDIOR, "boost", 6)]
+    return [Preference("senior title", "experience", _SENIOR, "boost", 6)]
+
+
+def form_preferences(form: FilterForm) -> list[Preference]:
+    """The form as the rows the ranker reads (no CV rows: see cv_preferences)."""
+    prefs: list[Preference] = []
+    if form.settlements or form.counties:
+        prefs.append(
+            Preference(
+                _LABEL_AREA,
+                "location",
+                Area(form.settlements, form.counties, form.remote_ok),
+                "hide",
+                1,
+                negate=True,
+            )
+        )
+    if form.job_types:
+        prefs.append(
+            Preference(
+                _LABEL_TYPE, "job_type", RoleFamilies(form.job_types), "boost", 3
+            )
+        )
+        prefs.append(
+            Preference(_LABEL_TYPE_OTHER, "job_type", RoleFamilyOther(), "push_down", 8)
+        )
+    if form.level is not None:
+        prefs.extend(_level_rows(form.level))
+        if form.level in ("entry", "junior") and form.max_years is not None:
+            prefs.append(
+                Preference(
+                    _LABEL_YEARS,
+                    "experience",
+                    FieldCheck("min_years_experience", ">=", form.max_years),
+                    "hide",
+                    1,
+                )
+            )
+    if form.languages:
+        prefs.append(
+            Preference(
+                _LABEL_LANG_REQUIRED, "language", Languages(form.languages), "hide", 1
+            )
+        )
+        prefs.append(
+            Preference(
+                _LABEL_LANG_MENTIONED,
+                "language",
+                Languages(form.languages, required_only=False),
+                "push_down",
+                1,
+            )
+        )
+    if form.hide_titles:
+        prefs.append(
+            Preference(
+                _LABEL_HIDE,
+                "job_type",
+                Keywords(form.hide_titles, ("title", "categories")),
+                "hide",
+                1,
+                on_card=True,
+            )
+        )
+    prefs.append(Preference("salary shown", "salary", _SALARY_SHOWN, "boost", 1))
+    prefs.append(Preference("old ad", "other", AdAge(_OLD_AD_STEPS), "push_down", 3))
+    return prefs
+
+
+# Words in a school's name, degree or field, folded. Long ones match as a part of a
+# word ("egyetem" in "Debreceni Egyetem"); short ones only as a whole word.
+_DEGREE_PARTS = ("egyetem", "foiskola", "diploma", "bachelor", "master", "university")
+_DEGREE_WORDS = {"bsc", "msc", "ba", "ma", "phd", "mba"}
+_VOCATIONAL_PARTS = ("szakkepesites", "technikus", "technikum", "szakkepzo")
+_VOCATIONAL_WORDS = {"okj"}
+_SECONDARY_PARTS = ("erettsegi", "gimnazium", "kozepiskola", "szakkozep")
+_RANK: dict[Education, int] = {
+    "unknown": 0, "none": 0, "secondary": 1, "vocational": 2, "degree": 3,
+}  # fmt: skip
+
+
+def _school_level(text: str) -> Education:
+    folded = fold(text)
+    words = set(re.findall(r"\w+", folded))
+    if words & _DEGREE_WORDS or any(p in folded for p in _DEGREE_PARTS):
+        return "degree"
+    if words & _VOCATIONAL_WORDS or any(p in folded for p in _VOCATIONAL_PARTS):
+        return "vocational"
+    if any(p in folded for p in _SECONDARY_PARTS):
+        return "secondary"
+    return "unknown"
+
+
+def cv_education(cv: MasterCV) -> Education:
+    """The highest school on the CV by its words; "unknown" if none is recognised."""
+    best: Education = "unknown"
+    for school in cv.education:
+        text = " ".join(
+            part for part in (school.school, school.degree, school.field) if part
+        )
+        level = _school_level(text)
+        if _RANK[level] > _RANK[best]:
+            best = level
+    return best
+
+
+def cv_preferences(cv: MasterCV) -> list[Preference]:
+    """The rows read from the approved CV: its skills, and education above its own."""
+    prefs: list[Preference] = []
+    skills = tidy_words([s.name for s in cv.skills], MAX_SKILL_LENGTH, "a skill")
+    if skills:
+        prefs.append(
+            Preference(
+                _LABEL_SKILLS,
+                "skill",
+                Keywords(tuple(skills), _SKILL_FIELDS, per_term=True),  # pyright: ignore[reportArgumentType]
+                "boost",
+                1,
+            )
+        )
+    above = {"secondary": ("vocational", "degree"), "vocational": ("degree",)}.get(
+        cv_education(cv)
+    )
+    if above:
+        check = (
+            FieldCheck("education_required", "==", above[0])
+            if len(above) == 1
+            else FieldCheck("education_required", "in", above)
+        )
+        prefs.append(Preference(_LABEL_EDUCATION, "experience", check, "push_down", 2))
+    return prefs
+
+
+# --- preferences back to a form ----------------------------------------------
+
+
+def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list[str]]:
+    """The form a rule list comes closest to, and a note for each enabled rule the form
+    cannot hold (it is dropped when the form is saved)."""
+    settlements: tuple[str, ...] = ()
+    county_list: tuple[str, ...] = ()
+    remote_ok = False
+    job_types: tuple[str, ...] = ()
+    entry = junior = medior = senior = 0
+    years: int | None = None
+    languages: tuple[str, ...] = ()
+    hide: list[str] = []
+    taken: set[str] = set()
+    notes: list[str] = []
+
+    def take(slot: str) -> bool:
+        """True the first time a slot is filled; a second rule for it is a note."""
+        if slot in taken:
+            return False
+        taken.add(slot)
+        return True
+
+    for p in prefs:
+        if not p.enabled:
+            continue
+        m = p.match
+        kept = False
+        if isinstance(m, Area) and p.action == "hide" and p.negate:
+            if take("area"):
+                settlements, county_list, remote_ok = (
+                    m.settlements, m.counties, m.include_remote,
+                )  # fmt: skip
+                kept = True
+        elif isinstance(m, RoleFamilies) and p.action == "boost":
+            if take("types"):
+                job_types = m.families
+                kept = True
+        elif isinstance(m, RoleFamilyOther) and p.action == "push_down":
+            kept = take("types other")
+        elif m == _ENTRY_OK and p.action == "boost":
+            entry, kept = p.weight, True
+        elif m == _JUNIOR and p.action == "boost":
+            junior, kept = p.weight, True
+        elif m == _MEDIOR and p.action == "boost":
+            medior, kept = p.weight, True
+        elif m == _SENIOR and p.action == "boost":
+            senior, kept = p.weight, True
+        elif (
+            isinstance(m, FieldCheck)
+            and m.field == "min_years_experience"
+            and m.op == ">="
+            and p.action == "hide"
+            and isinstance(m.value, int)
+            and MIN_YEARS <= m.value <= MAX_YEARS
+        ):
+            if take("years"):
+                years, kept = m.value, True
+        elif isinstance(m, Languages) and p.action == "hide" and m.required_only:
+            if take("languages"):
+                languages, kept = m.allowed, True
+        elif isinstance(m, Languages) and p.action == "push_down":
+            kept = not m.required_only and take("languages mentioned")
+        elif (
+            isinstance(m, Keywords)
+            and p.action == "hide"
+            and set(m.fields) <= {"title", "categories"}
+            and not m.unless
+        ):
+            for term in m.terms:
+                if term.lower() not in {h.lower() for h in hide}:
+                    hide.append(term)
+            kept = True
+        elif m == _SALARY_SHOWN and p.action == "boost":
+            kept = take("salary")
+        elif isinstance(m, AdAge) and p.action == "push_down":
+            kept = take("old ad")
+        if not kept:
+            notes.append(f"{p.label}: the form has no place for it")
+
+    level: Level | None = None
+    if entry or junior:
+        level = "entry" if entry >= junior else "junior"
+    elif medior:
+        level = "medior"
+    elif senior:
+        level = "senior"
+    if level not in ("entry", "junior") and years is not None:
+        notes.append(f"{_LABEL_YEARS}: the form has years only for Entry or Junior")
+        years = None
+    if len(hide) > MAX_HIDE_TITLES:
+        notes.append(f"hidden title words: only the first {MAX_HIDE_TITLES} fit")
+        hide = hide[:MAX_HIDE_TITLES]
+    form = FilterForm(
+        settlements=settlements,
+        counties=county_list,
+        remote_ok=remote_ok,
+        job_types=job_types,
+        level=level,
+        max_years=years,
+        languages=languages,
+        hide_titles=tuple(hide),
+    )
+    return form, notes

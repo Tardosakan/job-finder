@@ -1,16 +1,33 @@
 """The filter form and its cleaning (docs/plan-filters-form.md)."""
 
 import pytest
+from factories import sample_cv
 
+from job_finder.cv.model import School, Skill
 from job_finder.geo import counties
 from job_finder.rank.form import (
     FilterForm,
     clean_form,
+    cv_education,
+    cv_preferences,
     form_from_json,
+    form_from_preferences,
+    form_preferences,
     form_to_json,
     language_name,
 )
-from job_finder.rank.prefs import PreferenceError
+from job_finder.rank.prefs import (
+    CARD_FIELDS,
+    AdAge,
+    Area,
+    FieldCheck,
+    Keywords,
+    Languages,
+    PreferenceError,
+    RoleFamilies,
+    RoleFamilyOther,
+    parse_preferences,
+)
 
 
 def _clean(**over):
@@ -90,3 +107,356 @@ def test_json_round_trip():
 
 def test_counties():
     assert {"Pest", "Budapest"} <= counties()
+
+
+# --- the form as preferences -------------------------------------------------
+
+
+def _rows(form):
+    return {p.label: p for p in form_preferences(form)}
+
+
+def _check_valid(prefs):
+    """The invariants parse_preferences enforces, on built rows."""
+    labels = [p.label for p in prefs]
+    assert len(labels) == len(set(labels))
+    for p in prefs:
+        assert p.label.strip() and p.weight >= 0
+        if p.on_card:
+            assert p.action == "hide"
+            assert isinstance(p.match, Keywords)
+            assert set(p.match.fields) <= CARD_FIELDS
+        if isinstance(p.match, AdAge):
+            assert p.action != "boost" and not p.negate
+    assert sum(isinstance(p.match, RoleFamilies) for p in prefs) <= 1
+    if any(isinstance(p.match, RoleFamilyOther) for p in prefs):
+        assert any(isinstance(p.match, RoleFamilies) for p in prefs)
+
+
+def _of(prefs, match_type):
+    return [p for p in prefs if isinstance(p.match, match_type)]
+
+
+def test_empty_form_gives_only_the_two_fixed_rules():
+    prefs = form_preferences(FilterForm())
+    assert [(p.action, p.weight) for p in prefs] == [("boost", 1), ("push_down", 3)]
+    assert prefs[0].match == FieldCheck("salary_shown", "==", True)
+    assert prefs[1].match == AdAge((30, 90, 365))
+
+
+def test_places_make_one_negated_area_hide():
+    form = FilterForm(settlements=("Szeged",), counties=("Pest",), remote_ok=True)
+    (area,) = _of(form_preferences(form), Area)
+    assert area.action == "hide" and area.negate and area.group == "location"
+    assert area.match == Area(("Szeged",), ("Pest",), include_remote=True)
+    (area,) = _of(form_preferences(FilterForm(counties=("Pest",))), Area)
+    assert area.match == Area((), ("Pest",), include_remote=False)
+    assert not _of(form_preferences(FilterForm(remote_ok=True)), Area)
+
+
+def test_job_types_boost_and_other_push_down():
+    prefs = form_preferences(FilterForm(job_types=("Field tech", "Helpdesk")))
+    (mine,) = _of(prefs, RoleFamilies)
+    assert mine.match == RoleFamilies(("Field tech", "Helpdesk"))
+    assert (mine.action, mine.weight) == ("boost", 3)
+    (other,) = _of(prefs, RoleFamilyOther)
+    assert (other.action, other.weight) == ("push_down", 8)
+    _check_valid(prefs)
+
+
+def _level_rows(level):
+    prefs = form_preferences(FilterForm(level=level))
+    return [(p.match, p.action, p.weight) for p in prefs[:-2]]  # minus fixed
+
+
+def test_each_level_gives_its_rows():
+    entry_ok = FieldCheck("entry_level_ok", "==", True)
+    junior = Keywords(("junior",), ("title",))
+    assert _level_rows("entry") == [(entry_ok, "boost", 6), (junior, "boost", 2)]
+    assert _level_rows("junior") == [(junior, "boost", 6), (entry_ok, "boost", 2)]
+    assert _level_rows("medior") == [
+        (Keywords(("medior", "mid-level", "mid level"), ("title",)), "boost", 6)
+    ]
+    assert _level_rows("senior") == [
+        (Keywords(("senior", "szenior", "lead"), ("title",)), "boost", 6)
+    ]
+    assert _level_rows(None) == []
+
+
+def test_max_years_hides_at_that_many_years():
+    for level in ("entry", "junior"):
+        prefs = form_preferences(FilterForm(level=level, max_years=3))
+        (years,) = [
+            p for p in prefs if p.match == FieldCheck("min_years_experience", ">=", 3)
+        ]
+        assert years.action == "hide" and not years.on_card
+    # a stale max_years under medior makes no rule
+    stale = FilterForm(level="medior", max_years=3)
+    assert not [
+        p for p in form_preferences(stale) if isinstance(p.match, FieldCheck)
+        and p.match.field == "min_years_experience"
+    ]  # fmt: skip
+
+
+def test_languages_make_a_required_hide_and_a_mentioned_push_down():
+    prefs = form_preferences(FilterForm(languages=("english", "hungarian")))
+    hide, mention = _of(prefs, Languages)
+    assert hide.action == "hide" and hide.match == Languages(("english", "hungarian"))
+    assert mention.action == "push_down" and mention.weight == 1
+    assert mention.match == Languages(("english", "hungarian"), required_only=False)
+    assert not _of(form_preferences(FilterForm()), Languages)
+
+
+def test_hide_words_are_one_card_hide():
+    (rule,) = [
+        p
+        for p in form_preferences(FilterForm(hide_titles=("sales", "night shift")))
+        if isinstance(p.match, Keywords)
+    ]
+    assert rule.match == Keywords(("sales", "night shift"), ("title", "categories"))
+    assert rule.action == "hide" and rule.on_card
+
+
+def test_generated_rows_are_valid_and_labels_unique():
+    form = FilterForm(
+        settlements=("Szeged",), counties=("Pest",), remote_ok=True,
+        job_types=("a", "b"), level="entry", max_years=3,
+        languages=("english",), hide_titles=("sales",),
+    )  # fmt: skip
+    prefs = form_preferences(form) + cv_preferences(sample_cv())
+    _check_valid(prefs)
+    for level in (None, "entry", "junior", "medior", "senior"):
+        _check_valid(form_preferences(FilterForm(level=level, job_types=("a",))))
+
+
+def test_cv_skills_make_a_per_term_boost():
+    cv = sample_cv()
+    (rule,) = [p for p in cv_preferences(cv) if isinstance(p.match, Keywords)]
+    assert rule.match == Keywords(
+        ("Linux", "Splunk"),
+        ("title", "description", "skills_required", "skills_preferred", "tags",
+         "key_tasks"),
+        per_term=True,
+    )  # fmt: skip
+    assert (rule.action, rule.weight, rule.group) == ("boost", 1, "skill")
+    assert not [p for p in cv_preferences(cv.model_copy(update={"skills": []}))
+                if isinstance(p.match, Keywords)]  # fmt: skip
+
+
+def _school(name="X", degree=None, field=None):
+    return School(school=name, degree=degree, field=field, start=None, end=None)
+
+
+def _edu_cv(*schools):
+    return sample_cv().model_copy(update={"education": list(schools)})
+
+
+def _edu_rules(cv):
+    return [p for p in cv_preferences(cv) if isinstance(p.match, FieldCheck)]
+
+
+def test_cv_education_words():
+    assert cv_education(_edu_cv(_school("Teszt Egyetem", "BSc"))) == "degree"
+    assert cv_education(_edu_cv(_school("Főiskola"))) == "degree"
+    assert cv_education(_edu_cv(_school("X", "MSc"))) == "degree"
+    assert cv_education(_edu_cv(_school("Y", "OKJ technikus"))) == "vocational"
+    assert cv_education(_edu_cv(_school("Z", "szakképesítés"))) == "vocational"
+    assert cv_education(_edu_cv(_school("Gimnázium", "érettségi"))) == "secondary"
+    assert cv_education(_edu_cv(_school("Gimnázium"), _school("Y", "MSc"))) == "degree"
+    assert cv_education(_edu_cv()) == "unknown"
+    assert cv_education(_edu_cv(_school("Valami"))) == "unknown"
+
+
+def test_cv_education_rules():
+    assert not _edu_rules(_edu_cv(_school("Teszt Egyetem", "BSc")))
+    assert not _edu_rules(_edu_cv())
+    (rule,) = _edu_rules(_edu_cv(_school("Gimnázium", "érettségi")))
+    assert rule.action == "push_down" and rule.weight == 2
+    assert rule.match == FieldCheck(
+        "education_required", "in", ("vocational", "degree")
+    )
+    (rule,) = _edu_rules(_edu_cv(_school("Y", "OKJ")))
+    assert rule.match == FieldCheck("education_required", "==", "degree")
+    assert rule.weight == 2
+
+
+def test_cv_preferences_valid_and_labels_apart_from_the_form():
+    cv = sample_cv().model_copy(update={"skills": [Skill(name="Linux", level=None)]})
+    _check_valid(form_preferences(FilterForm(level="entry")) + cv_preferences(cv))
+
+
+_AUTHOR_RULES = """
+[[preference]]
+label = "senior title"
+group = "experience"
+action = "hide"
+on_card = true
+keywords = ["senior", "szenior", "lead", "vezető", "manager"]
+in = ["title"]
+
+[[preference]]
+label = "student job title"
+group = "job_type"
+action = "hide"
+on_card = true
+keywords = ["diákmunka", "gyakornok*"]
+in = ["title"]
+
+[[preference]]
+label = "student job"
+group = "job_type"
+action = "hide"
+field = "student_job"
+op = "=="
+value = true
+
+[[preference]]
+label = "3+ years required"
+group = "experience"
+action = "hide"
+field = "min_years_experience"
+op = ">="
+value = 3
+
+[[preference]]
+label = "outside my area"
+group = "location"
+action = "hide"
+negate = true
+area_settlements = ["Szeged"]
+area_counties = ["Csongrád-Csanád"]
+include_remote = true
+
+[[preference]]
+label = "other language required"
+group = "language"
+action = "hide"
+languages_allowed = ["hungarian", "english"]
+
+[[preference]]
+label = "my skills"
+group = "skill"
+action = "boost"
+weight = 1
+per_term = true
+keywords = ["linux", "python"]
+in = ["title", "description"]
+
+[[preference]]
+label = "entry level"
+group = "experience"
+action = "boost"
+weight = 6
+field = "entry_level_ok"
+op = "=="
+value = true
+
+[[preference]]
+label = "junior title"
+group = "experience"
+action = "boost"
+weight = 2
+keywords = ["junior"]
+in = ["title"]
+
+[[preference]]
+label = "salary shown"
+group = "salary"
+action = "boost"
+weight = 1
+field = "salary_shown"
+op = "=="
+value = true
+
+[[preference]]
+label = "my job type"
+group = "job_type"
+action = "boost"
+weight = 3
+role_families = ["IT support", "network"]
+
+[[preference]]
+label = "other job type"
+group = "job_type"
+action = "push_down"
+weight = 8
+role_family_other = true
+
+[[preference]]
+label = "degree required"
+group = "experience"
+action = "push_down"
+weight = 1
+field = "education_required"
+op = "=="
+value = "degree"
+
+[[preference]]
+label = "vocational qualification required"
+group = "experience"
+action = "push_down"
+weight = 2
+field = "education_required"
+op = "=="
+value = "vocational"
+
+[[preference]]
+label = "other language mentioned"
+group = "language"
+action = "push_down"
+weight = 1
+languages_allowed = ["hungarian", "english"]
+required_only = false
+
+[[preference]]
+label = "developer role"
+group = "job_type"
+action = "push_down"
+weight = 3
+keywords = ["fejlesztő", "developer"]
+in = ["title"]
+
+[[preference]]
+label = "old ad"
+group = "other"
+action = "push_down"
+weight = 3
+older_than_days = [30, 90, 365]
+"""
+
+
+def test_form_from_the_authors_rules():
+    form, notes = form_from_preferences(parse_preferences(_parse_toml()))
+    assert form == FilterForm(
+        settlements=("Szeged",), counties=("Csongrád-Csanád",), remote_ok=True,
+        job_types=("IT support", "network"), level="entry", max_years=3,
+        languages=("hungarian", "english"),
+        hide_titles=("senior", "szenior", "lead", "vezető", "manager",
+                     "diákmunka", "gyakornok*"),
+    )  # fmt: skip
+    text = "\n".join(notes)
+    for label in (
+        "student job", "my skills", "degree required",
+        "vocational qualification required", "developer role",
+    ):  # fmt: skip
+        assert f"{label}" in text
+    assert len(notes) == 5
+
+
+def _parse_toml():
+    import tomllib
+
+    return tomllib.loads(_AUTHOR_RULES)
+
+
+def test_form_round_trips_through_preferences():
+    form = FilterForm(
+        settlements=("Szeged",), counties=("Pest",), remote_ok=False,
+        job_types=("a", "b"), level="junior", max_years=2,
+        languages=("english",), hide_titles=("sales", "night shift"),
+    )  # fmt: skip
+    back, notes = form_from_preferences(form_preferences(form))
+    assert back == form and notes == []
+    for level in (None, "entry", "medior", "senior"):
+        f = FilterForm(level=level)
+        assert form_from_preferences(form_preferences(f)) == (f, [])
