@@ -11,17 +11,19 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, filters form started)
+## Where we are (2026-11-12, filters form: server side done)
 
 - **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
   target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
   (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
-- **In progress: Filters as a form** each person sets in the app (Where, Job types, My
-  level, Languages, Hide titles), filled in from the approved CV. Spec
-  `docs/superpowers/specs/2026-11-12-filters-form-design.md`, plan `docs/plan-filters-form.md`,
-  branch `feat/filters-form` (pushed). Subagent-driven; Task 1 done (`30c250c`); ledger
-  `.superpowers/sdd/plan-filters-form/progress.md`: **resume at Task 2**. Claude writes
-  `cv_level()` too (the author asked). Tasks 7 (Android) and 8 (deploy) are done together.
+- **Filters as a form** (`docs/plan-filters-form.md`, spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`): Tasks 1–6 done, reviewed and
+  pushed on `feat/filters-form` (`d10bced`, not merged; schema 13). **Next: Task 7**
+  (Android app, in `job-finder-android`; `POST /api/filters/confirm` needs `{}` as JSON),
+  then **Task 8** (deploy: migrate, `filters convert` dry run then `--write` on my account
+  before the new app; the app's save is refused until converted). Then merge to `main`.
+  Rulings and deferred minors: the plan's Log; ledger
+  `.superpowers/sdd/plan-filters-form/progress.md` (delete after Task 8).
 - **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.

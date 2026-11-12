@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Where we were when the filters form started (from CLAUDE.md)
+
+- **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
+  target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
+  (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
+- **In progress: Filters as a form** each person sets in the app (Where, Job types, My
+  level, Languages, Hide titles), filled in from the approved CV. Spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`, plan `docs/plan-filters-form.md`,
+  branch `feat/filters-form` (pushed). Subagent-driven; Task 1 done (`30c250c`); ledger
+  `.superpowers/sdd/plan-filters-form/progress.md`: **resume at Task 2**. Claude writes
+  `cv_level()` too (the author asked). Tasks 7 (Android) and 8 (deploy) are done together.
+- **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-12 — Where we were after sort by distance (from CLAUDE.md)
 
 - **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
