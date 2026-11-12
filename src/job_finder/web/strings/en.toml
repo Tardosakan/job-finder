@@ -166,6 +166,7 @@ unknown = "Hours not stated"
 [place]
 unknown = "Place not given"
 km = "{km} km"
+km_unit = "km"
 
 [requirements]
 experience = "Experience"

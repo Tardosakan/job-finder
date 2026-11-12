@@ -4,7 +4,11 @@
 {% set c = row.card %}
 {% set d = detail_info(job) %}
 <li class="jf-row" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
-  <span class="jf-score jf-score--sm" data-sign="{{ c.sign }}">{{ c.score }}</span>
+  {# The km from home, always in front (docs/plan-distance-sort.md); the score is on the card. #}
+  <span class="row-km"{% if row.band %} data-band="{{ row.band }}"{% endif %}{% if row.km %} aria-label="{{ row.km }}"{% endif %}>
+    {%- if row.band == "remote" %}{{ icon("home_work") }}
+    {%- elif row.km %}<span class="row-km__n">{{ job.view.distance_km }}</span><small>{{ t("place.km_unit") }}</small>{% endif -%}
+  </span>
   <div class="jf-row__body">
     <h2 class="jf-row__title">{{ c.title }}</h2>
     {% if row.meta %}<p class="jf-row__meta">{{ row.meta }}</p>{% endif %}

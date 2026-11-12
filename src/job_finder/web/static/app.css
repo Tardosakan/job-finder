@@ -452,6 +452,18 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf-list > .jf-row + .jf-row { border-top: 1px solid var(--hairline); }
 .jf-row:focus-visible { outline-offset: -2px; }
 .jf-row .jf-score { justify-self: end; padding-top: 1px; }
+/* The km circle in front of a List row, coloured by distance (display.distance_band). */
+.row-km {
+  display: grid; place-content: center; justify-items: center;
+  width: 44px; height: 44px; border-radius: var(--radius-full);
+  font: 700 15px/1 var(--font-sans); font-stretch: 87.5%; font-variant-numeric: tabular-nums;
+}
+.row-km small { font: 600 10px/12px var(--font-sans); opacity: 0.85; }
+.row-km .jf-icon { font-size: 22px; }
+.row-km[data-band="near"] { background: var(--primary); color: var(--on-primary); }
+.row-km[data-band="mid"] { background: var(--primary-container); color: var(--on-primary-container); }
+.row-km[data-band="far"] { background: var(--surface-high); color: var(--ink); }
+.row-km[data-band="remote"] { background: var(--surface-high); color: var(--ink-muted); }
 .jf-row__title { margin: 0; font: 600 16px/22px var(--font-sans); overflow-wrap: anywhere; }
 .jf-row__meta { margin: 2px 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 .jf-row__salary { font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }

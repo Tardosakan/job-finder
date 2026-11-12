@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from factories import card, sample_contact, sample_cv
 from fastapi.testclient import TestClient
 from test_web import ME, my_account, web_settings
@@ -129,8 +130,14 @@ def test_no_home_note_only_on_the_distance_sort(client):
 def test_list_rows_show_the_km(client, db_path):
     approve_home(db_path, "Budapest")
     page = html.unescape(client.get("/?view=list&sort=distance", headers=ME).text)
-    assert "Budaörs · " in page and " km" in page
     assert t("list.no_home") not in page
+    soup = BeautifulSoup(page, "html.parser")
+    circles = [c.get_text(" ", strip=True) for c in soup.select(".jf-row .row-km")]
+    bands = [c.get("data-band") for c in soup.select(".jf-row .row-km")]
+    assert bands[:2] == ["near", "far"]  # Budaörs, Debrecen
+    assert circles[0].endswith("km") and circles[1].startswith("19")
+    assert "remote" in bands
+    assert not soup.select(".jf-row > .jf-score")  # the circle replaces the score
 
 
 def test_the_apps_detail_shows_the_km_too(client, db_path):

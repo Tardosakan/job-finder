@@ -888,7 +888,26 @@ def test_card_place_shows_the_km(db):
     job = at_km(job, 23)
     assert card_info(job).place == "Budaörs · 23 km"
     assert Fact("location_on", "Budaörs · 23 km") in card_info(job).facts
-    assert row_info(job, None, []).meta == "Minta Kft. · Budaörs · 23 km · Hybrid"
+    # List shows the km in its circle in front, so the grey line leaves it out.
+    row = row_info(job, None, [])
+    assert row.meta == "Minta Kft. · Budaörs · Hybrid"
+    assert (row.km, row.band) == ("23 km", "mid")
+
+
+@pytest.mark.parametrize(
+    ("km", "mode", "band"),
+    [
+        (0, "onsite", "near"),
+        (19, "hybrid", "near"),
+        (20, "onsite", "mid"),
+        (60, "onsite", "mid"),
+        (61, "onsite", "far"),
+        (None, "remote", "remote"),
+        (None, "onsite", None),  # no home, or no town found: an empty spot
+    ],
+)
+def test_distance_band(km, mode, band):
+    assert display.distance_band(km, mode) == band
 
 
 def test_card_place_without_km_is_unchanged(db):

@@ -89,6 +89,7 @@ def test_a_row_has_exactly_the_apps_fields(db):
             ],
             "salary_lines": ["650\u00a0000 Ft", t("salary.basis.gross_month")],
             "distance_km": None,
+            "distance_band": None,
         }
     ]
 
@@ -619,5 +620,5 @@ def test_a_row_carries_its_distance(db):
     (job,) = jobs_of(db, {"location": "Hibrid • Budaörs"})
     job = job._replace(view=replace(job.view, distance_km=23))
     (row,) = feed_out(result_of([job]), [], "distance").jobs
-    assert row.distance_km == 23
-    assert "Budaörs · 23 km" in row.meta
+    assert (row.distance_km, row.distance_band) == (23, "mid")
+    assert row.meta == "Budaörs · Hybrid"  # the km is in the app's circle instead

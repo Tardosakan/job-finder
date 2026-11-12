@@ -602,6 +602,12 @@ class RowTag:
     warn: bool = False  # a language the profile's language rule doesn't allow
 
 
+# The km circle's colours (the author, 2026-11-12): near under NEAR_KM, mid up to MID_KM.
+Band = Literal["near", "mid", "far", "remote"]
+NEAR_KM = 20
+MID_KM = 60
+
+
 @dataclass(frozen=True)
 class RowInfo:
     """One List row: the card's words plus what compares it with the others."""
@@ -612,6 +618,17 @@ class RowInfo:
     middle: float | None  # the box's middle, % on the same range
     note: str | None  # the hourly figure's month, or that the figure is net
     tags: tuple[RowTag, ...]  # experience, each language, the ad's age
+    km: str | None = None  # "23 km" in the circle in front; None: no figure
+    band: Band | None = None  # the circle's colour; None: an empty spot
+
+
+def distance_band(km: int | None, work_mode: str) -> Band | None:
+    """The circle's colour: a remote job gets "remote" (a house); no km, None."""
+    if work_mode == "remote":
+        return "remote"
+    if km is None:
+        return None
+    return "near" if km < NEAR_KM else "mid" if km <= MID_KM else "far"
 
 
 def row_info(
@@ -619,9 +636,9 @@ def row_info(
 ) -> RowInfo:
     """prefs: the profile's preferences, for the language tags' colour."""
     info = card_info(job)
-    meta = " · ".join(
-        part for part in (info.company, info.place, info.work_mode) if part
-    )
+    # The km is in the circle in front, so the grey line keeps the plain place.
+    place = _place(job.view.facts)
+    meta = " · ".join(part for part in (info.company, place, info.work_mode) if part)
     bar = middle = None
     pay = _comparable(job)
     if summary is not None and pay is not None:
@@ -635,7 +652,17 @@ def row_info(
     note = info.salary.estimate
     if note is None and _is_net(job.view):
         note = t("list.net_note")
-    return RowInfo(info, meta, bar, middle, note, _row_tags(job, prefs))
+    km = job.view.distance_km
+    return RowInfo(
+        info,
+        meta,
+        bar,
+        middle,
+        note,
+        _row_tags(job, prefs),
+        km=None if km is None else t("place.km", km=km),
+        band=distance_band(km, job.view.facts.work_mode),
+    )
 
 
 def _is_net(view: JobView) -> bool:

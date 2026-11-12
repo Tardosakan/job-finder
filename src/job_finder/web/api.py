@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
+    Band,
     Fact,
     FilterLine,
     FiltersView,
@@ -62,6 +63,9 @@ class FeedRowOut(BaseModel):
     requirements: list[RequirementOut]  # the same rows on every card
     salary_lines: list[str]  # the card foot's salary block, as salary_lines()
     distance_km: int | None  # from home; None: no home, remote or no town found
+    # The circle in front of the row: near/mid/far by km, remote (a house), or None
+    # (an empty spot). The limits are the server's (display.NEAR_KM, MID_KM).
+    distance_band: Band | None
 
 
 class FeedOut(BaseModel):
@@ -99,6 +103,7 @@ def feed_out(
                 requirements=requirements_out(card.requirements),
                 salary_lines=salary_lines(card.salary),
                 distance_km=job.view.distance_km,
+                distance_band=info.band,
             )
         )
     return FeedOut(
