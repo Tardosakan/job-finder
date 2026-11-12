@@ -4,6 +4,23 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Where we were when the filters form server side was done (from CLAUDE.md)
+
+- **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
+  target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
+  (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
+- **Filters as a form** (`docs/plan-filters-form.md`, spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`): Tasks 1–6 done, reviewed and
+  pushed on `feat/filters-form` (`d10bced`, not merged; schema 13). **Next: Task 7**
+  (Android app, in `job-finder-android`; `POST /api/filters/confirm` needs `{}` as JSON),
+  then **Task 8** (deploy: migrate, `filters convert` dry run then `--write` on my account
+  before the new app; the app's save is refused until converted). Then merge to `main`.
+  Rulings and deferred minors: the plan's Log; ledger
+  `.superpowers/sdd/plan-filters-form/progress.md` (delete after Task 8).
+- **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-12 — Filters as a form, deployed
 
 - **Built** (`docs/plan-filters-form.md`, spec
