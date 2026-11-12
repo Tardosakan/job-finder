@@ -11,17 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, filters form deployed)
+## Where we are (2026-11-12, morning notification deployed)
 
-- **Live on the Asus:** `main` `8bf2639` (Filters as a form, schema 13); app `456ffc5`.
-  Rollback (the old code refuses schema 13): restore
-  `/srv/job-finder-backups/job-finder-2026-11-12.db`, server `0b7e9b3`, app `13bde46`.
-  Steps and details: the top of `docs/history.md`.
-- **To check on 2026-11-13:** the morning run's skipped count (`job-finder runs --limit 2`)
-  looks like the day before (the card check now counts only confirmed accounts).
-- **Next:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
-- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the
-  `docs/plan-filters-form.md` and `docs/plan-ci.md` Logs.
+- **Live on the Asus:** `main` `79b579b` (the morning notification; schema 13, no
+  migration); app `a728b84`. Rollback: server `8bf2639` (restart web), app `456ffc5`; no DB
+  restore. Details: the top of `docs/history.md`.
+- **To check on 2026-11-13:** after 8:00, one "New jobs are in" notification, a tap opens
+  the Feed; none after that. Also the morning run's skipped count (`job-finder runs
+  --limit 2`) looks like the day before (the card check counts only confirmed accounts).
+- **Next:** the "marked applied" notification (roadmap §8 item 10). The README is
+  caught up; still open there: made-up names in the alert fixtures, a second screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
+  `docs/plan-android-step-16.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
 
 ## Setup and commands
 

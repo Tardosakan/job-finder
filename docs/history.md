@@ -4,6 +4,18 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Where we were when the filters form was deployed (from CLAUDE.md)
+
+- **Live on the Asus:** `main` `8bf2639` (Filters as a form, schema 13); app `456ffc5`.
+  Rollback (the old code refuses schema 13): restore
+  `/srv/job-finder-backups/job-finder-2026-11-12.db`, server `0b7e9b3`, app `13bde46`.
+  Steps and details: the top of `docs/history.md`.
+- **To check on 2026-11-13:** the morning run's skipped count (`job-finder runs --limit 2`)
+  looks like the day before (the card check now counts only confirmed accounts).
+- **Next:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
+- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the
+  `docs/plan-filters-form.md` and `docs/plan-ci.md` Logs.
+
 ## 2026-11-12 — The morning notification, deployed
 
 - **Built** (`docs/plan-android-step-16.md`, spec
