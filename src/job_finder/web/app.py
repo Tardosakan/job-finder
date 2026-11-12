@@ -590,6 +590,7 @@ def create_app(settings: Settings) -> FastAPI:
                 time=status.when,
                 new=status.new,
                 problems=status.problems,
+                started=status.started,
             ),
             next_run=NextRunOut(today=upcoming.today, time=upcoming.time),
         )
@@ -1171,6 +1172,7 @@ class RunStatus:
     when: str  # "Today 07:00", "Tue 21 Oct 07:00"
     new: int
     problems: list[str]
+    started: str  # ISO 8601 with offset, to the second: the app's morning notification
 
 
 def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
@@ -1189,6 +1191,7 @@ def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
         when=run_time(started, now),
         new=run["new_postings"],
         problems=[p["message"] for p in json.loads(run["problems"])],
+        started=started.isoformat(timespec="seconds"),
     )
 
 

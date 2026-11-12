@@ -497,6 +497,7 @@ def test_api_status_sends_the_run(db_path):
         "time": "Today 00:01",
         "new": 2,
         "problems": ["left 9 email(s) in the inbox"],
+        "started": started.isoformat(timespec="seconds"),
     }
 
 
