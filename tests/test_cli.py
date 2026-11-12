@@ -284,7 +284,7 @@ def test_init_example_loads_preferences_once(tmp_path, capsys):
 
 def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
     from job_finder.db import open_db
-    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.preferences import replace_preferences, set_filter_state
     from job_finder.db.searches import ensure_default_profile
     from job_finder.rank.prefs import Keywords, Preference
 
@@ -298,7 +298,9 @@ def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
         weight=1,
         on_card=True,
     )
-    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    profile_id = ensure_default_profile(conn)
+    replace_preferences(conn, profile_id, [hide_job_0])
+    set_filter_state(conn, profile_id, "confirmed")  # only confirmed accounts count
     conn.commit()
     conn.close()
     cli.main(["search", "add", "helpdesk"], settings=s)
@@ -521,7 +523,7 @@ def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
     # Card-hidden ads are not fetched again, so clearing them would lose their text.
     from job_finder.db import open_db
     from job_finder.db.details import get_detail
-    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.preferences import replace_preferences, set_filter_state
     from job_finder.db.searches import ensure_default_profile
     from job_finder.rank.prefs import Keywords, Preference
 
@@ -535,7 +537,9 @@ def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
         weight=1,
         on_card=True,
     )
-    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    profile_id = ensure_default_profile(conn)
+    replace_preferences(conn, profile_id, [hide_job_0])
+    set_filter_state(conn, profile_id, "confirmed")  # only confirmed accounts count
     conn.commit()
     hidden_id = conn.execute(
         "SELECT id FROM postings WHERE title = 'Job 0'"

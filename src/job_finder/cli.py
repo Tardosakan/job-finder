@@ -33,6 +33,8 @@ from job_finder.db.extractions import (
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
+    account_preferences,
+    card_check_sets,
     enabled_preference_sets,
     example_preferences,
     list_preferences,
@@ -439,7 +441,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs every account's card rules hide are not fetched again: keep
             # their text.
-            pref_sets = enabled_preference_sets(conn)
+            pref_sets = card_check_sets(conn)
             keep = {
                 row["id"]
                 for row in refetchable_postings(conn, since=since)
@@ -528,7 +530,7 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
 ) -> EnrichReport:
-    pref_sets = enabled_preference_sets(conn)
+    pref_sets = card_check_sets(conn)
     extractor = None
     if settings.anthropic_api_key:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
@@ -642,7 +644,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             f"\nfacts ({extraction['model']}, {extraction['prompt_version']}):\n{facts}"
         )
 
-    prefs = list_preferences(conn, _profile_id(args, conn), enabled_only=True)
+    prefs = account_preferences(conn, _profile_id(args, conn))
     if prefs:
         ad_text, address, page_posted_on = None, None, None
         if detail is not None and detail["status"] == "ok":
@@ -667,7 +669,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     profile_id = _profile_id(args, conn)
-    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    prefs = account_preferences(conn, profile_id)
     if not prefs:
         print(
             "No preferences yet. Import some with: job-finder prefs import <file.toml>"
@@ -751,7 +753,7 @@ def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     )
     if len(decisions) < ROUGH_BELOW:
         print(f"Only {len(decisions)} swipes so far: the thresholds are rough.")
-    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    prefs = account_preferences(conn, profile_id)
     # Ranked as of each swipe's day: an ad that aged since is not a mismatch.
     swiped_on = {
         row["posting_id"]: datetime.fromisoformat(row["decided_at"]).date()

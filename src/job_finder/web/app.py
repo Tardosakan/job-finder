@@ -60,7 +60,11 @@ from job_finder.db.decisions import (
     saved_jobs,
     undo_last,
 )
-from job_finder.db.preferences import list_preferences, set_role_families
+from job_finder.db.preferences import (
+    account_preferences,
+    list_preferences,
+    set_role_families,
+)
 from job_finder.db.requests import (
     checkpoint_wal,
     drop_pdfs,
@@ -318,7 +322,7 @@ def create_app(settings: Settings) -> FastAPI:
     ) -> tuple[FeedResult, list[Preference], Town | None]:
         """The ranked feed with each job's km from home, the enabled preferences it
         was ranked by, and home (None: no approved CV with a town that is found)."""
-        prefs = list_preferences(conn, profile_id, enabled_only=True)
+        prefs = account_preferences(conn, profile_id)
         result = ranked_now(conn, profile_id, prefs)
         home = home_of(conn, profile_id)
         result = dataclasses.replace(
@@ -388,7 +392,7 @@ def create_app(settings: Settings) -> FastAPI:
         # One feed job's detail, ranked now as the feed would rank it; a job already
         # decided still answers (Saved will open details too).
         with reading() as conn:
-            prefs = list_preferences(conn, profile_of(request), enabled_only=True)
+            prefs = account_preferences(conn, profile_of(request))
             now = datetime.now().astimezone()
             job = active_job(conn, posting_id, prefs, now=now)
             if job is None or job.ranking.hidden:
@@ -453,7 +457,7 @@ def create_app(settings: Settings) -> FastAPI:
         """Read-only: every rule with what it does, and for a hide rule how many of
         the feed's jobs it hides (counted as if on when it is switched off)."""
         prefs = list_preferences(conn, profile_id)
-        result = ranked_now(conn, profile_id, [p for p in prefs if p.enabled])
+        result = ranked_now(conn, profile_id, account_preferences(conn, profile_id))
         counts = hide_counts(result.visible + result.hidden, prefs)
         return filter_lines(prefs, counts, len(result.hidden))
 
@@ -780,7 +784,7 @@ def create_app(settings: Settings) -> FastAPI:
         now = datetime.now().astimezone()
         with writing() as conn:
             profile_id = profile_of(request)
-            prefs = list_preferences(conn, profile_id, enabled_only=True)
+            prefs = account_preferences(conn, profile_id)
             # Ranked again now, as the feed would: the phone's page may be old.
             job = active_job(conn, choice.posting_id, prefs, now=now)
             if job is None:
