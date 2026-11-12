@@ -11,19 +11,21 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, after the step 15 phone check)
+## Where we are (2026-11-12, after sort by distance)
 
-- **Everything is on the Asus**: pulled to `e50ecbc` (2026-11-11), web and worker
-  running; since then only docs. Rollback target for the CV work: `94c34ba`.
-- **Step 15 done** (`docs/plan-android-step-15.md`): the CV in one language with the
-  EN | HU switch, edits mirrored to the other language; checked on the phone 2026-11-12.
-  Open: the mirror translates too word for word (it sees only the changed lines; Log).
+- **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
+  schema change; app `13bde46` on the phone. Rollback target: server `6231c8b`, app
+  `0af7634`.
+- **Sort by distance done** (`docs/plan-distance-sort.md`): straight-line km from the
+  approved CV's town (`geo.py`, KSH + GeoNames town table); a coloured km circle in front
+  of every List row (near < 20, mid ≤ 60, far; remote a house) on web and app, which
+  replaces the score on the web List; a Distance sort. Checked on the phone 2026-11-12.
+  Deferred minors: the plan's Log.
 - **The author's master CV:** change the English title "Technical Technician" (e.g.
   Field Service Technician) and check the Hungarian one after the mirror; results per
   job would help most. Android editor for the portfolio: later (web first).
-- **Next:** sort by distance (roadmap §8 priority item 9), notifications (priority item
-  10), the 8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV
-  rules and portfolio).
+- **Next:** notifications (roadmap §8 priority item 10), the 8a step 3 check. Previous
+  note: `docs/history.md`, 2026-11-12 (after the step 15 phone check).
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 

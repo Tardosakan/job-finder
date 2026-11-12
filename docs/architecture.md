@@ -146,8 +146,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `nearest_km()`, `job_km()`. Towns come from `data/hu_towns.csv` (KSH names + GeoNames
   coordinates, built by `scripts/build_towns.py`). The web's `feed_now()` reads home from
   the approved master CV (`home_of`, HU first) and stamps `JobView.distance_km` on every
-  request (nothing stored); the card's place, List's meta and `/api/feed` carry it, and
-  List has a `distance` sort.
+  request (nothing stored); the card's place and `/api/feed` carry it, List rows show it
+  in a coloured circle in front (`display.distance_band`, near/mid/far/remote), and List
+  has a `distance` sort.
 - `pipeline.run_collect()` drops cards no profile's place rule keeps before storing
   (`cards_outside`; unclear ones are stored with `place_unclear`), and warns on boards
   with no jobs for 14 days (`health.quiet_boards()`). It runs every enabled saved search through its source's collector

@@ -289,4 +289,12 @@ The km already reaches the app inside `meta` and the place fact, so nothing else
 
 ## Log
 
-(Notes while building go here.)
+- 2026-11-12: built and deployed; checked on the phone. Town names from KSH (GeoNames
+  alone mixed in farmsteads), coordinates from GeoNames.
+- After the phone check: the km moved to a round circle in front of every List row,
+  coloured by distance (`display.distance_band`: near < 20 km, mid ≤ 60, far; remote a
+  house); on the web it replaces the score; `/api/feed` sends `distance_band`.
+- Deferred minors from the final review: a multi-town job shows "Budapest, Debrecen"
+  with the nearest one's km; `home_of` doesn't try the EN CV when the HU CV's town isn't
+  found; `geo.py`'s district pattern duplicates `extract/facts.py:182` (broader on
+  purpose); informal county names ("Szolnok megye") don't match on clashing names.

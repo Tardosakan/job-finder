@@ -4,6 +4,42 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Sort by distance
+
+Plan `docs/plan-distance-sort.md`, spec
+`docs/superpowers/specs/2026-11-12-distance-sort-design.md`. Server `6231c8b..0b7e9b3`
+(deployed, web restarted, no migration), app `8e6f524`, `13bde46`. Rollback: server
+`6231c8b`, app `0af7634`.
+
+- Home is the approved master CV's town (HU first, then EN); a draft doesn't count.
+  `geo.py` reads it (postcode, "H-2040", district, ", county") and finds job towns
+  ignoring accents; Komló/Kömlő-style clashes need the county.
+- Town table `data/hu_towns.csv`: KSH 2025 names and counties, GeoNames coordinates
+  (GeoNames alone mixed in farmsteads); Budapest is one row; 11 tiny villages have no
+  coordinates.
+- Haversine km, nearest town for multi-town ads, none for remote. Computed per request,
+  never stored. `nearest_km()` written by Claude at the author's request.
+- After the phone check the author picked a round km circle coloured by distance
+  (mockups C1–C6); it replaces the score on the web List, and the km left the grey line.
+- Final review (opus): no blockers; three minors fixed (postcode spellings, the no-home
+  note, km in `/api/jobs`), four deferred (the plan's Log).
+
+## 2026-11-12 — Where we were after the step 15 phone check (from CLAUDE.md)
+
+- **Everything is on the Asus**: pulled to `e50ecbc` (2026-11-11), web and worker
+  running; since then only docs. Rollback target for the CV work: `94c34ba`.
+- **Step 15 done** (`docs/plan-android-step-15.md`): the CV in one language with the
+  EN | HU switch, edits mirrored to the other language; checked on the phone 2026-11-12.
+  Open: the mirror translates too word for word (it sees only the changed lines; Log).
+- **The author's master CV:** change the English title "Technical Technician" (e.g.
+  Field Service Technician) and check the Hungarian one after the mirror; results per
+  job would help most. Android editor for the portfolio: later (web first).
+- **Next:** sort by distance (roadmap §8 priority item 9), notifications (priority item
+  10), the 8a step 3 check. Previous note: `docs/history.md`, 2026-11-11 (after the CV
+  rules and portfolio).
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-11 — Where we were after the CV rules and portfolio (from CLAUDE.md)
 
 - **Everything is on the Asus** (2026-11-11): pulled to `e50ecbc`, web and worker
