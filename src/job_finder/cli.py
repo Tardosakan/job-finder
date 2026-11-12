@@ -846,6 +846,11 @@ def _filters_convert(
     if not args.write:
         print("Dry run: nothing saved. Add --write to save this form.")
         return 0
+    if not current:
+        raise UsageError(
+            "this account has no enabled rules: nothing to convert"
+            " (set the filters in the app)"
+        )
     save_form(conn, profile_id, form, "confirmed")
     conn.commit()
     print("Saved; the account's rules now come from the form.")

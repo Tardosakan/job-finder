@@ -688,7 +688,7 @@ def test_api_filters_without_a_form_is_empty(tmp_path):
 
 def test_api_form_save_then_get_shows_it(tmp_path):
     path = tmp_path / "x.db"
-    client = filters_db(path, PREFS, "Rendszergazda")
+    client = filters_db(path, [], "Rendszergazda")
     response = post_form(client)
     assert response.status_code == 200
     body = api_filters(client)
@@ -703,7 +703,7 @@ def test_api_form_save_then_get_shows_it(tmp_path):
     assert state == "confirmed"
     assert form is not None and form.settlements == ("Budapest",)
     assert form.counties == ("Pest",)
-    # The rows were regenerated from the form (the old PREFS are gone).
+    # The rows were made from the form.
     assert "my job type" in {p.label for p in list_preferences(open_db(path), 1)}
     assert body["families"] == ["help desk"]
 
@@ -792,7 +792,7 @@ def test_api_families_with_a_form_refuses_an_empty_list(tmp_path):
 
 def test_api_form_leaves_another_account_alone(tmp_path):
     path = tmp_path / "x.db"
-    client = filters_db(path, JOB_TYPES, "Rendszergazda")
+    client = filters_db(path, [], "Rendszergazda")
     add_anna(path, JOB_TYPES)
     assert post_form(client).status_code == 200
     assert stored(path, 2) == (None, "empty")
@@ -849,3 +849,18 @@ def test_api_families_keeps_counties_that_share_a_town_name(tmp_path):
     after, state = stored(path)
     assert state == "filled"
     assert after == replace(saved, job_types=("data",))
+
+
+def test_api_form_save_over_imported_rules_is_409_and_changes_nothing(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, JOB_TYPES, "Rendszergazda")
+    response = post_form(client)
+    assert response.status_code == 409
+    assert "job-finder filters convert" in response.json()["detail"]
+    assert stored(path) == (None, "empty")
+    assert [p.label for p in list_preferences(open_db(path), 1)] == [
+        p.label for p in JOB_TYPES
+    ]
+    # The GET is unchanged, and the families route works as it did.
+    assert api_filters(client)["state"] != "filled"
+    assert save_families(client, ["network"]).status_code == 200

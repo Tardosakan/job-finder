@@ -512,7 +512,18 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(422, t("filters.error.form", problem=error)) from None
         with writing() as conn:
             profile_id = profile_of(request)
-            _, state = get_form(conn, profile_id)
+            old_form, state = get_form(conn, profile_id)
+            if old_form is None and list_preferences(
+                conn, profile_id, enabled_only=True
+            ):
+                # Saving would replace rules imported by hand: convert them first.
+                raise HTTPException(
+                    409,
+                    t(
+                        "filters.error.convert_first",
+                        command="job-finder filters convert",
+                    ),
+                )
             # A save by hand settles an empty form; a filled one waits for its check.
             save_form(
                 conn, profile_id, form, "confirmed" if state == "empty" else state

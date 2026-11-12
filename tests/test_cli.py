@@ -991,3 +991,10 @@ def test_prefs_commands_refused_for_an_account_with_a_form(tmp_path, capsys):
         assert cli.main(argv, settings=s) == 2
         assert "set in the app" in capsys.readouterr().err
     assert cli.main(["prefs", "list"], settings=s) == 0
+
+
+def test_filters_convert_write_with_no_enabled_rules_is_refused(tmp_path, capsys):
+    s = settings(tmp_path)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 2
+    assert "nothing to convert" in capsys.readouterr().err
+    assert account_state(s) == (None, "empty")
