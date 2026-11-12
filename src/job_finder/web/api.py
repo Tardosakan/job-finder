@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from job_finder.rank.feed import FeedJob, FeedResult
+from job_finder.rank.form import FilterForm, FilterState, form_places
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
     Band,
@@ -266,21 +267,71 @@ class FilterLineOut(BaseModel):
     hides: str | None  # "Hides 9 jobs", "Would hide 4 jobs"; None for a weight rule
 
 
+class FormOut(BaseModel):
+    """The account's filter form; every field empty for an account without one."""
+
+    places: list[str]  # towns, then counties as "<name> megye", one list of chips
+    remote_ok: bool
+    job_types: list[str]
+    level: str | None  # entry, junior, medior, senior
+    max_years: int | None
+    languages: list[str]  # English, lowercase
+    hide_titles: list[str]
+
+
+def form_out(form: FilterForm | None) -> FormOut:
+    if form is None:
+        return FormOut(
+            places=[],
+            remote_ok=False,
+            job_types=[],
+            level=None,
+            max_years=None,
+            languages=[],
+            hide_titles=[],
+        )
+    return FormOut(
+        places=form_places(form),
+        remote_ok=form.remote_ok,
+        job_types=list(form.job_types),
+        level=form.level,
+        max_years=form.max_years,
+        languages=list(form.languages),
+        hide_titles=list(form.hide_titles),
+    )
+
+
 class FiltersOut(BaseModel):
-    """The read-only Filters screen; every list empty: no profile or no rules yet."""
+    """The Filters screen: the rules read-only, and the form with its state."""
 
     hidden_now: int
     families: list[str]
     job_types: list[FilterLineOut]
     rules: list[FilterLineOut]
     off: list[FilterLineOut]
+    state: FilterState  # empty, filled (from the CV, not yet checked), confirmed
+    form: FormOut
 
 
-def filters_out(view: FiltersView | None) -> FiltersOut:
+def filters_out(
+    view: FiltersView | None,
+    form: FilterForm | None = None,
+    state: FilterState = "empty",
+) -> FiltersOut:
     """view None: no profile yet."""
     if view is None:
-        return FiltersOut(hidden_now=0, families=[], job_types=[], rules=[], off=[])
+        return FiltersOut(
+            hidden_now=0,
+            families=[],
+            job_types=[],
+            rules=[],
+            off=[],
+            state=state,
+            form=form_out(form),
+        )
     return FiltersOut(
+        state=state,
+        form=form_out(form),
         hidden_now=view.hidden_now,
         families=list(view.families),
         job_types=_lines_out(view.job_types),

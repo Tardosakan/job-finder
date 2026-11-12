@@ -62,6 +62,13 @@ def _towns() -> tuple[dict[str, list[Town]], dict[str, list[Town]]]:
     return exact, folded
 
 
+@cache
+def counties() -> frozenset[str]:
+    """Every county name in the town table ("Pest", "Budapest", ...)."""
+    exact, _ = _towns()
+    return frozenset(t.county for towns in exact.values() for t in towns)
+
+
 def find_town(name: str, county: str | None = None) -> Town | None:
     """The settlement called `name`, ignoring case and accents. The exact spelling wins
     over an accentless match (Komló, Kömlő); a name that still means several towns needs

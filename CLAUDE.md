@@ -11,21 +11,20 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, after sort by distance)
+## Where we are (2026-11-12, filters form: server side done)
 
-- **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
-  schema change; app `13bde46` on the phone. Rollback target: server `6231c8b`, app
-  `0af7634`.
-- **Sort by distance done** (`docs/plan-distance-sort.md`): straight-line km from the
-  approved CV's town (`geo.py`, KSH + GeoNames town table); a coloured km circle in front
-  of every List row (near < 20, mid ≤ 60, far; remote a house) on web and app, which
-  replaces the score on the web List; a Distance sort. Checked on the phone 2026-11-12.
-  Deferred minors: the plan's Log.
-- **The author's master CV:** change the English title "Technical Technician" (e.g.
-  Field Service Technician) and check the Hungarian one after the mirror; results per
-  job would help most. Android editor for the portfolio: later (web first).
-- **Next:** notifications (roadmap §8 priority item 10), the 8a step 3 check. Previous
-  note: `docs/history.md`, 2026-11-12 (after the step 15 phone check).
+- **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
+  target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
+  (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
+- **Filters as a form** (`docs/plan-filters-form.md`, spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`): Tasks 1–6 done, reviewed and
+  pushed on `feat/filters-form` (`d10bced`, not merged; schema 13). **Next: Task 7**
+  (Android app, in `job-finder-android`; `POST /api/filters/confirm` needs `{}` as JSON),
+  then **Task 8** (deploy: migrate, `filters convert` dry run then `--write` on my account
+  before the new app; the app's save is refused until converted). Then merge to `main`.
+  Rulings and deferred minors: the plan's Log; ledger
+  `.superpowers/sdd/plan-filters-form/progress.md` (delete after Task 8).
+- **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
 - Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
   the `docs/plan-ci.md` Log.
 

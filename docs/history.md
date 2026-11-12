@@ -4,6 +4,60 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — Filters as a form, deployed
+
+- **Built** (`docs/plan-filters-form.md`, spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`): every account sets its
+  filters as one five-section form in the app (Where, Job types, My level, Languages I
+  speak, Hide titles with), stored as preferences rows (schema 13). The CV worker fills in
+  an empty form after the first approved CV (`filled`, "Looks right" → `confirmed`); only
+  confirmed accounts count for the card check. Skills and education come live from the
+  approved CV. `prefs import/enable/disable` are refused for an account with a form;
+  `job-finder filters convert` turns hand-imported rules into the form once.
+- **Deployed:** server `feat/filters-form` `934f1fc` (merged to `main` after),
+  `filters convert --write` on the author's account (Budapest town + county, Pest county,
+  remote; 8 job types; Entry, up to 3 years; hungarian, english; 13 title words; dropped:
+  the AI student-job rule, hand-written skills and education). `ranked` looked as
+  expected. App `456ffc5` installed from Android Studio.
+- **Rollback:** the old code refuses schema 13, so: stop the timers, web and worker,
+  restore `/srv/job-finder-backups/job-finder-2026-11-12.db` (taken with the old code just
+  before), `git checkout 0b7e9b3`, `uv sync --frozen`, start again; app `13bde46`.
+- **Open:** the next morning run's skipped count to check; the Asus moves back to `main`
+  (`git switch main && git pull`). Deferred minors: the plan's Log.
+
+## 2026-11-12 — Where we were when the filters form started (from CLAUDE.md)
+
+- **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback
+  target: server `6231c8b`, app `0af7634`. Rule #15 "developer role" is disabled there
+  (job types decide); delete its block from the Asus `my-preferences.toml`, never re-import.
+- **In progress: Filters as a form** each person sets in the app (Where, Job types, My
+  level, Languages, Hide titles), filled in from the approved CV. Spec
+  `docs/superpowers/specs/2026-11-12-filters-form-design.md`, plan `docs/plan-filters-form.md`,
+  branch `feat/filters-form` (pushed). Subagent-driven; Task 1 done (`30c250c`); ledger
+  `.superpowers/sdd/plan-filters-form/progress.md`: **resume at Task 2**. Claude writes
+  `cv_level()` too (the author asked). Tasks 7 (Android) and 8 (deploy) are done together.
+- **Pushed back:** the README (roadmap §8 item 1, catch-up list there). Then notifications.
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
+## 2026-11-12 — Where we were after sort by distance (from CLAUDE.md)
+
+- **Everything is on the Asus**: pulled to `0b7e9b3` (2026-11-12), web restarted, no
+  schema change; app `13bde46` on the phone. Rollback target: server `6231c8b`, app
+  `0af7634`.
+- **Sort by distance done** (`docs/plan-distance-sort.md`): straight-line km from the
+  approved CV's town (`geo.py`, KSH + GeoNames town table); a coloured km circle in front
+  of every List row (near < 20, mid ≤ 60, far; remote a house) on web and app, which
+  replaces the score on the web List; a Distance sort. Checked on the phone 2026-11-12.
+  Deferred minors: the plan's Log.
+- **The author's master CV:** change the English title "Technical Technician" (e.g.
+  Field Service Technician) and check the Hungarian one after the mirror; results per
+  job would help most. Android editor for the portfolio: later (web first).
+- **Next:** notifications (roadmap §8 priority item 10), the 8a step 3 check. Previous
+  note: `docs/history.md`, 2026-11-12 (after the step 15 phone check).
+- Priority order and small open items: `docs/roadmap.md` §8; CI's deferred minors are in
+  the `docs/plan-ci.md` Log.
+
 ## 2026-11-12 — Sort by distance
 
 Plan `docs/plan-distance-sort.md`, spec

@@ -31,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 12  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 13  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -279,4 +279,43 @@ def test_migration_10_keeps_requests(tmp_path):
     assert "ai_requests_queue" in names
     columns = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)")}
     assert {"cv_after_like", "photo", "photo_at"} <= columns
+    conn.close()
+
+
+def test_migration_13_adds_the_form_columns_and_marks_accounts_with_rules(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=12) == 12
+    for pid, name in ((1, "has rules"), (2, "no rules")):
+        conn.execute(
+            "INSERT INTO profiles (id, name, created_at) VALUES (?, ?, '2026-11-12')",
+            (pid, name),
+        )
+    conn.execute(
+        "INSERT INTO preferences (profile_id, position, label, pref_group, match, action,"
+        " weight, negate, on_card, enabled, created_at) VALUES (1, 0, 'x', 'g',"
+        ' \'{"kind": "keywords", "words": ["a"]}\', \'boost\', 1, 0, 0, 1, \'2026-11-12\')'
+    )
+    conn.execute(
+        "INSERT INTO ai_requests (id, profile_id, kind, created_at)"
+        " VALUES (7, 1, 'cv_render', '2026-11-12')"
+    )
+    conn.commit()
+    assert migrate(conn) == LATEST_VERSION
+
+    rows = {
+        r["id"]: (r["filters"], r["filters_state"])
+        for r in conn.execute("SELECT * FROM profiles")
+    }
+    assert rows == {1: (None, "confirmed"), 2: (None, "empty")}
+    conn.execute(
+        "INSERT INTO ai_requests (profile_id, kind, created_at)"
+        " VALUES (2, 'filters_draft', '2026-11-12')"
+    )
+    assert conn.execute("SELECT kind FROM ai_requests WHERE id = 7").fetchone()[0] == (
+        "cv_render"
+    )
+    names = {r["name"] for r in conn.execute("PRAGMA index_list(ai_requests)")}
+    assert "ai_requests_queue" in names
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE profiles SET filters_state = 'bogus' WHERE id = 1")
     conn.close()

@@ -5,6 +5,15 @@ from collections.abc import Sequence
 from datetime import datetime
 from importlib.resources import files
 
+from job_finder.cv.model import MasterCV, load_master
+from job_finder.rank.form import (
+    FilterForm,
+    FilterState,
+    cv_preferences,
+    form_from_json,
+    form_preferences,
+    form_to_json,
+)
 from job_finder.rank.prefs import (
     Preference,
     RoleFamilies,
@@ -77,6 +86,69 @@ def enabled_preference_sets(conn: sqlite3.Connection) -> list[list[Preference]]:
     """Each account's enabled preferences, in account order: what enrich judges by."""
     ids = [row[0] for row in conn.execute("SELECT id FROM profiles ORDER BY id")]
     return [list_preferences(conn, pid, enabled_only=True) for pid in ids]
+
+
+def card_check_sets(conn: sqlite3.Connection) -> list[list[Preference]]:
+    """What enrich checks the cards by: the ranking rules of confirmed accounts only."""
+    ids = [
+        row[0]
+        for row in conn.execute(
+            "SELECT id FROM profiles WHERE filters_state = 'confirmed' ORDER BY id"
+        )
+    ]
+    return [account_preferences(conn, pid) for pid in ids]
+
+
+def get_form(
+    conn: sqlite3.Connection, profile_id: int
+) -> tuple[FilterForm | None, FilterState]:
+    row = conn.execute(
+        "SELECT filters, filters_state FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    if row is None:
+        return None, "empty"
+    form = form_from_json(row["filters"]) if row["filters"] else None
+    return form, row["filters_state"]
+
+
+def save_form(
+    conn: sqlite3.Connection, profile_id: int, form: FilterForm, state: FilterState
+) -> None:
+    """Store the form and swap the account's preference rows for what it makes."""
+    conn.execute(
+        "UPDATE profiles SET filters = ?, filters_state = ? WHERE id = ?",
+        (form_to_json(form), state, profile_id),
+    )
+    replace_preferences(conn, profile_id, form_preferences(form))
+
+
+def set_filter_state(
+    conn: sqlite3.Connection, profile_id: int, state: FilterState
+) -> None:
+    conn.execute(
+        "UPDATE profiles SET filters_state = ? WHERE id = ?", (state, profile_id)
+    )
+
+
+def account_cv(conn: sqlite3.Connection, profile_id: int) -> MasterCV | None:
+    """The account's approved CV, the Hungarian one first."""
+    row = conn.execute(
+        "SELECT cv FROM master_cvs WHERE profile_id = ? AND status = 'approved'"
+        " ORDER BY language = 'hu' DESC LIMIT 1",
+        (profile_id,),
+    ).fetchone()
+    return load_master(row["cv"]) if row else None
+
+
+def account_preferences(conn: sqlite3.Connection, profile_id: int) -> list[Preference]:
+    """The enabled rows, and with a form and an approved CV also the CV's skill and
+    education rules, worked out now (the CV may change after the form is saved)."""
+    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    form, _ = get_form(conn, profile_id)
+    if form is None:
+        return prefs
+    cv = account_cv(conn, profile_id)
+    return prefs + cv_preferences(cv) if cv else prefs
 
 
 def set_enabled(

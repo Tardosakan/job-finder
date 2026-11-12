@@ -24,9 +24,11 @@ from test_web import (
 )
 
 from job_finder.db import open_db
-from job_finder.db.preferences import list_preferences
+from job_finder.db.preferences import get_form, list_preferences, save_form
+from job_finder.geo import counties
 from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
+from job_finder.rank.form import FilterForm, clean_form
 from job_finder.rank.prefs import (
     AdAge,
     Keywords,
@@ -528,7 +530,16 @@ def test_api_filters_has_the_pages_lines(tmp_path):
         tmp_path / "x.db", prefs, "Rendszergazda", "Senior Linux mérnök"
     )
     body = api_filters(client)
-    assert list(body) == ["hidden_now", "families", "job_types", "rules", "off"]
+    assert list(body) == [
+        "hidden_now",
+        "families",
+        "job_types",
+        "rules",
+        "off",
+        "state",
+        "form",
+    ]
+    assert body["state"] == "empty"
     assert body["hidden_now"] == 1
     assert (body["families"], body["job_types"]) == ([], [])
     assert body["rules"] == [
@@ -622,3 +633,234 @@ def test_a_row_carries_its_distance(db):
     (row,) = feed_out(result_of([job]), [], "distance").jobs
     assert (row.distance_km, row.distance_band) == (23, "mid")
     assert row.meta == "Budaörs · Hybrid"  # the km is in the app's circle instead
+
+
+# ---- the form: GET /api/filters, POST /api/filters/form and /confirm
+
+FORM = {
+    "places": ["Budapest", "Pest megye"],
+    "remote_ok": True,
+    "job_types": ["help desk"],
+    "level": "junior",
+    "max_years": 3,
+    "languages": ["angol"],
+    "hide_titles": ["senior"],
+}
+
+
+def post_form(client: TestClient, body: dict | None = None, headers=JSON):
+    return client.post(
+        "/api/filters/form", json=FORM if body is None else body, headers=headers
+    )
+
+
+def stored(path: Path, profile_id: int = 1):
+    conn = open_db(path)
+    try:
+        return get_form(conn, profile_id)
+    finally:
+        conn.close()
+
+
+def give_form(path: Path, state, profile_id: int = 1, **changes) -> FilterForm:
+    form = clean_form(**{**FORM, **changes})
+    conn = open_db(path)
+    save_form(conn, profile_id, form, state)
+    conn.commit()
+    conn.close()
+    return form
+
+
+def test_api_filters_without_a_form_is_empty(tmp_path):
+    client = filters_db(tmp_path / "x.db", PREFS, "Rendszergazda")
+    body = api_filters(client)
+    assert body["state"] == "empty"
+    assert body["form"] == {
+        "places": [],
+        "remote_ok": False,
+        "job_types": [],
+        "level": None,
+        "max_years": None,
+        "languages": [],
+        "hide_titles": [],
+    }
+
+
+def test_api_form_save_then_get_shows_it(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, [], "Rendszergazda")
+    response = post_form(client)
+    assert response.status_code == 200
+    body = api_filters(client)
+    assert body == response.json()
+    assert body["state"] == "confirmed"
+    assert body["form"] == {
+        **FORM,
+        "places": ["Budapest", "Pest megye"],
+        "languages": ["english"],
+    }
+    form, state = stored(path)
+    assert state == "confirmed"
+    assert form is not None and form.settlements == ("Budapest",)
+    assert form.counties == ("Pest",)
+    # The rows were made from the form.
+    assert "my job type" in {p.label for p in list_preferences(open_db(path), 1)}
+    assert body["families"] == ["help desk"]
+
+
+def test_api_form_bad_place_or_language_is_422_and_saves_nothing(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    bad_place = post_form(client, {**FORM, "places": ["Nowhereville"]})
+    assert bad_place.status_code == 422
+    assert bad_place.json()["detail"] == t(
+        "filters.error.form", problem="unknown place: 'Nowhereville'"
+    )
+    bad_lang = post_form(client, {**FORM, "languages": ["klingon"]})
+    assert bad_lang.status_code == 422
+    assert "klingon" in bad_lang.json()["detail"]
+    assert stored(path) == (None, "empty")
+    assert [p.label for p in list_preferences(open_db(path), 1)] == [
+        p.label for p in PREFS
+    ]
+
+
+def test_api_form_save_keeps_filled_and_confirmed(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    give_form(path, "filled")
+    assert post_form(client, {**FORM, "hide_titles": []}).json()["state"] == "filled"
+    assert stored(path)[1] == "filled"
+    saved, _ = stored(path)
+    assert saved is not None and saved.hide_titles == ()
+    give_form(path, "confirmed")
+    assert post_form(client).json()["state"] == "confirmed"
+    assert stored(path)[1] == "confirmed"
+
+
+def test_api_confirm_filled_becomes_confirmed(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    form = give_form(path, "filled")
+    response = client.post("/api/filters/confirm", json={}, headers=JSON)
+    assert response.status_code == 200
+    assert response.json()["state"] == "confirmed"
+    assert stored(path) == (form, "confirmed")
+
+
+def test_api_confirm_confirmed_is_a_no_op(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    form = give_form(path, "confirmed")
+    response = client.post("/api/filters/confirm", json={}, headers=JSON)
+    assert response.status_code == 200
+    assert stored(path) == (form, "confirmed")
+
+
+def test_api_confirm_empty_is_409_and_changes_nothing(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    response = client.post("/api/filters/confirm", json={}, headers=JSON)
+    assert response.status_code == 409
+    assert response.json()["detail"] == t("filters.error.no_form")
+    assert stored(path) == (None, "empty")
+
+
+def test_api_families_with_a_form_changes_only_job_types(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    form = give_form(path, "filled")
+    response = save_families(client, [" network ", "data"])
+    assert response.status_code == 200
+    assert response.json()["families"] == ["network", "data"]
+    after, state = stored(path)
+    assert state == "filled"
+    assert after == replace(form, job_types=("network", "data"))
+    assert families_of(path, 1) == [("network", "data")]
+    give_form(path, "confirmed")
+    assert save_families(client, ["data"]).status_code == 200
+    assert stored(path)[1] == "confirmed"
+
+
+def test_api_families_with_a_form_refuses_an_empty_list(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    form = give_form(path, "filled")
+    assert save_families(client, ["  "]).status_code == 422
+    assert stored(path) == (form, "filled")
+
+
+def test_api_form_leaves_another_account_alone(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, [], "Rendszergazda")
+    add_anna(path, JOB_TYPES)
+    assert post_form(client).status_code == 200
+    assert stored(path, 2) == (None, "empty")
+    assert families_of(path, 2) == [("help desk", "network")]
+    annas = client.get("/api/filters", headers=ANNA).json()
+    assert annas["state"] == "empty" and annas["form"]["places"] == []
+    assert client.post("/api/filters/confirm", json={}, headers=ANNA).status_code == 409
+
+
+def test_api_form_needs_json_the_login_and_our_site(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    assert post_form(client, headers={}).status_code == 403
+    cross = {**JSON, "Sec-Fetch-Site": "cross-site"}
+    assert post_form(client, headers=cross).status_code == 403
+    form_headers = {**ME, "Content-Type": "application/x-www-form-urlencoded"}
+    response = client.post(
+        "/api/filters/form", content="places=x", headers=form_headers
+    )
+    assert response.status_code == 415
+    for headers in ({}, cross):
+        assert (
+            client.post("/api/filters/confirm", json={}, headers=headers).status_code
+            == 403
+        )
+    assert (
+        client.post(
+            "/api/filters/confirm", content="a=b", headers=form_headers
+        ).status_code
+        == 415
+    )
+    assert stored(path) == (None, "empty")
+
+
+def every_county_form() -> dict:
+    return {**FORM, "places": [f"{c} megye" for c in counties()]}
+
+
+def test_api_every_county_survives_the_form_round_trip(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    saved = give_form(path, "confirmed", places=every_county_form()["places"])
+    assert saved.counties == tuple(counties()) and not saved.settlements
+    sent = api_filters(client)["form"]
+    assert post_form(client, sent).status_code == 200
+    assert stored(path) == (saved, "confirmed")
+
+
+def test_api_families_keeps_counties_that_share_a_town_name(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    saved = give_form(path, "filled", places=every_county_form()["places"])
+    assert save_families(client, ["data"]).status_code == 200
+    after, state = stored(path)
+    assert state == "filled"
+    assert after == replace(saved, job_types=("data",))
+
+
+def test_api_form_save_over_imported_rules_is_409_and_changes_nothing(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, JOB_TYPES, "Rendszergazda")
+    response = post_form(client)
+    assert response.status_code == 409
+    assert "job-finder filters convert" in response.json()["detail"]
+    assert stored(path) == (None, "empty")
+    assert [p.label for p in list_preferences(open_db(path), 1)] == [
+        p.label for p in JOB_TYPES
+    ]
+    # The GET is unchanged, and the families route works as it did.
+    assert api_filters(client)["state"] != "filled"
+    assert save_families(client, ["network"]).status_code == 200

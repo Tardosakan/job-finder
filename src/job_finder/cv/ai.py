@@ -14,12 +14,14 @@ from job_finder.cv.paths import valid_paths
 from job_finder.cv.style import SectionSet
 from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
 from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.rank.form import FilterSuggestion
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v3"
 CV_TRANSLATE_VERSION = "cv-translate-v4"
 CV_TAILOR_VERSION = "cv-tailor-v12"
 CV_MIRROR_VERSION = "cv-mirror-v3"
+FILTERS_DRAFT_VERSION = "filters-draft-v1"
 
 IMPORT_PROMPT = """\
 You read the text of one person's CV, taken from a PDF, and record it in the given \
@@ -89,6 +91,30 @@ Technician" is wrong).
 - Add nothing and drop nothing.
 - Use the formal, professional wording good CVs in {language} use.
 """
+
+FILTERS_PROMPT = """\
+You read one person's CV, given as JSON, and suggest how to start their job search.
+
+Answer two lists:
+- job_types: 3 to 8 kinds of job this person could apply for, judged from the CV's \
+work, education and skills. Name each the way a job ad in the CV's own field and \
+language would title it, short (1 to 4 words), in the CV's language. Use the CV's \
+own field, whatever it is: do not drift toward another trade. Most fitting first. \
+No seniority words (junior, senior) and no employer names.
+- languages: the human languages the CV says the person speaks, as English \
+lowercase names ("english", "german", "hungarian"). Only languages the CV names; \
+none when it names none. Never a programming language.
+"""
+
+_FILTERS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "job_types": {"type": "array", "items": {"type": "string"}},
+        "languages": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["job_types", "languages"],
+    "additionalProperties": False,
+}
 
 _TEXTS_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -286,6 +312,21 @@ class CvReader:
         ):
             raise CvInvalid("the answer has another shape", usage)
         return [[str(line) for line in lines] for lines in out], usage
+
+    def suggest_filters(self, cv: MasterCV) -> tuple[FilterSuggestion, Usage]:
+        """The CV → job types and languages for the filter form's first draft."""
+        message = f"Master CV:\n{cv.model_dump_json()}"
+        answer, usage = _ask(
+            self._client, self.model, FILTERS_PROMPT, message, _FILTERS_SCHEMA
+        )
+        try:
+            data = json.loads(answer)
+            types, languages = data["job_types"], data["languages"]
+            if not all(isinstance(x, str) for x in [*types, *languages]):
+                raise TypeError("not strings")
+        except (ValueError, KeyError, TypeError) as exc:
+            raise CvInvalid("no job types and languages in the answer", usage) from exc
+        return FilterSuggestion(list(types), list(languages)), usage
 
 
 class Tailor:

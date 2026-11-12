@@ -553,3 +553,182 @@ def test_set_role_families_changes_what_the_ai_reads(db):
     set_role_families(db, pid, ("help desk",))
     assert families_read(db) == ("help desk",)
     assert prompt_version_for(families_read(db)) != before
+
+
+# ---- the stored form, and ranking with the CV
+
+from datetime import datetime
+
+from factories import sample_contact, sample_cv
+
+from job_finder.db import cv as cv_db
+from job_finder.db.accounts import add_account
+from job_finder.db.cv import CvLanguage
+from job_finder.db.preferences import (
+    account_cv,
+    account_preferences,
+    card_check_sets,
+    get_form,
+    save_form,
+    set_filter_state,
+)
+from job_finder.rank.form import FilterForm, cv_preferences, form_preferences
+
+FORM = FilterForm(job_types=("IT support",), level="junior", hide_titles=("senior",))
+AT = datetime(2026, 11, 12, 9, 0)
+
+
+def approve_cv(db, profile_id, language: CvLanguage = "hu"):
+    cv_id = cv_db.save_draft(
+        db,
+        profile_id,
+        language=language,
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=AT,
+    )
+    cv_db.approve(db, profile_id, cv_id, at=AT)
+
+
+def labels(prefs):
+    return [p.label for p in prefs]
+
+
+def test_get_form_of_a_new_account_is_empty(db):
+    pid = ensure_default_profile(db)
+    assert get_form(db, pid) == (None, "empty")
+
+
+def test_save_form_writes_json_state_and_rows(db):
+    pid = ensure_default_profile(db)
+    other = add_account(db, "anna").id
+    replace_preferences(db, other, parse(SENIOR))
+    replace_preferences(db, pid, parse(SENIOR))
+    save_form(db, pid, FORM, "confirmed")
+    assert get_form(db, pid) == (FORM, "confirmed")
+    assert labels(list_preferences(db, pid)) == labels(form_preferences(FORM))
+    assert labels(list_preferences(db, other)) == ["senior title"]
+    assert get_form(db, other) == (None, "empty")
+
+
+def test_set_filter_state_changes_only_the_state(db):
+    pid = ensure_default_profile(db)
+    save_form(db, pid, FORM, "filled")
+    set_filter_state(db, pid, "confirmed")
+    assert get_form(db, pid) == (FORM, "confirmed")
+
+
+def test_account_preferences_without_a_form_is_the_enabled_rows(db):
+    pid = ensure_default_profile(db)
+    replace_preferences(db, pid, parse(SENIOR))
+    approve_cv(db, pid)
+    assert labels(account_preferences(db, pid)) == ["senior title"]
+
+
+def test_account_preferences_form_without_cv_is_just_the_rows(db):
+    pid = ensure_default_profile(db)
+    save_form(db, pid, FORM, "confirmed")
+    assert labels(account_preferences(db, pid)) == labels(form_preferences(FORM))
+
+
+def test_account_preferences_adds_the_cv_rules(db):
+    pid = ensure_default_profile(db)
+    save_form(db, pid, FORM, "confirmed")
+    approve_cv(db, pid)
+    cv = account_cv(db, pid)
+    assert cv is not None
+    assert labels(account_preferences(db, pid)) == labels(
+        form_preferences(FORM)
+    ) + labels(cv_preferences(cv))
+
+
+def test_account_preferences_ignores_another_accounts_cv(db):
+    pid = ensure_default_profile(db)
+    other = add_account(db, "anna").id
+    save_form(db, pid, FORM, "confirmed")
+    approve_cv(db, other)
+    assert labels(account_preferences(db, pid)) == labels(form_preferences(FORM))
+
+
+def test_account_cv_needs_an_approval_and_prefers_hungarian(db):
+    pid = ensure_default_profile(db)
+    assert account_cv(db, pid) is None
+    cv_db.save_draft(
+        db,
+        pid,
+        language="hu",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=AT,
+    )
+    assert account_cv(db, pid) is None  # a draft is not approved
+    english = sample_cv().model_copy(update={"goal": "English goal"})
+    en_id = cv_db.save_draft(
+        db,
+        pid,
+        language="en",
+        origin="translation",
+        cv=english,
+        contact=sample_contact(),
+        unsure=[],
+        at=AT,
+    )
+    cv_db.approve(db, pid, en_id, at=AT)
+    found = account_cv(db, pid)
+    assert found is not None and found.goal == "English goal"
+    approve_cv(db, pid, "hu")
+    found = account_cv(db, pid)
+    assert found is not None and found.goal != "English goal"
+
+
+def test_card_check_sets_only_confirmed_accounts(db):
+    mine = ensure_default_profile(db)
+    filled = add_account(db, "anna").id
+    confirmed = add_account(db, "bela").id
+    save_form(db, mine, FORM, "empty")
+    save_form(db, filled, FORM, "filled")
+    save_form(db, confirmed, FORM, "confirmed")
+    approve_cv(db, confirmed)
+    sets = card_check_sets(db)
+    assert len(sets) == 1
+    assert labels(sets[0]) == labels(account_preferences(db, confirmed))
+    assert len(enabled_preference_sets(db)) == 3
+
+
+def approve_cv_with_skills(db, profile_id, skills):
+    cv = sample_cv().model_copy(update={"skills": skills})
+    cv_id = cv_db.save_draft(
+        db,
+        profile_id,
+        language="hu",
+        origin="import",
+        cv=cv,
+        contact=sample_contact(),
+        unsure=[],
+        at=AT,
+    )
+    cv_db.approve(db, profile_id, cv_id, at=AT)
+
+
+def test_a_too_long_cv_skill_does_not_break_the_rules_or_the_card_checks(db):
+    from job_finder.cv.model import Skill
+
+    pid = ensure_default_profile(db)
+    save_form(db, pid, FORM, "confirmed")
+    approve_cv_with_skills(
+        db,
+        pid,
+        [
+            Skill(name="Linux", level=None),
+            Skill(name="Office " + "haladó " * 15, level=None),
+        ],
+    )
+    prefs = account_preferences(db, pid)
+    assert "skills" in " ".join(labels(prefs)).lower() or len(prefs) > len(
+        form_preferences(FORM)
+    )
+    assert len(card_check_sets(db)) == 1

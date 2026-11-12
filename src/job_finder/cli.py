@@ -33,11 +33,16 @@ from job_finder.db.extractions import (
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
+    account_preferences,
+    card_check_sets,
     enabled_preference_sets,
     example_preferences,
+    get_form,
     list_preferences,
     replace_preferences,
+    save_form,
     set_enabled,
+    set_filter_state,
 )
 from job_finder.db.requests import checkpoint_wal
 from job_finder.db.runs import recent_runs, start_run
@@ -58,6 +63,7 @@ from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
+from job_finder.rank.form import form_from_preferences, form_preferences
 from job_finder.rank.prefs import (
     PreferenceError,
     load_preferences_file,
@@ -270,6 +276,18 @@ def _parser() -> argparse.ArgumentParser:
         toggle = prefs_commands.add_parser(name, help=f"{name} one preference")
         toggle.add_argument("id", type=int)
         toggle.set_defaults(handler=_prefs_enable, enabled=enabled)
+
+    filters = commands.add_parser("filters", help="the filters form of an account")
+    filters_commands = filters.add_subparsers(dest="filters_command", required=True)
+    convert = filters_commands.add_parser(
+        "convert", help="turn the account's preferences into a filters form"
+    )
+    convert.add_argument(
+        "--write",
+        action="store_true",
+        help="save the form (without it: only show what would change)",
+    )
+    convert.set_defaults(handler=_filters_convert)
     return parser
 
 
@@ -439,7 +457,7 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             since = _now().date() - timedelta(days=settings.detail_days)
             # Jobs every account's card rules hide are not fetched again: keep
             # their text.
-            pref_sets = enabled_preference_sets(conn)
+            pref_sets = card_check_sets(conn)
             keep = {
                 row["id"]
                 for row in refetchable_postings(conn, since=since)
@@ -528,14 +546,16 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
 ) -> EnrichReport:
-    pref_sets = enabled_preference_sets(conn)
+    # The AI reads every account's job types; only the card check waits for confirmed.
+    pref_sets = card_check_sets(conn)
+    families = union_role_families(enabled_preference_sets(conn))
     extractor = None
     if settings.anthropic_api_key:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         extractor = ClaudeExtractor(
             client,
             model=settings.extract_model,
-            families=union_role_families(pref_sets),
+            families=families,
         )
     return run_enrich(
         conn,
@@ -642,7 +662,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             f"\nfacts ({extraction['model']}, {extraction['prompt_version']}):\n{facts}"
         )
 
-    prefs = list_preferences(conn, _profile_id(args, conn), enabled_only=True)
+    prefs = account_preferences(conn, _profile_id(args, conn))
     if prefs:
         ad_text, address, page_posted_on = None, None, None
         if detail is not None and detail["status"] == "ok":
@@ -667,7 +687,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _ranked(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     profile_id = _profile_id(args, conn)
-    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    prefs = account_preferences(conn, profile_id)
     if not prefs:
         print(
             "No preferences yet. Import some with: job-finder prefs import <file.toml>"
@@ -751,7 +771,7 @@ def _swipes(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     )
     if len(decisions) < ROUGH_BELOW:
         print(f"Only {len(decisions)} swipes so far: the thresholds are rough.")
-    prefs = list_preferences(conn, profile_id, enabled_only=True)
+    prefs = account_preferences(conn, profile_id)
     # Ranked as of each swipe's day: an ad that aged since is not a mismatch.
     swiped_on = {
         row["posting_id"]: datetime.fromisoformat(row["decided_at"]).date()
@@ -776,6 +796,71 @@ def _prefs_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> 
     return 0
 
 
+def _refuse_with_form(conn: sqlite3.Connection, profile_id: int) -> None:
+    form, _ = get_form(conn, profile_id)
+    if form is not None:
+        raise UsageError(
+            "the filters for this account are set in the app; the next save there"
+            " would undo this (to change them, use the Filters screen)"
+        )
+
+
+def _filters_convert(
+    args, conn: sqlite3.Connection, settings: Settings, sources
+) -> int:
+    profile_id = _profile_id(args, conn)
+    _refuse_with_form(conn, profile_id)
+    current = list_preferences(conn, profile_id, enabled_only=True)
+    form, notes = form_from_preferences(current)
+    new_rules = form_preferences(form)
+    print("The form:")
+    print(
+        f"  places: {', '.join(form.settlements + form.counties) or '-'}"
+        f"{' (remote ok)' if form.remote_ok else ''}"
+    )
+    print(f"  job types: {', '.join(form.job_types) or '-'}")
+    years = f", up to {form.max_years} years" if form.max_years else ""
+    print(f"  level: {form.level or '-'}{years}")
+    print(f"  languages: {', '.join(form.languages) or '-'}")
+    print(f"  hidden title words: {', '.join(form.hide_titles) or '-'}")
+    # A kept rule is found again by its meaning (match, action, negation).
+    changes = []
+    for old in current:
+        for new in new_rules:
+            if (old.match, old.action, old.negate) == (
+                new.match,
+                new.action,
+                new.negate,
+            ):
+                if old.weight != new.weight:
+                    changes.append(f"{old.label}: {old.weight} -> {new.weight}")
+                break
+    if notes:
+        print("Dropped:")
+        for note in notes:
+            print(f"  {note}")
+        print(
+            "  (a skills rule or an education rule listed here is not lost: both"
+            " come back live from the approved CV)"
+        )
+    if changes:
+        print("Points change:")
+        for change in changes:
+            print(f"  {change}")
+    if not args.write:
+        print("Dry run: nothing saved. Add --write to save this form.")
+        return 0
+    if not current:
+        raise UsageError(
+            "this account has no enabled rules: nothing to convert"
+            " (set the filters in the app)"
+        )
+    save_form(conn, profile_id, form, "confirmed")
+    conn.commit()
+    print("Saved; the account's rules now come from the form.")
+    return 0
+
+
 def _prefs_import(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     try:
         prefs = load_preferences_file(Path(args.file))
@@ -783,15 +868,20 @@ def _prefs_import(args, conn: sqlite3.Connection, settings: Settings, sources) -
         raise UsageError(f"cannot read {args.file}: {exc.strerror}") from exc
     except PreferenceError as exc:
         raise UsageError(str(exc)) from exc
+    profile_id = _profile_id(args, conn)
+    _refuse_with_form(conn, profile_id)
     # The file is the whole list: preferences missing from it are removed.
-    replaced = replace_preferences(conn, _profile_id(args, conn), prefs)
+    replaced = replace_preferences(conn, profile_id, prefs)
+    set_filter_state(conn, profile_id, "confirmed")
     conn.commit()
     print(f"Imported {len(prefs)} preferences (replaced {replaced}).")
     return 0
 
 
 def _prefs_enable(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    if not set_enabled(conn, _profile_id(args, conn), args.id, args.enabled):
+    profile_id = _profile_id(args, conn)
+    _refuse_with_form(conn, profile_id)
+    if not set_enabled(conn, profile_id, args.id, args.enabled):
         raise UsageError(f"no preference #{args.id} in account {args.account!r}")
     conn.commit()
     state = "enabled" if args.enabled else "disabled (until the next prefs import)"

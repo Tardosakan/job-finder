@@ -284,7 +284,7 @@ def test_init_example_loads_preferences_once(tmp_path, capsys):
 
 def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
     from job_finder.db import open_db
-    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.preferences import replace_preferences, set_filter_state
     from job_finder.db.searches import ensure_default_profile
     from job_finder.rank.prefs import Keywords, Preference
 
@@ -298,7 +298,9 @@ def test_collect_reports_ads_skipped_by_card_rules(tmp_path, capsys):
         weight=1,
         on_card=True,
     )
-    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    profile_id = ensure_default_profile(conn)
+    replace_preferences(conn, profile_id, [hide_job_0])
+    set_filter_state(conn, profile_id, "confirmed")  # only confirmed accounts count
     conn.commit()
     conn.close()
     cli.main(["search", "add", "helpdesk"], settings=s)
@@ -521,7 +523,7 @@ def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
     # Card-hidden ads are not fetched again, so clearing them would lose their text.
     from job_finder.db import open_db
     from job_finder.db.details import get_detail
-    from job_finder.db.preferences import replace_preferences
+    from job_finder.db.preferences import replace_preferences, set_filter_state
     from job_finder.db.searches import ensure_default_profile
     from job_finder.rank.prefs import Keywords, Preference
 
@@ -535,7 +537,9 @@ def test_refetch_ads_keeps_texts_of_card_hidden_jobs(tmp_path, capsys):
         weight=1,
         on_card=True,
     )
-    replace_preferences(conn, ensure_default_profile(conn), [hide_job_0])
+    profile_id = ensure_default_profile(conn)
+    replace_preferences(conn, profile_id, [hide_job_0])
+    set_filter_state(conn, profile_id, "confirmed")  # only confirmed accounts count
     conn.commit()
     hidden_id = conn.execute(
         "SELECT id FROM postings WHERE title = 'Job 0'"
@@ -851,3 +855,147 @@ def test_prefs_enable_other_accounts_id_refused(tmp_path, capsys):
     assert cli.main(["--account", "anna", "prefs", "disable", pref_id], settings=s) == 2
     assert "anna" in capsys.readouterr().err
     assert cli.main(["prefs", "disable", pref_id], settings=s) == 0
+
+
+def test_enrich_extractor_reads_unconfirmed_accounts_families(tmp_path, monkeypatch):
+    # The AI reads every account's job types (and the prompt version follows them),
+    # while the card check leaves an account out until it is confirmed.
+    from dataclasses import replace
+
+    from job_finder.db import open_db
+    from job_finder.db.preferences import (
+        enabled_preference_sets,
+        replace_preferences,
+    )
+    from job_finder.db.searches import ensure_default_profile
+    from job_finder.rank.prefs import Preference, RoleFamilies, union_role_families
+
+    s = replace(settings(tmp_path), anthropic_api_key="test-key")
+    conn = open_db(s.db_path)
+    rule = Preference(
+        label="job types",
+        group="other",
+        match=RoleFamilies(("network",)),
+        action="boost",
+        weight=1,
+    )
+    replace_preferences(conn, ensure_default_profile(conn), [rule])  # state: empty
+    seen: dict = {}
+
+    class FakeExtractor:
+        def __init__(self, client, *, model, families):
+            seen["families"] = families
+
+    captured: dict = {}
+
+    def fake_run_enrich(*args, **kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr(cli, "ClaudeExtractor", FakeExtractor)
+    monkeypatch.setattr(cli, "run_enrich", fake_run_enrich)
+    cli._run_enrich(conn, 1, s, {})
+
+    assert seen["families"] == ("network",)
+    assert seen["families"] == union_role_families(enabled_preference_sets(conn))
+    assert captured["pref_sets"] == []  # the card check skips the unconfirmed account
+    conn.close()
+
+
+FORMABLE_TOML = """
+[[preference]]
+label = "my junior"
+group = "experience"
+action = "boost"
+weight = 4
+keywords = ["junior"]
+in = ["title"]
+
+[[preference]]
+label = "hide manager"
+group = "job_type"
+action = "hide"
+keywords = ["manager"]
+in = ["title", "categories"]
+
+[[preference]]
+label = "linux"
+group = "skill"
+action = "boost"
+weight = 2
+keywords = ["linux"]
+in = ["title"]
+"""
+
+
+def converted_db(tmp_path: Path, capsys) -> Settings:
+    s = settings(tmp_path)
+    (tmp_path / "formable.toml").write_text(FORMABLE_TOML, "utf-8")
+    assert (
+        cli.main(["prefs", "import", str(tmp_path / "formable.toml")], settings=s) == 0
+    )
+    capsys.readouterr()
+    return s
+
+
+def account_state(s: Settings):
+    from job_finder.db import open_db
+    from job_finder.db.preferences import get_form
+
+    conn = open_db(s.db_path)
+    try:
+        return get_form(conn, 1)
+    finally:
+        conn.close()
+
+
+def test_prefs_import_without_a_form_marks_confirmed(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    form, state = account_state(s)
+    assert form is None and state == "confirmed"
+
+
+def test_filters_convert_dry_run_prints_and_writes_nothing(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    assert cli.main(["filters", "convert"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "junior" in out and "manager" in out
+    assert "linux: the form has no place for it" in out
+    assert "my junior: 4 -> 6" in out
+    assert "dry run" in out.lower()
+    assert "come back live from the approved CV" in out
+    form, state = account_state(s)
+    assert form is None and state == "confirmed"
+
+
+def test_filters_convert_write_saves_confirmed_then_refuses(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 0
+    capsys.readouterr()
+    form, state = account_state(s)
+    assert form is not None and form.level == "junior" and state == "confirmed"
+    assert form.hide_titles == ("manager",)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 2
+    assert "set in the app" in capsys.readouterr().err
+    assert cli.main(["filters", "convert"], settings=s) == 2
+    assert "set in the app" in capsys.readouterr().err
+
+
+def test_prefs_commands_refused_for_an_account_with_a_form(tmp_path, capsys):
+    s = converted_db(tmp_path, capsys)
+    cli.main(["filters", "convert", "--write"], settings=s)
+    capsys.readouterr()
+    for argv in (
+        ["prefs", "import", str(tmp_path / "formable.toml")],
+        ["prefs", "enable", "1"],
+        ["prefs", "disable", "1"],
+    ):
+        assert cli.main(argv, settings=s) == 2
+        assert "set in the app" in capsys.readouterr().err
+    assert cli.main(["prefs", "list"], settings=s) == 0
+
+
+def test_filters_convert_write_with_no_enabled_rules_is_refused(tmp_path, capsys):
+    s = settings(tmp_path)
+    assert cli.main(["filters", "convert", "--write"], settings=s) == 2
+    assert "nothing to convert" in capsys.readouterr().err
+    assert account_state(s) == (None, "empty")

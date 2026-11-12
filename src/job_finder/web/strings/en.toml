@@ -88,8 +88,12 @@ rules = "Rules"
 off = "Switched off"
 empty = "No rules yet: import them with {command} on the Asus."
 how_to_change = "To change a rule, edit {file} on the Asus and run {command}."
+set_in_app = "These rules are made from the filters you set in the app: change them there."
 
 [filters.error]
+form = "Check the filters: {problem}."
+no_form = "There is no filter form to confirm yet."
+convert_first = "This account has rules imported from a file. Run {command} on the Asus first, so saving the form does not replace them."
 families = "Give 1 to {most} job types, each at most {length} characters."
 no_job_types = "No job-type rule to change: add a role_families rule with {command} on the Asus."
 

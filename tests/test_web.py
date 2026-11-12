@@ -21,7 +21,7 @@ from job_finder.db import open_db
 from job_finder.db.accounts import add_account, set_login
 from job_finder.db.extractions import save_extraction
 from job_finder.db.postings import upsert_cards
-from job_finder.db.preferences import replace_preferences
+from job_finder.db.preferences import replace_preferences, save_form
 from job_finder.db.runs import finish_run, start_run
 from job_finder.db.searches import ensure_default_profile
 from job_finder.extract.facts import Facts, LanguageReq
@@ -1053,6 +1053,20 @@ def test_filters_lists_every_rule_with_its_count(client):
         "linux": "+2",
     }
     assert "job-finder prefs import my-preferences.toml" in page
+
+
+def test_filters_page_of_a_form_account_says_set_them_in_the_app(tmp_path):
+    from job_finder.rank.form import FilterForm
+
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    conn = open_db(path)
+    save_form(conn, 1, FilterForm(job_types=("help desk",)), "confirmed")
+    conn.commit()
+    conn.close()
+    page = text_of(client.get("/filters", headers=ME))
+    assert "change them there" in page
+    assert "prefs import" not in page
 
 
 def test_filters_groups_off_rules_with_what_they_would_hide(tmp_path):

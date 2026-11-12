@@ -24,6 +24,7 @@ from job_finder.cv.ai import (
     CV_MIRROR_VERSION,
     CV_TAILOR_VERSION,
     CV_TRANSLATE_VERSION,
+    FILTERS_DRAFT_VERSION,
     CvInvalid,
 )
 from job_finder.cv.checks import changed_words, contact_in_body
@@ -46,6 +47,7 @@ from job_finder.db.cv import (
 )
 from job_finder.db.extractions import latest_facts, log_ai_call
 from job_finder.db.postings import postings_with_ad
+from job_finder.db.preferences import get_form, save_form
 from job_finder.db.requests import (
     AI_KINDS,
     AiRequest,
@@ -66,6 +68,7 @@ from job_finder.db.tailored import (
     set_status,
 )
 from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.rank.form import FilterSuggestion, draft_form
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +85,8 @@ class Reader(Protocol):
     def translate_texts(
         self, texts: list[list[str]], *, to: Literal["hu", "en"]
     ) -> tuple[list[list[str]], Usage]: ...
+
+    def suggest_filters(self, cv: MasterCV) -> tuple[FilterSuggestion, Usage]: ...
 
 
 class TailorLike(Protocol):
@@ -144,6 +149,8 @@ def process_next(
             result = _translate(conn, reader, request, now=now)
         elif request.kind == "cv_mirror":
             result = _mirror(conn, reader, request, now=now)
+        elif request.kind == "filters_draft":
+            _filters_draft(conn, reader, request, now=now)
         else:
             assert tailor is not None and style is not None
             if request.kind == "cv_tailor":
@@ -245,6 +252,33 @@ def _translate(
             unsure=changed_words(source.cv, cv),
             at=now,
         )
+
+
+def _filters_draft(
+    conn: sqlite3.Connection, reader: Reader, request: AiRequest, *, now: datetime
+) -> None:
+    """Fill an empty account's filter form in from its approved CV. A failed call
+    leaves the account empty, with no form. An account that is no longer empty (the
+    person saved the form meanwhile) is left as it is."""
+    if get_form(conn, request.profile_id)[1] != "empty":
+        return
+    source = (
+        get_cv(conn, request.profile_id, request.source_cv_id)
+        if request.source_cv_id is not None
+        else None
+    )
+    if source is None or source.status != "approved":
+        raise _Failed("cv.error.source_gone")
+    suggestion = _called(
+        conn, reader, request, now=now, call=lambda: reader.suggest_filters(source.cv)
+    )
+    form = draft_form(
+        source.cv, source.contact, suggestion, now.date(), source.language
+    )
+    with conn:
+        # The call took a while; look again, a save by hand wins.
+        if get_form(conn, request.profile_id)[1] == "empty":
+            save_form(conn, request.profile_id, form, "filled")
 
 
 class _Texts(BaseModel):
@@ -607,6 +641,7 @@ def _called[T](
         "cv_import": CV_IMPORT_VERSION,
         "cv_tailor": CV_TAILOR_VERSION,
         "cv_mirror": CV_MIRROR_VERSION,
+        "filters_draft": FILTERS_DRAFT_VERSION,
     }.get(request.kind, CV_TRANSLATE_VERSION)
     try:
         result, usage = call()
