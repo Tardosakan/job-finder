@@ -141,6 +141,13 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `swipes --mismatches` report (`mismatches()` was written by the user).
   Preferences are stored in `db/preferences.py`; `examples/` holds the example profile;
   personal preferences go in the git-ignored `my-preferences.toml`.
+- `geo.py` (web-safe; `docs/plan-distance-sort.md`): `find_town()`, `home_town()` (the
+  CV's free text: postcode, district, optional county), `km()` (haversine, whole km),
+  `nearest_km()`, `job_km()`. Towns come from `data/hu_towns.csv` (KSH names + GeoNames
+  coordinates, built by `scripts/build_towns.py`). The web's `feed_now()` reads home from
+  the approved master CV (`home_of`, HU first) and stamps `JobView.distance_km` on every
+  request (nothing stored); the card's place, List's meta and `/api/feed` carry it, and
+  List has a `distance` sort.
 - `pipeline.run_collect()` drops cards no profile's place rule keeps before storing
   (`cards_outside`; unclear ones are stored with `place_unclear`), and warns on boards
   with no jobs for 14 days (`health.quiet_boards()`). It runs every enabled saved search through its source's collector
