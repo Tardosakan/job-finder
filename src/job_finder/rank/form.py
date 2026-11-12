@@ -511,13 +511,14 @@ def _months_worked(job: Job, today: date) -> int:
     end = today.year * 12 + today.month - 1 if job.current else _month_number(job.end)
     if end is None:
         return 0
-    return max(end - start, 0)
+    return max(end - start + 1, 0)  # both the first and the last month count
 
 
 def cv_level(jobs: Sequence[Job], today: date) -> Level:
     """The person's level from their work history: add up the length of every job
-    (`start` to `end`, or to `today` when `current`); under 1 year → entry, under 3 →
-    junior, under 6 → medior, otherwise senior. A job with no start date counts as 0."""
+    (`start` to `end` with both months counted, or to `today` when `current`); under
+    1 year → entry, under 3 → junior, under 6 → medior, otherwise senior. A job with
+    no start date counts as 0."""
     years = sum(_months_worked(job, today) for job in jobs) / 12
     if years < 1:
         return "entry"

@@ -516,7 +516,9 @@ def test_cv_level_no_jobs_is_entry():
         ([("2020-01", "2022-01"), ("2022-06", "2024-06")], "medior"),  # 2 + 2 years
         ([("2015-01", "2022-01")], "senior"),  # 7 years
         ([("2022", "2024")], "junior"),  # year only: 24 months
-        ([("2024-01", "2024-12"), ("2025-01", "2025-12")], "junior"),  # 11 + 11
+        ([("2024-01", "2024-12"), ("2025-01", "2025-12")], "junior"),  # 12 + 12
+        ([("2024-01", "2024-12")], "junior"),  # both months count: a full year
+        ([("2024-01", "2024-11")], "entry"),  # 11 months
     ],
 )
 def test_cv_level_adds_up_the_jobs(jobs, level):

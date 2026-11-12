@@ -310,6 +310,7 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
   own language; the first app save over hand-imported rules is refused (run
   `filters convert` first).
 - 2026-11-12, deferred minors left as they are: `cv_education` can misread a word,
-  `filters convert` matches "points change" only by meaning, `_months_worked` has no +1
-  (a one-year job counts 11 months; waits for the author), some pyright ignores and
+  `filters convert` matches "points change" only by meaning, some pyright ignores and
   docstrings are cosmetic, and a few edge cases have no test yet.
+- 2026-11-12, `cv_level()` counts both the first and the last month (the author's
+  call): a job from 2024-01 to 2024-12 is a full year, so junior.
