@@ -27,11 +27,12 @@ its match score (right).*
 **At a glance**
 
 - Python 3.12, SQLite, FastAPI + Jinja2 + plain JavaScript (an installable PWA), the
-  Claude API for reading ads, systemd for scheduling, Tailscale for access.
+  Claude API (Haiku reads the ads, Opus writes the tailored CVs), systemd for scheduling,
+  Tailscale for access.
 - A native Android app in Kotlin + Jetpack Compose over the server's JSON API
   ([`job-finder-android`](https://github.com/Tardosakan/job-finder-android)).
 - Deployed in October 2026 and in daily use since.
-- 6,500+ lines of Python and 700+ tests that never touch the network.
+- 16,000 lines of Python and 1,700+ tests that never touch the network.
 - Lint, format, type-check (pyright) and tests must all be clean before every commit.
 - Each phase was planned in writing before any code: see [`docs/`](docs/).
 
@@ -51,15 +52,29 @@ sources → collect → place filter → dedup → AI reads each ad → rank →
 3. **Read.** Claude Haiku turns each new ad into facts: work mode, places, required and
    preferred languages, education, skills, years of experience, whether it's entry
    level. A typical ad costs a fraction of a US cent.
-4. **Rank.** My preferences live in a TOML file (boost, push down, or hide, by keyword
-   or by fact). Every score comes with its reasons, e.g. `+4 my skills: linux, sql · +3
-   entry level`.
-5. **Swipe.** The phone app shows the best jobs first. Swipe right to save, left to
-   pass, tap for details. A report compares my swipes with the ranking, so I can see
-   where the preferences are wrong.
+4. **Rank.** Each profile's preferences (boost, push down, or hide, by keyword or by
+   fact) include the job types I want, so a payroll job doesn't rank high on "entry
+   level" alone, and an ad open for months slowly sinks. Every score comes with its
+   reasons, e.g. `+4 my skills: linux, sql · +3 entry level · -2 seen since 2026-09-07`.
+   The everyday settings (where, job types, my level, languages, titles to hide) are a
+   **Filters** form in the app, pre-filled from my CV.
+5. **Swipe.** The phone app shows the best jobs first, or the nearest (straight-line
+   distance from my home town). Swipe right to save, left to pass, tap for details. A
+   report compares my swipes with the ranking, so I can see where the preferences are
+   wrong.
 6. **Watch itself.** A health check after each run turns "zero new jobs" into a warning
    or a failure when it really means "the site changed" or "the mailbox stopped
    receiving", and sends a Discord alert.
+7. **Tailor the CV.** I upload my CV once as a PDF; the AI reads it into a master CV in
+   Hungarian and English, marks what it is unsure of, and I review and approve it. For a
+   saved job, one tap makes a CV for that ad as a PDF. It may only reorder, reword,
+   emphasise or leave out facts from the master CV, never add one, and my contact
+   details are never sent to the AI.
+8. **Track applications.** When the job site's "application sent" email arrives, the
+   job is marked applied in the app.
+
+Each Tailscale login is its own **account**, with its own profile, swipes and CV, so
+the server can serve more than one person without any of them seeing the others' data.
 
 ## Architecture
 
@@ -69,14 +84,15 @@ sources → collect → place filter → dedup → AI reads each ad → rank →
  IMAP  ───▶ │  job-finder.timer 07:00 ─▶ collect ─▶ enrich ─▶ SQLite (WAL)       │
  ATS APIs ─▶│  (system unit, hardened)    adapters   AI facts   /srv/.../data    │
  job site ─▶│                                                     ▲              │
-            │  job-finder-backup.timer 06:30 ─▶ online backup ─────┤              │
+            │  job-finder-backup.timer 06:30 ─▶ online backup ────┤              │
             │                                                     │ read +       │
-            │  job-finder-web (127.0.0.1 only, no outbound net) ──┘ swipes       │
-            │          ▲                                                         │
+            │  job-finder-web (127.0.0.1 only, no outbound net) ──┤ swipes       │
+            │          ▲                                          │ CV requests  │
+            │          │       job-finder-worker ─▶ AI (CVs) ─────┘              │
             │   tailscale serve (HTTPS, adds the user's login header)            │
             └──────────┼────────────────────────────────────────────────────────┘
                        │ private tailnet (WireGuard)
-                     phone (installed PWA)
+             phone (Android app or installed PWA)
 ```
 
 | Part | Where | What it does |
@@ -85,8 +101,9 @@ sources → collect → place filter → dedup → AI reads each ad → rank →
 | Database | `src/job_finder/db/` | SQLite with numbered SQL migrations, upserts by `(source, id)`, cross-source duplicate groups, swipes with a snapshot of the ranking at swipe time. |
 | AI facts | `src/job_finder/extract/` | A strict JSON schema (pydantic) for the model's answer, one retry on an invalid answer, token use logged, a prompt version stored with every answer. |
 | Ranking | `src/job_finder/rank/` | Computed on read, never stored. Hungarian-aware keyword matching (word stems, accents, suffixes like `SQL-t`). |
-| Web app | `src/job_finder/web/` | The phone PWA. Read-only database connection for GETs; never imports the AI or collection code (a test enforces it). |
-| Operations | `deploy/systemd/` | Three hardened system units (backup, collect, web), each alerting on failure. |
+| Web app | `src/job_finder/web/` | The phone PWA and the JSON API the Android app uses. Read-only database connection for GETs; each account sees only its own data; never imports the AI or collection code (a test enforces it). |
+| CV worker | `src/job_finder/worker.py`, `src/job_finder/cv/` | The web app only queues a request row; this separate process reads the CV PDF, calls the AI, checks the answer against the master CV, and renders the PDF. A monthly cost cap refuses requests above it. |
+| Operations | `deploy/systemd/` | Four hardened system units (backup, collect, web, worker), each alerting on failure. |
 
 ## Decisions and problems I solved
 
@@ -124,7 +141,7 @@ Each unit gets only what it needs:
 The web app listens on `127.0.0.1` only, and the CLI refuses any other host.
 `tailscale serve` publishes it with HTTPS to my own devices on the tailnet: no port
 forwarding on the router, nothing reachable from the internet. Every request must carry
-the `Tailscale-User-Login` header matching one allowed login, and the check fails
+the `Tailscale-User-Login` header of a login that belongs to an account, and the check fails
 closed: a missing header, a wrong login or a missing setting all mean no access.
 
 ### CSRF, and the rule that was too strict
@@ -196,6 +213,13 @@ and wrote these myself where the rule was my own judgement:
 - `mismatches()` in `src/job_finder/rank/report.py`: sorting my swipes into rescues,
   high-score passes and low-score likes, the report that shows where the ranking is
   wrong.
+- `_role_family()` in `src/job_finder/rank/ranker.py`: whether a job's type, as the AI
+  read it, is one I want, and when to stay neutral.
+- `ad_age()` in `src/job_finder/rank/ranker.py`: which date says how old an ad is,
+  without punishing an ad whose date is unsure.
+- `parse_card_salary()` in `src/job_finder/web/display.py`: turning the site's salary
+  text (`Br. 600e - 700e Ft havi bér`) into numbers, gross or net, per month or hour.
+- In the Android app (Kotlin): `greeting()`, `signOf()`, `signed()` and `baseUrl()`.
 
 ## Testing
 
@@ -212,7 +236,7 @@ in them is made up.
 | **End-to-end** | The whole app as its user drives it. A real browser at phone size opens the feed, swipes a card right and finds the job in Saved; and a job-alert email goes through the daily collect and comes out ranked. | `uv run pytest tests/e2e -m e2e` |
 | **Performance** | Speed limits on 10,000 made-up jobs: ranking them, and the feed request. | `uv run pytest tests/performance -m performance` |
 
-`uv run pytest` runs the unit and integration tests (about 1,500, in under half a
+`uv run pytest` runs the unit and integration tests (about 1,700, in under half a
 minute). Each test is labelled unit or integration automatically
 ([`tests/kinds.py`](tests/kinds.py)): a test that uses a real database, the web app or
 another process is integration. The browser tests use
@@ -247,7 +271,7 @@ cp sources.example.toml sources.toml           # choose sources (none run withou
 uv run job-finder init --example               # database + an example profile
 uv run job-finder collect                      # collect, read and store new ads
 uv run job-finder ranked                       # best jobs first, with reasons
-uv run pytest                                  # 1,500 tests, no network
+uv run pytest                                  # 1,700 tests, no network
 ```
 
 The full usage guide (preferences, health checks, backups, the systemd timers) is in
@@ -256,11 +280,13 @@ The full usage guide (preferences, health checks, backups, the systemd timers) i
 
 ## Limitations and what's next
 
-- Built for one user so far. Several profiles (e.g. technical and GRC), a master CV and
-  a one-tap tailored CV and cover letter are planned in
-  [`docs/roadmap.md`](docs/roadmap.md). The app will never send an application itself.
-- The ranking needs a field/role rule per profile and a penalty for old ads: run #14
-  ranked a payroll job high on "entry level" alone.
+- Accounts are added from the command line (`job-finder account login`); there is no
+  sign-up, on purpose: only people on my tailnet can reach the app.
+- The app will never send an application itself. Cover letters are left for later:
+  most employers I apply to don't ask for one.
+- Distance is a straight line from the home town, not travel time.
+- Next: notifications (e.g. "this job was marked applied"), a design pass over every
+  screen, and more sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
 - The AI prompt and the example profile still lean towards IT; the app is meant to work
   for any field.
 - Cross-source dedup matches titles word for word, so an English and a Hungarian title
