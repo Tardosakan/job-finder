@@ -525,11 +525,20 @@ def cv_level(jobs: Sequence[Job], today: date) -> Level:
     return "senior"
 
 
+# The approved CV's language code -> the form's language name.
+_CV_LANGUAGE = {"hu": "hungarian", "en": "english"}
+
+
 def draft_form(
-    cv: MasterCV, contact: Contact, suggestion: FilterSuggestion, today: date
+    cv: MasterCV,
+    contact: Contact,
+    suggestion: FilterSuggestion,
+    today: date,
+    language: str,
 ) -> FilterForm:
-    """The first form for an account, from its approved CV and the model's suggestion.
-    Never raises: what the form cannot hold (an unknown language, a job type that is
+    """The first form for an account, from its approved CV (written in `language`, "hu"
+    or "en") and the model's suggestion. The CV's own language is always among the form's
+    languages, first (CVs list only the foreign ones). Never raises: what the form cannot hold (an unknown language, a job type that is
     too long, more than the limit) is left out."""
     town = home_town(contact.place)
     level = cv_level(cv.experience, today)
@@ -538,6 +547,8 @@ def draft_form(
         t for t in suggestion.job_types if len(" ".join(t.split())) <= MAX_FAMILY_LENGTH
     ]
     languages = [n for n in suggestion.languages if language_name(n) is not None]
+    if own := _CV_LANGUAGE.get(language):
+        languages.insert(0, own)
     return clean_form(
         places=[town.name] if town else [],
         remote_ok=True,

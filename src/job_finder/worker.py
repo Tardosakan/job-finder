@@ -272,7 +272,9 @@ def _filters_draft(
     suggestion = _called(
         conn, reader, request, now=now, call=lambda: reader.suggest_filters(source.cv)
     )
-    form = draft_form(source.cv, source.contact, suggestion, now.date())
+    form = draft_form(
+        source.cv, source.contact, suggestion, now.date(), source.language
+    )
     with conn:
         # The call took a while; look again, a save by hand wins.
         if get_form(conn, request.profile_id)[1] == "empty":

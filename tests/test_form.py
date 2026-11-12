@@ -539,18 +539,18 @@ def _cv_with(jobs, place: str | None = "Szeged"):
 def test_draft_form_for_an_entry_cv():
     cv, contact = _cv_with([_job("2026-01", "2026-06")])
     suggestion = FilterSuggestion(["rendszergazda", " Helpdesk "], ["angol", "Magyar"])
-    form = draft_form(cv, contact, suggestion, TODAY)
+    form = draft_form(cv, contact, suggestion, TODAY, "hu")
     assert form.settlements == ("Szeged",) and form.counties == ()
     assert form.remote_ok is True
     assert form.job_types == ("rendszergazda", "Helpdesk")
     assert (form.level, form.max_years) == ("entry", 3)
-    assert form.languages == ("english", "hungarian")
+    assert form.languages == ("hungarian", "english")
     assert form.hide_titles == STARTING_WORDS
 
 
 def test_draft_form_for_a_junior_cv_has_years_and_title_words():
     cv, contact = _cv_with([_job("2024-01", "2026-01")])
-    form = draft_form(cv, contact, FilterSuggestion([], []), TODAY)
+    form = draft_form(cv, contact, FilterSuggestion([], []), TODAY, "hu")
     assert (form.level, form.max_years) == ("junior", 3)
     assert form.hide_titles == STARTING_WORDS
 
@@ -560,14 +560,14 @@ def test_draft_form_for_a_junior_cv_has_years_and_title_words():
 )
 def test_draft_form_for_medior_and_senior_has_no_years_or_title_words(start, level):
     cv, contact = _cv_with([_job(start, "2026-01")])
-    form = draft_form(cv, contact, FilterSuggestion(["x"], []), TODAY)
+    form = draft_form(cv, contact, FilterSuggestion(["x"], []), TODAY, "hu")
     assert (form.level, form.max_years, form.hide_titles) == (level, None, ())
 
 
 def test_draft_form_without_a_found_place_has_none():
     for place in (None, "Nowhereville"):
         cv, contact = _cv_with([], place=place)
-        form = draft_form(cv, contact, FilterSuggestion([], []), TODAY)
+        form = draft_form(cv, contact, FilterSuggestion([], []), TODAY, "hu")
         assert form.settlements == () and form.counties == ()
         assert form.remote_ok is True
 
@@ -576,9 +576,20 @@ def test_draft_form_drops_unknown_languages_and_bad_job_types():
     cv, contact = _cv_with([])
     suggestion = FilterSuggestion(["", "a", "a"] + [f"t{i}" for i in range(20)],
                                   ["klingon", "német", "German"])  # fmt: skip
-    form = draft_form(cv, contact, suggestion, TODAY)
-    assert form.languages == ("german",)
+    form = draft_form(cv, contact, suggestion, TODAY, "en")
+    assert form.languages == ("english", "german")
     assert form.job_types[0] == "a" and len(form.job_types) == 12
+
+
+def test_draft_form_always_has_the_cvs_own_language():
+    cv, contact = _cv_with([])
+    only_english = FilterSuggestion([], ["angol"])
+    hungarian = draft_form(cv, contact, only_english, TODAY, "hu")
+    assert hungarian.languages == ("hungarian", "english")
+    english = draft_form(cv, contact, FilterSuggestion([], ["Magyar"]), TODAY, "en")
+    assert english.languages == ("english", "hungarian")
+    nothing = draft_form(cv, contact, FilterSuggestion([], []), TODAY, "hu")
+    assert nothing.languages == ("hungarian",)
 
 
 # --- the CV rules never raise on CV data -------------------------------------

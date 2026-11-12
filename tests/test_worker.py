@@ -1189,7 +1189,8 @@ def test_filters_draft_saves_a_filled_form(db, tmp_path):
     assert state == "filled" and form is not None
     assert form.settlements == ("Budapest",)
     assert form.job_types == ("rendszergazda",)
-    assert form.languages == ("english",)  # "klingon" is dropped
+    # "klingon" is dropped; the Hungarian CV's own language comes first
+    assert form.languages == ("hungarian", "english")
     assert form.level == "medior"  # 13 months + 43 months
     assert list_preferences(db, a)  # the rows the form makes are saved too
     assert _calls(db) == [("filters_draft", "ok")]
