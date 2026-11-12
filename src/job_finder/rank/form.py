@@ -312,9 +312,20 @@ def cv_education(cv: MasterCV) -> Education:
 
 
 def cv_preferences(cv: MasterCV) -> list[Preference]:
-    """The rows read from the approved CV: its skills, and education above its own."""
+    """The rows read from the approved CV: its skills, and education above its own.
+    Never raises on the CV's text: an unusable skill is left out."""
     prefs: list[Preference] = []
-    skills = tidy_words([s.name for s in cv.skills], MAX_SKILL_LENGTH, "a skill")
+    # CV text is not checked input: a skill that is too long is dropped (a cut name would
+    # not match ads), never an error.
+    skills = tidy_words(
+        [
+            name
+            for s in cv.skills
+            if len(name := " ".join(s.name.split())) <= MAX_SKILL_LENGTH
+        ],
+        MAX_SKILL_LENGTH,
+        "a skill",
+    )
     if skills:
         prefs.append(
             Preference(

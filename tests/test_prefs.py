@@ -697,3 +697,38 @@ def test_card_check_sets_only_confirmed_accounts(db):
     assert len(sets) == 1
     assert labels(sets[0]) == labels(account_preferences(db, confirmed))
     assert len(enabled_preference_sets(db)) == 3
+
+
+def approve_cv_with_skills(db, profile_id, skills):
+    cv = sample_cv().model_copy(update={"skills": skills})
+    cv_id = cv_db.save_draft(
+        db,
+        profile_id,
+        language="hu",
+        origin="import",
+        cv=cv,
+        contact=sample_contact(),
+        unsure=[],
+        at=AT,
+    )
+    cv_db.approve(db, profile_id, cv_id, at=AT)
+
+
+def test_a_too_long_cv_skill_does_not_break_the_rules_or_the_card_checks(db):
+    from job_finder.cv.model import Skill
+
+    pid = ensure_default_profile(db)
+    save_form(db, pid, FORM, "confirmed")
+    approve_cv_with_skills(
+        db,
+        pid,
+        [
+            Skill(name="Linux", level=None),
+            Skill(name="Office " + "haladó " * 15, level=None),
+        ],
+    )
+    prefs = account_preferences(db, pid)
+    assert "skills" in " ".join(labels(prefs)).lower() or len(prefs) > len(
+        form_preferences(FORM)
+    )
+    assert len(card_check_sets(db)) == 1

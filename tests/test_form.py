@@ -579,3 +579,30 @@ def test_draft_form_drops_unknown_languages_and_bad_job_types():
     form = draft_form(cv, contact, suggestion, TODAY)
     assert form.languages == ("german",)
     assert form.job_types[0] == "a" and len(form.job_types) == 12
+
+
+# --- the CV rules never raise on CV data -------------------------------------
+
+LONG_SKILL = (
+    "Microsoft Office (Word, Excel, PowerPoint, Outlook) haladó szintű ismerete"
+)
+
+
+def test_cv_preferences_drops_a_skill_that_is_too_long_and_keeps_the_rest():
+    assert len(LONG_SKILL) > 60
+    skills = [Skill(name="Linux", level=None), Skill(name=LONG_SKILL, level=None), Skill(name=" ", level=None),
+              Skill(name="Splunk", level=None)]  # fmt: skip
+    cv = sample_cv().model_copy(update={"skills": skills})
+    (rule,) = [p for p in cv_preferences(cv) if isinstance(p.match, Keywords)]
+    assert isinstance(rule.match, Keywords)
+    assert rule.match.terms == ("Linux", "Splunk")
+
+
+def test_cv_preferences_with_only_unusable_skills_has_no_skill_rule():
+    cv = sample_cv().model_copy(update={"skills": [Skill(name=LONG_SKILL, level=None)]})
+    assert not [p for p in cv_preferences(cv) if isinstance(p.match, Keywords)]
+
+
+def test_cv_education_survives_odd_text():
+    odd = _school("́\x00" * 50, "ß" * 500, "�")
+    assert cv_education(_edu_cv(odd)) == "unknown"
