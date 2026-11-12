@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-12 — The morning notification, deployed
+
+- **Built** (`docs/plan-android-step-16.md`, spec
+  `docs/superpowers/specs/2026-11-12-morning-notification-design.md`): after 8:00 on a
+  morning whose run delivered new jobs (ok or warning, new > 0, started today), the app
+  says "New jobs are in" once; a tap opens the Feed and reloads it. `/api/status` sends the
+  run's `started` (ISO with offset). The app's `MorningWatcher` looks every 15 minutes
+  (WorkManager), `shouldAnnounce()` decides (written by Claude at the author's request),
+  `MorningStore` remembers the day; a Morning notification On | Off switch on Me, its own
+  "Morning jobs" channel.
+- **Deployed:** server `79b579b` (no migration, schema 13; web restarted, `started` checked),
+  app `a728b84` installed; the first notification came on opening the app.
+- **Rollback:** server `8bf2639` (restart web), app `456ffc5`. No DB restore.
+- Deferred minors: the plan's Log.
+
 ## 2026-11-12 — Where we were when the filters form server side was done (from CLAUDE.md)
 
 - **Live on the Asus:** unchanged, `0b7e9b3` (sort by distance); app `13bde46`. Rollback

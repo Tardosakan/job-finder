@@ -411,8 +411,10 @@ names.
    town, straight-line km, remote shows none*).
 10. **Application tracking** (11). Started: the "you applied" email marks a liked job
    applied (9e, `docs/plan-phase-9e-applied-email.md`, 2026-10-29).
-   **Next: notifications and their settings:** the phone hears when an email marked a
+   **Notifications and their settings:** the phone hears when an email marked a
    job applied (and the other events worth a notification), with settings for which ones.
+   *First one done 2026-11-12: the morning notification ("New jobs are in" after 8:00,
+   once a day, a Me switch), `docs/plan-android-step-16.md`. Next here: "marked applied".*
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C.
 
