@@ -66,7 +66,7 @@ def record_applications(
             )
             continue
         decision_id = matches[0][0]
-        mark_applied(conn, account.id, decision_id, at=application.sent_at)
+        mark_applied(conn, account.id, decision_id, at=application.sent_at, by="email")
         send(conn, account.id, decision_id, at=application.sent_at)
         log.info("marked decision %d applied from its confirmation", decision_id)
         marked += 1

@@ -31,7 +31,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 13  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 14  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -319,3 +319,21 @@ def test_migration_13_adds_the_form_columns_and_marks_accounts_with_rules(tmp_pa
     with pytest.raises(sqlite3.IntegrityError):
         conn.execute("UPDATE profiles SET filters_state = 'bogus' WHERE id = 1")
     conn.close()
+
+
+def test_migration_14_adds_applied_by_null_for_old_marks(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=13) == 13
+    conn.execute("INSERT INTO profiles (id, name, created_at) VALUES (1, 'me', 'x')")
+    _schema_6_posting(conn, 1, "profession", None, None)
+    conn.execute(
+        "INSERT INTO decisions (profile_id, posting_id, swipe, decided_at, score, hidden,"
+        " facts_source, prefs_fingerprint, applied_at)"
+        " VALUES (1, 1, 'like', '2026-11-01', 0, 0, 'ai', 'fp', '2026-11-02')"
+    )
+    conn.commit()
+    assert migrate(conn) == LATEST_VERSION
+
+    assert conn.execute("SELECT applied_by FROM decisions").fetchone()[0] is None
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE decisions SET applied_by = 'post'")

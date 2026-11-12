@@ -642,7 +642,7 @@ def swiped_db(tmp_path: Path) -> Settings:
     liked = add_decision(
         conn, 1, 1, "like", Ranking(0, False, ()), "card", today, at=at
     )
-    mark_applied(conn, 1, liked, at=at)
+    mark_applied(conn, 1, liked, at=at, by="hand")
     conn.commit()
     conn.close()
     return s
