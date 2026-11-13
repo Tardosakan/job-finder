@@ -138,3 +138,73 @@ def test_drop_orphans_after_undo(db, me):
 
     assert _count(db, "postings") == 1  # the found posting stays
     assert _count(db, "posting_details") == 0
+
+
+# ---- Task 2: the collector, feed and dedup skip added jobs ----------------------
+
+
+def test_added_job_skipped_by_collector_and_feed(db, me, other):
+    from job_finder.db.details import (
+        alert_detail_candidates,
+        feed_detail_candidates,
+        pending_details,
+        refetchable_postings,
+    )
+    from job_finder.db.extractions import pending_extractions
+    from job_finder.db.postings import (
+        active_postings,
+        mark_duplicates,
+        recent_postings,
+    )
+    from job_finder.rank.feed import ranked_jobs
+
+    added = add_job(db, me, text=sample_ad("hu"), link=None, at=AT)
+    # A found job with the same title, company and place, and an alert text.
+    set_heading(db, me, added.decision_id, title="Rendszergazda", company="Példa Kft.")
+    db.execute(
+        "UPDATE postings SET location = 'Budapest', alert_text = 'x', feed_text = 'y'"
+        " WHERE id = ?",
+        (added.posting_id,),
+    )
+    upsert_cards(db, [card(1)], seen_on=AT.date(), run_id=None)
+    db.execute(
+        "UPDATE postings SET title = 'Rendszergazda', company = 'Példa Kft.',"
+        " location = 'Budapest' WHERE owner_id IS NULL"
+    )
+    today = AT.date()
+    since = today - timedelta(days=30)
+
+    def ids(rows) -> set[int]:
+        return {r[0] for r in rows}  # every query here has the posting id first
+
+    assert added.posting_id not in ids(
+        active_postings(db, seen_since=since, today=today)
+    )
+    assert added.posting_id not in ids(pending_details(db, since=since, limit=50))
+    assert added.posting_id not in ids(alert_detail_candidates(db, since=since))
+    assert added.posting_id not in ids(feed_detail_candidates(db, since=since))
+    assert added.posting_id not in ids(refetchable_postings(db, since=since))
+    assert added.posting_id not in ids(
+        pending_extractions(db, prompt_version="v", limit=50)
+    )
+    assert added.posting_id not in ids(recent_postings(db))
+    for profile_id in (me, other):
+        feed = ranked_jobs(db, profile_id, [], now=AT, include_swiped=True)
+        assert added.posting_id not in {j.row["id"] for j in feed.visible + feed.hidden}
+
+    mark_duplicates(db, today=today)
+    assert (
+        db.execute(
+            "SELECT count(*) FROM postings WHERE duplicate_of IS NOT NULL"
+            " OR id IN (SELECT duplicate_of FROM postings)"
+        ).fetchone()[0]
+        == 0
+    )
+
+
+def test_added_job_stays_live(db, me):
+    from job_finder.db.tailored import job_live
+
+    added = add_job(db, me, text=sample_ad("hu"), link=None, at=AT)
+
+    assert job_live(db, added.posting_id, now=AT + timedelta(days=30))

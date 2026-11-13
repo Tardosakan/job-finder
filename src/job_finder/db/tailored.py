@@ -293,10 +293,11 @@ def expire(
 
 # The posting `p` is live while one copy in its duplicate group is open and was seen in
 # the last LIVE_DAYS: a repost keeps the liked posting's CV.
+# A hand-added job (owner_id) is live while it is saved: nothing ever sees it again.
 _LIVE = (
-    "EXISTS (SELECT 1 FROM postings q"
+    "(p.owner_id IS NOT NULL OR EXISTS (SELECT 1 FROM postings q"
     " WHERE coalesce(q.duplicate_of, q.id) = coalesce(p.duplicate_of, p.id)"
-    " AND q.closed_at IS NULL AND q.last_seen >= ?)"
+    " AND q.closed_at IS NULL AND q.last_seen >= ?))"
 )
 
 

@@ -16,8 +16,8 @@ def pending_details(
 ) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
-        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
-        " AND p.feed_text IS NULL"  # a feed's text is the ad: no page to fetch
+        " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
+        " AND p.first_seen >= ? AND p.feed_text IS NULL"  # a feed's text is the ad: no page to fetch
         " AND (d.posting_id IS NULL"
         # An alert row's first attempt was the email: it gets as many page tries.
         "  OR (d.origin = 'alert' AND d.attempts <= ?)"
@@ -33,7 +33,7 @@ def alert_detail_candidates(
     """Open postings with an alert email's text and no detail yet."""
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
-        " WHERE p.alert_text IS NOT NULL AND d.posting_id IS NULL"
+        " WHERE p.owner_id IS NULL AND p.alert_text IS NOT NULL AND d.posting_id IS NULL"
         " AND p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
         " ORDER BY p.first_seen DESC, p.id",
         (since.isoformat(),),
@@ -46,7 +46,7 @@ def feed_detail_candidates(
     """Open postings with a feed's ad text (job boards) and no detail yet."""
     return conn.execute(
         "SELECT p.* FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
-        " WHERE p.feed_text IS NOT NULL AND d.posting_id IS NULL"
+        " WHERE p.owner_id IS NULL AND p.feed_text IS NOT NULL AND d.posting_id IS NULL"
         " AND p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?"
         " ORDER BY p.first_seen DESC, p.id",
         (since.isoformat(),),
@@ -121,7 +121,8 @@ def refetchable_postings(conn: sqlite3.Connection, *, since: date) -> list[sqlit
     """Postings the next run would fetch again if their text were dropped."""
     return conn.execute(
         "SELECT p.* FROM postings p JOIN posting_details d ON d.posting_id = p.id"
-        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.first_seen >= ?",
+        " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
+        " AND p.first_seen >= ?",
         (since.isoformat(),),
     ).fetchall()
 

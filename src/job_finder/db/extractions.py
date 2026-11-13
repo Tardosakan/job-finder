@@ -17,7 +17,8 @@ def pending_extractions(
         "SELECT p.id AS posting_id, p.title, p.location, p.experience, p.requirements,"
         " d.text, d.structured FROM postings p"
         " JOIN posting_details d ON d.posting_id = p.id AND d.status = 'ok'"
-        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND NOT EXISTS ("
+        " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
+        " AND NOT EXISTS ("
         "  SELECT 1 FROM extractions e WHERE e.posting_id = p.id AND e.prompt_version = ?)"
         " ORDER BY p.first_seen DESC, p.id LIMIT ?",
         (prompt_version, limit),
