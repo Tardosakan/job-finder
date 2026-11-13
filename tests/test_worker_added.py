@@ -241,3 +241,20 @@ def test_hourly_cleanup_drops_orphans(db, tmp_path, me):
     )
 
     assert db.execute("SELECT count(*) FROM postings").fetchone()[0] == 0
+
+
+def test_try_again_reads_the_title_after_a_fallback(db, tmp_path, me):
+    from job_finder.db.added import read_again
+
+    added = _add(db, me)
+    _run(db, tmp_path, FakeHeading(ExtractionInvalid("bad", USAGE)), FakeExtractor())
+    assert _posting(db, added.posting_id)["title"] == "Rendszergazda"  # the fallback
+    assert read_again(db, me, added.decision_id, at=NOW) == "queued"
+    db.commit()
+
+    _run(db, tmp_path, FakeHeading(), FakeExtractor())
+
+    assert tuple(_posting(db, added.posting_id)) == (
+        "Linux rendszergazda",
+        "Példa Kft.",
+    )

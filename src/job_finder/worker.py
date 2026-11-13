@@ -695,11 +695,12 @@ def _read_added(
     ):
         raise _Cancelled
     posting_id, text = found
-    title = conn.execute(
-        "SELECT title FROM postings WHERE id = ?", (posting_id,)
-    ).fetchone()["title"]
+    row = conn.execute(
+        "SELECT title, title_edited FROM postings WHERE id = ?", (posting_id,)
+    ).fetchone()
+    title = row["title"]
     ok = True
-    if not title:
+    if not row["title_edited"]:
         read = _attempts(
             conn,
             heading,
@@ -714,9 +715,9 @@ def _read_added(
             company = None
         else:
             title, company = read.title, read.company
-        with conn:  # only while still blank: a title the author typed meanwhile wins
+        with conn:  # never over a title the author typed, even one typed meanwhile
             conn.execute(
-                "UPDATE postings SET title = ?, company = ? WHERE id = ? AND title = ''",
+                "UPDATE postings SET title = ?, company = ? WHERE id = ? AND title_edited = 0",
                 (title, company, posting_id),
             )
     extractor = facts_for(families_read(conn))

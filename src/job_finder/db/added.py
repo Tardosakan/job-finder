@@ -89,7 +89,7 @@ def set_heading(
     if row is None:
         return False
     conn.execute(
-        "UPDATE postings SET title = ?, company = ? WHERE id = ?",
+        "UPDATE postings SET title = ?, company = ?, title_edited = 1 WHERE id = ?",
         (title.strip(), (company or "").strip() or None, row["posting_id"]),
     )
     return True

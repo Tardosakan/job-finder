@@ -2,6 +2,10 @@
 -- the collector, the feed and dedup never touch. Found postings keep owner_id NULL.
 ALTER TABLE postings ADD COLUMN owner_id INTEGER REFERENCES profiles (id) ON DELETE CASCADE;
 CREATE INDEX postings_owner ON postings (owner_id) WHERE owner_id IS NOT NULL;
+-- 1 once the author set the title by hand: the worker's reading never overwrites it
+-- (a fallback title from the paste is 0, so Try again asks the AI again).
+ALTER TABLE postings ADD COLUMN title_edited INTEGER NOT NULL DEFAULT 0
+    CHECK (title_edited IN (0, 1));
 
 -- SQLite cannot change a CHECK, so ai_requests is rebuilt as in 0013, with job_read.
 CREATE TABLE ai_requests_new (

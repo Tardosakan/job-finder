@@ -208,3 +208,25 @@ def test_added_job_stays_live(db, me):
     added = add_job(db, me, text=sample_ad("hu"), link=None, at=AT)
 
     assert job_live(db, added.posting_id, now=AT + timedelta(days=30))
+
+
+# ---- Final review fixes -------------------------------------------------------------
+
+
+def test_swipe_reports_leave_added_jobs_out(db, me):
+    from job_finder.db.decisions import all_decisions, swipe_counts
+
+    add_job(db, me, text=sample_ad("hu"), link=None, at=AT)
+
+    assert all_decisions(db, me) == []
+    assert swipe_counts(db, me).liked == 0
+
+
+def test_clearing_swipes_keeps_added_jobs(db, me):
+    from job_finder.db.decisions import clear_decisions
+
+    add_job(db, me, text=sample_ad("hu"), link=None, at=AT)
+
+    assert clear_decisions(db, me, include_applied=True) == 0
+    assert drop_orphans(db) == 0
+    assert len(saved_jobs(db, me)) == 1
