@@ -29,6 +29,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
 from job_finder.config import Settings
+from job_finder.cv.ad import MIN_AD_CHARS
 from job_finder.cv.paths import BadPath
 from job_finder.cv.photo import PNG_MARK, photo_problem
 from job_finder.cv.style import load_style
@@ -40,6 +41,14 @@ from job_finder.db.accounts import (
     photo_of,
     set_cv_after_like,
     set_photo,
+)
+from job_finder.db.added import (
+    MAX_PASTE_CHARS,
+    add_job,
+    read_again,
+    reading_states,
+    remove_added,
+    set_heading,
 )
 from job_finder.db.connection import connect
 from job_finder.db.cv import (
@@ -96,6 +105,7 @@ from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
     active_job,
+    added_job,
     ranked_jobs,
     runs_in_progress,
 )
@@ -225,6 +235,27 @@ class PhotoIn(BaseModel):
 
 class PhotoOut(BaseModel):
     photo_at: str | None
+
+
+class AddedIn(BaseModel):
+    """A pasted ad: checked in the route, so each problem gets its own words."""
+
+    text: str
+    link: str | None = None
+
+
+class AddedOut(BaseModel):
+    decision_id: int
+    posting_id: int
+    short: bool  # under the CV maker's minimum: saved, but no CV can be made
+
+
+class HeadingIn(BaseModel):
+    title: str
+    company: str | None = None
+
+
+MAX_LINK_CHARS = 2_000
 
 
 class SwipeIn(BaseModel):
@@ -410,9 +441,11 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             prefs = account_preferences(conn, profile_of(request))
             now = datetime.now().astimezone()
-            job = active_job(conn, posting_id, prefs, now=now)
-            if job is None or job.ranking.hidden:
-                raise HTTPException(404, t("error.job_gone"))
+            job = added_job(conn, profile_of(request), posting_id, prefs, now=now)
+            if job is None:
+                job = active_job(conn, posting_id, prefs, now=now)
+                if job is None or job.ranking.hidden:
+                    raise HTTPException(404, t("error.job_gone"))
             (job,) = with_distances([job], home_of(conn, profile_of(request)))
             return job_out(job)
 
@@ -427,6 +460,18 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 jobs=jobs,
                 cvs=saved_cvs(conn, profile_id, jobs),
+                readings=reading_states(conn, profile_id),
+            )
+
+    @app.get("/saved/add", response_class=HTMLResponse)
+    def add_page(request: Request) -> Response:
+        with reading() as conn:
+            return page(
+                request,
+                "added.html",
+                conn,
+                min_chars=MIN_AD_CHARS,
+                max_chars=MAX_PASTE_CHARS,
             )
 
     def saved_cvs(
@@ -467,7 +512,11 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             profile_id = profile_of(request)
             jobs = saved_jobs(conn, profile_id)
-            return saved_out(jobs, saved_cvs(conn, profile_id, jobs))
+            return saved_out(
+                jobs,
+                saved_cvs(conn, profile_id, jobs),
+                reading_states(conn, profile_id),
+            )
 
     def filters_now(conn: sqlite3.Connection, profile_id: int) -> FiltersView:
         """Read-only: every rule with what it does, and for a hide rule how many of
@@ -1106,6 +1155,72 @@ def create_app(settings: Settings) -> FastAPI:
             send(conn, profile_id, decision_id, at=now)
         empty_wal()  # the PDF's bytes leave the WAL too
         return applied_out(decision_id, applied_at)
+
+    # ---- Jobs added by hand (docs/plan-add-job.md) -----------------------------------
+
+    @app.post("/api/added")
+    def add_by_hand(request: Request, added: AddedIn) -> AddedOut:
+        text = added.text.strip()
+        link = (added.link or "").strip() or None
+        if not text:
+            raise HTTPException(422, t("added.blank"))
+        if len(text) > MAX_PASTE_CHARS:
+            raise HTTPException(422, t("added.too_long"))
+        if link is not None and (
+            not link.lower().startswith(("http://", "https://"))
+            or len(link) > MAX_LINK_CHARS
+        ):
+            raise HTTPException(422, t("added.bad_link"))
+        profile_id = profile_of(request)
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            job = add_job(conn, profile_id, text=text, link=link, at=now)
+            # As a like does; queued after job_read, so the facts are read first.
+            if cv_after_like(conn, profile_id) and any(
+                approved_cv(conn, profile_id, lang) for lang in ("hu", "en")
+            ):
+                queue_request(
+                    conn, profile_id, "cv_tailor", at=now, decision_id=job.decision_id
+                )
+        short = len("".join(text.split())) < MIN_AD_CHARS
+        return AddedOut(
+            decision_id=job.decision_id, posting_id=job.posting_id, short=short
+        )
+
+    @app.post("/api/added/{decision_id}/heading", status_code=204)
+    def added_heading(request: Request, decision_id: int, heading: HeadingIn) -> None:
+        title = heading.title.strip()
+        if not title or len(title) > 200 or len((heading.company or "").strip()) > 200:
+            raise HTTPException(422, t("added.bad_heading"))
+        with writing() as conn:
+            if not set_heading(
+                conn,
+                profile_of(request),
+                decision_id,
+                title=title,
+                company=heading.company,
+            ):
+                raise HTTPException(404, t("error.no_saved_job"))
+
+    @app.post("/api/added/{decision_id}/read", status_code=204)
+    def added_read(request: Request, decision_id: int) -> None:
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            outcome = read_again(conn, profile_of(request), decision_id, at=now)
+        if outcome == "unknown":
+            raise HTTPException(404, t("error.no_saved_job"))
+        if outcome == "busy":
+            raise HTTPException(409, t("added.busy"))
+
+    @app.post("/api/added/{decision_id}/remove", status_code=204)
+    def added_remove(request: Request, decision_id: int) -> None:
+        with writing() as conn:
+            outcome = remove_added(conn, profile_of(request), decision_id)
+        if outcome == "unknown":
+            raise HTTPException(404, t("error.no_saved_job"))
+        if outcome == "applied":
+            raise HTTPException(409, t("added.applied"))
+        empty_wal()  # the pasted text leaves the WAL too
 
     @app.get("/sw.js")
     def service_worker() -> FileResponse:

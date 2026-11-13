@@ -102,8 +102,10 @@ def clear_decisions(
     after the commit.
     """
     conn.execute("PRAGMA secure_delete = ON")
+    # Jobs added by hand stay: without their like they would be deleted for good.
     return conn.execute(
-        "DELETE FROM decisions WHERE profile_id = ? AND (? OR applied_at IS NULL)",
+        "DELETE FROM decisions WHERE profile_id = ? AND (? OR applied_at IS NULL)"
+        " AND posting_id NOT IN (SELECT id FROM postings WHERE owner_id IS NOT NULL)",
         (profile_id, include_applied),
     ).rowcount
 
@@ -144,7 +146,8 @@ def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     """The likes, newest first; closed ads stay, they were the user's choice."""
     return conn.execute(
         "SELECT d.id AS decision_id, d.decided_at, d.applied_at, d.applied_by,"
-        " d.score, p.id AS posting_id, p.title, p.company, p.url, p.closed_at"
+        " d.score, p.id AS posting_id, p.title, p.company, p.url, p.closed_at,"
+        " p.owner_id IS NOT NULL AS added"
         " FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.profile_id = ? AND d.swipe = 'like'"
         " ORDER BY d.id DESC",
@@ -172,21 +175,23 @@ def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:
 
 
 def all_decisions(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
-    """Every decision with its snapshot and the posting's title, newest first."""
+    """Every swipe with its snapshot and the posting's title, newest first; jobs added
+    by hand are no swipes (no ranking to compare)."""
     return conn.execute(
         "SELECT d.*, p.title FROM decisions d JOIN postings p ON p.id = d.posting_id"
-        " WHERE d.profile_id = ? ORDER BY d.id DESC",
+        " WHERE d.profile_id = ? AND p.owner_id IS NULL ORDER BY d.id DESC",
         (profile_id,),
     ).fetchall()
 
 
 def swipe_counts(conn: sqlite3.Connection, profile_id: int) -> SwipeCounts:
     row = conn.execute(
-        "SELECT count(*) FILTER (WHERE swipe = 'like'),"
-        " count(*) FILTER (WHERE swipe = 'pass'),"
-        " count(*) FILTER (WHERE swipe = 'like' AND hidden = 1),"
-        " count(applied_at)"
-        " FROM decisions WHERE profile_id = ?",
+        "SELECT count(*) FILTER (WHERE d.swipe = 'like'),"
+        " count(*) FILTER (WHERE d.swipe = 'pass'),"
+        " count(*) FILTER (WHERE d.swipe = 'like' AND d.hidden = 1),"
+        " count(d.applied_at)"
+        " FROM decisions d JOIN postings p ON p.id = d.posting_id"
+        " WHERE d.profile_id = ? AND p.owner_id IS NULL",
         (profile_id,),
     ).fetchone()
     return SwipeCounts(*row)

@@ -201,16 +201,24 @@ class SavedRowOut(BaseModel):
     applied: str | None  # "Applied 21 Oct"
     applied_by: Literal["email", "hand"] | None  # None: not applied, or before 14
     company: str | None  # for the "Marked applied" notification
-    url: str  # the ad on its site
+    url: str  # the ad on its site; "" for a job added without a link
     cv: SavedCv  # where its tailored CV stands
+    added: bool  # pasted by hand: Edit and Remove, an "Added" label
+    reading: Literal["queued", "working", "failed"] | None  # an added job being read
 
 
 class SavedOut(BaseModel):
     jobs: list[SavedRowOut]  # newest decision first
 
 
-def saved_out(rows: Sequence[sqlite3.Row], cvs: Mapping[int, SavedCv]) -> SavedOut:
-    """rows: db.decisions.saved_jobs(); cvs: each row's CV by decision id."""
+def saved_out(
+    rows: Sequence[sqlite3.Row],
+    cvs: Mapping[int, SavedCv],
+    readings: Mapping[int, str] | None = None,
+) -> SavedOut:
+    """rows: db.decisions.saved_jobs(); cvs: each row's CV by decision id;
+    readings: db.added.reading_states()."""
+    readings = readings or {}
     jobs = []
     for row in rows:
         view = saved_row(row)
@@ -218,7 +226,7 @@ def saved_out(rows: Sequence[sqlite3.Row], cvs: Mapping[int, SavedCv]) -> SavedO
             SavedRowOut(
                 decision_id=row["decision_id"],
                 posting_id=row["posting_id"],
-                title=row["title"],
+                title=row["title"] or t("saved.added_job"),
                 meta=view.meta,
                 score=row["score"],
                 stage=view.stage,
@@ -227,6 +235,8 @@ def saved_out(rows: Sequence[sqlite3.Row], cvs: Mapping[int, SavedCv]) -> SavedO
                 company=row["company"],
                 url=row["url"],
                 cv=cvs[row["decision_id"]],
+                added=bool(row["added"]),
+                reading=readings.get(row["decision_id"]),  # type: ignore[arg-type]
             )
         )
     return SavedOut(jobs=jobs)

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block head %}<script src="{{ static_url("added.js") }}" defer></script>{% endblock %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/saved" aria-label="{{ t("nav.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block title %}{{ t("added.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% block content %}
+{# A job found outside the app, pasted whole: the worker reads its title, company and
+   facts (docs/plan-add-job.md). Saved with a warning when too short for a CV. #}
+<form class="added-form" data-added data-min="{{ min_chars }}">
+  <p class="added-form__intro">{{ t("added.intro") }}</p>
+  <label class="cv-field"><span class="cv-field__label">{{ t("added.text_label") }}</span>
+    <textarea name="text" rows="12" maxlength="{{ max_chars }}" required></textarea></label>
+  <p class="added-form__count" aria-live="polite"><span data-count></span>
+    <span class="added-form__short" data-short hidden>{{ t("added.short") }}</span></p>
+  <label class="cv-field"><span class="cv-field__label">{{ t("added.link_label") }}</span>
+    <input type="url" name="link" inputmode="url" maxlength="2000"></label>
+  <p class="cv-error" role="alert" hidden></p>
+  <div class="added-form__buttons">
+    <a class="jf-btn jf-btn--text" href="/saved">{{ t("added.cancel") }}</a>
+    <button type="submit" class="jf-btn jf-btn--filled">{{ t("added.save") }}</button>
+  </div>
+</form>
+{% endblock %}

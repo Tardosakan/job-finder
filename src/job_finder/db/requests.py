@@ -15,10 +15,18 @@ Kind = Literal[
     "cv_render",
     "cv_mirror",
     "filters_draft",
+    "job_read",
 ]
 # The kinds that call the AI; cv_render only draws a PDF.
 AI_KINDS = frozenset(
-    {"cv_import", "cv_translate", "cv_tailor", "cv_mirror", "filters_draft"}
+    {
+        "cv_import",
+        "cv_translate",
+        "cv_tailor",
+        "cv_mirror",
+        "filters_draft",
+        "job_read",
+    }
 )
 Status = Literal["queued", "running", "done", "failed", "refused"]
 
@@ -208,10 +216,12 @@ def checkpoint_wal(conn: sqlite3.Connection) -> None:
 
 
 def worker_spend_usd(conn: sqlite3.Connection, *, now: datetime) -> float:
-    """What the worker's AI calls (purpose cv_* and filters_draft) cost this calendar month, estimated."""
+    """What the worker's AI calls (purpose cv_*, filters_draft, job_read) cost this
+    calendar month, estimated."""
     rows = conn.execute(
         "SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_calls"
-        " WHERE (purpose LIKE 'cv\\_%' ESCAPE '\\' OR purpose = 'filters_draft')"
+        " WHERE (purpose LIKE 'cv\\_%' ESCAPE '\\'"
+        " OR purpose IN ('filters_draft', 'job_read'))"
         " AND substr(at, 1, 7) = ?"
         " GROUP BY model",
         (now.strftime("%Y-%m"),),

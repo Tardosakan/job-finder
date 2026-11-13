@@ -255,3 +255,30 @@ posting that the worker's hourly cleanup deletes. The web Saved page has no deta
   plan's Log; then the Android plan, `docs/plan-android-step-18.md`.
 
 ## Log
+
+Built 2026-11-13 on `feat/add-job` (`9c5a6cc..0521ea2`), not merged yet. Rulings and the final review, from the build ledger:
+
+- Ruling: set_heading from the worker must not overwrite an author-edited title — the worker sets the heading only while title = '' (T3 test "keeps an edited title") — if wrong, an AI title replaces nothing the author typed, low cost.
+- Task 2: Ruling: _promote_reposts left unfiltered — it only walks postings that have duplicates, and owned postings can no longer be marked or be marked against — none if wrong beyond a wasted row.
+- Task 2: Ruling: applied-email matching (all_likes) keeps added jobs — the spec only says the email "matches profession.hu"; a match marking an added job applied is the outcome the author wants — cost: a wrong match, same as for found jobs.
+- Task 3: Ruling: both job_read AI calls log purpose 'job_read' (not 'heading'/'extract' as the plan said), told apart by prompt_version — so worker_spend_usd (now also counting job_read) keeps them under the monthly cap — cost if wrong: the daily usage report lists them under job_read.
+- Task 3: Ruling: the worker takes facts_for(families) instead of a ready FactExtractor — the prompt version depends on every account's role families, which change with Filters — cost: one small object per added job.
+- Task 3: Ruling: the author asked Claude to write fallback_title(); not added to CLAUDE.md's "written by me" list.
+- Task 3: Ruling: "cancelled when removed" tests that Undo takes the queued request with it (cascade), so the worker finds nothing to do — the _Cancelled path stays for a removal mid-read.
+- Task 4: Ruling: saved_jobs() gains `added` (owner_id IS NOT NULL) — the API needs it per row; one column more for its callers.
+- Task 4: Ruling: the paste is stored trimmed at both ends — leading/trailing blank lines carry nothing — cost: none seen.
+- Task 4: Ruling: the worker's error key added.error.unread is stored only, not in the catalogue — the row shows saved.unread instead; the strings test scans web/ only — cost: none.
+- Task 4: Ruling: the page strings (saved.added/add/reading/unread/edit/remove/remove_confirm, added.title…company_label) move to Task 5, where they are used (strings test needs every key used); held in task5-strings.txt.
+- Task 4: Ruling: added routes also used for the app's detail: /api/jobs/{id} tries added_job() first, then active_job().
+- Task 5: Ruling: the character count is a JS string (js.added_chars) — the count changes as you type; the [added] form strings are server-rendered — cost: none.
+- Task 5: Ruling: no placeholder in the link field — the strings test treats "https://" in a template as words of its own — cost: a little less hint.
+- Task 5: Ruling: reading poll is its own 3 s loop over /api/saved, next to the 5 s CV poll — cost: two timers while both run.
+- Final: fixed swipe reports/clear counting or deleting added jobs (all_decisions, swipe_counts, clear_decisions skip owned) — test_swipe_reports_leave_added_jobs_out, test_clearing_swipes_keeps_added_jobs RED→GREEN, suite 1786/1786
+- Final: fixed Try again never re-reading a fallback title (postings.title_edited, set only by the author's edit) — test_try_again_reads_the_title_after_a_fallback RED→GREEN, suite 1786/1786
+- Final: Ruling: applied-email matching keeps added jobs (the reviewer: the spec lists email matching as a non-goal) — the spec's non-goal is "don't build matching for them", not "block it"; an exact title+company match marking a pasted job applied is welcome — cost: a pasted copy of a found ad makes the email match twice and mark neither.
+- Final: minor (deferred): over the cap, the row says "Added job" even when the paste has a good first line (the read never starts).
+- Final: minor (deferred): removing a job mid-read logs a false "unexpected" failure (FK on save_extraction) instead of a cancel.
+- Final: minor (deferred): Try again pays for the facts again when ok facts are already stored.
+- Final: minor (deferred): adding a job makes it the newest decision, so Undo of the last feed swipe is refused until the next swipe.
+- Final: minor (deferred): an API-key rejection still makes the second (facts) call.
+- Final: minor (deferred): textarea maxlength counts UTF-16 units, the server code points (emoji-heavy pastes cut a little early in the browser).

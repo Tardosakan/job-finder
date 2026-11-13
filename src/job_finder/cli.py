@@ -904,6 +904,7 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         raise UsageError("the worker needs ANTHROPIC_API_KEY (in .env)")
     from job_finder.cv.ai import CvReader, Tailor
     from job_finder.cv.style import load_style
+    from job_finder.extract.heading import ClaudeHeadingReader
     from job_finder.worker import run_worker
 
     logging.basicConfig(
@@ -913,8 +914,20 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     reader = CvReader(client, model=settings.cv_model)
     tailor = Tailor(client, model=settings.tailor_model)
     style = load_style(settings.cv_style_path)
+
+    def facts_for(families):
+        # Built per added job: the role families change when someone edits Filters.
+        return ClaudeExtractor(client, model=settings.extract_model, families=families)
+
     return run_worker(
-        conn, settings, once=args.once, reader=reader, tailor=tailor, style=style
+        conn,
+        settings,
+        once=args.once,
+        reader=reader,
+        tailor=tailor,
+        style=style,
+        facts_for=facts_for,
+        heading=ClaudeHeadingReader(client, model=settings.extract_model),
     )
 
 

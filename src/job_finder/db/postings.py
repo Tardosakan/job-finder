@@ -138,7 +138,8 @@ def _mark_cross_source(conn: sqlite3.Connection, *, since: date) -> int:
     for row in conn.execute(
         "SELECT id, source, title, company, location, first_seen,"
         " feed_text IS NOT NULL AS has_feed FROM postings"
-        " WHERE duplicate_of IS NULL AND closed_at IS NULL AND company IS NOT NULL"
+        " WHERE owner_id IS NULL AND duplicate_of IS NULL AND closed_at IS NULL"
+        " AND company IS NOT NULL"
         " AND last_seen >= ?",
         (since.isoformat(),),
     ):
@@ -209,7 +210,7 @@ def mark_reposts(conn: sqlite3.Connection, *, window_days: int = 3) -> int:
     groups: dict[tuple[str, ...], list[tuple[date, int]]] = defaultdict(list)
     for row in conn.execute(
         "SELECT id, source, title, company, location, posted_on, first_seen FROM postings"
-        " WHERE duplicate_of IS NULL AND company IS NOT NULL"
+        " WHERE owner_id IS NULL AND duplicate_of IS NULL AND company IS NOT NULL"
     ):
         # In Python: SQLite's lower() leaves Á, É, Ő ... untouched.
         key = (
@@ -291,7 +292,8 @@ def active_postings(
         " CASE WHEN d.status = 'ok' THEN d.structured END AS detail_structured,"
         " CASE WHEN d.status = 'ok' THEN d.posted_on END AS detail_posted_on"
         " FROM postings p LEFT JOIN posting_details d ON d.posting_id = p.id"
-        " WHERE p.duplicate_of IS NULL AND p.closed_at IS NULL AND p.last_seen >= ?"
+        " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
+        " AND p.last_seen >= ?"
         " AND (d.valid_through IS NULL OR d.valid_through >= ?)"
         " AND (? IS NULL OR p.id = ?)"
         " ORDER BY p.first_seen DESC, p.id",
@@ -316,7 +318,9 @@ def postings_with_ad(
 
 def recent_postings(conn: sqlite3.Connection, *, limit: int = 20) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT * FROM postings ORDER BY first_seen DESC, id DESC LIMIT ?", (limit,)
+        "SELECT * FROM postings WHERE owner_id IS NULL"
+        " ORDER BY first_seen DESC, id DESC LIMIT ?",
+        (limit,),
     ).fetchall()
 
 
