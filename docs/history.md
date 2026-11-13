@@ -4,6 +4,25 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — The "marked applied" notification, deployed
+
+- **Built** (`docs/plan-android-step-17.md`): when a confirmation email marks a liked job
+  applied, the app says "Marked applied" ("<title> at <company>"); a tap opens Saved.
+  The server remembers who marked it (`decisions.applied_by`: `email` | `hand`,
+  migration 14) and `/api/saved` sends `applied_by` and `company`. The app's
+  `appliedNews()` (written by Claude at the author's request) announces email marks not
+  seen before; the first look only remembers. Its own Me switch and "Applied jobs"
+  channel.
+- **Deployed:** server `1b60fa4` (schema 14; pulled and migrated 2026-11-12, web and
+  worker restarted 2026-11-13, `/api/saved` checked), app `6de4cb1` installed, switch On.
+- **Not yet tested end to end:** a hand-forwarded confirmation is skipped (sender and
+  DKIM are no longer profession.hu's); the next real application through the Gmail
+  filter is the test.
+- **Rollback:** server `79b579b` (refuses schema 14) with the pre-migration backup
+  `/srv/job-finder-backups/job-finder-2026-11-12.db` (restore it, restart web and
+  worker), app `a728b84`.
+- Deferred minors: the plan's Log.
+
 ## 2026-11-12 — Where we were when the filters form was deployed (from CLAUDE.md)
 
 - **Live on the Asus:** `main` `8bf2639` (Filters as a form, schema 13); app `456ffc5`.

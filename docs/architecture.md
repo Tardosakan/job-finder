@@ -52,7 +52,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (upsert by `(source, source_id)`, sets `first_run_id`; an alert card only fills empty
   columns), `runs.py` (`run_sources`: which adapters ran under which terms);
   `decisions.py`: swipes (`like`/`pass`) with their ranking snapshot, undo, Saved,
-  `applied_at`; `decided_posting_ids()` covers a whole duplicate group.
+  `applied_at` and `applied_by` (`email` | `hand`, schema 14; empty for marks made
+  before it); `decided_posting_ids()` covers a whole duplicate group.
   `requests.py` (9b, schema 9): `ai_requests` (the web app queues, the worker claims;
   the uploaded PDF in `input` until `drop_pdfs()`, under `secure_delete`, at approval,
   a failed import or a new upload), `worker_spend_usd()`; `cv.py`: `master_cvs`, one
@@ -180,8 +181,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   approve again retries a failed translation). It never reads a PDF or calls the AI.
   For the Android app (step 12): `GET /api/cv/view` and `GET /api/tailored/{id}/view`
   send the pages' section views as JSON (`CvViewOut`, `TailoredViewOut`), and each
-  `/api/saved` row carries its CV (`SavedCv`: stage, `tailored_id`, `pdf_name` once
-  approved).
+  `/api/saved` row (`SavedRowOut`) carries its CV (`SavedCv`: stage, `tailored_id`,
+  `pdf_name` once approved), `applied_by` and `company` (step 17: the app's "Marked
+  applied" notification announces email marks).
 - `cli.py` — `job-finder init | account | search add/list/remove | collect | enrich | runs | jobs |
   show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
   backup | web | worker`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old

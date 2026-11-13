@@ -223,16 +223,16 @@ Repo `job-finder-android`. **Files:** `work/CvWatcher.kt`, `work/Notifier.kt`,
 
 ### Task 7: on the Asus and the phone
 
-- [ ] Server (Asus window): back up the DB first (`job-finder backup`), then `git pull`,
+- [x] Server (Asus window): back up the DB first (`job-finder backup`), then `git pull`,
   `uv sync --frozen`, `uv run job-finder init` (migrates, schema 13 → 14), restart
   `job-finder-web` and `job-finder-worker` (both refuse the new schema until restarted
   with the new code). The 07:00 collect picks up the new code by
   itself. Check: `/api/saved` rows have `applied_by` and `company`.
-- [ ] Phone: install the app; Me shows the second switch (On). Open the app once (the
+- [x] Phone: install the app; Me shows the second switch (On). Open the app once (the
   first look remembers). Test end to end: forward a real confirmation for a liked job to
   the alerts inbox, run `job-finder collect` by hand, wait for the next look (or reopen
   the app): one "Marked applied" notification, a tap opens Saved.
-- [ ] Docs: `docs/history.md` entry (rollback: server `79b579b` **and** the pre-migration
+- [x] Docs: `docs/history.md` entry (rollback: server `79b579b` **and** the pre-migration
   backup, app `a728b84`), roadmap §8 item 10, `docs/architecture.md` (`applied_by`,
   `SavedRowOut`). Not on CLAUDE.md's "written by me" list: Claude wrote `appliedNews()`
   (see the Log).
@@ -252,3 +252,12 @@ Repo `job-finder-android`. **Files:** `work/CvWatcher.kt`, `work/Notifier.kt`,
   and a 15-minute look can buzz twice (`setOnlyAlertOnce(true)`, as step 16's minor 1);
   (4) without the permission, the news is remembered and gone (as the CV news); (5) no
   CHECK ties `applied_by` to `applied_at` (the only writer sets both).
+- 2026-11-13, deploy: the pull and the migration (schema 14) had already run on
+  2026-11-12 before the PC went off, so the 2026-11-13 backup is schema 14; the
+  pre-migration one is `/srv/job-finder-backups/job-finder-2026-11-12.db`. Web and
+  worker restarted; `/api/saved` sends `applied_by` and `company`; app `6de4cb1`
+  installed, the Me switch is there (On). **End-to-end test still open:** a confirmation
+  forwarded by hand does not count (the sender is then the author and profession.hu's
+  DKIM is gone, so it is skipped as "no alert parser"); only the Gmail filter's
+  automatic forward does. Decision 1 (marked by hand 2026-11-10) was unmarked for the
+  test and restored with its date. The next real profession.hu application is the test.

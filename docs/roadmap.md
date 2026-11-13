@@ -414,7 +414,9 @@ names.
    **Notifications and their settings:** the phone hears when an email marked a
    job applied (and the other events worth a notification), with settings for which ones.
    *First one done 2026-11-12: the morning notification ("New jobs are in" after 8:00,
-   once a day, a Me switch), `docs/plan-android-step-16.md`. Next here: "marked applied".*
+   once a day, a Me switch), `docs/plan-android-step-16.md`. Second done 2026-11-13:
+   "Marked applied" when a confirmation email marked a liked job (its own Me switch),
+   `docs/plan-android-step-17.md`; its end-to-end test waits for a real confirmation.*
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C.
 
