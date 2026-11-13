@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — Where we were before adding a job by hand (from CLAUDE.md)
+
+- **Live on the Asus:** `main` `1b60fa4` (schema 14), unchanged. App `b1e07fd`: the
+  Morning and Applied switches moved from Me to a Notifications screen (a bell item on
+  Me); checked on the phone. Rollback: server `79b579b` and the pre-migration backup
+  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `6de4cb1`. Details: the top of
+  `docs/history.md`.
+- **To check on 2026-11-14:** after 8:00, "New jobs are in" comes **without opening the
+  app**. On 11-13 it came only at 19:30: the 15-minute looks never ran from 00:44, the
+  phone blocking the app's background network (`APP_BACKGROUND` plus a Samsung block;
+  battery was already Unrestricted). If it fails again: phone on the cable, read
+  `adb shell dumpsys usagestats` (NOTIFICATION_INTERRUPTION times) and
+  `dumpsys jobscheduler io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+- **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
+  application (a confirmation forwarded by hand is skipped: sender and DKIM change).
+- **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
+  (item 11).
+- **Next:** pick from `docs/roadmap.md` §8: add a job by hand (item 3, design approved), the Android portfolio
+  editor (item 8), the notification deferred minors (steps 16/17), the README (a second
+  screenshot). Mine, no code: results in the master CV. Design pass and photo are done.
+- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
+  `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
+  `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+
 ## 2026-11-13 — Add a job by hand deployed (server + web, schema 15)
 
 - **Why:** share-to-app was dropped (a shared link can't be read reliably: LinkedIn needs

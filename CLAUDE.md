@@ -11,28 +11,29 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-13, Notifications on its own screen)
+## Where we are (2026-11-13, add a job by hand deployed)
 
-- **Live on the Asus:** `main` `1b60fa4` (schema 14), unchanged. App `b1e07fd`: the
-  Morning and Applied switches moved from Me to a Notifications screen (a bell item on
-  Me); checked on the phone. Rollback: server `79b579b` and the pre-migration backup
-  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `6de4cb1`. Details: the top of
-  `docs/history.md`.
+- **Live on the Asus:** `7076896` (schema 15): Saved → "Add a job" — paste a whole ad
+  (and a link); the worker reads its title, company and facts, and "Make CV" works as for
+  any saved job. Checked on the phone (browser). Rollback: server `1bdc5b8` and the
+  pre-migration backup `/srv/job-finder-backups/job-finder-2026-11-13.db` (19:24). App
+  `b1e07fd` unchanged. Details: the top of `docs/history.md`; plan + Log (rulings,
+  deferred minors) `docs/plan-add-job.md`.
 - **To check on 2026-11-14:** after 8:00, "New jobs are in" comes **without opening the
-  app**. On 11-13 it came only at 19:30: the 15-minute looks never ran from 00:44, the
-  phone blocking the app's background network (`APP_BACKGROUND` plus a Samsung block;
-  battery was already Unrestricted). If it fails again: phone on the cable, read
-  `adb shell dumpsys usagestats` (NOTIFICATION_INTERRUPTION times) and
-  `dumpsys jobscheduler io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+  app**. If it fails again: phone on the cable, read `adb shell dumpsys usagestats`
+  (NOTIFICATION_INTERRUPTION times) and `dumpsys jobscheduler io.github.tardosakan.jobfinder`
+  (unsatisfied CONNECTIVITY).
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
-  application (a confirmation forwarded by hand is skipped: sender and DKIM change).
+  application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
   (item 11).
-- **Next:** pick from `docs/roadmap.md` §8: add a job by hand (item 3, design approved), the Android portfolio
-  editor (item 8), the notification deferred minors (steps 16/17), the README (a second
-  screenshot). Mine, no code: results in the master CV. Design pass and photo are done.
+- **Next:** Android step 18, adding a job in the app (write
+  `docs/plan-android-step-18.md`: the add form, the reading state, Edit/Remove/Try again,
+  over the existing `/api/added` routes); then the Android portfolio editor (item 8), the
+  notification deferred minors (steps 16/17), a second README screenshot. Mine, no code:
+  results in the master CV.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
-  `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
+  `docs/plan-add-job.md`, `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
   `docs/plan-filters-form.md` and `docs/plan-ci.md`.
 
 ## Setup and commands
