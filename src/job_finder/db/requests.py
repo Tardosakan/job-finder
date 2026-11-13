@@ -15,10 +15,18 @@ Kind = Literal[
     "cv_render",
     "cv_mirror",
     "filters_draft",
+    "job_read",
 ]
 # The kinds that call the AI; cv_render only draws a PDF.
 AI_KINDS = frozenset(
-    {"cv_import", "cv_translate", "cv_tailor", "cv_mirror", "filters_draft"}
+    {
+        "cv_import",
+        "cv_translate",
+        "cv_tailor",
+        "cv_mirror",
+        "filters_draft",
+        "job_read",
+    }
 )
 Status = Literal["queued", "running", "done", "failed", "refused"]
 
