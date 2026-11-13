@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from factories import sample_ad
 from fastapi.testclient import TestClient
 from test_web import JSON, add_anna, make_db, web_settings
@@ -247,3 +248,92 @@ def test_my_added_job_has_a_detail(client):
 
     assert response.status_code == 200
     assert response.json()["posting_id"] == posting_id
+
+
+# ---- Task 5: the Saved page --------------------------------------------------------
+
+
+def _saved_html(client) -> BeautifulSoup:
+    response = client.get("/saved", headers=JSON)
+    assert response.status_code == 200
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def _row(soup: BeautifulSoup, decision_id: int):
+    row = soup.select_one(f'[data-decision="{decision_id}"]')
+    assert row is not None
+    return row
+
+
+def test_saved_has_add_a_job_even_when_empty(client):
+    soup = _saved_html(client)
+
+    link = soup.select_one('a[href="/saved/add"]')
+    assert link is not None and "Add a job" in link.get_text()
+
+
+def test_add_page_has_the_form(client):
+    response = client.get("/saved/add", headers=JSON)
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.text, "html.parser")
+    assert soup.select_one("textarea[name=text][maxlength='30000']") is not None
+    assert soup.select_one("input[name=link][type=url]") is not None
+    assert "Add a job" in soup.get_text()
+
+
+def test_added_row_while_reading(client):
+    decision_id = _add(client).json()["decision_id"]
+
+    row = _row(_saved_html(client), decision_id)
+
+    assert row.select_one(".saved-added") is not None  # the "Added" label
+    title = row.select_one(".jf-row__title")
+    assert title is not None and "Added job" in title.get_text()
+    assert row.select_one("a.saved-row__link") is None  # no link pasted
+    assert "Reading the ad…" in row.get_text()
+    assert row.select_one(f'[data-edit="{decision_id}"]') is not None
+    assert row.select_one(f'[data-remove="{decision_id}"]') is not None
+
+
+def test_added_row_after_a_failed_read(client, db_path):
+    decision_id = _add(client, link="https://example.com/job").json()["decision_id"]
+    conn = open_db(db_path)
+    conn.execute("UPDATE ai_requests SET status = 'failed'")
+    conn.commit()
+    conn.close()
+
+    row = _row(_saved_html(client), decision_id)
+
+    assert "Couldn't read the ad" in row.get_text()
+    assert row.select_one(f'[data-read="{decision_id}"]') is not None
+    link = row.select_one("a.saved-row__link")
+    assert link is not None and link["href"] == "https://example.com/job"
+
+
+def test_applied_added_row_has_no_remove(client, db_path):
+    decision_id = _add(client).json()["decision_id"]
+    conn = open_db(db_path)
+    profile_id = conn.execute("SELECT profile_id FROM decisions").fetchone()[0]
+    mark_applied(
+        conn, profile_id, decision_id, at=datetime.now().astimezone(), by="hand"
+    )
+    conn.commit()
+    conn.close()
+
+    row = _row(_saved_html(client), decision_id)
+
+    assert row.select_one("[data-remove]") is None
+    assert row.select_one("[data-edit]") is not None
+
+
+def test_found_row_has_none_of_it(client):
+    posting_id = client.get("/api/feed", headers=JSON).json()["jobs"][0]["posting_id"]
+    decision_id = client.post(
+        "/api/decisions", json={"posting_id": posting_id, "swipe": "like"}, headers=JSON
+    ).json()["decision_id"]
+
+    row = _row(_saved_html(client), decision_id)
+
+    for selector in (".saved-added", "[data-edit]", "[data-remove]", "[data-read]"):
+        assert row.select_one(selector) is None, selector

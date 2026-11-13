@@ -1,0 +1,23 @@
+"""Adding a job by hand in a phone-sized browser (docs/plan-add-job.md, Task 5)."""
+
+from factories import sample_ad
+from playwright.sync_api import Page, expect
+
+
+def test_paste_an_ad_and_it_is_saved(phone: Page) -> None:
+    phone.goto("/saved")
+    phone.get_by_role("link", name="Add a job").click()
+    phone.locator("textarea[name=text]").fill(sample_ad("hu"))
+    phone.locator("input[name=link]").fill("https://example.com/job/1")
+    phone.get_by_role("button", name="Save").click()
+
+    phone.wait_for_url("**/saved")
+    expect(phone.locator(".saved-added")).to_have_count(1)
+    expect(phone.get_by_text("Reading the ad…")).to_be_visible()
+
+
+def test_a_short_paste_warns_before_saving(phone: Page) -> None:
+    phone.goto("/saved/add")
+    phone.locator("textarea[name=text]").fill("Rendszergazda")
+
+    expect(phone.get_by_text("Under 600 characters")).to_be_visible()

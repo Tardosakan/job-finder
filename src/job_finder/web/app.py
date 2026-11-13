@@ -460,6 +460,18 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 jobs=jobs,
                 cvs=saved_cvs(conn, profile_id, jobs),
+                readings=reading_states(conn, profile_id),
+            )
+
+    @app.get("/saved/add", response_class=HTMLResponse)
+    def add_page(request: Request) -> Response:
+        with reading() as conn:
+            return page(
+                request,
+                "added.html",
+                conn,
+                min_chars=MIN_AD_CHARS,
+                max_chars=MAX_PASTE_CHARS,
             )
 
     def saved_cvs(
