@@ -17,6 +17,7 @@ from typing import Literal, Protocol
 import typst
 from pydantic import BaseModel
 
+from job_finder.added_title import fallback_title
 from job_finder.config import Settings
 from job_finder.cv.ad import ad_problem, cv_language
 from job_finder.cv.ai import (
@@ -38,6 +39,7 @@ from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
 from job_finder.db.accounts import photo_of
+from job_finder.db.added import added_text, drop_orphans
 from job_finder.db.cv import (
     approved_cv,
     get_cv,
@@ -45,7 +47,7 @@ from job_finder.db.cv import (
     replace_body,
     save_draft,
 )
-from job_finder.db.extractions import latest_facts, log_ai_call
+from job_finder.db.extractions import latest_facts, log_ai_call, save_extraction
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.preferences import get_form, save_form
 from job_finder.db.requests import (
@@ -67,7 +69,16 @@ from job_finder.db.tailored import (
     save_tailored,
     set_status,
 )
-from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.enrich import EXTRACT_ATTEMPTS
+from job_finder.extract.ai import (
+    AdInput,
+    ExtractionInvalid,
+    ExtractorUnavailable,
+    FactExtractor,
+    Usage,
+)
+from job_finder.extract.heading import HEADING_VERSION, HeadingReader
+from job_finder.rank.feed import families_read
 from job_finder.rank.form import FilterSuggestion, draft_form
 
 log = logging.getLogger(__name__)
@@ -104,6 +115,10 @@ class TailorLike(Protocol):
     ) -> tuple[TailorAnswer, Usage]: ...
 
 
+# The fact extractor for the role families read now (they change with Filters).
+FactsFor = Callable[[Sequence[str]], FactExtractor]
+
+
 class _Model(Protocol):
     model: str
 
@@ -126,6 +141,8 @@ def process_next(
     now: datetime,
     tailor: TailorLike | None = None,
     style: Style | None = None,
+    facts_for: FactsFor | None = None,
+    heading: HeadingReader | None = None,
 ) -> bool:
     """Handle the oldest queued request; False when there is none."""
     with conn:
@@ -151,6 +168,9 @@ def process_next(
             result = _mirror(conn, reader, request, now=now)
         elif request.kind == "filters_draft":
             _filters_draft(conn, reader, request, now=now)
+        elif request.kind == "job_read":
+            assert facts_for is not None and heading is not None
+            _read_added(conn, facts_for, heading, request, now=now)
         else:
             assert tailor is not None and style is not None
             if request.kind == "cv_tailor":
@@ -656,6 +676,97 @@ def _called[T](
     return result
 
 
+def _read_added(
+    conn: sqlite3.Connection,
+    facts_for: FactsFor,
+    heading: HeadingReader,
+    request: AiRequest,
+    *,
+    now: datetime,
+) -> None:
+    """A hand-added job: its title and company (unless already set), then its facts.
+
+    Each part is kept as it comes; a part that fails fails the request (Try again), and
+    a title the AI couldn't read becomes `fallback_title()` of the paste, if any.
+    """
+    if (
+        request.decision_id is None
+        or (found := added_text(conn, request.decision_id)) is None
+    ):
+        raise _Cancelled
+    posting_id, text = found
+    title = conn.execute(
+        "SELECT title FROM postings WHERE id = ?", (posting_id,)
+    ).fetchone()["title"]
+    ok = True
+    if not title:
+        read = _attempts(
+            conn,
+            heading,
+            request,
+            HEADING_VERSION,
+            now,
+            lambda: heading.read_heading(text),
+        )
+        if read is None:
+            ok = False
+            title = fallback_title(text) or ""
+            company = None
+        else:
+            title, company = read.title, read.company
+        with conn:  # only while still blank: a title the author typed meanwhile wins
+            conn.execute(
+                "UPDATE postings SET title = ?, company = ? WHERE id = ? AND title = ''",
+                (title, company, posting_id),
+            )
+    extractor = facts_for(families_read(conn))
+    facts = _attempts(
+        conn,
+        extractor,
+        request,
+        extractor.prompt_version,
+        now,
+        lambda: extractor.extract(AdInput(title=title, text=text)),
+    )
+    if facts is not None:
+        with conn:
+            save_extraction(
+                conn,
+                posting_id,
+                model=extractor.model,
+                prompt_version=extractor.prompt_version,
+                facts=facts,
+                error=None,
+                created_at=now,
+            )
+    if not ok or facts is None:
+        raise _Failed("added.error.unread")
+
+
+def _attempts[T](
+    conn: sqlite3.Connection,
+    model: _Model,
+    request: AiRequest,
+    version: str,
+    now: datetime,
+    call: Callable[[], tuple[T, Usage]],
+) -> T | None:
+    """One small read, an invalid answer retried as enrich does; None if it failed."""
+    for _ in range(EXTRACT_ATTEMPTS):
+        try:
+            result, usage = call()
+        except ExtractionInvalid as invalid:
+            _log_call(conn, model, request, version, "invalid", invalid.usage, now)
+            log.warning("request #%d: %s", request.id, invalid.reason)
+            continue
+        except ExtractorUnavailable as down:
+            log.warning("request #%d: AI unavailable: %s", request.id, down.reason)
+            return None
+        _log_call(conn, model, request, version, "ok", usage, now)
+        return result
+    return None
+
+
 def _log_call(
     conn: sqlite3.Connection,
     reader: _Model,
@@ -687,6 +798,8 @@ def run_worker(
     reader: Reader,
     tailor: TailorLike,
     style: Style,
+    facts_for: FactsFor | None = None,
+    heading: HeadingReader | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], datetime] | None = None,
 ) -> int:
@@ -709,7 +822,16 @@ def run_worker(
     _expire(conn, now())
     last_expiry = now()
     while not stopping:
-        if process_next(conn, reader, settings, now=now(), tailor=tailor, style=style):
+        if process_next(
+            conn,
+            reader,
+            settings,
+            now=now(),
+            tailor=tailor,
+            style=style,
+            facts_for=facts_for,
+            heading=heading,
+        ):
             continue
         if once:
             break
@@ -721,11 +843,16 @@ def run_worker(
 
 
 def _expire(conn: sqlite3.Connection, now: datetime) -> None:
-    """Delete tailored CVs that are old, or whose job closed or went unseen."""
+    """Delete tailored CVs that are old, or whose job closed or went unseen, and
+    added jobs whose like was undone."""
     with conn:
         gone = expire(conn, now=now)
+        orphans = drop_orphans(conn)
     if gone:
         log.info("expired %d tailored CV(s)", gone)
+    if orphans:
+        log.info("dropped %d added job(s) no longer saved", orphans)
+    if gone or orphans:
         checkpoint_wal(conn)
 
 
