@@ -285,8 +285,10 @@ The full usage guide (preferences, health checks, backups, the systemd timers) i
 - The app will never send an application itself. Cover letters are left for later:
   most employers I apply to don't ask for one.
 - Distance is a straight line from the home town, not travel time.
-- Next: sharing a job link straight to the app, editing the CV's portfolio links in the
-  app, and more sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
+- A job found elsewhere is added by pasting the whole ad (Saved → "Add a job"); the app
+  doesn't fetch shared links, since sites like LinkedIn show an ad only after a login.
+- Next: adding a job and editing the CV's portfolio links in the Android app, and more
+  sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
 - The AI prompt and the example profile still lean towards IT; the app is meant to work
   for any field.
 - Cross-source dedup matches titles word for word, so an English and a Hungarian title
