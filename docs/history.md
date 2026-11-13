@@ -4,6 +4,19 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — Where we were when the morning notification was deployed (from CLAUDE.md)
+
+- **Live on the Asus:** `main` `79b579b` (the morning notification; schema 13, no
+  migration); app `a728b84`. Rollback: server `8bf2639` (restart web), app `456ffc5`; no DB
+  restore. Details: the top of `docs/history.md`.
+- **To check on 2026-11-13:** after 8:00, one "New jobs are in" notification, a tap opens
+  the Feed; none after that. Also the morning run's skipped count (`job-finder runs
+  --limit 2`) looks like the day before (the card check counts only confirmed accounts).
+- **Next:** the "marked applied" notification (roadmap §8 item 10). The README is
+  caught up; still open there: made-up names in the alert fixtures, a second screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
+  `docs/plan-android-step-16.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+
 ## 2026-11-13 — The "marked applied" notification, deployed
 
 - **Built** (`docs/plan-android-step-17.md`): when a confirmation email marks a liked job

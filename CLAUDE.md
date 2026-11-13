@@ -11,18 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-12, morning notification deployed)
+## Where we are (2026-11-13, marked-applied notification deployed)
 
-- **Live on the Asus:** `main` `79b579b` (the morning notification; schema 13, no
-  migration); app `a728b84`. Rollback: server `8bf2639` (restart web), app `456ffc5`; no DB
-  restore. Details: the top of `docs/history.md`.
-- **To check on 2026-11-13:** after 8:00, one "New jobs are in" notification, a tap opens
-  the Feed; none after that. Also the morning run's skipped count (`job-finder runs
-  --limit 2`) looks like the day before (the card check counts only confirmed accounts).
-- **Next:** the "marked applied" notification (roadmap §8 item 10). The README is
-  caught up; still open there: made-up names in the alert fixtures, a second screenshot.
+- **Live on the Asus:** `main` `1b60fa4` (the marked-applied notification; schema 14);
+  app `6de4cb1`. Rollback: server `79b579b` and the pre-migration backup
+  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `a728b84`. Details: the top of
+  `docs/history.md`.
+- **To check on 2026-11-14:** after 8:00, "New jobs are in" comes **without opening the
+  app**. On 11-13 it came only at 19:30: the 15-minute looks never ran from 00:44, the
+  phone blocking the app's background network (`APP_BACKGROUND` plus a Samsung block;
+  battery was already Unrestricted). If it fails again: phone on the cable, read
+  `adb shell dumpsys usagestats` (NOTIFICATION_INTERRUPTION times) and
+  `dumpsys jobscheduler io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+- **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
+  application (a confirmation forwarded by hand is skipped: sender and DKIM change).
+- **Next:** pick from `docs/roadmap.md` §8 (item 10's other notifications, item 11). The
+  README still lacks made-up names in the alert fixtures and a second screenshot.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
-  `docs/plan-android-step-16.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+  `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
+  `docs/plan-filters-form.md` and `docs/plan-ci.md`.
 
 ## Setup and commands
 
