@@ -362,8 +362,10 @@ names.
    *Pushed back (the author, 2026-11-12): until the more important items are done. The
    README is mostly written; to catch up: "Limitations and what's next" (profiles and the
    master/tailored CV are done; check the ranking plans), the newer features (accounts,
-   CV, distance, applied email, Filters), made-up names in `tests/fixtures/alerts/` and
-   `docs/plan-phase-8a-2.md` before going public, maybe a second screenshot.*
+   CV, distance, applied email, Filters), maybe a second screenshot.
+   Checked 2026-11-13: the alert fixtures and `docs/plan-phase-8a-2.md` already use
+   made-up names (Teszt Elek, Példa Kft., `@example.com`); the newer features are in
+   "What it does"; "Limitations and what's next" brought up to date.*
 2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
    *Done 2026-10-22: `docs/plan-ranking-families.md`, `docs/plan-ad-age.md`.*
 3. **Share-to-app** (8d).
@@ -373,7 +375,9 @@ names.
    its other filters, edited in the app instead of in TOML; the CV step (9d) pre-fills it.
    *The filter screen is done: Filters as a form (Where, Job types, My level, Languages,
    Hide titles), filled in from the approved CV, `docs/plan-filters-form.md`; deployed
-   2026-11-12. The design system, mockups and restyle are still open.*
+   2026-11-12. The design system and mockups were done 2026-10-22 (`docs/design/`), the
+   web restyle R0–R6 on 2026-10-23 (`docs/plan-restyle.md`), and the Android app uses the
+   same tokens (`ui/theme/`): the design pass is done (checked 2026-11-13).*
 5. **Native Android app** (the author's choice, 2026-10-23): **Kotlin + Jetpack Compose**,
    built together so the author learns it (their pieces marked "your function", as here).
    It replaces the PWA as the phone app; phase 7's "PWA, not native" was right for the
@@ -393,7 +397,7 @@ names.
 7. **Master CV** (9b, 9c).
 8. **Tailored CV** (10): done as 9c, `docs/plan-phase-9c-tailored-cv.md` (2026-10-28).
    The **cover letter** moved to later (the author, 2026-10-27: most employers don't ask
-   for one); next here: **the photo upload** for the CV's photo slot.
+   for one). **The photo upload** is done (9d: set on Me, schema 11, the CV gets it).
    **Layout B and the researched wording** (2026-11-10, `docs/plan-cv-layout.md`): the
    classic Hungarian layout, birth date + licence, the profile-style summary, verb
    bullets. **Rules, portfolio and links** (2026-11-11, `docs/plan-cv-portfolio.md`):
@@ -526,7 +530,8 @@ Each is too small for its own phase; fix one when it is next to other work.
    2026-11-12: the job types decide (developer jobs are wanted exactly when "software
    development" is in Filters). The keyword rule (−3, which cancelled the family's +3)
    is disabled on the Asus (#15) and goes out of `my-preferences.toml` there.*
-4. **Phone: a list view** to see more than the top card. Part of the design pass.
+4. ~~**Phone: a list view** to see more than the top card.~~ *Done: List on the web
+   (restyle), and the Android Feed has a list.*
 5. ~~**Backups are 644, should be 600.**~~ *Fixed 2026-11-11: `backup_database()` creates
    the file as 600 before SQLite writes it.*
 6. ~~**`ranked | head` prints a BrokenPipeError.**~~ *Fixed 2026-11-11: the entry point

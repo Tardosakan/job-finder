@@ -285,8 +285,8 @@ The full usage guide (preferences, health checks, backups, the systemd timers) i
 - The app will never send an application itself. Cover letters are left for later:
   most employers I apply to don't ask for one.
 - Distance is a straight line from the home town, not travel time.
-- Next: notifications (e.g. "this job was marked applied"), a design pass over every
-  screen, and more sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
+- Next: sharing a job link straight to the app, editing the CV's portfolio links in the
+  app, and more sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
 - The AI prompt and the example profile still lean towards IT; the app is meant to work
   for any field.
 - Cross-source dedup matches titles word for word, so an English and a Hungarian title

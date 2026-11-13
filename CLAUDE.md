@@ -28,9 +28,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   application (a confirmation forwarded by hand is skipped: sender and DKIM change).
 - **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
   (item 11).
-- **Next:** pick from `docs/roadmap.md` §8: the design system/mockups/restyle (item 4),
-  the CV leftovers (item 8: photo, results, portfolio editor), share-to-app, the README
-  (made-up names in the alert fixtures, a second screenshot).
+- **Next:** pick from `docs/roadmap.md` §8: share-to-app (item 3), the Android portfolio
+  editor (item 8), the notification deferred minors (steps 16/17), the README (a second
+  screenshot). Mine, no code: results in the master CV. Design pass and photo are done.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
   `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
   `docs/plan-filters-form.md` and `docs/plan-ci.md`.
