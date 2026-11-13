@@ -471,7 +471,6 @@ def create_app(settings: Settings) -> FastAPI:
                 "added.html",
                 conn,
                 min_chars=MIN_AD_CHARS,
-                max_chars=MAX_PASTE_CHARS,
             )
 
     def saved_cvs(

@@ -47,7 +47,12 @@ from job_finder.db.cv import (
     replace_body,
     save_draft,
 )
-from job_finder.db.extractions import latest_facts, log_ai_call, save_extraction
+from job_finder.db.extractions import (
+    latest_extraction,
+    latest_facts,
+    log_ai_call,
+    save_extraction,
+)
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.preferences import get_form, save_form
 from job_finder.db.requests import (
@@ -77,6 +82,7 @@ from job_finder.extract.ai import (
     FactExtractor,
     Usage,
 )
+from job_finder.extract.facts import Facts
 from job_finder.extract.heading import HEADING_VERSION, HeadingReader
 from job_finder.rank.feed import families_read
 from job_finder.rank.form import FilterSuggestion, draft_form
@@ -133,6 +139,10 @@ class _Cancelled(Exception):
     """The liked job was un-liked while its CV was written: nothing to store."""
 
 
+class _AiDown(Exception):
+    """The AI can't be reached (or refused the key): a second call would fail too."""
+
+
 def process_next(
     conn: sqlite3.Connection,
     reader: Reader,
@@ -156,6 +166,8 @@ def process_next(
         request.kind in AI_KINDS
         and worker_spend_usd(conn, now=now) >= settings.ai_monthly_cap_usd
     ):
+        if request.kind == "job_read":
+            _name_unread(conn, request)
         _end(conn, request, "refused", "cv.error.cap", now=now)
         return True
     try:
@@ -689,26 +701,25 @@ def _read_added(
     Each part is kept as it comes; a part that fails fails the request (Try again), and
     a title the AI couldn't read becomes `fallback_title()` of the paste, if any.
     """
-    if (
-        request.decision_id is None
-        or (found := added_text(conn, request.decision_id)) is None
-    ):
-        raise _Cancelled
-    posting_id, text = found
+    posting_id, text = _still_added(conn, request)
     row = conn.execute(
         "SELECT title, title_edited FROM postings WHERE id = ?", (posting_id,)
     ).fetchone()
     title = row["title"]
     ok = True
     if not row["title_edited"]:
-        read = _attempts(
-            conn,
-            heading,
-            request,
-            HEADING_VERSION,
-            now,
-            lambda: heading.read_heading(text),
-        )
+        down = False
+        try:
+            read = _attempts(
+                conn,
+                heading,
+                request,
+                HEADING_VERSION,
+                now,
+                lambda: heading.read_heading(text),
+            )
+        except _AiDown:
+            read, down = None, True
         if read is None:
             ok = False
             title = fallback_title(text) or ""
@@ -720,28 +731,68 @@ def _read_added(
                 "UPDATE postings SET title = ?, company = ? WHERE id = ? AND title_edited = 0",
                 (title, company, posting_id),
             )
+        if down:  # the facts call would fail the same way, and could still cost
+            raise _Failed("added.error.unread")
+        _still_added(conn, request)  # removed meanwhile: don't pay for its facts
     extractor = facts_for(families_read(conn))
-    facts = _attempts(
-        conn,
-        extractor,
-        request,
-        extractor.prompt_version,
-        now,
-        lambda: extractor.extract(AdInput(title=title, text=text)),
-    )
-    if facts is not None:
-        with conn:
-            save_extraction(
+    stored = latest_extraction(conn, posting_id)
+    if stored is not None and stored["prompt_version"] == extractor.prompt_version:
+        # Try again after a failed title: these facts are already read, keep them.
+        facts: Facts | None = Facts.model_validate_json(stored["facts"])
+    else:
+        try:
+            facts = _attempts(
                 conn,
-                posting_id,
-                model=extractor.model,
-                prompt_version=extractor.prompt_version,
-                facts=facts,
-                error=None,
-                created_at=now,
+                extractor,
+                request,
+                extractor.prompt_version,
+                now,
+                lambda: extractor.extract(AdInput(title=title, text=text)),
             )
+        except _AiDown:
+            facts = None
+        if facts is not None:
+            try:
+                with conn:
+                    save_extraction(
+                        conn,
+                        posting_id,
+                        model=extractor.model,
+                        prompt_version=extractor.prompt_version,
+                        facts=facts,
+                        error=None,
+                        created_at=now,
+                    )
+            except sqlite3.IntegrityError:
+                _still_added(conn, request)  # removed mid-read: a cancel
+                raise
     if not ok or facts is None:
         raise _Failed("added.error.unread")
+
+
+def _still_added(conn: sqlite3.Connection, request: AiRequest) -> tuple[int, str]:
+    """(posting id, pasted text) of the request's added job; cancelled once removed."""
+    if (
+        request.decision_id is None
+        or (found := added_text(conn, request.decision_id)) is None
+    ):
+        raise _Cancelled
+    return found
+
+
+def _name_unread(conn: sqlite3.Connection, request: AiRequest) -> None:
+    """Over the cap no read starts: the paste's first line still names the row."""
+    try:
+        posting_id, text = _still_added(conn, request)
+    except _Cancelled:
+        return
+    if title := fallback_title(text):
+        with conn:
+            conn.execute(
+                "UPDATE postings SET title = ? WHERE id = ? AND title = ''"
+                " AND title_edited = 0",
+                (title, posting_id),
+            )
 
 
 def _attempts[T](
@@ -752,7 +803,10 @@ def _attempts[T](
     now: datetime,
     call: Callable[[], tuple[T, Usage]],
 ) -> T | None:
-    """One small read, an invalid answer retried as enrich does; None if it failed."""
+    """One small read, an invalid answer retried as enrich does; None if it failed.
+
+    Raises `_AiDown` when the AI can't be reached, so the caller skips its next call.
+    """
     for _ in range(EXTRACT_ATTEMPTS):
         try:
             result, usage = call()
@@ -762,7 +816,7 @@ def _attempts[T](
             continue
         except ExtractorUnavailable as down:
             log.warning("request #%d: AI unavailable: %s", request.id, down.reason)
-            return None
+            raise _AiDown from down
         _log_call(conn, model, request, version, "ok", usage, now)
         return result
     return None

@@ -74,18 +74,22 @@ def latest_decision(conn: sqlite3.Connection, profile_id: int) -> sqlite3.Row | 
 
 
 def undo_last(conn: sqlite3.Connection, profile_id: int, decision_id: int) -> bool:
-    """Delete the decision if it is the profile's latest and not marked applied.
+    """Delete the decision if it is the profile's latest of its kind, not marked applied.
 
     A thumb slip should leave no trace; an older or applied decision is real data.
-    Its tailored CV goes too (by cascade), under secure_delete; the caller runs
-    `checkpoint_wal()` after the commit.
+    Swipes and jobs added by hand are counted apart: adding a job is not a swipe, so it
+    doesn't block the Undo of the last one. Its tailored CV goes too (by cascade),
+    under secure_delete; the caller runs `checkpoint_wal()` after the commit.
     """
     conn.execute("PRAGMA secure_delete = ON")
     return (
         conn.execute(
             "DELETE FROM decisions WHERE id = ? AND profile_id = ?"
             " AND applied_at IS NULL"
-            " AND id = (SELECT max(id) FROM decisions WHERE profile_id = ?)",
+            " AND id = (SELECT max(d.id) FROM decisions d"
+            "  JOIN postings p ON p.id = d.posting_id WHERE d.profile_id = ?"
+            "  AND (p.owner_id IS NULL) = (SELECT owner_id IS NULL FROM postings"
+            "   WHERE id = decisions.posting_id))",
             (decision_id, profile_id, profile_id),
         ).rowcount
         > 0

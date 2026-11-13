@@ -258,3 +258,106 @@ def test_try_again_reads_the_title_after_a_fallback(db, tmp_path, me):
         "Linux rendszergazda",
         "Példa Kft.",
     )
+
+
+def test_job_read_over_cap_names_the_row_from_the_paste(db, tmp_path, me):
+    added = _add(db, me)
+
+    _run(db, tmp_path, FakeHeading(), FakeExtractor(), ai_monthly_cap_usd=0.0)
+
+    # No read starts, but the paste's first line still beats "Added job".
+    assert _posting(db, added.posting_id)["title"] == "Rendszergazda"
+
+
+def test_job_read_over_cap_keeps_an_edited_title(db, tmp_path, me):
+    added = _add(db, me)
+    set_heading(db, me, added.decision_id, title="My title", company=None)
+    db.commit()
+
+    _run(db, tmp_path, FakeHeading(), FakeExtractor(), ai_monthly_cap_usd=0.0)
+
+    assert _posting(db, added.posting_id)["title"] == "My title"
+
+
+def test_job_read_removed_mid_read_is_a_cancel(db, tmp_path, me, caplog):
+    from job_finder.db.added import remove_added
+
+    added = _add(db, me)
+
+    class RemovedWhileReading(FakeExtractor):
+        def extract(self, ad) -> tuple[Facts, Usage]:
+            assert remove_added(db, me, added.decision_id) == "removed"
+            db.commit()
+            return super().extract(ad)
+
+    _run(db, tmp_path, FakeHeading(), RemovedWhileReading())
+
+    assert "unexpectedly" not in caplog.text
+    assert latest_request(db, me, "job_read") is None  # went with the job
+
+
+def test_job_read_removed_during_the_heading_skips_the_facts(db, tmp_path, me):
+    from job_finder.db.added import remove_added
+
+    added = _add(db, me)
+
+    class RemovedWhileNaming(FakeHeading):
+        def read_heading(self, text: str) -> tuple[Heading, Usage]:
+            assert remove_added(db, me, added.decision_id) == "removed"
+            db.commit()
+            return super().read_heading(text)
+
+    extractor = FakeExtractor()
+    _run(db, tmp_path, RemovedWhileNaming(), extractor)
+
+    assert extractor.titles == []  # no paid call for a job that is gone
+
+
+def test_try_again_keeps_facts_already_read(db, tmp_path, me):
+    from job_finder.db.added import read_again
+
+    added = _add(db, me)
+    _run(db, tmp_path, FakeHeading(ExtractionInvalid("bad", USAGE)), FakeExtractor())
+    assert read_again(db, me, added.decision_id, at=NOW) == "queued"
+    db.commit()
+    extractor = FakeExtractor()
+
+    _run(db, tmp_path, FakeHeading(), extractor)
+
+    assert extractor.titles == []  # the stored facts are the same prompt's: kept
+    assert latest_facts(db, added.posting_id) == ai_facts()
+    request = latest_request(db, me, "job_read")
+    assert request is not None and request.status == "done"
+
+
+def test_try_again_reads_facts_of_an_older_prompt(db, tmp_path, me):
+    from job_finder.db.added import read_again
+
+    added = _add(db, me)
+    old = FakeExtractor()
+    old.prompt_version = "extract-old"
+    _run(db, tmp_path, FakeHeading(ExtractionInvalid("bad", USAGE)), old)
+    assert read_again(db, me, added.decision_id, at=NOW) == "queued"
+    db.commit()
+    extractor = FakeExtractor()
+
+    _run(db, tmp_path, FakeHeading(), extractor)
+
+    assert extractor.titles == ["Linux rendszergazda"]
+
+
+def test_job_read_ai_down_skips_the_facts_call(db, tmp_path, me):
+    added = _add(db, me)
+    extractor = FakeExtractor()
+
+    _run(
+        db,
+        tmp_path,
+        FakeHeading(ExtractorUnavailable("HTTP 401", fatal=True)),
+        extractor,
+    )
+
+    assert extractor.titles == []  # a rejected key fails the second call too
+    assert _posting(db, added.posting_id)["title"] == "Rendszergazda"  # fallback
+    request = latest_request(db, me, "job_read")
+    assert request is not None and request.error == "added.error.unread"

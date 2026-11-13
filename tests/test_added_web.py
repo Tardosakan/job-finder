@@ -277,7 +277,7 @@ def test_add_page_has_the_form(client):
 
     assert response.status_code == 200
     soup = BeautifulSoup(response.text, "html.parser")
-    assert soup.select_one("textarea[name=text][maxlength='30000']") is not None
+    assert soup.select_one("textarea[name=text]:not([maxlength])") is not None
     assert soup.select_one("input[name=link][type=url]") is not None
     assert "Add a job" in soup.get_text()
 

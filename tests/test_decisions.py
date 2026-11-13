@@ -190,3 +190,24 @@ def test_clear_decisions_leaves_other_profiles(db, profile):
     other = like(db, 2, 1)
     assert clear_decisions(db, profile, include_applied=True) == 1
     assert [r["id"] for r in all_decisions(db, 2)] == [other]
+
+
+def test_undo_last_skips_jobs_added_by_hand(db, profile):
+    from job_finder.db.added import add_job
+
+    swiped = like(db, profile, 1)
+    added = add_job(db, profile, text="Rendszergazda\n\nA pasted ad.", link=None, at=AT)
+
+    # Adding a job is not a swipe: the last swipe can still be undone.
+    assert undo_last(db, profile, swiped) is True
+    # The added job's own like is the newest of its kind, so it can go too.
+    assert undo_last(db, profile, added.decision_id) is True
+
+
+def test_undo_last_added_job_refused_behind_a_newer_one(db, profile):
+    from job_finder.db.added import add_job
+
+    first = add_job(db, profile, text="Egy\n\nA pasted ad.", link=None, at=AT)
+    add_job(db, profile, text="Kettő\n\nAnother pasted ad.", link=None, at=AT)
+
+    assert undo_last(db, profile, first.decision_id) is False

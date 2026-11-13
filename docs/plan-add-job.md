@@ -282,3 +282,9 @@ Built 2026-11-13 on `feat/add-job` (`9c5a6cc..0521ea2`), merged as `7076896`, de
 - Final: minor (deferred): adding a job makes it the newest decision, so Undo of the last feed swipe is refused until the next swipe.
 - Final: minor (deferred): an API-key rejection still makes the second (facts) call.
 - Final: minor (deferred): textarea maxlength counts UTF-16 units, the server code points (emoji-heavy pastes cut a little early in the browser).
+- 2026-11-14, the six deferred minors fixed on `fix/add-job-minors`: over the cap the row
+  takes the paste's first line as its title; a removal mid-read is a cancel (and a removal
+  during the title read skips the facts call); Try again keeps ok facts of the same prompt
+  version; an unreachable AI (or a rejected key) skips the second call; Undo counts swipes
+  and added jobs apart (`undo_last`); the textarea has no `maxlength` (the server's
+  "too long" shows under the form). Tests in `test_worker_added.py`, `test_decisions.py`.

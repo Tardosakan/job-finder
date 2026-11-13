@@ -8,8 +8,10 @@
    facts (docs/plan-add-job.md). Saved with a warning when too short for a CV. #}
 <form class="added-form" data-added data-min="{{ min_chars }}">
   <p class="added-form__intro">{{ t("added.intro") }}</p>
+  {# No maxlength: the browser counts an emoji as two and would cut a paste early; the
+     server checks the length and its "too long" shows under the form. #}
   <label class="cv-field"><span class="cv-field__label">{{ t("added.text_label") }}</span>
-    <textarea name="text" rows="12" maxlength="{{ max_chars }}" required></textarea></label>
+    <textarea name="text" rows="12" required></textarea></label>
   <p class="added-form__count" aria-live="polite"><span data-count></span>
     <span class="added-form__short" data-short hidden>{{ t("added.short") }}</span></p>
   <label class="cv-field"><span class="cv-field__label">{{ t("added.link_label") }}</span>
