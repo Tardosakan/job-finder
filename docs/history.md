@@ -4,6 +4,29 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — Add a job by hand deployed (server + web, schema 15)
+
+- **Why:** share-to-app was dropped (a shared link can't be read reliably: LinkedIn needs
+  a login); the only reason to bring an outside job in is a tailored CV. Design
+  `docs/superpowers/specs/2026-11-13-add-job-by-hand-design.md`, plan + Log (rulings,
+  deferred minors) `docs/plan-add-job.md`.
+- **Built:** Saved → "Add a job" (`/saved/add`): paste the whole ad and an optional link;
+  it is saved as a like at once, the worker reads its title and company (a new small
+  Haiku call) and its facts, and "Make CV" works as for any saved job. Edit (title,
+  company), Remove (not once applied), Try again. Pasted jobs are owned by one account
+  and never reach a feed, dedup or the collector. `fallback_title()` written by Claude at
+  the author's request. Final review (fresh reviewer): 0 Critical, 2 Important (swipe
+  reports and `swipes --clear` counted or deleted added jobs; Try again never re-read a
+  fallback title), both fixed.
+- **Deployed** `7076896` at ~19:30: timers, web and worker stopped; backup with the old
+  code → `/srv/job-finder-backups/job-finder-2026-11-13.db` (19:24, schema 14);
+  `git pull`, `uv sync --frozen`, 1786 tests passed on the Asus, `init` → schema 15; all
+  four units active. Checked on the phone (browser): a real ad pasted, title and company
+  read right.
+- **Rollback target:** server `1bdc5b8` plus `/srv/job-finder-backups/job-finder-2026-11-13.db`
+  (taken 19:24, before the migration).
+- **Next here:** the Android screens (`docs/plan-android-step-18.md`, not written yet).
+
 ## 2026-11-13 — Notifications on its own screen (app only)
 
 - **Built and installed:** app `b1e07fd`. Me's Notifications card became a bell item

@@ -370,7 +370,8 @@ names.
    *Done 2026-10-22: `docs/plan-ranking-families.md`, `docs/plan-ad-age.md`.*
 3. ~~**Share-to-app** (8d).~~ *Dropped 2026-11-13 (a link can't be read reliably); replaced
    by **Add a job by hand**: paste a whole ad into Saved to make a CV for it,
-   `docs/superpowers/specs/2026-11-13-add-job-by-hand-design.md`.*
+   `docs/superpowers/specs/2026-11-13-add-job-by-hand-design.md`. Server + web done and
+   deployed 2026-11-13 (`docs/plan-add-job.md`, schema 15); Android next (step 18).*
 4. **Design pass:** a design system, mockups of every existing and planned screen, then a
    restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
    **filter settings screen**: the profile's wanted job types (role families), and later

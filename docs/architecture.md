@@ -109,13 +109,25 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (`MIRROR_PROMPT`, `CV_MIRROR_VERSION`) and skips a field changed in the target since.
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
-  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; only `cv_*` calls count), logs every call
+  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; `cv_*`, `filters_draft` and `job_read` calls count), logs every call
   in `ai_calls`, stores drafts in `master_cvs`; a row left `running` by a crash is failed
   on the next start. Never migrates; refuses an old schema. 9c: `cv_tailor` (writes a
   tailored CV for a like, renders it) and `cv_render` (after an edit and Approve; a failed
   render returns the CV to `draft`), and `expire()` on start and between requests.
   9d: every render takes the account's photo at that moment (`_draw()`; one Typst can't
   read is left out with a warning).
+- **Jobs added by hand** (2026-11-13, `docs/plan-add-job.md`): `db/added.py` — a pasted
+  ad saved as a posting with `source = 'added'` and its account in `owner_id` (schema 15),
+  its text in `posting_details` and a like made on save (`add_job()`), `set_heading()`
+  (the author's edit, `title_edited = 1`), `remove_added()`, `read_again()`,
+  `reading_states()`, `drop_orphans()` (the worker's hourly cleanup after an Undo). Every
+  collector, feed and dedup query has `owner_id IS NULL`; `_LIVE` keeps owned postings
+  live. `extract/heading.py` (`ClaudeHeadingReader`, `HEADING_VERSION`): title and company
+  from the paste. The worker's `job_read` reads them (unless `title_edited`), then the
+  facts with the unchanged extractor (`facts_for(families)`); a failed title read falls
+  back to `added_title.fallback_title()`. Web: `/saved/add` (`added.html`, `added.js`),
+  `POST /api/added`, `/api/added/{id}/heading|read|remove`; `/api/saved` rows carry
+  `added` and `reading`.
 - `web/tailored.py` (9c) — the tailored CV on the phone: its stage on Saved, the check
   screen's view (`check()`: marks against the current approved master, `can_approve`),
   `pdf_filename()`. The web app queues `cv_tailor`/`cv_render` and serves the stored PDF;

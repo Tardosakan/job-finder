@@ -256,7 +256,7 @@ posting that the worker's hourly cleanup deletes. The web Saved page has no deta
 
 ## Log
 
-Built 2026-11-13 on `feat/add-job` (`9c5a6cc..0521ea2`), not merged yet. Rulings and the final review, from the build ledger:
+Built 2026-11-13 on `feat/add-job` (`9c5a6cc..0521ea2`), merged as `7076896`, deployed the same evening (schema 15; checked on the phone). Rulings and the final review, from the build ledger:
 
 - Ruling: set_heading from the worker must not overwrite an author-edited title — the worker sets the heading only while title = '' (T3 test "keeps an edited title") — if wrong, an AI title replaces nothing the author typed, low cost.
 - Task 2: Ruling: _promote_reposts left unfiltered — it only walks postings that have duplicates, and owned postings can no longer be marked or be marked against — none if wrong beyond a wasted row.
