@@ -13,7 +13,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 
 ## Where we are (2026-11-14, Android step 18 done)
 
-- **Live:** server `7076896` (schema 15) on the Asus, unchanged. App `main` `91e62d0`:
+- **Live:** server `f68bb47` (schema 15) on the Asus since 2026-11-14: add-job's six
+  deferred minors fixed (rollback `7076896`, no migration). App `main` `91e62d0`:
   Saved's "＋ Add job" (paste an ad, Paste button, the count or "too short for a CV"),
   an added row's "Reading the ad…", Try again and ⋮ Edit / Remove, a tap opens its detail;
   no Me icon on Saved and Filters. Checked on the phone. Rollback: app `b1e07fd`.
@@ -26,10 +27,10 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
   (item 11).
-- **Next:** the Android portfolio editor (item 8), the deferred minors (steps 16/17/18,
-  add-job), a second README screenshot. Mine, no code: results in the master CV.
+- **Next:** the Android deferred minors (steps 16/17/18; needs the app repo), a second
+  README screenshot. The Android portfolio editor already works (checked 2026-11-14). Mine, no code: results in the master CV.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
-  `docs/plan-android-step-18.md`, `docs/plan-add-job.md`, `docs/plan-android-step-17.md`,
+  `docs/plan-android-step-18.md`, `docs/plan-android-step-17.md`,
   `docs/plan-android-step-16.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
 
 ## Setup and commands

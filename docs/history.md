@@ -4,6 +4,14 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-14 — Add-job deferred minors fixed and deployed
+
+- `f68bb47` on the Asus (web + worker restarted, no migration, schema 15). Rollback:
+  `7076896`. The six deferred minors from `docs/plan-add-job.md`'s Log: the over-cap
+  title, removal mid-read as a cancel, Try again keeps ok facts, no second call when the
+  AI is down, Undo counts swipes and added jobs apart, no textarea `maxlength`. Checked:
+  the add form opens on the phone. Server-side, so the app gets fixes 1–5 as well.
+
 ## 2026-11-13 — Where we were after adding a job by hand (from CLAUDE.md)
 
 - **Live on the Asus:** `7076896` (schema 15): Saved → "Add a job" — paste a whole ad

@@ -406,8 +406,8 @@ names.
    classic Hungarian layout, birth date + licence, the profile-style summary, verb
    bullets. **Rules, portfolio and links** (2026-11-11, `docs/plan-cv-portfolio.md`):
    summary rules without samples, a "Portfólió és linkek" section, Opus writes the CVs,
-   a root said twice is caught. Open: results in the master CV; the Android editor for
-   the portfolio.
+   a root said twice is caught. Open: results in the master CV. (The Android portfolio editor works,
+   checked 2026-11-14.)
 9. **The author's phone list (2026-10-29)**, after step 13 (`docs/plan-android-step-13.md`):
    in-app **Filters** (pick job types: a server endpoint that saves them; built as step 14,
    `docs/plan-android-step-14.md`, 2026-10-29); the **CV**: one
