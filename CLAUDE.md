@@ -11,11 +11,12 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-13, marked-applied notification deployed)
+## Where we are (2026-11-13, Notifications on its own screen)
 
-- **Live on the Asus:** `main` `1b60fa4` (the marked-applied notification; schema 14);
-  app `6de4cb1`. Rollback: server `79b579b` and the pre-migration backup
-  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `a728b84`. Details: the top of
+- **Live on the Asus:** `main` `1b60fa4` (schema 14), unchanged. App `b1e07fd`: the
+  Morning and Applied switches moved from Me to a Notifications screen (a bell item on
+  Me); checked on the phone. Rollback: server `79b579b` and the pre-migration backup
+  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `6de4cb1`. Details: the top of
   `docs/history.md`.
 - **To check on 2026-11-14:** after 8:00, "New jobs are in" comes **without opening the
   app**. On 11-13 it came only at 19:30: the 15-minute looks never ran from 00:44, the
@@ -25,8 +26,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   `dumpsys jobscheduler io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application (a confirmation forwarded by hand is skipped: sender and DKIM change).
-- **Next:** pick from `docs/roadmap.md` §8 (item 10's other notifications, item 11). The
-  README still lacks made-up names in the alert fixtures and a second screenshot.
+- **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
+  (item 11).
+- **Next:** pick from `docs/roadmap.md` §8: the design system/mockups/restyle (item 4),
+  the CV leftovers (item 8: photo, results, portfolio editor), share-to-app, the README
+  (made-up names in the alert fixtures, a second screenshot).
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
   `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
   `docs/plan-filters-form.md` and `docs/plan-ci.md`.

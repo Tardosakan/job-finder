@@ -4,6 +4,35 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — Notifications on its own screen (app only)
+
+- **Built and installed:** app `b1e07fd`. Me's Notifications card became a bell item
+  ("Notifications", "Morning and Applied") after Photo; it opens a Notifications screen
+  with the same two On | Off switches (`ui/me/NotificationsScreen.kt`, `NotificationsKey`
+  on top of Me). No server change. Checked on the phone by the author.
+- **Decided (the author):** no more notifications and no more sources until the author
+  asks (roadmap §8 items 10, 11).
+
+## 2026-11-13 — Where we were when the marked-applied notification was deployed (from CLAUDE.md)
+
+- **Live on the Asus:** `main` `1b60fa4` (the marked-applied notification; schema 14);
+  app `6de4cb1`. Rollback: server `79b579b` and the pre-migration backup
+  `/srv/job-finder-backups/job-finder-2026-11-12.db`, app `a728b84`. Details: the top of
+  `docs/history.md`.
+- **To check on 2026-11-14:** after 8:00, "New jobs are in" comes **without opening the
+  app**. On 11-13 it came only at 19:30: the 15-minute looks never ran from 00:44, the
+  phone blocking the app's background network (`APP_BACKGROUND` plus a Samsung block;
+  battery was already Unrestricted). If it fails again: phone on the cable, read
+  `adb shell dumpsys usagestats` (NOTIFICATION_INTERRUPTION times) and
+  `dumpsys jobscheduler io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+- **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
+  application (a confirmation forwarded by hand is skipped: sender and DKIM change).
+- **Next:** pick from `docs/roadmap.md` §8 (item 10's other notifications, item 11). The
+  README still lacks made-up names in the alert fixtures and a second screenshot.
+- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
+  `docs/plan-android-step-17.md`, `docs/plan-android-step-16.md`,
+  `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+
 ## 2026-11-13 — Where we were when the morning notification was deployed (from CLAUDE.md)
 
 - **Live on the Asus:** `main` `79b579b` (the morning notification; schema 13, no
