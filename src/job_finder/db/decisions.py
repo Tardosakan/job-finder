@@ -144,7 +144,8 @@ def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     """The likes, newest first; closed ads stay, they were the user's choice."""
     return conn.execute(
         "SELECT d.id AS decision_id, d.decided_at, d.applied_at, d.applied_by,"
-        " d.score, p.id AS posting_id, p.title, p.company, p.url, p.closed_at"
+        " d.score, p.id AS posting_id, p.title, p.company, p.url, p.closed_at,"
+        " p.owner_id IS NOT NULL AS added"
         " FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.profile_id = ? AND d.swipe = 'like'"
         " ORDER BY d.id DESC",

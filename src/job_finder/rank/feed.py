@@ -86,6 +86,27 @@ def active_job(
     )
 
 
+def added_job(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    posting_id: int,
+    prefs: Sequence[Preference],
+    *,
+    now: datetime,
+) -> FeedJob | None:
+    """The account's own hand-added job, ranked as a feed job would be; else None."""
+    rows = [
+        row
+        for row in postings_with_ad(conn, [posting_id])
+        if row["owner_id"] == profile_id
+    ]
+    if not rows:
+        return None
+    return _feed_job(
+        conn, rows[0], prefs, today=now.date(), families=families_read(conn)
+    )
+
+
 def current_rankings(
     conn: sqlite3.Connection, as_of: Mapping[int, date], prefs: Sequence[Preference]
 ) -> dict[int, Ranking]:

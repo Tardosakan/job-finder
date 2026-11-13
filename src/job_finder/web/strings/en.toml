@@ -254,6 +254,15 @@ cv_ready = "CV ready"
 open_pdf = "Open PDF"
 empty_title = "Nothing saved yet"
 empty = "Jobs you mark Interested appear here."
+added_job = "Added job"
+
+[added]
+blank = "Paste the ad first."
+too_long = "That's too long: at most 30,000 characters."
+bad_link = "The link must start with http:// or https://."
+bad_heading = "The title must be 1 to 200 characters, the company at most 200."
+busy = "The ad is being read already."
+applied = "An applied job stays: it can't be removed."
 
 [saved.count]
 one = "{n} job"

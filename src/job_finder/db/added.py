@@ -13,6 +13,17 @@ from typing import Literal, NamedTuple
 from job_finder.db.requests import queue_request
 
 SOURCE = "added"
+MAX_PASTE_CHARS = 30_000
+
+# Where reading an added job stands: queued, running ("working"), or failed (also a
+# refusal over the cap); a finished read has no state.
+ReadingState = Literal["queued", "working", "failed"]
+_STATES: dict[str, ReadingState] = {
+    "queued": "queued",
+    "running": "working",
+    "failed": "failed",
+    "refused": "failed",
+}
 
 
 class AddedJob(NamedTuple):
@@ -108,6 +119,31 @@ def drop_orphans(conn: sqlite3.Connection) -> int:
         "DELETE FROM postings WHERE owner_id IS NOT NULL AND NOT EXISTS"
         " (SELECT 1 FROM decisions d WHERE d.posting_id = postings.id)"
     ).rowcount
+
+
+def reading_states(
+    conn: sqlite3.Connection, profile_id: int
+) -> dict[int, ReadingState]:
+    """Each added job's reading state by decision id, from its newest job_read request."""
+    rows = conn.execute(
+        "SELECT decision_id, status FROM ai_requests WHERE profile_id = ?"
+        " AND kind = 'job_read' AND decision_id IS NOT NULL ORDER BY id",
+        (profile_id,),
+    ).fetchall()
+    newest = {row["decision_id"]: row["status"] for row in rows}  # later ids win
+    return {d: _STATES[s] for d, s in newest.items() if s in _STATES}
+
+
+def read_again(
+    conn: sqlite3.Connection, profile_id: int, decision_id: int, *, at: datetime
+) -> Literal["queued", "busy", "unknown"]:
+    """Queue another reading of an added job (Try again); not while one is open."""
+    if _owned(conn, profile_id, decision_id) is None:
+        return "unknown"
+    if reading_states(conn, profile_id).get(decision_id) in ("queued", "working"):
+        return "busy"
+    queue_request(conn, profile_id, "job_read", at=at, decision_id=decision_id)
+    return "queued"
 
 
 def added_text(conn: sqlite3.Connection, decision_id: int) -> tuple[int, str] | None:

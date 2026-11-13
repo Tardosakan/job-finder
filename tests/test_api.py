@@ -391,8 +391,11 @@ def test_api_saved_rows_have_exactly_the_apps_fields(client):
         "company",
         "url",
         "cv",
+        "added",
+        "reading",
     }
     assert (row["decision_id"], row["posting_id"]) == (decision_id, first)
+    assert (row["added"], row["reading"]) == (False, None)
     assert (row["stage"], row["applied"]) == ("open", None)
     assert isinstance(row["score"], int)
     assert row["meta"].endswith(f"Saved {short_date(date.today().isoformat())}")
