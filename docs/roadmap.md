@@ -417,8 +417,11 @@ names.
    once a day, a Me switch), `docs/plan-android-step-16.md`. Second done 2026-11-13:
    "Marked applied" when a confirmation email marked a liked job (its own Me switch),
    `docs/plan-android-step-17.md`; its end-to-end test waits for a real confirmation.*
+   *On hold (the author, 2026-11-13): no more notifications until the author asks. The
+   switches moved from Me to their own Notifications screen (a bell item on Me).*
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
-   tech-specific"), stage B/C.
+   tech-specific"), stage B/C. *More sources are on hold until the author asks
+   (2026-11-13).*
 
 Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
 phases 8–11. Every phase follows the usual rules: its own plan, test-first, all five checks,
