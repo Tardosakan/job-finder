@@ -368,7 +368,9 @@ names.
    "What it does"; "Limitations and what's next" brought up to date.*
 2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
    *Done 2026-10-22: `docs/plan-ranking-families.md`, `docs/plan-ad-age.md`.*
-3. **Share-to-app** (8d).
+3. ~~**Share-to-app** (8d).~~ *Dropped 2026-11-13 (a link can't be read reliably); replaced
+   by **Add a job by hand**: paste a whole ad into Saved to make a CV for it,
+   `docs/superpowers/specs/2026-11-13-add-job-by-hand-design.md`.*
 4. **Design pass:** a design system, mockups of every existing and planned screen, then a
    restyle. Built later with the frontend-design plugin and Ponytail lite. Includes a
    **filter settings screen**: the profile's wanted job types (role families), and later
