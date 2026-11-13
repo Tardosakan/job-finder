@@ -4,6 +4,22 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-13 — Android step 18: add a job in the app
+
+- **Built:** Saved's top bar has a filled **"＋ Add job"** button where the Me icon was
+  (Filters lost its Me icon too; Me stays on the Feed). It opens the Add form: a big paste
+  box, Paste (reads the clipboard only when tapped), the count or "too short for a CV"
+  (`pasteHint()`), an optional link; Save waits for the server, then Saved loads again.
+  An added row: an "Added" tag, "Reading the ad…" (polled), "Couldn't read the ad" + Try
+  again, and a ⋮ menu with Edit (title, company) and Remove (asks first; not once
+  applied). A tap on an added row opens its detail without the swipe bar; "Open ad" only
+  with a link. No server change.
+- **Design** `docs/superpowers/specs/2026-11-13-android-add-job-design.md` (the author
+  picked the ⋮ menu on the row, A, and the filled pill out of four mockups); **plan + Log**
+  (rulings, final review, deferred minors) `docs/plan-android-step-18.md`.
+- **App:** `main` `91e62d0` (was `b1e07fd`, the rollback). Server unchanged (`7076896`).
+  Checked on the phone 2026-11-13.
+
 ## 2026-11-13 — Where we were before adding a job by hand (from CLAUDE.md)
 
 - **Live on the Asus:** `main` `1b60fa4` (schema 14), unchanged. App `b1e07fd`: the

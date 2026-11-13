@@ -260,3 +260,29 @@ field (`KeyboardType.Uri`); the error, if any, under the box.
   are". Commit `docs: Android step 18 done`, push; then /graphify . --update.
 
 ## Log
+
+Built 2026-11-13 on the app's `feat/add-job` (`b76cd6c..e1a0d49`), merged as `91e62d0`
+and pushed; checked on the phone (the author: "it works"). Executed inline (the author's
+choice); one fresh reviewer (Opus) at the end: no Critical, 2 Important, 5 Minor. Rulings,
+fixes and deferred minors, from the build ledger:
+
+- Ruling: order changed to T1, T2 prep, T4, T5, then the T2 handover, then T3 — T3 needs pasteHint working and the author writes it; T4/T5 do not depend on it — cost if wrong: none, same commits.
+- Task 4: Ruling: removed ids are kept for the ViewModel's life, not "until the next load that started after" — the server deletes the job, so it never comes back anyway; simpler — cost: none.
+- Task 4: Ruling: the failed-read Try again has its own string saved_read_again ("Try again") and its own line under the row — the row already holds Mark applied and the CV button — cost: one row taller.
+- Task 4: Ruling: add_chars is "%1$s characters" (a formatted number, "1,284") not %1$d — the mockup shows the grouping — cost: none.
+- Task 4: Ruling: SavedScreen/SavedRow take the new callbacks with defaults ({}), so previews and older tests stay — cost: a missed wiring compiles; SavedRoute wires all three.
+- Task 5: Ruling: also openAdWithALink (a positive control, so noOpenAdWithoutALink's 'not found' means something) and anUnreadAddedJobShowsAddedJob (the detail title fallback the plan names) — cost: none.
+- Task 2: Ruling: the author asked Claude to write pasteHint()'s body — not added to CLAUDE.md's "written by me" list — cost: none.
+- Task 3: Ruling: new string add_close "Close" for the ✕ (TalkBack) — the plan's list missed it — cost: none.
+- Task 3: Ruling: Paste puts the clip on a new line after what is there (not glued on) — two pasted parts of one ad stay apart — cost: an extra newline, trimmed by the server only at the ends.
+- Task 3: Ruling: with no server address, Save fails with add_failed (checkNotNull) — the form never opens without Saved having a server anyway — cost: none.
+- Task 3: Ruling: extra tests nothingToSaveSendsNothing, refusalWithoutWordsSaysAddFailed, typingClearsTheError, pasteAddsToTheEnd, saveSendsWhenThereIsAnAd, saveWaitsWhileSaving, tooLongSaysSoAndWaits, theServersWordsShow, closeCloses — each pins one behaviour the plan describes.
+- Task 3: Ruling: Saved's reload on return is LaunchedEffect(Unit) in SavedRoute — relies on Navigation 3 composing only the top entry; to check on the phone (Task 6) — cost if wrong: the new job shows after a pull to refresh.
+- Final: fixed Try again's 409 (already being read) said "An applied job stays" — readAgainWhileBeingReadJustReloads RED→GREEN, suite 499/499 (e1a0d49)
+- Final: fixed ✕/Back while saving cancelled the add and dropped the paste — closeWaitsWhileSaving RED→GREEN (+ BackHandler while saving), suite 499/499 (e1a0d49)
+- Final: fixed (re-graded Minor→Important: a crash) a huge paste in SavedStateHandle could crash on backgrounding — aHugePasteIsNotKeptInTheSavedState RED→GREEN, suite 499/499 (e1a0d49)
+- Final: minor (deferred): save()'s catch for IllegalStateException also catches CancellationException (logs a false fault if the ViewModel is cleared mid-save; now rare, ✕/Back wait).
+- Final: minor (deferred): a reload skipped because a poll's load is in flight can miss the new job or an edited title until the next pull (one round-trip window).
+- Final: minor (deferred): turning the phone closes the Edit/Remove dialogs (editing/confirming use remember, not rememberSaveable).
+- Final: minor (deferred): Paste's coerceToText runs on the main thread and pastes a content:// string for a non-text clip.
+- Final: Ruling: Navigation 3 "only the top entry is composed" (the reload on return) — the reviewer confirmed it with these decorators; the phone check confirms it for real — cost: a pull to refresh.
