@@ -4,6 +4,17 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-14 — Android step 19: the deferred minors of steps 16–18
+
+- App `main` `88ef6e3` (merge of `feat/minors`), installed and checked on the phone.
+  Rollback: app `91e62d0`. No server change. Morning notification: one at a time (a
+  `Mutex`), none while the app is open, the day kept without the permission, its own icon
+  (Feed cards). "Marked applied": no wait for `/api/cv`, one at a time, no news lost
+  without the permission, a check icon. Store errors get their own log line. Add form: a
+  cancelled save is no fault, Paste takes text only. Saved: a reload asked during a load
+  comes after it; Edit/Remove dialogs survive turning the phone. Plan + Log:
+  `docs/plan-android-step-19.md`.
+
 ## 2026-11-14 — Add-job deferred minors fixed and deployed
 
 - `f68bb47` on the Asus (web + worker restarted, no migration, schema 15). Rollback:

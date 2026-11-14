@@ -11,14 +11,13 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-14, Android step 18 done)
+## Where we are (2026-11-14, Android step 19 done)
 
-- **Live:** server `f68bb47` (schema 15) on the Asus since 2026-11-14: add-job's six
-  deferred minors fixed (rollback `7076896`, no migration). App `main` `91e62d0`:
-  Saved's "＋ Add job" (paste an ad, Paste button, the count or "too short for a CV"),
-  an added row's "Reading the ad…", Try again and ⋮ Edit / Remove, a tap opens its detail;
-  no Me icon on Saved and Filters. Checked on the phone. Rollback: app `b1e07fd`.
-  Details: the top of `docs/history.md`; plan + Log `docs/plan-android-step-18.md`.
+- **Live:** server `f68bb47` (schema 15) on the Asus since 2026-11-14 (rollback
+  `7076896`). App `main` `88ef6e3`: step 19, the deferred minors of steps 16–18 (one
+  notification at a time, none while the app is open, own icons, Paste text only, Saved's
+  reload and dialogs). Checked on the phone. Rollback: app `91e62d0`. Details: the top of
+  `docs/history.md`; plan + Log `docs/plan-android-step-19.md`.
 - **To check today (2026-11-14):** after 8:00, "New jobs are in" comes **without opening
   the app**. If it fails again: phone on the cable, read `adb shell dumpsys usagestats`
   (NOTIFICATION_INTERRUPTION times) and `dumpsys jobscheduler io.github.tardosakan.jobfinder`
@@ -27,11 +26,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
   (item 11).
-- **Next:** the Android deferred minors (steps 16/17/18; needs the app repo), a second
-  README screenshot. The Android portfolio editor already works (checked 2026-11-14). Mine, no code: results in the master CV.
+- **Next:** a second README screenshot; step 19's three deferred minors (its Log). The
+  Android portfolio editor already works (checked 2026-11-14). Mine, no code: results in
+  the master CV.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
-  `docs/plan-android-step-18.md`, `docs/plan-android-step-17.md`,
-  `docs/plan-android-step-16.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+  `docs/plan-android-step-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
 
 ## Setup and commands
 
