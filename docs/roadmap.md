@@ -430,6 +430,32 @@ names.
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C. *More sources are on hold until the author asks
    (2026-11-13).*
+12. **Motion pass (Android)** (the author, 2026-11-14; to come back to): a smoother feel.
+   Ideas, best value first: shared element transitions (a job's title flies from
+   Feed/Saved into the detail; `SharedTransitionLayout` around `NavDisplay`), predictive
+   back, haptics at the swipe threshold and the fly-out, `Modifier.animateItem()` on the
+   Saved and Feed lists (stable keys), the card under the top one growing as you drag,
+   shimmer skeletons while loading (`compose-shimmer` or our own), a baseline profile.
+   Later maybe: Lottie for empty/done moments. Today: `CardStack.kt` (spring/tween),
+   `navigation/Transitions.kt` (200 ms slides), `AnimatedVisibility` in `CvSections.kt`.
+13. **Engineering notes** (the author, 2026-11-14; to come back to): show the
+   engineering in the portfolio. Add, small first: (1) `pip-audit` in CI + Dependabot;
+   (2) security headers `nosniff`, `Referrer-Policy`; (3) structured (JSON) logs; (4) a
+   tested backup restore drill (disaster recovery). Then maybe: (5) Claude API cost per
+   day; (6) OpenAPI docs for the JSON API, version tags + changelog; (7) TalkBack labels in
+   the app; (8) a `/security-review` pass written up; (9) Docker. And a README section that
+   maps the common checklist to real files: what is there (Tailscale login per account,
+   CSRF/CSP/X-Frame-Options, `query_only` GETs, migrations, indexes, backups, e2e +
+   performance tests in CI, worker queue, timers, pydantic, upload limits, polite fetching,
+   OnFailure alerts) and what is left out on purpose and why (no passwords: Tailscale
+   identity; no SSRF: add-job takes text; one server + SQLite: no load balancing,
+   replicas, CDN, gateway, tracing). Verify each claim in the code before writing it.
+14. **Testers on iPhone** (the author, 2026-11-14; to come back to): friends with iPhones
+   test the web app (no Mac, so no iOS app). Share the Asus with them in Tailscale
+   (machine sharing, not the whole tailnet); first check with one tester that
+   `Tailscale-User-Login` arrives for a shared-in user. Then `job-finder account login`
+   per tester, Safari → Add to Home Screen, Filters filled first. Before many: a daily
+   limit on Claude work per account (cost). No notifications on the web app.
 
 Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
 phases 8–11. Every phase follows the usual rules: its own plan, test-first, all five checks,

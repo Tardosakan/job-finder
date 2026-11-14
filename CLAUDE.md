@@ -26,7 +26,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
   (item 11).
-- **Next:** a second README screenshot; step 19's three deferred minors (its Log). The
+- **Next:** a second README screenshot; step 19's three deferred minors (its Log). Later: the motion pass, the engineering notes, testers on iPhone (`docs/roadmap.md` §8 items 12–14). The
   Android portfolio editor already works (checked 2026-11-14). Mine, no code: results in
   the master CV.
 - Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
