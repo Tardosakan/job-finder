@@ -456,6 +456,8 @@ names.
    `Tailscale-User-Login` arrives for a shared-in user. Then `job-finder account login`
    per tester, Safari → Add to Home Screen, Filters filled first. Before many: a daily
    limit on Claude work per account (cost). No notifications on the web app.
+   The web app stays the prototype (the author, 2026-11-14): testers only give a review,
+   no catching up with Android. A real iPhone app, if ever, is a proper iOS app.
 
 Phases 1–7 are done (`design.md` §9, as originally numbered). These replace `design.md`'s
 phases 8–11. Every phase follows the usual rules: its own plan, test-first, all five checks,
