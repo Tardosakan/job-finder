@@ -11,26 +11,27 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-14, Android step 19 done)
+## Where we are (2026-11-14, roadmap items 12–14 planned)
 
-- **Live:** server `f68bb47` (schema 15) on the Asus since 2026-11-14 (rollback
-  `7076896`). App `main` `88ef6e3`: step 19, the deferred minors of steps 16–18 (one
-  notification at a time, none while the app is open, own icons, Paste text only, Saved's
-  reload and dialogs). Checked on the phone. Rollback: app `91e62d0`. Details: the top of
-  `docs/history.md`; plan + Log `docs/plan-android-step-19.md`.
-- **To check today (2026-11-14):** after 8:00, "New jobs are in" comes **without opening
-  the app**. If it fails again: phone on the cable, read `adb shell dumpsys usagestats`
-  (NOTIFICATION_INTERRUPTION times) and `dumpsys jobscheduler io.github.tardosakan.jobfinder`
+- **Live:** server `f68bb47` (schema 15) on the Asus (rollback `7076896`). App `main`
+  `88ef6e3` (step 19), checked on the phone (rollback `91e62d0`). Details: the top of
+  `docs/history.md`.
+- **To check (2026-11-14):** after 8:00, "New jobs are in" comes **without opening the
+  app**. If it fails: phone on the cable, `adb shell dumpsys usagestats`
+  (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler io.github.tardosakan.jobfinder`
   (unsatisfied CONNECTIVITY).
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
-- **On hold until I ask:** more notifications (roadmap §8 item 10) and more sources
-  (item 11).
-- **Next:** a second README screenshot; step 19's three deferred minors (its Log). Later: the motion pass, the engineering notes, testers on iPhone (`docs/roadmap.md` §8 items 12–14). The
-  Android portfolio editor already works (checked 2026-11-14). Mine, no code: results in
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+- **Next:** a second README screenshot; step 19's three deferred minors (its Log); step
+  17's minor 5 (a server CHECK for `applied_by`/`applied_at`). Mine, no code: results in
   the master CV.
-- Priority order and small open items: `docs/roadmap.md` §8; deferred minors: the Logs of
-  `docs/plan-android-step-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`.
+- **Later (planned 2026-11-14, `docs/roadmap.md` §8):** 12 the motion pass (Android); 13
+  the engineering notes (small security/ops adds + a README section); 14 testers on
+  iPhone through the web app. The web app stays the prototype; a real iPhone app, if
+  ever, is a proper iOS app (no Mac now).
+- Deferred minors: the Logs of `docs/plan-android-step-19.md`, `docs/plan-filters-form.md`
+  and `docs/plan-ci.md`.
 
 ## Setup and commands
 
