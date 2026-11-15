@@ -11,25 +11,27 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-14, roadmap items 12–14 planned)
+## Where we are (2026-11-15, second README screenshot)
 
 - **Live:** server `f68bb47` (schema 15) on the Asus (rollback `7076896`). App `main`
-  `88ef6e3` (step 19), checked on the phone (rollback `91e62d0`). Details: the top of
-  `docs/history.md`.
-- **To check (2026-11-14):** after 8:00, "New jobs are in" comes **without opening the
-  app**. If it fails: phone on the cable, `adb shell dumpsys usagestats`
-  (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler io.github.tardosakan.jobfinder`
-  (unsatisfied CONNECTIVITY).
+  `88ef6e3` (step 19), checked on the phone (rollback `91e62d0`). Since then only docs
+  (`f368c3f`) and an app preview change (`8bc9523`), nothing to deploy. Details: the top
+  of `docs/history.md`.
+- **Done 2026-11-15:** the README's second screenshot (Saved + Filters,
+  `docs/img/phone-saved-filters.png`, from the app's previews; Filters' sample places
+  are now Budapest, Pest megye).
+- **To check (from 2026-11-14, result not written down yet):** after 8:00, "New jobs are
+  in" comes **without opening the app**. If it fails: phone on the cable, `adb shell
+  dumpsys usagestats` (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler
+  io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** step 19's three deferred minors (its Log); step
-  17's minor 5 (a server CHECK for `applied_by`/`applied_at`). Mine, no code: results in
-  the master CV.
-- **Later (planned 2026-11-14, `docs/roadmap.md` §8):** 12 the motion pass (Android); 13
-  the engineering notes (small security/ops adds + a README section); 14 testers on
-  iPhone through the web app. The web app stays the prototype; a real iPhone app, if
-  ever, is a proper iOS app (no Mac now).
+- **Next:** step 19's three deferred minors (its Log); step 17's minor 5 (a server CHECK
+  for `applied_by`/`applied_at`). Mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
+  notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
+  open items" 7, 8, 10, 11).
 - Deferred minors: the Logs of `docs/plan-android-step-19.md`, `docs/plan-filters-form.md`
   and `docs/plan-ci.md`.
 
