@@ -11,15 +11,16 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-15, second README screenshot)
+## Where we are (2026-11-15, the minors of steps 17 and 19)
 
-- **Live:** server `f68bb47` (schema 15) on the Asus (rollback `7076896`). App `main`
-  `88ef6e3` (step 19), checked on the phone (rollback `91e62d0`). Since then only docs
-  (`f368c3f`) and an app preview change (`8bc9523`), nothing to deploy. Details: the top
-  of `docs/history.md`.
-- **Done 2026-11-15:** the README's second screenshot (Saved + Filters,
-  `docs/img/phone-saved-filters.png`, from the app's previews; Filters' sample places
-  are now Budapest, Pest megye).
+- **Live:** server `be15b9d` (schema 16) on the Asus (rollback `f68bb47` + the backup
+  `job-finder-2026-11-15.db` from 15:39: the old code refuses schema 16). App `main`
+  `90e542e`, checked on the phone (rollback `8bc9523`). Details: the top of
+  `docs/history.md`; plan + Log `docs/plan-minors-17-19.md`.
+- **Done 2026-11-15:** step 17's minor 5 (migration 16: no `applied_by` without
+  `applied_at`) and step 19's three minors (remember first, then post; after a day or more
+  without the permission the first look only remembers; a pull during a quiet load shows
+  its spinner).
 - **To check (from 2026-11-14, result not written down yet):** after 8:00, "New jobs are
   in" comes **without opening the app**. If it fails: phone on the cable, `adb shell
   dumpsys usagestats` (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler
@@ -27,12 +28,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** step 19's three deferred minors (its Log); step 17's minor 5 (a server CHECK
-  for `applied_by`/`applied_at`). Mine, no code: results in the master CV.
+- **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
   notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
   open items" 7, 8, 10, 11).
-- Deferred minors: the Logs of `docs/plan-android-step-19.md`, `docs/plan-filters-form.md`
+- Deferred minors: the Logs of `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md`
   and `docs/plan-ci.md`.
 
 ## Setup and commands

@@ -4,6 +4,43 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-15 — The minors of steps 17 and 19 deployed
+
+- Server `be15b9d` (merge of `feat/minors`, `5e7ed94`): migration 16, two triggers refuse
+  `applied_by` without `applied_at` (a CHECK would need a table rebuild whose `DROP TABLE`
+  cascades); the migration runner keeps a trigger's `BEGIN … END` whole. Deployed on the
+  Asus 2026-11-15 (0 rows to clean; backup `job-finder-2026-11-15.db` 15:39 before it;
+  1797 tests passed there). Rollback: `f68bb47` **with that backup restored**.
+- App `90e542e` (merge of `feat/minors-2`): remember first, then post; after a day or more
+  without the permission the first CV/applied look only remembers (`quietCatchUp()`); a
+  pull during a quiet Saved load shows its spinner and its own answer. Checked on the
+  phone. Rollback `8bc9523`.
+- Plan + Log: `docs/plan-minors-17-19.md`.
+
+## 2026-11-15 — Where we were after the second README screenshot (from CLAUDE.md)
+
+- **Live:** server `f68bb47` (schema 15) on the Asus (rollback `7076896`). App `main`
+  `88ef6e3` (step 19), checked on the phone (rollback `91e62d0`). Since then only docs
+  (`f368c3f`) and an app preview change (`8bc9523`), nothing to deploy. Details: the top
+  of `docs/history.md`.
+- **Done 2026-11-15:** the README's second screenshot (Saved + Filters,
+  `docs/img/phone-saved-filters.png`, from the app's previews; Filters' sample places
+  are now Budapest, Pest megye).
+- **To check (from 2026-11-14, result not written down yet):** after 8:00, "New jobs are
+  in" comes **without opening the app**. If it fails: phone on the cable, `adb shell
+  dumpsys usagestats` (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler
+  io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+- **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
+  application.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+- **Next:** step 19's three deferred minors (its Log); step 17's minor 5 (a server CHECK
+  for `applied_by`/`applied_at`). Mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
+  notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
+  open items" 7, 8, 10, 11).
+- Deferred minors: the Logs of `docs/plan-android-step-19.md`, `docs/plan-filters-form.md`
+  and `docs/plan-ci.md`.
+
 ## 2026-11-14 — Where we were after planning roadmap items 12–14 (from CLAUDE.md)
 
 - **Live:** server `f68bb47` (schema 15) on the Asus (rollback `7076896`). App `main`
