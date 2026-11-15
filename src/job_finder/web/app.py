@@ -37,9 +37,11 @@ from job_finder.db.accounts import (
     account_for_login,
     cv_after_like,
     has_photo,
+    pay_period,
     photo_at,
     photo_of,
     set_cv_after_like,
+    set_pay_period,
     set_photo,
 )
 from job_finder.db.added import (
@@ -101,6 +103,7 @@ from job_finder.db.tailored import (
     tailored_pdf,
 )
 from job_finder.geo import Town, home_town
+from job_finder.pay import PayPeriod
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -201,11 +204,15 @@ _HERE = Path(__file__).parent
 
 
 class SettingsIn(BaseModel):
-    cv_after_like: bool
+    """Only the fields sent change (the web's CV switch sends one, Pay the other)."""
+
+    cv_after_like: bool | None = None
+    pay_period: PayPeriod | None = None
 
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
+    pay_period: PayPeriod
 
 
 class FamiliesIn(BaseModel):
@@ -406,6 +413,7 @@ def create_app(settings: Settings) -> FastAPI:
         sort = sort if sort in SORTS else SORTS[0]
         with reading() as conn:
             result, prefs, home = feed_now(conn, profile_of(request))
+            pay = pay_period(conn, profile_of(request))
             visible = result.visible
             shown, capped = list_rows(visible, sort) if view == "list" else ([], False)
             summary = salary_summary(shown)
@@ -416,7 +424,8 @@ def create_app(settings: Settings) -> FastAPI:
                 result=result,
                 view=view,
                 cards=visible[:FEED_CARDS] if view == "cards" else [],
-                rows=[(job, row_info(job, summary, prefs)) for job in shown],
+                rows=[(job, row_info(job, summary, prefs, pay)) for job in shown],
+                pay_period=pay,
                 summary=summary,
                 sorts=[(s, SORT_LABELS[s]) for s in SORTS],
                 sort=sort,
@@ -431,7 +440,7 @@ def create_app(settings: Settings) -> FastAPI:
         # List's rows as JSON for the Android app; an unknown sort is FastAPI's 422.
         with reading() as conn:
             result, prefs, _ = feed_now(conn, profile_of(request))
-            return feed_out(result, prefs, sort)
+            return feed_out(result, prefs, sort, pay_period(conn, profile_of(request)))
 
     @app.get("/api/jobs/{posting_id}")
     def api_job(request: Request, posting_id: int) -> JobOut:
@@ -446,7 +455,7 @@ def create_app(settings: Settings) -> FastAPI:
                 if job is None or job.ranking.hidden:
                     raise HTTPException(404, t("error.job_gone"))
             (job,) = with_distances([job], home_of(conn, profile_of(request)))
-            return job_out(job)
+            return job_out(job, pay_period(conn, profile_of(request)))
 
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request) -> Response:
@@ -660,11 +669,26 @@ def create_app(settings: Settings) -> FastAPI:
                 ),
             )
 
+    def settings_of(conn: sqlite3.Connection, profile_id: int) -> SettingsOut:
+        return SettingsOut(
+            cv_after_like=cv_after_like(conn, profile_id),
+            pay_period=pay_period(conn, profile_id),
+        )
+
+    @app.get("/api/settings")
+    def api_settings_now(request: Request) -> SettingsOut:
+        with reading() as conn:
+            return settings_of(conn, profile_of(request))
+
     @app.post("/api/settings")
     def api_settings(request: Request, change: SettingsIn) -> SettingsOut:
+        profile_id = profile_of(request)
         with writing() as conn:
-            set_cv_after_like(conn, profile_of(request), change.cv_after_like)
-        return SettingsOut(cv_after_like=change.cv_after_like)
+            if change.cv_after_like is not None:
+                set_cv_after_like(conn, profile_id, change.cv_after_like)
+            if change.pay_period is not None:
+                set_pay_period(conn, profile_id, change.pay_period)
+            return settings_of(conn, profile_id)
 
     # ---- The CV photo: stored here, put into the PDF by the worker.
 
