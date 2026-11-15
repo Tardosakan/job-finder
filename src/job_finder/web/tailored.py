@@ -120,6 +120,8 @@ class SavedCv(BaseModel):
     tailored_id: int | None
     pdf_name: str | None  # the file's name, only for an approved CV (the app's picker)
     pdf_size: int | None  # its bytes, likewise (the picker must report a file's size)
+    approved_at: str | None  # ISO time, likewise: the picker's "modified" (a site's
+    # upload script may refuse a file without one, as profession.hu's did)
 
 
 def saved_cv(
@@ -131,6 +133,7 @@ def saved_cv(
     title: str | None,
     company: str | None,
     pdf_size: int | None,
+    approved_at: str | None,
 ) -> SavedCv:
     text = None
     if state.stage in ("failed", "refused"):
@@ -142,6 +145,7 @@ def saved_cv(
         tailored_id=state.tailored_id,
         pdf_name=pdf_filename(title, company) if approved else None,
         pdf_size=pdf_size if approved else None,
+        approved_at=approved_at if approved else None,
     )
 
 

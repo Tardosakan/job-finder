@@ -22,8 +22,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   without the permission the first look only remembers; a pull during a quiet load shows
   its spinner).
 - **Checked 2026-11-15:** "New jobs are in" came after 8:00 without opening the app.
-- **In progress:** small open item 12 (`docs/roadmap.md`), the picker's names and the
-  profession.hu upload: built, waiting for the Asus deploy and the phone test.
+- **Done 2026-11-15:** small open item 12 (`docs/roadmap.md`): the picker's names and the
+  profession.hu upload (the picker row lacked a size and a date). To deploy: server
+  first, then the app.
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).

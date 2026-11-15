@@ -591,15 +591,17 @@ Each is too small for its own phase; fix one when it is next to other work.
     for display); `ongoing()` trusts the import to put a lone year in `end` (an import
     prompt line could say so).
 12. **Approved CVs in the file picker: names and the profession.hu upload** (the author,
-    2026-11-15). *Built 2026-11-15 (branch `feat/picker-cv`, both repos); the upload
-    waits for the phone test.*
+    2026-11-15). *Done 2026-11-15 (`feat/picker-cv`, `fix/picker-date`, both repos).*
     - **Names:** decided: "<job title> - <company>.pdf" (`pdf_filename()`), each part
       cut to 40 characters at a word (`shorten()`); the person's name is gone from it.
       The picker and the employer see the same name.
-    - **Upload:** Logcat showed no error at all. Likely cause: the picker row had no
-      `COLUMN_SIZE`, so Chrome took the CV for an empty file. The server now sends
-      `pdf_size` on each saved CV, and the app puts it in the row. If the upload still
-      fails, next suspect: `openDocument()` downloads only when opened.
+    - **Upload:** Logcat showed no error at all. A test page (a file input that prints
+      what Chrome hands the site) showed the picked CV without a size at first, then
+      without a "modified" date (0, the year 1970) while a saved copy had one.
+      profession.hu's upload ignores such a file. The server now sends `pdf_size` and
+      `approved_at` on each saved CV, and the picker row carries both
+      (`COLUMN_SIZE`, `COLUMN_LAST_MODIFIED`). Checked on the phone with "now" as the
+      date before the real one was wired in.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

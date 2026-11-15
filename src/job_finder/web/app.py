@@ -488,6 +488,7 @@ def create_app(settings: Settings) -> FastAPI:
                 title=job["title"],
                 company=job["company"],
                 pdf_size=cv.pdf_size if cv else None,
+                approved_at=cv.approved_at if cv else None,
             )
             for job in jobs
         }
