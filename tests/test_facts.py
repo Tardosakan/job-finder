@@ -4,6 +4,7 @@ from typing import Any
 
 import pydantic
 import pytest
+from factories import ai_facts
 
 from job_finder.extract.facts import (
     FACTS_SCHEMA,
@@ -230,3 +231,30 @@ def test_role_family_parsed():
 
 def test_card_facts_have_no_role_family():
     assert card_facts(posting()).role_family is None
+
+
+# ---- weekly_hours (extract-v6) ---------------------------------------------
+
+
+def test_facts_without_weekly_hours_still_load():
+    facts = Facts.model_validate(ai_facts().model_dump(exclude={"weekly_hours"}))
+    assert facts.weekly_hours is None
+
+
+def test_schema_always_asks_for_weekly_hours():
+    assert "weekly_hours" in facts_schema(())["required"]
+    assert "weekly_hours" in facts_schema(("software development",))["required"]
+
+
+@pytest.mark.parametrize("value", [0, 81, -5])
+def test_implausible_weekly_hours_are_dropped(value):
+    assert ai_facts(weekly_hours=value).weekly_hours is None
+
+
+def test_plausible_weekly_hours_are_kept():
+    assert ai_facts(weekly_hours=20).weekly_hours == 20
+
+
+def test_schema_has_no_defaults():
+    # Strict structured outputs: every property required, none with a default.
+    assert all("default" not in prop for prop in FACTS_SCHEMA["properties"].values())

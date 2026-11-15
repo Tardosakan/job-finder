@@ -124,8 +124,14 @@ def test_500_is_nonfatal_unavailable():
     assert not exc.value.fatal
 
 
-def test_prompt_version_is_v5():
-    assert PROMPT_VERSION == "extract-v5"
+def test_prompt_version_is_v6():
+    assert PROMPT_VERSION == "extract-v6"
+
+
+def test_prompt_explains_weekly_hours():
+    # v6: daily hours × 5, a range's lower end, flexible → null.
+    assert "weekly_hours" in SYSTEM_PROMPT
+    assert "napi 4 óra" in SYSTEM_PROMPT
 
 
 def test_prompt_marks_either_or_languages_required():
