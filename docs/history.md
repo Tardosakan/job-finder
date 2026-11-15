@@ -4,6 +4,12 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-15 — "Marked applied" checked end to end
+
+- A real profession.hu application: its confirmation email marked the liked job applied,
+  the phone showed one "Marked applied" notification, and a tap opened Saved. The last
+  open check of `docs/plan-android-step-17.md`.
+
 ## 2026-11-15 — The picker's Recent view
 
 - App `1023a62` (`feat/picker-recents`): the picker's root sets `FLAG_SUPPORTS_RECENTS`

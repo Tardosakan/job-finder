@@ -18,8 +18,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   `docs/history.md`.
 - **Done 2026-11-15:** small open item 10: approved CVs in the file picker's "Recent"
   view (root flags `SUPPORTS_RECENTS` + `LOCAL_ONLY`, `recentFiles()`: newest 10 dated).
-- **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
-  application.
+- **Checked 2026-11-15:** the "Marked applied" end-to-end test with a real profession.hu
+  application (marked by the email, notification came, a tap opened Saved).
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
 - **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
