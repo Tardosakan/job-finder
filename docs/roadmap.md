@@ -572,9 +572,10 @@ Each is too small for its own phase; fix one when it is next to other work.
    (`job_finder/__init__.py`) exits quietly on a closed pipe.*
 7. **The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
    liked ads 30–60 days old get pushed down, move the first step to 45–60 days.
-8. **A `weekly_hours` fact** for part-time hourly jobs, so the card can show their monthly
-   estimate (`docs/plan-restyle.md`, R4, "Salary, hourly jobs"). A prompt change: optional
-   `Facts` field, `PROMPT_VERSION` bump, re-read, fact check.
+8. ~~**A `weekly_hours` fact** for part-time hourly jobs.~~ *Done 2026-11-15, grown into
+   a pay setting (`docs/plan-pay-period.md`): `extract-v6` reads the weekly hours, and
+   every salary shows per hour, week, month or year as the profile picks (Me → Pay, the
+   phone's Settings), marked ≈ when worked out.*
 9. ~~**Feed requests at the same time slow each other down far too much**~~ (found by the
    load test, 2026-11-11, `tests/performance/locustfile.py`). *Fixed 2026-11-11: Python's
    sqlite3 lets go of the GIL on every row and takes it back, so feeds read in threads at
