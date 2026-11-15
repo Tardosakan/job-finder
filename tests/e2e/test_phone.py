@@ -70,3 +70,32 @@ def test_pay_switch_shows_at_once_and_is_kept(phone: Page) -> None:
     expect(phone.locator('[data-pay-choice="month"]')).to_have_attribute(
         "aria-pressed", "false"
     )
+
+
+def test_pay_two_quick_taps_end_on_the_last(phone: Page) -> None:
+    # The Week save is held and then fails after the Year tap: Year stays, no "Not saved",
+    # and the server ends on Year.
+    held = []
+
+    def answer(route) -> None:
+        if not held:
+            held.append(route)  # answered later, below
+        else:
+            route.continue_()
+
+    phone.goto("/me")
+    phone.route("**/api/settings", answer)
+    phone.locator('[data-pay-choice="week"]').click()
+    phone.locator('[data-pay-choice="year"]').click()
+    phone.wait_for_timeout(300)  # the Year request, if sent, is answered by now
+    held[0].fulfill(status=500, body="")
+    phone.wait_for_timeout(300)
+    expect(phone.locator('[data-pay-choice="year"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(phone.locator("[data-pay-message]")).to_have_text("")
+    phone.unroute("**/api/settings")
+    phone.reload()
+    expect(phone.locator('[data-pay-choice="year"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )

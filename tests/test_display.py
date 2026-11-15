@@ -1025,3 +1025,9 @@ def test_with_distances_stamps_each_job(db):
     assert kms[1] is not None and 190 < kms[1] < 200
     assert kms[2:] == [None, None]
     assert [j.view.distance_km for j in with_distances([near], None)] == [None]
+
+
+def test_card_hours_tag_without_employment_shows_only_the_hours(db):
+    # No employment items: "Hours not stated · 30 h/wk" would contradict itself.
+    job = feed_job(db, ai_facts(weekly_hours=30), employment=())
+    assert card_info(job).facts[-1] == Fact("schedule", "30 h/wk")

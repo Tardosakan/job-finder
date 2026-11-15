@@ -121,7 +121,8 @@ class Facts(BaseModel):
         default=None,
         description="Working hours per week if the ad states them. Daily hours count"
         " × 5 (napi 4 óra → 20). A range counts its lower end (heti 20-30 óra → 20)."
-        " null if not stated or flexible (rugalmas).",
+        " null if not stated, flexible (rugalmas) or a shift pattern without a"
+        " weekly figure (12 órás műszak).",
     )
 
     @field_validator("min_years_experience")

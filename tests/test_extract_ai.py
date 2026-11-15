@@ -134,6 +134,11 @@ def test_prompt_explains_weekly_hours():
     assert "napi 4 óra" in SYSTEM_PROMPT
 
 
+def test_prompt_leaves_shift_patterns_without_weekly_hours():
+    # A "12 órás műszak" is often 3-4 days a week: × 5 would make it 60 h.
+    assert "12 órás műszak" in SYSTEM_PROMPT
+
+
 def test_prompt_marks_either_or_languages_required():
     # v3 regression (#46): "English and German, or English and Italian" read as optional.
     assert "mark each alternative as required" in SYSTEM_PROMPT

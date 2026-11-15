@@ -152,7 +152,9 @@ def card_info(job: FeedJob, pay: PayPeriod = "month") -> CardInfo:
     employment = _employment(employment_items)
     if view.facts.weekly_hours is not None:
         hours = t("card.weekly_hours", hours=view.facts.weekly_hours)
-        employment = f"{employment} · {hours}"
+        # Without employment items the hours say it all ("Hours not stated" would clash).
+        stated = employment != t("hours.unknown")
+        employment = f"{employment} · {hours}" if stated else hours
     if view.place_unclear:
         facts = [Fact("public", t("card.region_unclear"), warn=True)]
     else:

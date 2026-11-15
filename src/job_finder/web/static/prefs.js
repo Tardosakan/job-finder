@@ -48,33 +48,45 @@
     });
   }
 
-  // Me → Pay: how salaries are shown, saved on the server. Pressed at once; a failed
-  // save puts the old choice back and says so.
+  // Me → Pay: how salaries are shown, saved on the server. Pressed at once; the saves go
+  // one at a time in tap order (so the server ends on the last tap), and only the last
+  // tap's answer reaches the switch: a failed last save goes back to what the server has.
   const pays = [...document.querySelectorAll("[data-pay-choice]")];
   const payMessage = document.querySelector("[data-pay-message]");
+  const pressed = () => pays.find((b) => b.getAttribute("aria-pressed") === "true");
   const press = (choice) => {
     for (const button of pays) {
       button.setAttribute("aria-pressed", String(button.dataset.payChoice === choice));
     }
   };
-  for (const button of pays) {
-    button.addEventListener("click", async () => {
-      const before = pays.find((b) => b.getAttribute("aria-pressed") === "true");
-      const want = button.dataset.payChoice;
-      press(want);
-      payMessage.textContent = "";
-      try {
-        const response = await fetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pay_period: want }),
-        });
-        if (!response.ok) throw new Error(String(response.status));
-        press((await response.json()).pay_period);
-      } catch (error) {
-        press(before ? before.dataset.payChoice : "month");
+  let onServer = pressed() ? pressed().dataset.payChoice : "month";
+  let latest = 0;
+  let saves = Promise.resolve();
+  const save = async (want, ticket) => {
+    try {
+      const response = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pay_period: want }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      onServer = (await response.json()).pay_period;
+      if (ticket === latest) press(onServer);
+    } catch (error) {
+      if (ticket === latest) {
+        press(onServer);
         payMessage.textContent = jfText("not_saved");
       }
+    }
+  };
+  for (const button of pays) {
+    button.addEventListener("click", () => {
+      const want = button.dataset.payChoice;
+      if (pressed() === button) return;
+      press(want);
+      payMessage.textContent = "";
+      const ticket = ++latest;
+      saves = saves.then(() => save(want, ticket));
     });
   }
 
