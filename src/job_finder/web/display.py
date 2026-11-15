@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
 from job_finder.geo import Town, job_km
+from job_finder.pay import FULL_TIME, PART_TIME
 from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import (
     AdAge,
@@ -35,8 +36,6 @@ _WORK_MODES = {
     "remote": "work_mode.remote",
     "unknown": "work_mode.unknown",
 }
-_FULL_TIME = "Teljes munkaidő"
-_PART_TIME = "Részmunkaidő"
 _EDUCATION: dict[Education, str] = {
     "none": "education.none",
     "secondary": "education.secondary",
@@ -748,7 +747,7 @@ def _hours_per_month(employment: Sequence[str]) -> int | None:
     aren't read yet (docs/roadmap.md §8), so it has no estimate; with both or neither
     stated we can't tell which applies.
     """
-    if _FULL_TIME in employment and _PART_TIME not in employment:
+    if FULL_TIME in employment and PART_TIME not in employment:
         return HOURS_PER_MONTH
     return None
 
@@ -776,7 +775,7 @@ def _place(facts: Facts) -> str:
 
 
 def _employment(items: list[str]) -> str:
-    full, part = _FULL_TIME in items, _PART_TIME in items
+    full, part = FULL_TIME in items, PART_TIME in items
     if full and part:
         return t("hours.either")
     if full:
