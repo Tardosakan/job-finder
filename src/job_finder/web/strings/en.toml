@@ -123,6 +123,7 @@ undo = "Undo the last decision"
 
 [card]
 region_unclear = "Remote, region not stated"
+weekly_hours = "{hours} h/wk"
 
 [age]
 today = "today"
@@ -200,26 +201,40 @@ degree = "degree"
 unit = "Ft"
 from = "from {amount}"
 up_to = "up to {amount}"
-unit_hour = "Ft/hr"
 not_posted = "Salary not posted"
 as_written = "As the ad says"
-month_estimate = "≈ {amount}/mo"
+approx = "≈ {amount}"
+in_ad = "{figure} in the ad"
 
 [salary.basis]
-gross_month = "Gross per month"
 gross = "Gross"
-net_month = "Net per month"
 net = "Net"
-month = "Per month, gross or net not stated"
 unknown = "Gross or net not stated"
 ai = "From the ad text, gross or net not stated"
-ai_month = "Per month, from the ad text, gross or net not stated"
-ai_year = "Per year, from the ad text, gross or net not stated"
 
-[salary.per_hour]
-gross = "Gross/hr"
-net = "Net/hr"
-unknown = "Per hour"
+[salary.per.gross]
+hour = "Gross/hr"
+week = "Gross/wk"
+month = "Gross/mo"
+year = "Gross/yr"
+
+[salary.per.net]
+hour = "Net/hr"
+week = "Net/wk"
+month = "Net/mo"
+year = "Net/yr"
+
+[salary.per.unknown]
+hour = "Per hour"
+week = "Per week"
+month = "Per month"
+year = "Per year"
+
+[salary.unit_per]
+hour = "Ft/hr"
+week = "Ft/wk"
+month = "Ft/mo"
+year = "Ft/yr"
 
 [list]
 box_title = "Salaries in this list"

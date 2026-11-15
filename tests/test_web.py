@@ -519,7 +519,7 @@ def test_card_front_shows_six_fields(tmp_path):
         "Hybrid",
         "Full-time",
         "600\u00a0000 – 700\u00a0000 Ft",  # parsed, no-break spaces
-        "Gross per month",
+        "Gross/mo",
     ):
         assert shown in text
 

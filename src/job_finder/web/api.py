@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from job_finder.pay import PayPeriod
 from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.form import FilterForm, FilterState, form_places
 from job_finder.rank.prefs import Preference
@@ -78,9 +79,12 @@ class FeedOut(BaseModel):
 
 
 def feed_out(
-    result: FeedResult | None, prefs: Sequence[Preference], sort: Sort
+    result: FeedResult | None,
+    prefs: Sequence[Preference],
+    sort: Sort,
+    pay: PayPeriod = "month",
 ) -> FeedOut:
-    """result None: no profile yet, an empty feed."""
+    """result None: no profile yet, an empty feed; pay: the profile's salary period."""
     if result is None:
         return FeedOut(
             jobs=[], capped=False, run_in_progress=False, to_decide=0, hidden=0
@@ -88,7 +92,7 @@ def feed_out(
     shown, capped = list_rows(result.visible, sort)
     rows = []
     for job in shown:
-        info = row_info(job, None, prefs)
+        info = row_info(job, None, prefs, pay)
         card = info.card
         rows.append(
             FeedRowOut(
@@ -147,8 +151,8 @@ class JobOut(BaseModel):
     site: str  # the ad link's host, e.g. "profession.hu"
 
 
-def job_out(job: FeedJob) -> JobOut:
-    card, detail = card_info(job), detail_info(job)
+def job_out(job: FeedJob, pay: PayPeriod = "month") -> JobOut:
+    card, detail = card_info(job, pay), detail_info(job)
     return JobOut(
         posting_id=card.posting_id,
         title=card.title,
@@ -174,10 +178,8 @@ def salary_lines(salary: SalaryView) -> list[str]:
     figure = salary.amount
     if salary.unit:
         figure += f" {salary.unit}"
-    if salary.per_hour:
-        figure += f" · {salary.per_hour}"
-    if salary.estimate:
-        figure += f" {salary.estimate}"
+    if salary.per:
+        figure += f" · {salary.per}"
     return [figure, salary.basis] if salary.basis else [figure]
 
 

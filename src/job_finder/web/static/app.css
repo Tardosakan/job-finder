@@ -392,7 +392,6 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 }
 .jf-salary__unit { font-size: 16px; font-weight: 600; color: var(--ink-muted); }
 .jf-salary__per { font: 600 16px/22px var(--font-sans); color: var(--ink-muted); }
-.jf-salary__estimate { font: 500 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .jf-salary__basis { margin: 0; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
 .jf-salary--none .jf-salary__amount { font: 500 16px/24px var(--font-sans); color: var(--ink-muted); }
 
