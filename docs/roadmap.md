@@ -590,6 +590,20 @@ Each is too small for its own phase; fix one when it is next to other work.
     print oddly (`https:x.hu`, `https://` with no host, `//x`, `HTTPS://` not stripped
     for display); `ongoing()` trusts the import to put a lone year in `end` (an import
     prompt line could say so).
+12. **Approved CVs in the file picker: names and the profession.hu upload** (the author,
+    2026-11-15). Two problems:
+    - **Names:** the picker cuts `pdf_filename()`'s "<person> - CV - <company>.pdf"
+      (`web/tailored.py`) after the person's name, so every CV looks the same. The name
+      the employer sees and the name the picker shows are the same field
+      (`COLUMN_DISPLAY_NAME` in the app's `CvDocumentsProvider`). Options: the company
+      first in the picker; or a short picker name, with the full name kept for the
+      upload. To decide.
+    - **Upload:** picking the CV straight from Job Finder in profession.hu's upload form
+      does nothing, but saving it to the phone first and uploading that works. Not
+      looked into yet. Suspects: `openDocument()` downloads the PDF only when it is
+      opened (the site may not wait for it), or the row's size or flags (a missing
+      `COLUMN_SIZE`). First step: Logcat while uploading, and try another site's
+      upload form.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

@@ -28,10 +28,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** mine, no code: results in the master CV.
+- **Next:** the CV picker's names and the profession.hu upload (`docs/roadmap.md`, small
+  open item 12). Mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
   notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
-  open items" 7, 8, 10, 11).
+  open items" 7, 8, 10, 11, 12).
 - Deferred minors: the Logs of `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md`
   and `docs/plan-ci.md`.
 
