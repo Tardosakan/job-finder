@@ -365,7 +365,9 @@ names.
    CV, distance, applied email, Filters), maybe a second screenshot.
    Checked 2026-11-13: the alert fixtures and `docs/plan-phase-8a-2.md` already use
    made-up names (Teszt Elek, Példa Kft., `@example.com`); the newer features are in
-   "What it does"; "Limitations and what's next" brought up to date.*
+   "What it does"; "Limitations and what's next" brought up to date.
+   The second screenshot (Saved + Filters, `docs/img/phone-saved-filters.png`) is in
+   "What it does" since 2026-11-15.*
 2. **Ranking tuning** (§ "Ranking tuning"): the field/role rule and the ad-age penalty.
    *Done 2026-10-22: `docs/plan-ranking-families.md`, `docs/plan-ad-age.md`.*
 3. ~~**Share-to-app** (8d).~~ *Dropped 2026-11-13 (a link can't be read reliably); replaced

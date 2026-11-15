@@ -76,6 +76,14 @@ sources → collect → place filter → dedup → AI reads each ad → rank →
 Each Tailscale login is its own **account**, with its own profile, swipes and CV, so
 the server can serve more than one person without any of them seeing the others' data.
 
+<p align="center">
+  <img src="docs/img/phone-saved-filters.png" width="600"
+       alt="The Android app: the Saved list with CV and applied states, and the Filters form filled in from the CV">
+</p>
+
+*Saved (left): liked and hand-added jobs, each with its CV and applied state. Filters
+(right): the everyday settings, filled in from the CV. Made-up sample data.*
+
 ## Architecture
 
 ```

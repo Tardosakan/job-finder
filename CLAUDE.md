@@ -23,7 +23,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** a second README screenshot; step 19's three deferred minors (its Log); step
+- **Next:** step 19's three deferred minors (its Log); step
   17's minor 5 (a server CHECK for `applied_by`/`applied_at`). Mine, no code: results in
   the master CV.
 - **Later (planned 2026-11-14, `docs/roadmap.md` §8):** 12 the motion pass (Android); 13
