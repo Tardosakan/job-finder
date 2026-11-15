@@ -998,9 +998,10 @@ def test_saved_row_carries_cv(client, db_path):
     # The test jobs have no company.
     assert approved["pdf_name"] == "Rendszergazda 1.pdf"
     assert approved["pdf_size"] == len(b"%PDF-1.4 tailored")
+    assert approved["approved_at"] == NOW.isoformat()
     other = next(cv for d, cv in by_decision.items() if d != first)
     assert other["stage"] in ("queued", "none") and other["pdf_name"] is None
-    assert other["pdf_size"] is None
+    assert (other["pdf_size"], other["approved_at"]) == (None, None)
 
 
 def test_saved_row_draft_has_no_pdf_name(client, db_path):
@@ -1008,7 +1009,8 @@ def test_saved_row_draft_has_no_pdf_name(client, db_path):
     _requests_done(db_path, decision)
     [row] = client.get("/api/saved", headers=ME).json()["jobs"]
     assert (row["cv"]["stage"], row["cv"]["tailored_id"]) == ("draft", tid)
-    assert (row["cv"]["pdf_name"], row["cv"]["pdf_size"]) == (None, None)
+    cv = row["cv"]
+    assert (cv["pdf_name"], cv["pdf_size"], cv["approved_at"]) == (None, None, None)
 
 
 @pytest.mark.parametrize(
