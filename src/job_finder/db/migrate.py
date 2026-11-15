@@ -43,7 +43,22 @@ def _pending(current: int) -> list[tuple[int, str]]:
 
 
 def _statements(sql: str) -> list[str]:
-    return [s.strip() for s in sql.split(";") if s.strip()]
+    """Split a migration into statements; a trigger's `BEGIN ... END` stays whole."""
+    statements: list[str] = []
+    current = ""
+    *pieces, rest = sql.split(";")
+    for piece in pieces:
+        current += piece + ";"
+        # A `;` inside a trigger body or a comment doesn't end the statement.
+        if sqlite3.complete_statement(current):
+            statements.append(current.strip().removesuffix(";").strip())
+            current = ""
+    rest = current + rest  # after the last `;`: comments, or a statement without one
+    if any(
+        line.strip() and not line.strip().startswith("--") for line in rest.splitlines()
+    ):
+        statements.append(rest.strip())
+    return statements
 
 
 # The schema this code expects: the web app refuses to run on anything else.

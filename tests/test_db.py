@@ -9,7 +9,8 @@ from factories import card
 
 from job_finder.db import open_db
 from job_finder.db.connection import connect
-from job_finder.db.migrate import LATEST_VERSION, migrate
+from job_finder.db.decisions import mark_applied
+from job_finder.db.migrate import LATEST_VERSION, _statements, migrate
 from job_finder.db.postings import UpsertResult, recent_postings, upsert_cards
 from job_finder.db.searches import (
     EXAMPLE_KEYWORDS,
@@ -31,7 +32,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 15  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 16  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -337,3 +338,60 @@ def test_migration_14_adds_applied_by_null_for_old_marks(tmp_path):
     assert conn.execute("SELECT applied_by FROM decisions").fetchone()[0] is None
     with pytest.raises(sqlite3.IntegrityError):
         conn.execute("UPDATE decisions SET applied_by = 'post'")
+
+
+def test_statements_keep_a_trigger_whole():
+    sql = (
+        "CREATE TABLE t (a);\n"
+        "CREATE TRIGGER x BEFORE INSERT ON t BEGIN SELECT 1; SELECT 2; END;\n"
+        "-- a comment; with a semicolon\n"
+    )
+    statements = _statements(sql)
+    assert len(statements) == 2
+    assert statements[1].startswith("CREATE TRIGGER")
+    assert statements[1].endswith("END")
+
+
+def test_migration_16_ties_applied_by_to_applied_at(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=15) == 15
+    conn.execute("INSERT INTO profiles (id, name, created_at) VALUES (1, 'me', 'x')")
+    for n in (1, 2, 3, 4):
+        _schema_6_posting(conn, n, "profession", None, None)
+    rows = {  # decision id: (applied_at, applied_by)
+        1: ("2026-11-02", None),  # an old mark, from before 14
+        2: ("2026-11-03", "email"),
+        3: (None, "hand"),  # who without when: still possible at 15
+        4: (None, None),  # not applied
+    }
+    for decision, (at, by) in rows.items():
+        conn.execute(
+            "INSERT INTO decisions (id, profile_id, posting_id, swipe, decided_at, score,"
+            " hidden, facts_source, prefs_fingerprint, applied_at, applied_by)"
+            " VALUES (?, 1, ?, 'like', '2026-11-01', 0, 0, 'ai', 'fp', ?, ?)",
+            (decision, decision, at, by),
+        )
+    conn.commit()
+    assert migrate(conn) == LATEST_VERSION
+
+    found = {
+        r["id"]: (r["applied_at"], r["applied_by"])
+        for r in conn.execute("SELECT id, applied_at, applied_by FROM decisions")
+    }
+    assert found == {**rows, 3: (None, None)}
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(
+            "INSERT INTO decisions (profile_id, posting_id, swipe, decided_at, score,"
+            " hidden, facts_source, prefs_fingerprint, applied_by)"
+            " VALUES (1, 3, 'like', '2026-11-01', 0, 0, 'ai', 'fp', 'email')"
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE decisions SET applied_at = NULL WHERE id = 2")
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE decisions SET applied_by = 'hand' WHERE id = 4")
+    at = datetime(2026, 11, 15, 10, 0, tzinfo=UTC)
+    assert mark_applied(conn, 1, 4, at=at, by="hand") == at.isoformat()
+    assert (
+        conn.execute("SELECT applied_by FROM decisions WHERE id = 4").fetchone()[0]
+        == "hand"
+    )
