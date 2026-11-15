@@ -103,7 +103,7 @@ from job_finder.db.tailored import (
     tailored_pdf,
 )
 from job_finder.geo import Town, home_town
-from job_finder.pay import PayPeriod
+from job_finder.pay import PAY_PERIODS, PayPeriod
 from job_finder.rank.feed import (
     RUN_GUARD,
     FeedResult,
@@ -200,6 +200,13 @@ VIEW_COOKIE = "jf_view"  # the Feed's Cards | List, set the same way
 VIEWS = ("cards", "list")  # the first is the default
 # The browser's bar colour per theme: app.css's --surface.
 THEME_COLORS = {"dark": "#101317", "light": "#f3f5f8"}
+# Me → Pay: each period's button.
+PAY_LABELS: dict[PayPeriod, str] = {
+    "hour": "me.pay_hour",
+    "week": "me.pay_week",
+    "month": "me.pay_month",
+    "year": "me.pay_year",
+}
 _HERE = Path(__file__).parent
 
 
@@ -662,6 +669,8 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 cv_line=me_line(state),
                 cv_after_like=cv_after_like(conn, profile_of(request)),
+                pay_period=pay_period(conn, profile_of(request)),
+                pay_choices=[(p, t(PAY_LABELS[p])) for p in PAY_PERIODS],
                 photo_at=(
                     photo_at(conn, profile_of(request))
                     if has_photo(conn, profile_of(request))

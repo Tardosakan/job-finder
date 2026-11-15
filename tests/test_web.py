@@ -1845,3 +1845,12 @@ def test_api_feed_and_job_use_the_profile_period(tmp_path):
     assert row["salary_lines"][0].startswith("≈ 7\u00a0200\u00a0000 Ft")
     job = client.get(f"/api/jobs/{row['posting_id']}", headers=ME).json()
     assert job["salary"][0].startswith("≈ 7\u00a0200\u00a0000 Ft")
+
+
+def test_me_shows_the_pay_switch_with_the_saved_choice(client):
+    client.post("/api/settings", json={"pay_period": "week"}, headers=JSON)
+    soup = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    buttons = soup.select("[data-pay-choice]")
+    assert [b["data-pay-choice"] for b in buttons] == ["hour", "week", "month", "year"]
+    assert [b["aria-pressed"] for b in buttons] == ["false", "true", "false", "false"]
+    assert soup.select_one("[data-pay-message][role=status]") is not None

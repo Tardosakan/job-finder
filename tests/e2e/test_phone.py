@@ -54,3 +54,19 @@ def test_tap_opens_the_detail(phone: Page) -> None:
     dialog = phone.get_by_role("dialog")
     expect(dialog).to_be_visible()
     expect(dialog).to_contain_text("Linux rendszergazda")
+
+
+def test_pay_switch_shows_at_once_and_is_kept(phone: Page) -> None:
+    phone.goto("/me")
+    year = phone.locator('[data-pay-choice="year"]')
+    with phone.expect_response("**/api/settings") as response:
+        year.click()
+        expect(year).to_have_attribute("aria-pressed", "true")  # before the answer too
+    assert response.value.ok
+    phone.reload()
+    expect(phone.locator('[data-pay-choice="year"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(phone.locator('[data-pay-choice="month"]')).to_have_attribute(
+        "aria-pressed", "false"
+    )

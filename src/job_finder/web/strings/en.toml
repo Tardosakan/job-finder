@@ -53,6 +53,13 @@ photo = "Photo"
 photo_sub = "Used on the CVs made from now on."
 photo_edit = "Edit"
 photo_remove = "Remove"
+pay = "Pay"
+pay_label = "Show pay as"
+pay_hour = "Hour"
+pay_week = "Week"
+pay_month = "Month"
+pay_year = "Year"
+pay_sub = "Pay given another way is worked out and marked ≈. Full time counts 40 hours a week; part time the ad's hours."
 
 [photo]
 none = "No photo yet."
@@ -476,6 +483,7 @@ save_failed = "Couldn't save ({status})"
 applied_today = "Applied today"
 confirm_remove = "Remove this?"
 added_chars = "{n} characters"
+not_saved = "Not saved"
 
 [js.to_decide]
 one = "{n} to decide"
