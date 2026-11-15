@@ -4,6 +4,13 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-15 — The picker's Recent view
+
+- App `1023a62` (`feat/picker-recents`): the picker's root sets `FLAG_SUPPORTS_RECENTS`
+  and `FLAG_LOCAL_ONLY` (the picker asks only local roots for recent files);
+  `queryRecentDocuments()` gives `recentFiles()` (dated CVs only, newest first, at most
+  10). Checked on the phone (rollback `c695f8f`). Small open item 10 done.
+
 ## 2026-11-15 — The CV picker: names and the profession.hu upload
 
 - Server `4b5f01a` (`feat/picker-cv`): `pdf_filename()` is "<job title> - <company>.pdf",

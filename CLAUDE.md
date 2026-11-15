@@ -11,20 +11,13 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-15, the minors of steps 17 and 19)
+## Where we are (2026-11-15, the picker's Recent view)
 
 - **Live:** server `e2bf7e9` (schema 16) on the Asus (rollback `be15b9d`). App `main`
   `1023a62`, checked on the phone (rollback `c695f8f`). Details: the top of
   `docs/history.md`.
-- **Done 2026-11-15:** step 17's minor 5 (migration 16: no `applied_by` without
-  `applied_at`) and step 19's three minors (remember first, then post; after a day or more
-  without the permission the first look only remembers; a pull during a quiet load shows
-  its spinner).
-- **Checked 2026-11-15:** "New jobs are in" came after 8:00 without opening the app.
-- **Done 2026-11-15:** small open item 10 (approved CVs in the picker's "Recent" view).
-- **Done 2026-11-15:** small open item 12 (`docs/roadmap.md`): the picker's names
-  ("<title> - <company>.pdf") and the profession.hu upload (Chrome's
-  `ERR_UPLOAD_FILE_CHANGED`: each open's copy was dated "now").
+- **Done 2026-11-15:** small open item 10: approved CVs in the file picker's "Recent"
+  view (root flags `SUPPORTS_RECENTS` + `LOCAL_ONLY`, `recentFiles()`: newest 10 dated).
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
