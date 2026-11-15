@@ -21,15 +21,13 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   `applied_at`) and step 19's three minors (remember first, then post; after a day or more
   without the permission the first look only remembers; a pull during a quiet load shows
   its spinner).
-- **To check (from 2026-11-14, result not written down yet):** after 8:00, "New jobs are
-  in" comes **without opening the app**. If it fails: phone on the cable, `adb shell
-  dumpsys usagestats` (NOTIFICATION_INTERRUPTION) and `dumpsys jobscheduler
-  io.github.tardosakan.jobfinder` (unsatisfied CONNECTIVITY).
+- **Checked 2026-11-15:** "New jobs are in" came after 8:00 without opening the app.
+- **In progress:** small open item 12 (`docs/roadmap.md`), the picker's names and the
+  profession.hu upload: built, waiting for the Asus deploy and the phone test.
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** the CV picker's names and the profession.hu upload (`docs/roadmap.md`, small
-  open item 12). Mine, no code: results in the master CV.
+- **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
   notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
   open items" 7, 8, 10, 11, 12).

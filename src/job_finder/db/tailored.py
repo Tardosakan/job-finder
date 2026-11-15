@@ -16,8 +16,8 @@ TailoredStatus = Literal["draft", "rendering", "approved", "sent"]
 # Everything but the PDF itself: the pages that list CVs should not load the bytes.
 _COLUMNS = (
     "id, profile_id, decision_id, master_cv_id, language, section_set, status, cv,"
-    " confirmed, problems, pages, pdf IS NOT NULL AS has_pdf, created_at,"
-    " approved_at, sent_at"
+    " confirmed, problems, pages, pdf IS NOT NULL AS has_pdf, length(pdf) AS pdf_size,"
+    " created_at, approved_at, sent_at"
 )
 
 
@@ -35,6 +35,7 @@ class StoredTailored:
     problems: list[str]
     pages: int | None
     has_pdf: bool
+    pdf_size: int | None  # bytes; the file picker reports it to the reading app
     created_at: str
     approved_at: str | None
     sent_at: str | None
@@ -341,6 +342,7 @@ def _stored(row: sqlite3.Row) -> StoredTailored:
         problems=json.loads(row["problems"]),
         pages=row["pages"],
         has_pdf=bool(row["has_pdf"]),
+        pdf_size=row["pdf_size"],
         created_at=row["created_at"],
         approved_at=row["approved_at"],
         sent_at=row["sent_at"],

@@ -33,6 +33,7 @@ from job_finder.web.tailored import (
     ERROR_KEYS,
     error_text,
     pdf_filename,
+    shorten,
     tailored_stage,
 )
 
@@ -338,6 +339,7 @@ def _row(status: str) -> StoredTailored:
         problems=[],
         pages=1,
         has_pdf=True,
+        pdf_size=1234,
         created_at="2026-10-28T09:00:00+00:00",
         approved_at=None,
         sent_at=None,
@@ -618,7 +620,7 @@ def test_pdf_only_when_approved(client, db_path):
     assert response.headers["content-type"] == "application/pdf"
     assert response.headers["cache-control"] == "no-store"
     disposition = response.headers["content-disposition"]
-    assert disposition == 'inline; filename="Teszt Elek - CV - Eva & Fiai Kft.pdf"'
+    assert disposition == 'inline; filename="Rendszergazda 1 - Eva & Fiai Kft.pdf"'
     assert response.content.startswith(b"%PDF")
 
 
@@ -993,9 +995,12 @@ def test_saved_row_carries_cv(client, db_path):
     by_decision = {r["decision_id"]: r["cv"] for r in rows}
     approved = by_decision[first]
     assert approved["stage"] == "approved"
-    assert approved["pdf_name"] == "Teszt Elek - CV.pdf"
+    # The test jobs have no company.
+    assert approved["pdf_name"] == "Rendszergazda 1.pdf"
+    assert approved["pdf_size"] == len(b"%PDF-1.4 tailored")
     other = next(cv for d, cv in by_decision.items() if d != first)
     assert other["stage"] in ("queued", "none") and other["pdf_name"] is None
+    assert other["pdf_size"] is None
 
 
 def test_saved_row_draft_has_no_pdf_name(client, db_path):
@@ -1003,44 +1008,43 @@ def test_saved_row_draft_has_no_pdf_name(client, db_path):
     _requests_done(db_path, decision)
     [row] = client.get("/api/saved", headers=ME).json()["jobs"]
     assert (row["cv"]["stage"], row["cv"]["tailored_id"]) == ("draft", tid)
-    assert row["cv"]["pdf_name"] is None
+    assert (row["cv"]["pdf_name"], row["cv"]["pdf_size"]) == (None, None)
 
 
 @pytest.mark.parametrize(
-    ("person", "company", "expected"),
+    ("title", "company", "expected"),
     [
-        ("Teszt Elek", "Veeva", "Teszt Elek - CV - Veeva.pdf"),
-        ("Kovács Éva", "Árvíztűrő Kft.", "Kovacs Eva - CV - Arvizturo Kft.pdf"),
-        ("Teszt Elek", None, "Teszt Elek - CV.pdf"),
-        (None, "Veeva", "CV - Veeva.pdf"),
+        ("IT Support Engineer", "Veeva", "IT Support Engineer - Veeva.pdf"),
+        ("Rendszergazda", "Árvíztűrő Kft.", "Rendszergazda - Arvizturo Kft.pdf"),
+        ("IT Support Engineer", None, "IT Support Engineer.pdf"),
+        (None, "Veeva", "Veeva.pdf"),
         ("  ", "  ", "CV.pdf"),
-        ("Teszt Elek", 'A/B "C"', "Teszt Elek - CV - AB C.pdf"),
+        ("Helpdesk", 'A/B "C"', "Helpdesk - AB C.pdf"),
+        (
+            "Senior IT Support Engineer, Service Desk and Field Services (L2)",
+            "Veeva",
+            "Senior IT Support Engineer, Service Desk - Veeva.pdf",
+        ),
     ],
 )
-def test_pdf_filename(person, company, expected):
-    assert pdf_filename(person, company) == expected
+def test_pdf_filename(title, company, expected):
+    assert pdf_filename(title, company) == expected
 
 
-def test_pdf_name_uses_the_other_language_master(client, db_path):
-    # Only an English master CV: the Hungarian tailored CV still gets the name.
-    _master(db_path)
-    conn = _db(db_path)
-    conn.execute("UPDATE master_cvs SET language = 'en'")
-    conn.commit()
-    conn.close()
-    decision = _swipe(client, 1)
-    _stored(db_path, decision, "approved")
-    _requests_done(db_path, decision)
-    [row] = client.get("/api/saved", headers=ME).json()["jobs"]
-    assert row["cv"]["pdf_name"] == "Teszt Elek - CV.pdf"
-
-
-def test_pdf_name_without_a_master(client, db_path):
-    decision = _swipe(client, 1)
-    _stored(db_path, decision, "approved")
-    _requests_done(db_path, decision)
-    [row] = client.get("/api/saved", headers=ME).json()["jobs"]
-    assert row["cv"]["pdf_name"] == "CV.pdf"
+@pytest.mark.parametrize(
+    ("text", "limit", "expected"),
+    [
+        ("Veeva", 40, "Veeva"),  # short enough: as it is
+        ("abc def", 7, "abc def"),  # exactly the limit
+        ("abc def ghi", 7, "abc def"),  # the cut falls on a space
+        ("Senior IT Support Engineer", 15, "Senior IT"),  # no half words
+        ("IT Support, Helpdesk (L1)", 13, "IT Support"),  # no "," left at the end
+        ("Rendszer - uzemelteto", 12, "Rendszer"),  # no " -" left at the end
+        ("Supercalifragilistic", 10, "Supercalif"),  # one long word: a hard cut
+    ],
+)
+def test_shorten(text, limit, expected):
+    assert shorten(text, limit) == expected
 
 
 def test_check_screen_lists_picked_portfolio(client, db_path):

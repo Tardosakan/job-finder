@@ -591,19 +591,15 @@ Each is too small for its own phase; fix one when it is next to other work.
     for display); `ongoing()` trusts the import to put a lone year in `end` (an import
     prompt line could say so).
 12. **Approved CVs in the file picker: names and the profession.hu upload** (the author,
-    2026-11-15). Two problems:
-    - **Names:** the picker cuts `pdf_filename()`'s "<person> - CV - <company>.pdf"
-      (`web/tailored.py`) after the person's name, so every CV looks the same. The name
-      the employer sees and the name the picker shows are the same field
-      (`COLUMN_DISPLAY_NAME` in the app's `CvDocumentsProvider`). Options: the company
-      first in the picker; or a short picker name, with the full name kept for the
-      upload. To decide.
-    - **Upload:** picking the CV straight from Job Finder in profession.hu's upload form
-      does nothing, but saving it to the phone first and uploading that works. Not
-      looked into yet. Suspects: `openDocument()` downloads the PDF only when it is
-      opened (the site may not wait for it), or the row's size or flags (a missing
-      `COLUMN_SIZE`). First step: Logcat while uploading, and try another site's
-      upload form.
+    2026-11-15). *Built 2026-11-15 (branch `feat/picker-cv`, both repos); the upload
+    waits for the phone test.*
+    - **Names:** decided: "<job title> - <company>.pdf" (`pdf_filename()`), each part
+      cut to 40 characters at a word (`shorten()`); the person's name is gone from it.
+      The picker and the employer see the same name.
+    - **Upload:** Logcat showed no error at all. Likely cause: the picker row had no
+      `COLUMN_SIZE`, so Chrome took the CV for an empty file. The server now sends
+      `pdf_size` on each saved CV, and the app puts it in the row. If the upload still
+      fails, next suspect: `openDocument()` downloads only when opened.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 
