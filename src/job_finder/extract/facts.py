@@ -15,7 +15,8 @@ WorkMode = Literal["onsite", "hybrid", "remote", "unknown"]
 
 # Every model forbids extra keys and has no defaults, so its JSON schema is strict
 # (all properties required, additionalProperties false), as structured outputs need.
-# The one exception, Facts.role_family, is made required by facts_schema().
+# The exceptions, Facts.role_family and Facts.weekly_hours, are made required by
+# facts_schema().
 _STRICT = ConfigDict(extra="forbid")
 
 
@@ -115,10 +116,24 @@ class Facts(BaseModel):
         " tasks; other if none fits well.",
     )
 
+    # A default so facts read before v6 still load; always asked (facts_schema).
+    weekly_hours: int | None = Field(
+        default=None,
+        description="Working hours per week if the ad states them. Daily hours count"
+        " × 5 (napi 4 óra → 20). A range counts its lower end (heti 20-30 óra → 20)."
+        " null if not stated, flexible (rugalmas) or a shift pattern without a"
+        " weekly figure (12 órás műszak).",
+    )
+
     @field_validator("min_years_experience")
     @classmethod
     def _plausible_years(cls, value: int | None) -> int | None:
         return value if value is not None and 0 <= value <= 40 else None
+
+    @field_validator("weekly_hours")
+    @classmethod
+    def _plausible_hours(cls, value: int | None) -> int | None:
+        return value if value is not None and 1 <= value <= 80 else None
 
     @field_validator("salary_min_huf", "salary_max_huf")
     @classmethod
@@ -140,6 +155,8 @@ def facts_schema(families: Sequence[str]) -> dict[str, Any]:
     Without families, role_family is left out (nothing asked, no tokens spent).
     """
     schema = copy.deepcopy(_MODEL_SCHEMA)
+    schema["properties"]["weekly_hours"].pop("default")
+    schema["required"].append("weekly_hours")
     prop = schema["properties"].pop("role_family")
     if families:
         schema["properties"]["role_family"] = {

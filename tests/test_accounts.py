@@ -8,7 +8,9 @@ from job_finder.db.accounts import (
     add_account,
     list_accounts,
     normalise_login,
+    pay_period,
     set_login,
+    set_pay_period,
 )
 from job_finder.db.searches import ensure_default_profile
 
@@ -93,3 +95,15 @@ def test_add_account_taken_login(db):
 def test_add_account_empty_name(db):
     with pytest.raises(ValueError):
         add_account(db, "  ")
+
+
+def test_pay_period_defaults_to_month(db):
+    profile = ensure_default_profile(db)
+    assert pay_period(db, profile) == "month"
+    assert pay_period(db, 999) == "month"  # no such profile
+
+
+def test_set_pay_period_round_trip(db):
+    profile = ensure_default_profile(db)
+    set_pay_period(db, profile, "week")
+    assert pay_period(db, profile) == "week"

@@ -110,21 +110,23 @@ def test_salary_card_range(db, monkeypatch):
     assert salary == SalaryView(
         nb("600 000 – 700 000"),
         "Ft",
-        "Gross per month",
-        nb("600 000 – 700 000 Ft gross"),
+        "Gross/mo",
+        "",
+        nb("600 000 – 700 000 Ft/mo gross"),
     )
 
 
 def test_salary_card_equal_ends_one_figure(db, monkeypatch):
     card_text_parses_as(monkeypatch, CardSalary(650_000, 650_000, "net", "month"))
     salary = salary_view(feed_job(db, salary="Nettó 650e - 650e Ft").view)
-    assert (salary.amount, salary.basis) == (nb("650 000"), "Net per month")
+    assert (salary.amount, salary.per) == (nb("650 000"), "Net/mo")
 
 
 def test_salary_card_without_basis_or_period(db, monkeypatch):
     card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, None, None))
     salary = salary_view(feed_job(db, salary="600e Ft").view)
     assert salary.basis == "Gross or net not stated"
+    assert salary.per is None
     assert salary.short == nb("600 000 Ft")
 
 
@@ -132,7 +134,7 @@ def test_salary_card_text_that_does_not_parse_is_shown_as_written(db, monkeypatc
     card_text_parses_as(monkeypatch, None)
     salary = salary_view(feed_job(db, salary="Megegyezés szerint").view)
     assert salary == SalaryView(
-        "Megegyezés szerint", "", "As the ad says", "Megegyezés szerint"
+        "Megegyezés szerint", "", None, "As the ad says", "Megegyezés szerint"
     )
 
 
@@ -155,17 +157,18 @@ def test_salary_from_ai_when_card_has_none(db):
     )
     salary = salary_view(job.view)
     assert salary.amount == nb("1 000 000")  # one figure
-    assert salary.basis == "Per month, from the ad text, gross or net not stated"
-    assert salary.short == nb("1 000 000 Ft")
+    assert salary.per == "Per month"
+    assert salary.basis == "From the ad text, gross or net not stated"
+    assert salary.short == nb("1 000 000 Ft/mo")
 
 
 def test_salary_ai_range_hourly(db):
     job = feed_job(
         db, ai_facts(salary_min_huf=2145, salary_max_huf=2327, salary_period="hour")
     )
-    salary = salary_view(job.view)
+    salary = salary_view(job.view, (), "hour")
     assert salary.amount == nb("2 145 – 2 327")
-    assert salary.per_hour == "Per hour"
+    assert salary.per == "Per hour"
     assert salary.basis == "From the ad text, gross or net not stated"
     assert salary.short == nb("2 145 – 2 327 Ft/hr")
 
@@ -175,8 +178,9 @@ def test_salary_ai_only_one_end(db):
     assert salary_view(low.view).amount == nb("from 400 000")
     db.execute("DELETE FROM postings")
     high = feed_job(db, ai_facts(salary_max_huf=500_000, salary_period="year"))
-    assert salary_view(high.view).amount == nb("up to 500 000")
-    assert salary_view(high.view).basis.startswith("Per year")
+    assert salary_view(high.view, (), "year").amount == nb("up to 500 000")
+    assert salary_view(high.view, (), "year").per == "Per year"
+    assert salary_view(high.view).amount == nb("≈ up to 42 000")  # 500 000 / 12
 
 
 def test_salary_ai_period_unknown(db):
@@ -188,7 +192,7 @@ def test_salary_not_posted(db):
     salary = salary_view(feed_job(db).view)
     assert salary.amount is None
     assert salary.basis == salary.short == "Salary not posted"
-    assert salary.estimate is None
+    assert salary.per is None
 
 
 # --- the hourly salary and its monthly estimate --------------------------------------
@@ -197,28 +201,51 @@ FULL_TIME = ("Teljes munkaidő", "Alkalmazotti jogviszony")
 PART_TIME = ("Részmunkaidő",)
 
 
-def hourly(db, monkeypatch, low: int, high: int, employment: tuple[str, ...]):
+def hourly(
+    db, monkeypatch, low: int, high: int, employment: tuple[str, ...], **facts: Any
+):
+    """A card "Br. … Ft/óra" job; the facts give its weekly hours."""
     card_text_parses_as(monkeypatch, CardSalary(low, high, "gross", "hour"))
-    job = feed_job(db, salary="Br. 2 200 Ft/óra bér", employment=employment)
-    return salary_view(job.view, employment)
-
-
-def test_salary_hourly_full_time_has_a_monthly_estimate(db, monkeypatch):
-    salary = hourly(db, monkeypatch, 2200, 2200, FULL_TIME)
-    assert (salary.amount, salary.unit, salary.per_hour) == (
-        "2\u00a0200",
-        "Ft",
-        "Gross/hr",
+    return feed_job(
+        db, ai_facts(**facts), salary="Br. 2 200 Ft/óra bér", employment=employment
     )
-    assert salary.basis == ""  # the basis is on the figure's line
-    assert salary.estimate == nb("≈ 387 000 Ft/mo")  # 2 200 × 176, nearest thousand
-    assert salary.short == nb("2 200 Ft/hr gross")
+
+
+def test_salary_hourly_full_time_in_months(db, monkeypatch):
+    job = hourly(db, monkeypatch, 2200, 2200, FULL_TIME)
+    salary = salary_view(job.view, FULL_TIME, "month")
+    assert (salary.amount, salary.unit, salary.per) == (
+        nb("≈ 387 000"),  # 2 200 × 176, nearest thousand
+        "Ft",
+        "Gross/mo",
+    )
+    assert salary.basis == nb("2 200 Ft/hr gross in the ad")
+    assert salary.short == nb("≈ 387 000 Ft/mo gross")
 
 
 def test_salary_hourly_range_gives_a_range(db, monkeypatch):
-    salary = hourly(db, monkeypatch, 2200, 2600, FULL_TIME)
-    assert salary.amount == nb("2 200 – 2 600")
-    assert salary.estimate == nb("≈ 387 000 – 458 000 Ft/mo")
+    job = hourly(db, monkeypatch, 2200, 2600, FULL_TIME)
+    salary = salary_view(job.view, FULL_TIME, "month")
+    assert salary.amount == nb("≈ 387 000 – 458 000")
+    assert salary.basis == nb("2 200 – 2 600 Ft/hr gross in the ad")
+
+
+def test_salary_hourly_part_time_in_months(db, monkeypatch):
+    job = hourly(db, monkeypatch, 2200, 2200, PART_TIME, weekly_hours=20)
+    salary = salary_view(job.view, PART_TIME, "month")
+    assert (salary.amount, salary.per, salary.basis) == (
+        nb("≈ 194 000"),
+        "Gross/mo",
+        nb("2 200 Ft/hr gross in the ad"),
+    )
+    assert salary.short == nb("≈ 194 000 Ft/mo gross")
+
+
+def test_salary_hourly_chosen_hour_is_the_ad_figure(db, monkeypatch):
+    job = hourly(db, monkeypatch, 2200, 2200, PART_TIME, weekly_hours=20)
+    salary = salary_view(job.view, PART_TIME, "hour")
+    assert (salary.amount, salary.per, salary.basis) == (nb("2 200"), "Gross/hr", "")
+    assert salary.short == nb("2 200 Ft/hr gross")
 
 
 @pytest.mark.parametrize(
@@ -226,23 +253,67 @@ def test_salary_hourly_range_gives_a_range(db, monkeypatch):
     [PART_TIME, ("Teljes munkaidő", "Részmunkaidő"), ("Alkalmazotti jogviszony",)],
     ids=["part-time without weekly hours", "both", "neither"],
 )
-def test_salary_hourly_without_known_hours_has_no_estimate(db, monkeypatch, employment):
-    salary = hourly(db, monkeypatch, 2200, 2200, employment)
-    assert salary.amount == nb("2 200")
-    assert salary.estimate is None
+def test_salary_hourly_without_known_hours_stays_hourly(db, monkeypatch, employment):
+    job = hourly(db, monkeypatch, 2200, 2200, employment)
+    salary = salary_view(job.view, employment, "month")
+    assert (salary.amount, salary.per, salary.basis) == (nb("2 200"), "Gross/hr", "")
 
 
-def test_salary_hourly_from_the_ai_has_the_estimate_too(db):
+def test_salary_hourly_from_the_ai_converts_too(db):
     facts = ai_facts(salary_min_huf=2000, salary_max_huf=2000, salary_period="hour")
     job = feed_job(db, facts, employment=FULL_TIME)
-    assert card_info(job).salary.estimate == nb("≈ 352 000 Ft/mo")
+    salary = card_info(job, "month").salary
+    assert (salary.amount, salary.per) == (nb("≈ 352 000"), "Per month")
+    assert salary.basis == nb("2 000 Ft/hr in the ad")
 
 
-def test_salary_monthly_has_no_estimate(db, monkeypatch):
+def test_salary_monthly_in_years(db, monkeypatch):
     card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, "gross", "month"))
     job = feed_job(db, salary="Br. 600e Ft havi bér", employment=FULL_TIME)
-    salary = salary_view(job.view, FULL_TIME)
-    assert (salary.per_hour, salary.estimate) == (None, None)
+    salary = salary_view(job.view, FULL_TIME, "year")
+    assert (salary.amount, salary.per, salary.basis) == (
+        nb("≈ 7 200 000"),
+        "Gross/yr",
+        nb("600 000 Ft/mo gross in the ad"),
+    )
+
+
+def test_salary_monthly_in_hours_needs_the_hours(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, "gross", "month"))
+    job = feed_job(db, salary="Br. 600e Ft havi bér", employment=PART_TIME)
+    salary = salary_view(job.view, PART_TIME, "hour")
+    assert (salary.amount, salary.per) == (nb("600 000"), "Gross/mo")
+
+
+def test_salary_open_range_in_months(db):
+    facts = ai_facts(salary_min_huf=2200, salary_period="hour", weekly_hours=20)
+    job = feed_job(db, facts, employment=PART_TIME)
+    salary = salary_view(job.view, PART_TIME, "month")
+    assert (salary.amount, salary.per) == (nb("≈ from 194 000"), "Per month")
+
+
+def test_salary_ai_month_unconverted_keeps_the_ai_note(db):
+    facts = ai_facts(
+        salary_min_huf=600_000, salary_max_huf=600_000, salary_period="month"
+    )
+    salary = salary_view(feed_job(db, facts).view, (), "month")
+    assert (salary.amount, salary.per, salary.basis) == (
+        nb("600 000"),
+        "Per month",
+        "From the ad text, gross or net not stated",
+    )
+
+
+def test_salary_card_without_period_is_never_converted(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(500_000, 500_000, "gross", None))
+    salary = salary_view(feed_job(db, salary="Br. 500e Ft napi bér").view, (), "year")
+    assert (salary.amount, salary.per, salary.basis) == (nb("500 000"), None, "Gross")
+
+
+def test_card_hours_tag_shows_weekly_hours(db):
+    job = feed_job(db, ai_facts(weekly_hours=20), employment=PART_TIME)
+    facts = card_info(job).facts
+    assert facts[-1] == Fact("schedule", "Part-time · 20 h/wk")
 
 
 # --- comparable_salary(): one monthly gross figure for List -------------------------
@@ -267,7 +338,18 @@ def test_comparable_salary_net_counts_as_gross(db):
 
 def test_comparable_salary_hourly_full_time_is_its_monthly_estimate(db):
     got = comparable(db, salary="Br. 2 200 Ft/óra bér", employment=FULL_TIME)
-    assert got == ComparableSalary(387_000, 387_000)  # as salary_view()'s estimate
+    assert got == ComparableSalary(387_000, 387_000)  # as salary_view() in months
+
+
+def test_comparable_salary_part_time_with_hours(db):
+    facts = ai_facts(
+        salary_min_huf=2200,
+        salary_max_huf=2200,
+        salary_period="hour",
+        weekly_hours=20,
+    )
+    got = comparable(db, facts, employment=PART_TIME)
+    assert got == ComparableSalary(194_000, 194_000)
 
 
 @pytest.mark.parametrize(
@@ -524,14 +606,16 @@ def test_row_meta_is_company_place_work_mode(db):
     assert row_info(job, None, []).meta == "Budaörs · Hybrid"
 
 
-def test_row_note_hourly_and_net(db):
+def test_row_note_only_says_net(db):
     hourly_job, net_job, gross_job = jobs_of(
         db,
         {"salary": "Br. 2 200 Ft/óra bér", "employment": FULL_TIME},
         {"salary": "Nettó 400e Ft havi bér"},
         {"salary": "Br. 600e Ft havi bér"},
     )
-    assert row_info(hourly_job, None, []).note == nb("≈ 387 000 Ft/mo")
+    hourly = row_info(hourly_job, None, [])
+    assert hourly.note is None  # the ≈ figure says it
+    assert hourly.card.salary.short == nb("≈ 387 000 Ft/mo gross")
     assert row_info(net_job, None, []).note == "Net: worth more than it looks"
     assert row_info(gross_job, None, []).note is None
 
@@ -941,3 +1025,9 @@ def test_with_distances_stamps_each_job(db):
     assert kms[1] is not None and 190 < kms[1] < 200
     assert kms[2:] == [None, None]
     assert [j.view.distance_km for j in with_distances([near], None)] == [None]
+
+
+def test_card_hours_tag_without_employment_shows_only_the_hours(db):
+    # No employment items: "Hours not stated · 30 h/wk" would contradict itself.
+    job = feed_job(db, ai_facts(weekly_hours=30), employment=())
+    assert card_info(job).facts[-1] == Fact("schedule", "30 h/wk")

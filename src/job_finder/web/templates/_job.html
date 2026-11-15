@@ -8,15 +8,15 @@
 </ul>
 {%- endmacro %}
 
-{# An hourly figure carries its basis and the monthly estimate on its own line. #}
+{# The figure carries its period on its line ("· Gross/mo"); a worked-out one (≈) has
+   the ad's own figure on the line under it. #}
 {% macro salary_block(salary) -%}
 {% if salary.amount is none %}
 <div class="jf-salary jf-salary--none"><p class="jf-salary__amount">{{ salary.basis }}</p></div>
 {% else %}
 <div class="jf-salary">
   <p class="jf-salary__amount"><span>{{ salary.amount }}{% if salary.unit %} <span class="jf-salary__unit">{{ salary.unit }}</span>{% endif %}</span>
-    {%- if salary.per_hour %} <span class="jf-salary__per">· {{ salary.per_hour }}</span>{% endif %}
-    {%- if salary.estimate %} <span class="jf-salary__estimate">{{ salary.estimate }}</span>{% endif %}</p>
+    {%- if salary.per %} <span class="jf-salary__per">· {{ salary.per }}</span>{% endif %}</p>
   {% if salary.basis %}<p class="jf-salary__basis">{{ salary.basis }}</p>{% endif %}
 </div>
 {% endif %}

@@ -8,6 +8,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
+from job_finder.pay import PAY_PERIODS, PayPeriod
+
 
 @dataclass(frozen=True)
 class Account:
@@ -103,6 +105,18 @@ def set_cv_after_like(conn: sqlite3.Connection, profile_id: int, on: bool) -> No
     conn.execute(
         "UPDATE profiles SET cv_after_like = ? WHERE id = ?", (int(on), profile_id)
     )
+
+
+def pay_period(conn: sqlite3.Connection, profile_id: int) -> PayPeriod:
+    """How the profile wants pay shown (Me → Pay); "month" by default."""
+    row = conn.execute(
+        "SELECT pay_period FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return row[0] if row and row[0] in PAY_PERIODS else "month"
+
+
+def set_pay_period(conn: sqlite3.Connection, profile_id: int, pay: PayPeriod) -> None:
+    conn.execute("UPDATE profiles SET pay_period = ? WHERE id = ?", (pay, profile_id))
 
 
 def photo_of(conn: sqlite3.Connection, profile_id: int) -> bytes | None:

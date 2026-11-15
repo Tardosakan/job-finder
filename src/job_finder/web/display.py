@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
 from job_finder.geo import Town, job_km
+from job_finder.pay import FULL_TIME, PART_TIME, PayPeriod, convert_pay, weekly_hours_of
 from job_finder.rank.feed import FeedJob
 from job_finder.rank.prefs import (
     AdAge,
@@ -35,36 +36,42 @@ _WORK_MODES = {
     "remote": "work_mode.remote",
     "unknown": "work_mode.unknown",
 }
-_FULL_TIME = "Teljes munkaidő"
-_PART_TIME = "Részmunkaidő"
 _EDUCATION: dict[Education, str] = {
     "none": "education.none",
     "secondary": "education.secondary",
     "vocational": "education.vocational",
     "degree": "education.degree",
 }
+# A figure without a period: the line under it says gross or net.
 _BASIS = {
-    ("gross", "month"): "salary.basis.gross_month",
-    ("gross", None): "salary.basis.gross",
-    ("net", "month"): "salary.basis.net_month",
-    ("net", None): "salary.basis.net",
-    (None, "month"): "salary.basis.month",
-    (None, None): "salary.basis.unknown",
+    "gross": "salary.basis.gross",
+    "net": "salary.basis.net",
+    None: "salary.basis.unknown",
 }
-_PER_HOUR = {
-    "gross": "salary.per_hour.gross",
-    "net": "salary.per_hour.net",
-    None: "salary.per_hour.unknown",
+# The period on the figure's line: "Gross/mo"; "Per month" when the basis is unknown.
+_PER: dict[tuple[str | None, PayPeriod], str] = {
+    ("gross", "hour"): "salary.per.gross.hour",
+    ("gross", "week"): "salary.per.gross.week",
+    ("gross", "month"): "salary.per.gross.month",
+    ("gross", "year"): "salary.per.gross.year",
+    ("net", "hour"): "salary.per.net.hour",
+    ("net", "week"): "salary.per.net.week",
+    ("net", "month"): "salary.per.net.month",
+    ("net", "year"): "salary.per.net.year",
+    (None, "hour"): "salary.per.unknown.hour",
+    (None, "week"): "salary.per.unknown.week",
+    (None, "month"): "salary.per.unknown.month",
+    (None, "year"): "salary.per.unknown.year",
 }
-_AI_BASIS = {
-    "month": "salary.basis.ai_month",
-    "year": "salary.basis.ai_year",
-    "unknown": "salary.basis.ai",
+_UNIT_PER: dict[PayPeriod, str] = {
+    "hour": "salary.unit_per.hour",
+    "week": "salary.unit_per.week",
+    "month": "salary.unit_per.month",
+    "year": "salary.unit_per.year",
 }
 _SHORT_BASIS = {"gross": "salary.short_basis.gross", "net": "salary.short_basis.net"}
 MINUS = "\u2212"  # a real minus sign, not a hyphen
 NBSP = "\u00a0"
-HOURS_PER_MONTH = 176  # full-time: 22 days × 8 hours, for an hourly salary's estimate
 NET_SHARE = 0.665  # net of gross: 15 % income tax and 18.5 % contributions taken off
 TASKS_ON_CARD = 3
 # List's sort chips, in order, score (rank order) first; their catalogue keys.
@@ -134,7 +141,8 @@ class DetailInfo:
     site: str  # the ad link's host, e.g. "profession.hu"
 
 
-def card_info(job: FeedJob) -> CardInfo:
+def card_info(job: FeedJob, pay: PayPeriod = "month") -> CardInfo:
+    """pay: the profile's period for the salary (profiles.pay_period)."""
     row, view, ranking = job
     place = _place(view.facts)
     if view.distance_km is not None:
@@ -142,6 +150,11 @@ def card_info(job: FeedJob) -> CardInfo:
     work_mode = t(_WORK_MODES[view.facts.work_mode])
     employment_items = json.loads(row["employment"])
     employment = _employment(employment_items)
+    if view.facts.weekly_hours is not None:
+        hours = t("card.weekly_hours", hours=view.facts.weekly_hours)
+        # Without employment items the hours say it all ("Hours not stated" would clash).
+        stated = employment != t("hours.unknown")
+        employment = f"{employment} · {hours}" if stated else hours
     if view.place_unclear:
         facts = [Fact("public", t("card.region_unclear"), warn=True)]
     else:
@@ -154,7 +167,7 @@ def card_info(job: FeedJob) -> CardInfo:
         place=place,
         work_mode=work_mode,
         employment=employment,
-        salary=salary_view(view, employment_items),
+        salary=salary_view(view, employment_items, pay),
         score=signed(ranking.score),
         sign=sign_of(ranking.score),
         region_unclear=view.place_unclear,
@@ -376,59 +389,90 @@ def parse_card_salary(text: str) -> CardSalary | None:
 
 @dataclass(frozen=True)
 class SalaryView:
-    """The salary as the card shows it: a figure and its basis line."""
+    """The salary as the card shows it: a figure with its period, and a line under it."""
 
-    amount: str | None  # "600 000 – 700 000", "from 550 000"; the text itself when
-    #                     it didn't parse; None when no salary was posted
+    amount: str | None  # "600 000 – 700 000", "≈ 194 000", "from 550 000"; the text
+    #                     itself when it didn't parse; None when no salary was posted
     unit: str  # "Ft", or "" beside an unparsed text
-    basis: str  # the line under the figure: "Gross per month", "As the ad says",
-    #             "Salary not posted"…; "" for an hourly card salary (per_hour says it)
-    short: str  # List's form: "650 000 Ft gross", "2 200 Ft/hr gross"
-    per_hour: str | None = None  # an hourly figure's basis, on its line: "Gross/hr"
-    estimate: str | None = None  # an hourly figure's month: "≈ 387 000 Ft/mo"
+    per: str | None  # on the figure's line: "Gross/mo", "Per hour"; None: no period
+    basis: str  # the line under the figure: the ad's own figure when converted
+    #             ("2 200 Ft/hr gross in the ad"), "From the ad text…", "Gross",
+    #             "As the ad says", "Salary not posted"; "" for none
+    short: str  # List's form: "650 000 Ft/mo gross", "≈ 194 000 Ft/mo gross"
 
 
-def salary_view(view: JobView, employment: Sequence[str] = ()) -> SalaryView:
+def salary_view(
+    view: JobView, employment: Sequence[str] = (), pay: PayPeriod = "month"
+) -> SalaryView:
     """The card's text first: it is exact and says gross or net. Then the AI's numbers
     from the ad text, saying so, because the AI drops gross/net and sometimes misreads.
     Then "Salary not posted". (The precedence of the user's salary_line().)
 
-    employment: the card's items ("Teljes munkaidő"…), for an hourly salary's estimate.
+    A figure with a period shows in `pay`, the profile's choice, marked ≈ when worked
+    out (docs/superpowers/specs/2026-11-15-pay-period-settings-design.md, §4).
+    employment: the card's items ("Teljes munkaidő"…), for the hours (weekly_hours_of).
     """
-    hours = _hours_per_month(employment)
+    hours = weekly_hours_of(employment, view.facts)
     if view.salary_text:
         parsed = parse_card_salary(view.salary_text)
         if parsed is None:
             text = view.salary_text
-            return SalaryView(text, "", t("salary.as_written"), text)
-        amount = _amount(parsed.low, parsed.high)
-        short_basis = (
-            f" {t(_SHORT_BASIS[parsed.basis])}" if parsed.basis is not None else ""
-        )
-        if parsed.per == "hour":
-            per_hour = t(_PER_HOUR[parsed.basis])
-            return _hourly(parsed.low, parsed.high, per_hour, "", short_basis, hours)
-        return SalaryView(
-            amount,
-            t("salary.unit"),
-            t(_BASIS[parsed.basis, parsed.per]),
-            f"{amount} {t('salary.unit')}{short_basis}",
+            return SalaryView(text, "", None, t("salary.as_written"), text)
+        if parsed.per is None:
+            amount = _amount(parsed.low, parsed.high)
+            short = f"{amount} {t('salary.unit')}{_short_basis(parsed.basis)}"
+            return SalaryView(
+                amount, t("salary.unit"), None, t(_BASIS[parsed.basis]), short
+            )
+        return _in_period(
+            parsed.low, parsed.high, parsed.per, parsed.basis, pay, hours, ""
         )
 
     facts = view.facts
     low, high = facts.salary_min_huf, facts.salary_max_huf
     if low is None and high is None:
-        return SalaryView(None, "", t("salary.not_posted"), t("salary.not_posted"))
-    if facts.salary_period == "hour":
-        per_hour = t(_PER_HOUR[None])
-        return _hourly(low, high, per_hour, t("salary.basis.ai"), "", hours)
-    amount = _amount(low, high)
+        return SalaryView(
+            None, "", None, t("salary.not_posted"), t("salary.not_posted")
+        )
+    if facts.salary_period == "unknown":
+        amount = _amount(low, high)
+        short = f"{amount} {t('salary.unit')}"
+        return SalaryView(amount, t("salary.unit"), None, t("salary.basis.ai"), short)
+    return _in_period(
+        low, high, facts.salary_period, None, pay, hours, t("salary.basis.ai")
+    )
+
+
+def _in_period(
+    low: int | None,
+    high: int | None,
+    source: PayPeriod,
+    basis: Literal["gross", "net"] | None,
+    pay: PayPeriod,
+    hours: int | None,
+    note: str,
+) -> SalaryView:
+    """A figure per `source` shown per `pay` when it converts, else as the ad gives it.
+
+    note: the line under an unconverted figure ("" for the card's text)."""
+    unit = t("salary.unit")
+    short_basis = _short_basis(basis)
+    ad = f"{_amount(low, high)} {t(_UNIT_PER[source])}{short_basis}"
+    converted = None if source == pay else convert_pay(low, high, source, pay, hours)
+    if converted is None:
+        return SalaryView(_amount(low, high), unit, t(_PER[basis, source]), note, ad)
+    amount = t("salary.approx", amount=_amount(*converted))
     return SalaryView(
         amount,
-        t("salary.unit"),
-        t(_AI_BASIS[facts.salary_period]),
-        f"{amount} {t('salary.unit')}",
+        unit,
+        t(_PER[basis, pay]),
+        t("salary.in_ad", figure=ad),
+        f"{amount} {t(_UNIT_PER[pay])}{short_basis}",
     )
+
+
+def _short_basis(basis: Literal["gross", "net"] | None) -> str:
+    return f" {t(_SHORT_BASIS[basis])}" if basis is not None else ""
 
 
 @dataclass(frozen=True)
@@ -453,15 +497,15 @@ def comparable_salary(
     1. Net → gross: ÷ 0.665 (15 % income tax + 18.5 % contributions), rounded to whole
        Ft. The row still says the figure was net.
     2. The AI's numbers, which don't say gross or net, count as gross.
-    3. Hourly → monthly only where salary_view() gives an estimate (full-time:
-       _hours_per_month(), _per_month()); otherwise None.
+    3. Hourly → monthly only where the hours are known (weekly_hours_of(),
+       convert_pay()); otherwise None.
     4. A yearly figure ÷ 12. A card salary with no period ("Br. 600e Ft"), an AI
        period "unknown" and an unparsed card text → None.
     5. Only one end known (AI "from 400 000") → that figure at both ends.
 
     Cases: tests/test_display.py, test_comparable_salary_*.
     """
-    hours = _hours_per_month(employment)
+    hours = weekly_hours_of(employment, view.facts)
     if view.salary_text:
         parsed = parse_card_salary(view.salary_text)
         if parsed is None:
@@ -479,9 +523,10 @@ def comparable_salary(
     if per == "year":
         return ComparableSalary(round(low / 12), round(high / 12))
     if per == "hour":
-        if hours is None:
+        month = convert_pay(low, high, "hour", "month", hours)
+        if month is None:
             return None
-        month_low, month_high = _per_month(low, hours), _per_month(high, hours)
+        month_low, month_high = month
         assert month_low is not None and month_high is not None
         return ComparableSalary(month_low, month_high)
     return ComparableSalary(low, high) if per == "month" else None
@@ -616,7 +661,7 @@ class RowInfo:
     meta: str  # "Minta Kft. · Budaörs · Hybrid"
     bar: tuple[float, float] | None  # (left %, width %) on the salary box's range
     middle: float | None  # the box's middle, % on the same range
-    note: str | None  # the hourly figure's month, or that the figure is net
+    note: str | None  # that the figure is net
     tags: tuple[RowTag, ...]  # experience, each language, the ad's age
     km: str | None = None  # "23 km" in the circle in front; None: no figure
     band: Band | None = None  # the circle's colour; None: an empty spot
@@ -632,26 +677,28 @@ def distance_band(km: int | None, work_mode: str) -> Band | None:
 
 
 def row_info(
-    job: FeedJob, summary: SalarySummary | None, prefs: Sequence[Preference]
+    job: FeedJob,
+    summary: SalarySummary | None,
+    prefs: Sequence[Preference],
+    pay: PayPeriod = "month",
 ) -> RowInfo:
-    """prefs: the profile's preferences, for the language tags' colour."""
-    info = card_info(job)
+    """prefs: the profile's preferences, for the language tags' colour; pay: the
+    profile's period for the salary."""
+    info = card_info(job, pay)
     # The km is in the circle in front, so the grey line keeps the plain place.
     place = _place(job.view.facts)
     meta = " · ".join(part for part in (info.company, place, info.work_mode) if part)
     bar = middle = None
-    pay = _comparable(job)
-    if summary is not None and pay is not None:
+    monthly = _comparable(job)
+    if summary is not None and monthly is not None:
         span = summary.high - summary.low
         if span == 0:
             bar, middle = (0.0, 100.0), 50.0
         else:
-            width = max((pay.high - pay.low) / span * 100, BAR_MIN)
-            left = min((pay.low - summary.low) / span * 100, 100 - width)
+            width = max((monthly.high - monthly.low) / span * 100, BAR_MIN)
+            left = min((monthly.low - summary.low) / span * 100, 100 - width)
             bar, middle = (left, width), (summary.middle - summary.low) / span * 100
-    note = info.salary.estimate
-    if note is None and _is_net(job.view):
-        note = t("list.net_note")
+    note = t("list.net_note") if _is_net(job.view) else None
     km = job.view.distance_km
     return RowInfo(
         info,
@@ -723,41 +770,6 @@ def _row_tags(job: FeedJob, prefs: Sequence[Preference]) -> tuple[RowTag, ...]:
     return tuple(tags)
 
 
-def _hourly(
-    low: int | None,
-    high: int | None,
-    per_hour: str,
-    basis: str,
-    short_basis: str,
-    hours: int | None,
-) -> SalaryView:
-    """An hourly figure, with its monthly estimate when the hours per month are known."""
-    amount = _amount(low, high)
-    estimate = None
-    if hours is not None:
-        month = _amount(_per_month(low, hours), _per_month(high, hours))
-        estimate = t("salary.month_estimate", amount=f"{month} {t('salary.unit')}")
-    short = f"{amount} {t('salary.unit_hour')}{short_basis}"
-    return SalaryView(amount, t("salary.unit"), basis, short, per_hour, estimate)
-
-
-def _hours_per_month(employment: Sequence[str]) -> int | None:
-    """Full-time only (the ad says "Teljes munkaidő" alone): HOURS_PER_MONTH.
-
-    Part-time would be the ad's weekly hours × 4.4 (176 / 40), but the weekly hours
-    aren't read yet (docs/roadmap.md §8), so it has no estimate; with both or neither
-    stated we can't tell which applies.
-    """
-    if _FULL_TIME in employment and _PART_TIME not in employment:
-        return HOURS_PER_MONTH
-    return None
-
-
-def _per_month(hourly: int | None, hours: int) -> int | None:
-    """Rounded to the nearest thousand, halves up."""
-    return None if hourly is None else (hourly * hours + 500) // 1000 * 1000
-
-
 def _amount(low: int | None, high: int | None) -> str:
     """One figure when the ends are equal; an en dash between two; open ranges."""
     if low is not None and high is not None:
@@ -776,7 +788,7 @@ def _place(facts: Facts) -> str:
 
 
 def _employment(items: list[str]) -> str:
-    full, part = _FULL_TIME in items, _PART_TIME in items
+    full, part = FULL_TIME in items, PART_TIME in items
     if full and part:
         return t("hours.either")
     if full:

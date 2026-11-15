@@ -179,7 +179,11 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   ("Can't reach the Asus"): bump its `CACHE` when `offline.html` changes. `display.py`:
   `card_info()`/`detail_info()` turn a `FeedJob` into the card front and the detail view
   (`_card.html`: the card, and its detail in a `<template>` that `detail.js` shows in
-  `_detail_view.html`'s dialog on a tap; `_job.html` holds the shared macros). `detail.js`
+  `_detail_view.html`'s dialog on a tap; `_job.html` holds the shared macros).
+  `salary_view()` shows a salary in the profile's `pay_period` (schema 17, Me → Pay and
+  the phone's Settings, `GET`/`POST /api/settings`), marked ≈ when worked out; the hours
+  rule and the conversion are `job_finder/pay.py` (`weekly_hours_of()`, `convert_pay()`,
+  web-safe; `docs/plan-pay-period.md`). `detail.js`
   decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
   `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
   `api.py`: the JSON API for the Android app under `/api/` (same login and CSRF checks;

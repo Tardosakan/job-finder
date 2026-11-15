@@ -14,7 +14,7 @@ from job_finder.extract.facts import Facts, facts_schema
 
 # Bump on every prompt or schema change: postings are then extracted again.
 # v2 page fields, v3 text beyond card, v4 either/or, v5 role family
-PROMPT_VERSION = "extract-v5"
+PROMPT_VERSION = "extract-v6"
 
 SYSTEM_PROMPT = """\
 You read one job ad from a Hungarian job site and record facts about it in the given \
@@ -44,6 +44,10 @@ counties without "megye" or "vármegye", e.g. "Pest".
 (e.g. "Linux", "Active Directory", "ITIL").
 - key_tasks: at most 5 short phrases in the ad's language.
 - job_type: 1-4 Hungarian words, e.g. "rendszergazda", "helpdesk munkatárs".
+- weekly_hours: the working hours per week if the ad states them. Daily hours count \
+five days ("napi 4 óra" → 20). A range counts its lower end ("heti 20-30 óra" → 20). \
+null when the hours are not stated or are flexible ("rugalmas"), and for shift \
+patterns without a weekly figure ("12 órás műszak", "4 nap dolgozol, 4 pihensz").
 - role_family (only when the schema asks for it): the one family from the "Role \
 families" list that fits what the person will do day to day. Judge by the main tasks, \
 not by the employer's industry or words like "junior" or "entry level". Use "other" \

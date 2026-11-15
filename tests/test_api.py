@@ -37,9 +37,9 @@ from job_finder.rank.prefs import (
     RoleFamilyOther,
 )
 from job_finder.web import display
-from job_finder.web.api import ReasonOut, Sort, feed_out, job_out
+from job_finder.web.api import ReasonOut, Sort, feed_out, job_out, salary_lines
 from job_finder.web.app import create_app
-from job_finder.web.display import SORTS, card_info, short_date
+from job_finder.web.display import SORTS, SalaryView, card_info, short_date
 from job_finder.web.strings import t
 
 SHIFTS = [
@@ -79,7 +79,7 @@ def test_a_row_has_exactly_the_apps_fields(db):
             "title": "Tester",
             "meta": "Minta Kft. · Place not given · Work mode not stated",
             "score": 0,
-            "salary": "650 000 Ft gross",
+            "salary": "650 000 Ft/mo gross",
             "company": "Minta Kft.",
             "posted": card.posted,
             "facts": [
@@ -89,7 +89,7 @@ def test_a_row_has_exactly_the_apps_fields(db):
             "requirements": [
                 {"label": label, "text": text} for label, text in card.requirements
             ],
-            "salary_lines": ["650\u00a0000 Ft", t("salary.basis.gross_month")],
+            "salary_lines": ["650\u00a0000 Ft · Gross/mo"],
             "distance_km": None,
             "distance_band": None,
         }
@@ -156,7 +156,7 @@ def test_job_out_has_the_detail_fields(db):
         "Minta Kft.",
     )
     assert (out.score, out.key_tasks, out.reasons) == (0, [], [])
-    assert out.salary == ["650\u00a0000 Ft", t("salary.basis.gross_month")]
+    assert out.salary == ["650\u00a0000 Ft · Gross/mo"]
     assert [(f.icon, f.text) for f in out.facts] == [
         (f.icon, f.text) for f in card_info(job).facts
     ]
@@ -895,3 +895,23 @@ def test_api_form_save_over_imported_rules_is_409_and_changes_nothing(tmp_path):
     # The GET is unchanged, and the families route works as it did.
     assert api_filters(client)["state"] != "filled"
     assert save_families(client, ["network"]).status_code == 200
+
+
+def test_salary_lines_converted_has_the_ad_figure_below():
+    view = SalaryView("≈ 194 000", "Ft", "Gross/mo", "2 200 Ft/hr gross in the ad", "")
+    assert salary_lines(view) == [
+        "≈ 194 000 Ft · Gross/mo",
+        "2 200 Ft/hr gross in the ad",
+    ]
+
+
+def test_salary_lines_not_posted_is_one_line():
+    view = SalaryView(None, "", None, "Salary not posted", "Salary not posted")
+    assert salary_lines(view) == ["Salary not posted"]
+
+
+def test_feed_out_and_job_out_use_the_period(db):
+    (job,) = jobs_of(db, {"title": "Tester", "salary": "Br. 600e Ft havi bér"})
+    out = feed_out(result_of([job]), [], "score", "year")
+    assert out.jobs[0].salary_lines[0].startswith("≈ 7 200 000 Ft")
+    assert job_out(job, "year").salary[0].startswith("≈ 7 200 000 Ft")

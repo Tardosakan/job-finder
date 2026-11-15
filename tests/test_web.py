@@ -519,7 +519,7 @@ def test_card_front_shows_six_fields(tmp_path):
         "Hybrid",
         "Full-time",
         "600\u00a0000 – 700\u00a0000 Ft",  # parsed, no-break spaces
-        "Gross per month",
+        "Gross/mo",
     ):
         assert shown in text
 
@@ -1793,3 +1793,64 @@ def test_feeds_at_the_same_time_rank_one_after_another(client, monkeypatch):
         )
     assert codes == [200, 200, 200]
     assert most == 1
+
+
+# ---- The pay period (docs/plan-pay-period.md, Task 4) -----------------------------
+
+
+def test_api_settings_get(client):
+    got = client.get("/api/settings", headers=ME)
+    assert got.json() == {"cv_after_like": True, "pay_period": "month"}
+
+
+def test_api_settings_post_pay_only_keeps_cv_after_like(client):
+    client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
+    got = client.post("/api/settings", json={"pay_period": "year"}, headers=JSON)
+    assert got.json() == {"cv_after_like": False, "pay_period": "year"}
+    again = client.get("/api/settings", headers=ME)
+    assert again.json() == {"cv_after_like": False, "pay_period": "year"}
+
+
+def test_api_settings_post_cv_only_keeps_pay_period(client):
+    client.post("/api/settings", json={"pay_period": "hour"}, headers=JSON)
+    got = client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
+    assert got.json() == {"cv_after_like": False, "pay_period": "hour"}
+
+
+def test_api_settings_rejects_unknown_period(client):
+    got = client.post("/api/settings", json={"pay_period": "day"}, headers=JSON)
+    assert got.status_code == 422
+
+
+def _yearly(tmp_path: Path) -> TestClient:
+    one_job_db(tmp_path / "x.db", salary="Br. 600e Ft havi bér")
+    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
+    client.post("/api/settings", json={"pay_period": "year"}, headers=JSON)
+    return client
+
+
+def test_feed_page_uses_the_profile_period(tmp_path):
+    page = _yearly(tmp_path).get("/", headers=ME)
+    assert "≈ 7\u00a0200\u00a0000" in front(cards_of(page.text)["1"])
+
+
+def test_list_page_uses_the_profile_period(tmp_path):
+    page = _yearly(tmp_path).get("/?view=list", headers=ME)
+    assert "≈ 7\u00a0200\u00a0000 Ft/yr gross" in page.text
+
+
+def test_api_feed_and_job_use_the_profile_period(tmp_path):
+    client = _yearly(tmp_path)
+    row = client.get("/api/feed", headers=ME).json()["jobs"][0]
+    assert row["salary_lines"][0].startswith("≈ 7\u00a0200\u00a0000 Ft")
+    job = client.get(f"/api/jobs/{row['posting_id']}", headers=ME).json()
+    assert job["salary"][0].startswith("≈ 7\u00a0200\u00a0000 Ft")
+
+
+def test_me_shows_the_pay_switch_with_the_saved_choice(client):
+    client.post("/api/settings", json={"pay_period": "week"}, headers=JSON)
+    soup = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    buttons = soup.select("[data-pay-choice]")
+    assert [b["data-pay-choice"] for b in buttons] == ["hour", "week", "month", "year"]
+    assert [b["aria-pressed"] for b in buttons] == ["false", "true", "false", "false"]
+    assert soup.select_one("[data-pay-message][role=status]") is not None

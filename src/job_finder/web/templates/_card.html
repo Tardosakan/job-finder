@@ -1,7 +1,7 @@
 {# One job: the card front, and its detail view in a <template> that detail.js shows
    in the dialog on a tap. Everything in flow: nothing sits over the text. #}
 {% from "_job.html" import fact_tags, job_detail, salary_block %}
-{% set c = card_info(job) %}
+{% set c = card_info(job, pay_period | default("month")) %}
 {% set d = detail_info(job) %}
 <article class="jf-card" data-posting-id="{{ c.posting_id }}" tabindex="0" aria-haspopup="dialog">
   <div class="jf-card__head">
