@@ -595,13 +595,15 @@ Each is too small for its own phase; fix one when it is next to other work.
     - **Names:** decided: "<job title> - <company>.pdf" (`pdf_filename()`), each part
       cut to 40 characters at a word (`shorten()`); the person's name is gone from it.
       The picker and the employer see the same name.
-    - **Upload:** Logcat showed no error at all. A test page (a file input that prints
-      what Chrome hands the site) showed the picked CV without a size at first, then
-      without a "modified" date (0, the year 1970) while a saved copy had one.
-      profession.hu's upload ignores such a file. The server now sends `pdf_size` and
-      `approved_at` on each saved CV, and the picker row carries both
-      (`COLUMN_SIZE`, `COLUMN_LAST_MODIFIED`). Checked on the phone with "now" as the
-      date before the real one was wired in.
+    - **Upload:** Chrome stopped it with `net::ERR_UPLOAD_FILE_CHANGED` (seen by
+      watching the profession.hu tab over USB with the DevTools protocol; Logcat and the
+      page showed nothing). Chrome notes a picked file's modification time and checks it
+      when the upload starts; `openDocument()` wrote a fresh copy, dated "now", on every
+      open. Fix (app `c695f8f`): the copy carries the CV's approval time (`approved_at`,
+      also the row's `COLUMN_LAST_MODIFIED`), and each open gets its own temp file
+      (Chrome opens a picked file twice at once; the shared `<id>.pdf` was rewritten
+      under the first reader). The row also gained `COLUMN_SIZE` (`pdf_size`). Checked
+      on the phone 2026-11-15: the upload goes through.
 
 ### Phase 9: profiles, and CV → master CV → draft profile
 

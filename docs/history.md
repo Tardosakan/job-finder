@@ -4,6 +4,19 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-15 — The CV picker: names and the profession.hu upload
+
+- Server `4b5f01a` (`feat/picker-cv`): `pdf_filename()` is "<job title> - <company>.pdf",
+  each part cut to 40 characters at a word (`shorten()`); saved rows send `pdf_size`.
+  Server `e2bf7e9` (`fix/picker-date`): saved rows send `approved_at`. Deployed on the
+  Asus 2026-11-15 (no migration; rollback `be15b9d`).
+- App `bc68b48`, `212afce`: the picker row carries the size and the approval time.
+  App `c695f8f` (`fix/picker-upload`): each open's copy gets its own temp file, dated
+  with the approval time. The cause was Chrome's `ERR_UPLOAD_FILE_CHANGED`, found by
+  watching the tab over USB (DevTools protocol); size and date alone did not fix it.
+  Installed on the phone, upload checked on profession.hu (rollback `90e542e`).
+- Checked: "New jobs are in" comes after 8:00 without opening the app.
+
 ## 2026-11-15 — The minors of steps 17 and 19 deployed
 
 - Server `be15b9d` (merge of `feat/minors`, `5e7ed94`): migration 16, two triggers refuse

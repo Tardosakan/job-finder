@@ -13,18 +13,17 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 
 ## Where we are (2026-11-15, the minors of steps 17 and 19)
 
-- **Live:** server `be15b9d` (schema 16) on the Asus (rollback `f68bb47` + the backup
-  `job-finder-2026-11-15.db` from 15:39: the old code refuses schema 16). App `main`
-  `90e542e`, checked on the phone (rollback `8bc9523`). Details: the top of
-  `docs/history.md`; plan + Log `docs/plan-minors-17-19.md`.
+- **Live:** server `e2bf7e9` (schema 16) on the Asus (rollback `be15b9d`). App `main`
+  `c695f8f`, checked on the phone (rollback `90e542e`). Details: the top of
+  `docs/history.md`.
 - **Done 2026-11-15:** step 17's minor 5 (migration 16: no `applied_by` without
   `applied_at`) and step 19's three minors (remember first, then post; after a day or more
   without the permission the first look only remembers; a pull during a quiet load shows
   its spinner).
 - **Checked 2026-11-15:** "New jobs are in" came after 8:00 without opening the app.
-- **Done 2026-11-15:** small open item 12 (`docs/roadmap.md`): the picker's names and the
-  profession.hu upload (the picker row lacked a size and a date). To deploy: server
-  first, then the app.
+- **Done 2026-11-15:** small open item 12 (`docs/roadmap.md`): the picker's names
+  ("<title> - <company>.pdf") and the profession.hu upload (Chrome's
+  `ERR_UPLOAD_FILE_CHANGED`: each open's copy was dated "now").
 - **Still open:** the "Marked applied" end-to-end test waits for a real profession.hu
   application.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
