@@ -21,7 +21,7 @@ from job_finder.cv.tailor_checks import (
     tailor_marks,
 )
 from job_finder.cv.tailored import TailoredCV
-from job_finder.db.cv import CvLanguage, approved_cv
+from job_finder.db.cv import approved_cv
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
@@ -119,6 +119,7 @@ class SavedCv(BaseModel):
     text: str | None  # why it failed, for failed and refused
     tailored_id: int | None
     pdf_name: str | None  # the file's name, only for an approved CV (the app's picker)
+    pdf_size: int | None  # its bytes, likewise (the picker must report a file's size)
 
 
 def saved_cv(
@@ -127,15 +128,20 @@ def saved_cv(
     *,
     cap: float,
     now: datetime,
-    person: str | None,
+    title: str | None,
     company: str | None,
+    pdf_size: int | None,
 ) -> SavedCv:
     text = None
     if state.stage in ("failed", "refused"):
         text = error_text(conn, state.error, cap=cap, now=now)
-    name = pdf_filename(person, company) if state.stage == "approved" else None
+    approved = state.stage == "approved"
     return SavedCv(
-        stage=state.stage, text=text, tailored_id=state.tailored_id, pdf_name=name
+        stage=state.stage,
+        text=text,
+        tailored_id=state.tailored_id,
+        pdf_name=pdf_filename(title, company) if approved else None,
+        pdf_size=pdf_size if approved else None,
     )
 
 
@@ -303,25 +309,35 @@ def fresh_pdf(checked: Checked) -> bool:
     )
 
 
-def person_name(
-    conn: sqlite3.Connection, profile_id: int, language: CvLanguage
-) -> str | None:
-    """The name on the approved master CV in that language, else in the other one."""
-    other: CvLanguage = "en" if language == "hu" else "hu"
-    for lang in (language, other):
-        if master := approved_cv(conn, profile_id, lang):
-            return master.contact.name
-    return None
+# Each part of the file name at most this long: the picker shows about 40 characters.
+NAME_PART_LIMIT = 40
 
 
-def pdf_filename(person: str | None, company: str | None) -> str:
-    """ "<person> - CV - <company>.pdf" in plain ASCII (what the employer sees).
+def pdf_filename(title: str | None, company: str | None) -> str:
+    """ "<job title> - <company>.pdf" in plain ASCII: the picker's name and the employer's.
 
-    Accents are folded, quotes and slashes dropped; a missing part is left out.
+    Accents are folded, quotes and slashes dropped, each part shortened to
+    NAME_PART_LIMIT by shorten(); a missing part is left out, and with neither the
+    file is "CV.pdf".
     """
-    parts = [_ascii(p) for p in (person, "CV", company) if p]
-    stem = " - ".join(p for p in parts if p)
+    parts = [shorten(_ascii(p), NAME_PART_LIMIT) for p in (title, company) if p]
+    stem = " - ".join(p for p in parts if p) or "CV"
     return stem.rstrip(".") + ".pdf"
+
+
+def shorten(text: str, limit: int) -> str:
+    """``text`` cut to at most ``limit`` characters, without cutting a word in half.
+
+    - Not longer than ``limit``: returned as it is.
+    - Longer: cut at the last space that keeps it within ``limit``; spaces and the
+      marks `` ,-(`` left at the end go too ("IT Support, Helpdesk" → "IT Support").
+    - One word longer than ``limit`` (no space to cut at): cut at ``limit``.
+    """
+    if len(text) <= limit:
+        return text
+    cut = text[: limit + 1].rfind(" ")  # a space just past the limit is a fine cut too
+    short = text[:cut] if cut > 0 else text[:limit]
+    return short.rstrip(" ,-(")
 
 
 def _ascii(text: str) -> str:
