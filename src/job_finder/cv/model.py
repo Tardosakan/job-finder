@@ -13,6 +13,8 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from job_finder.cv.links import href
+
 # As in extract/facts.py: no extra keys and no defaults, so the JSON schema is strict.
 _STRICT = ConfigDict(extra="forbid")
 
@@ -86,9 +88,16 @@ def _web_url(value: str) -> str:
     # none, and "example.hu:8080" is a host with a port.
     head = value.split("/")[0].split(":")[0]
     has_scheme = "://" in value or (":" in value.split("/")[0] and "." not in head)
-    scheme = urllib.parse.urlsplit(value).scheme.casefold()
-    if has_scheme and scheme not in ("http", "https"):
+    scheme = urllib.parse.urlsplit(value).scheme
+    if has_scheme and (
+        scheme.casefold() not in ("http", "https")
+        or not value[len(scheme) + 1 :].startswith("//")
+    ):
         raise ValueError("a link starts with https://, http:// or the address")
+    # The site itself: "https://" alone, "//x" or "/galeria" name none.
+    host = urllib.parse.urlsplit(href(value)).hostname
+    if not host or "." not in host:
+        raise ValueError("a link names a site, e.g. example.hu/galeria")
     return value
 
 

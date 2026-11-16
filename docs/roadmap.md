@@ -575,8 +575,9 @@ Each is too small for its own phase; fix one when it is next to other work.
    the file as 600 before SQLite writes it.*
 6. ~~**`ranked | head` prints a BrokenPipeError.**~~ *Fixed 2026-11-11: the entry point
    (`job_finder/__init__.py`) exits quietly on a closed pipe.*
-7. **The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
-   liked ads 30–60 days old get pushed down, move the first step to 45–60 days.
+7. ~~**The 30-day "old ad" step:** watch it with real swipes (`swipes --mismatches`); if
+   liked ads 30–60 days old get pushed down, move the first step to 45–60 days.~~
+   *Closed 2026-11-16 by the author: no problem seen; they will raise it if one shows.*
 8. ~~**A `weekly_hours` fact** for part-time hourly jobs.~~ *Done 2026-11-15, grown into
    a pay setting (`docs/plan-pay-period.md`): `extract-v6` reads the weekly hours, and
    every salary shows per hour, week, month or year as the profile picks (Me → Pay, the
@@ -593,10 +594,12 @@ Each is too small for its own phase; fix one when it is next to other work.
     `FLAG_SUPPORTS_RECENTS` and `FLAG_LOCAL_ONLY` (the picker asks only local roots for
     recent files), and `queryRecentDocuments()` gives `recentFiles()`: dated CVs only,
     newest first, at most 10.*
-11. **CV links, the deferred minors** (final review, 2026-11-11): edge links pass or
+11. ~~**CV links, the deferred minors** (final review, 2026-11-11): edge links pass or
     print oddly (`https:x.hu`, `https://` with no host, `//x`, `HTTPS://` not stripped
     for display); `ongoing()` trusts the import to put a lone year in `end` (an import
-    prompt line could say so).
+    prompt line could say so).~~ *Fixed 2026-11-16: a link needs `//` after its scheme
+    and a site with a dot (`_web_url()`); `display_url()` strips the front in any case;
+    `cv-import-v4` puts a school's lone year in `end` and marks it unsure.*
 12. **Approved CVs in the file picker: names and the profession.hu upload** (the author,
     2026-11-15). *Done 2026-11-15 (`feat/picker-cv`, `fix/picker-date`, both repos).*
     - **Names:** decided: "<job title> - <company>.pdf" (`pdf_filename()`), each part
