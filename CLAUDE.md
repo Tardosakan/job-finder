@@ -11,16 +11,16 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-16, the motion pass on Android)
+## Where we are (2026-11-16, the AI cost tracker)
 
-- **Live:** server `53918e0` (schema 17) on the Asus (rollback `e2bf7e9` with the backup
-  `job-finder-2026-11-16.db`, schema 16). App `main` `4e8720e`, checked on the phone
-  (rollback `1af40a1`, before that `074373d`). Details: the top of `docs/history.md`.
-- **Done 2026-11-16:** roadmap §8 item 12, the motion pass (app only).
-  Part A (`docs/plan-android-step-20.md`): the card behind grows as you drag, ticks at the
-  swipe line and on each fly-out, list rows slide into place; Filters left the Feed bar
-  (it lives on Me). Part B (`docs/plan-android-step-21.md`): Saved and Me grow out of their
-  icon (450 ms, gentle start, fast end); Back and the back gesture shrink them into it.
+- **Live:** server `25aa14e` (schema 18) on the Asus (rollback `53918e0` with the backup
+  `job-finder-2026-11-16.db`, schema 17). App `main` `4e8720e`, checked on the phone
+  (rollback `1af40a1`). Details: the top of `docs/history.md`.
+- **Done 2026-11-16:** the AI cost tracker and the log fix (`docs/plan-cost-tracker.md`):
+  Anthropic's error text in the log and in `ai_calls.error`, `job-finder usage` per
+  purpose and `--csv`, a morning Discord cost message in its own channel. Before it, the
+  motion pass (roadmap §8 item 12, `docs/plan-android-step-20.md`, `-21.md`).
+- **To check:** the 07:00 cost message in Discord on 2026-11-17; top up the API credit.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
 - **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
@@ -30,7 +30,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
   (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
   `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
-  `convert_pay()` can round an exact half 10 Ft down (float).
+  `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
+  credit window is off by an hour across a clock change, and a day with only non-credit
+  failures says "$0.00" without naming them.
 
 ## Setup and commands
 

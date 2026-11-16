@@ -4,6 +4,26 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-16 — The AI cost tracker and the log fix (server only)
+
+- Why: CVs failed with `cv.error.ai_down` (HTTP 400, most likely the API credit ran out)
+  and the log dropped Anthropic's message. Today's spend was ≈ $0.50 (the extract-v6
+  re-read of 200 ads + 4 CVs), so the balance was already low.
+- Server `25aa14e` (`feat/cost-tracker`, `docs/plan-cost-tracker.md`): `unavailable_from()`
+  keeps Anthropic's message (`HTTP 400: …`, 200 chars) and marks credit errors (fatal in
+  enrich); migration 0018 `ai_calls.error`; the worker now logs its failed calls;
+  `job-finder usage` per purpose with a failed count, `--csv` for a spreadsheet;
+  `costs.py` and the morning Discord message after `collect` (yesterday by ads / CVs /
+  other, the month with CV work against the cap, a credit warning), sent to
+  `DISCORD_COST_WEBHOOK_URL` (else `DISCORD_WEBHOOK_URL`); its errors never fail a run.
+  Prices checked against Anthropic's list: unchanged. Final review (Opus): no critical or
+  important findings.
+- Deferred minors: the 24 h credit window is off by an hour across a clock change; a day
+  with only non-credit failures says "$0.00" without naming them.
+- Deployed on the Asus 2026-11-16 in a window: backup `job-finder-2026-11-16.db` with the
+  old code (it replaced the morning's file of the same name), `init` to schema 18, 1881
+  tests pass there, `usage` checked. Rollback `53918e0` plus that backup.
+
 ## 2026-11-16 — The motion pass, part B (app only)
 
 - App `4e8720e` (`feat/grow-open`, `docs/plan-android-step-21.md`): Saved and Me grow solid
