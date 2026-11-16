@@ -151,6 +151,20 @@ def test_api_error_leaves_no_row(db):
     assert len(pending_extractions(db, prompt_version="extract-v1", limit=10)) == 1
 
 
+def test_failed_call_keeps_its_reason(db):
+    add_with_details(db, 1)
+    reason = "HTTP 400: Your credit balance is too low"
+    run(db, ScriptedExtractor(ExtractorUnavailable(reason, fatal=True, credit=True)))
+    rows = db.execute("SELECT outcome, error FROM ai_calls").fetchall()
+    assert [tuple(r) for r in rows] == [("error", reason)]
+
+
+def test_ok_call_has_no_error(db):
+    add_with_details(db, 1)
+    run(db, ScriptedExtractor(FACTS))
+    assert db.execute("SELECT error FROM ai_calls").fetchone()[0] is None
+
+
 def test_auth_error_stops_extraction(db):
     add_with_details(db, 1, 2)
     extractor = ScriptedExtractor(

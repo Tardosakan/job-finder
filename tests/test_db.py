@@ -32,7 +32,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 17  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 18  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -404,8 +404,21 @@ def test_migration_17_pay_period_defaults_to_month_and_refuses_others(tmp_path):
         "INSERT INTO profiles (id, name, created_at) VALUES (1, 'a', '2026-11-15')"
     )
     conn.commit()
-    assert migrate(conn) == 17
+    assert migrate(conn, target=17) == 17
     assert conn.execute("SELECT pay_period FROM profiles").fetchone()[0] == "month"
     with pytest.raises(sqlite3.IntegrityError):
         conn.execute("UPDATE profiles SET pay_period = 'day'")
+    conn.close()
+
+
+def test_migration_18_ai_calls_error_starts_empty(tmp_path):
+    conn = connect(tmp_path / "t.db")
+    assert migrate(conn, target=17) == 17
+    conn.execute(
+        "INSERT INTO ai_calls (purpose, model, prompt_version, outcome, at)"
+        " VALUES ('extract', 'm', 'v', 'ok', '2026-11-16')"
+    )
+    conn.commit()
+    assert migrate(conn) == 18
+    assert conn.execute("SELECT error FROM ai_calls").fetchone()[0] is None
     conn.close()

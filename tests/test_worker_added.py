@@ -162,6 +162,8 @@ def test_job_read_api_down_keeps_blank_title_without_fallback(db, tmp_path, me):
 
     assert _posting(db, added.posting_id)["title"] == ""  # Saved shows "Added job"
     assert latest_facts(db, added.posting_id) is None
+    rows = db.execute("SELECT purpose, outcome, error FROM ai_calls").fetchall()
+    assert [tuple(r) for r in rows] == [("job_read", "error", "HTTP 500")]
     request = latest_request(db, me, "job_read")
     assert request is not None and request.error == "added.error.unread"
 

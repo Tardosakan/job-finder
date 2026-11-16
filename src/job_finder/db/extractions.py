@@ -82,10 +82,11 @@ def log_ai_call(
     outcome: str,
     usage: "Usage",
     at: datetime,
+    error: str | None = None,
 ) -> None:
     conn.execute(
         "INSERT INTO ai_calls (run_id, posting_id, purpose, model, prompt_version, outcome,"
-        " input_tokens, output_tokens, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " input_tokens, output_tokens, at, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             run_id,
             posting_id,
@@ -96,6 +97,7 @@ def log_ai_call(
             usage.input_tokens,
             usage.output_tokens,
             at.isoformat(timespec="seconds"),
+            error,
         ),
     )
 
