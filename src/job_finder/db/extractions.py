@@ -118,3 +118,12 @@ def usage_rows(
         " GROUP BY day, purpose, model ORDER BY day DESC, purpose, model",
         (since, until, until),
     ).fetchall()
+
+
+def credit_failures(conn: sqlite3.Connection, *, since: str) -> int:
+    """AI calls since that time that failed because the account's credit ran out."""
+    return conn.execute(
+        "SELECT count(*) FROM ai_calls WHERE outcome = 'error'"
+        " AND error LIKE '%credit balance%' AND at >= ?",
+        (since,),
+    ).fetchone()[0]

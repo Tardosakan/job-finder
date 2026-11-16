@@ -1,8 +1,11 @@
 """What the AI calls in `ai_calls` cost, in estimated dollars, and by what for."""
 
+import sqlite3
+from datetime import datetime, timedelta
 from typing import Literal
 
 from job_finder.config import price_of
+from job_finder.db.extractions import credit_failures, usage_rows
 
 Group = Literal["ads", "CVs", "other"]
 
@@ -34,3 +37,43 @@ def group_of(purpose: str) -> Group:
     if purpose.startswith("cv_"):
         return "CVs"
     return "other"
+
+
+GROUPS: tuple[Group, ...] = ("ads", "CVs", "other")
+CREDIT_WARNING = (
+    "⚠ AI credit empty: {n} calls failed in the last 24 h. "
+    "Top up at console.anthropic.com → Billing."
+)
+
+
+def cost_message(
+    conn: sqlite3.Connection, *, now: datetime, cap_usd: float
+) -> str | None:
+    """The morning Discord message: yesterday's cost by group, the month against the
+    cap, and a warning when calls failed for credit. None when there is nothing to say.
+    """
+    today = now.date()
+    yesterday = (today - timedelta(days=1)).isoformat()
+    by_group = dict.fromkeys(GROUPS, 0.0)
+    rows = usage_rows(conn, since=yesterday, until=today.isoformat())
+    for row in rows:
+        cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+        by_group[group_of(row["purpose"])] += cost
+    month = sum(
+        usd(row["model"], row["input_tokens"], row["output_tokens"])
+        for row in usage_rows(conn, since=today.replace(day=1).isoformat())
+    )
+    failed = credit_failures(
+        conn, since=(now - timedelta(hours=24)).isoformat(timespec="seconds")
+    )
+    if not rows and not failed:
+        return None
+    parts = ", ".join(f"{g} ${c:.2f}" for g, c in by_group.items() if c >= 0.005)
+    lines = [
+        f"AI cost yesterday ≈ ${sum(by_group.values()):.2f}"
+        + (f" ({parts})" if parts else ""),
+        f"This month ≈ ${month:.2f} of the ${cap_usd:.2f} cap",
+    ]
+    if failed:
+        lines.append(CREDIT_WARNING.format(n=failed))
+    return "\n".join(lines)

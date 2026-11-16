@@ -15,7 +15,7 @@ import httpx
 
 from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
-from job_finder.costs import CSV_HEADER, usd
+from job_finder.costs import CSV_HEADER, cost_message, usd
 from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
@@ -447,6 +447,10 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
             send_discord(
                 settings.discord_webhook_url, format_alert(report), client=client
             )
+        cost_url = settings.discord_cost_webhook_url or settings.discord_webhook_url
+        costs = cost_message(conn, now=_now(), cap_usd=settings.ai_monthly_cap_usd)
+        if cost_url and costs:
+            send_discord(cost_url, costs, client=client)
     finally:
         client.close()
     return 1 if report.status == "failed" else 0

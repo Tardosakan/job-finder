@@ -95,3 +95,9 @@ def test_cvs_are_tailored_by_opus():
     from job_finder.config import TAILOR_MODEL
 
     assert TAILOR_MODEL == "claude-opus-5-5"
+
+
+def test_cost_webhook():
+    env = {"DISCORD_COST_WEBHOOK_URL": "https://discord.example/cost"}
+    assert load_settings(env).discord_cost_webhook_url == "https://discord.example/cost"
+    assert load_settings({}).discord_cost_webhook_url is None
