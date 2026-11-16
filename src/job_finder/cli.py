@@ -20,7 +20,9 @@ from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
     add_account,
+    daily_limit_of,
     list_accounts,
+    set_daily_limit,
     set_login,
 )
 from job_finder.db.connection import connect, schema_version
@@ -46,7 +48,7 @@ from job_finder.db.preferences import (
     set_enabled,
     set_filter_state,
 )
-from job_finder.db.requests import checkpoint_wal
+from job_finder.db.requests import account_spend_usd, checkpoint_wal
 from job_finder.db.runs import recent_runs, start_run
 from job_finder.db.searches import (
     DEFAULT_PROFILE,
@@ -148,6 +150,15 @@ def _parser() -> argparse.ArgumentParser:
     account_login.add_argument("name")
     account_login.add_argument("login")
     account_login.set_defaults(handler=_account_login)
+    account_limit = account_commands.add_parser(
+        "limit", help="set an account's daily AI limit in US dollars"
+    )
+    account_limit.add_argument("name")
+    account_limit.add_argument("usd", nargs="?", help="dollars a day, e.g. 0.5")
+    account_limit.add_argument(
+        "--default", action="store_true", help="back to the settings default"
+    )
+    account_limit.set_defaults(handler=_account_limit)
 
     init = commands.add_parser("init", help="create the database")
     init.add_argument(
@@ -313,9 +324,17 @@ def _profile_id(args, conn: sqlite3.Connection) -> int:
 def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     ensure_default_profile(conn)
     conn.commit()
-    print(f"{'id':>4}  {'name':<12}  login")
+    now = datetime.now().astimezone()
+    default = settings.ai_daily_limit_usd
+    print(f"{'id':>4}  {'name':<12}  {'login':<26}  {'limit':>7}  {'today':>7}")
     for a in list_accounts(conn):
-        print(f"{a.id:>4}  {a.name:<12}  {a.login or '—'}")
+        own = conn.execute(
+            "SELECT daily_limit_usd FROM profiles WHERE id = ?", (a.id,)
+        ).fetchone()[0]
+        limit = f"${daily_limit_of(conn, a.id, default=default):.2f}"
+        limit += "*" if own is None else ""
+        today = f"${account_spend_usd(conn, a.id, now=now):.2f}"
+        print(f"{a.id:>4}  {a.name:<12}  {a.login or '—':<26}  {limit:>7}  {today:>7}")
     return 0
 
 
@@ -338,6 +357,28 @@ def _account_login(args, conn: sqlite3.Connection, settings: Settings, sources) 
         raise UsageError(str(exc)) from exc
     conn.commit()
     print(f"Account {account.name!r} opens for {account.login}.")
+    return 0
+
+
+def _account_limit(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    ensure_default_profile(conn)
+    if args.default == (args.usd is not None):
+        raise UsageError("give either dollars a day or --default")
+    usd = None
+    if args.usd is not None:
+        try:
+            usd = float(args.usd)
+        except ValueError:
+            raise UsageError(f"not a number of dollars: {args.usd!r}") from None
+    try:
+        account = set_daily_limit(conn, args.name, usd)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+    conn.commit()
+    if usd is None:
+        print(f"{account.name}: the default, ${settings.ai_daily_limit_usd:.2f} a day.")
+    else:
+        print(f"{account.name}: ${usd:.2f} a day.")
     return 0
 
 
