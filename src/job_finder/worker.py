@@ -850,6 +850,7 @@ def _log_call(
             usage=usage,
             at=now,
             error=error,
+            profile_id=request.profile_id,
         )
 
 

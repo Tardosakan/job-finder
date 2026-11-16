@@ -6,9 +6,11 @@ from job_finder.db.accounts import (
     account_by_name,
     account_for_login,
     add_account,
+    daily_limit_of,
     list_accounts,
     normalise_login,
     pay_period,
+    set_daily_limit,
     set_login,
     set_pay_period,
 )
@@ -107,3 +109,20 @@ def test_set_pay_period_round_trip(db):
     profile = ensure_default_profile(db)
     set_pay_period(db, profile, "week")
     assert pay_period(db, profile) == "week"
+
+
+def test_daily_limit_default_and_set(db):
+    a = add_account(db, "Teszt")
+    assert daily_limit_of(db, a.id, default=0.5) == 0.5
+    set_daily_limit(db, "Teszt", 2.0)
+    assert daily_limit_of(db, a.id, default=0.5) == 2.0
+    set_daily_limit(db, "Teszt", None)
+    assert daily_limit_of(db, a.id, default=0.5) == 0.5
+
+
+def test_daily_limit_rejects_negative_and_unknown(db):
+    add_account(db, "Teszt")
+    with pytest.raises(ValueError):
+        set_daily_limit(db, "Teszt", -1)
+    with pytest.raises(ValueError):
+        set_daily_limit(db, "Nincs", 1)

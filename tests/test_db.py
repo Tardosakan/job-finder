@@ -32,7 +32,7 @@ def parse_fixture() -> list[JobCard]:
 
 def test_migrate_is_idempotent(tmp_path):
     conn = open_db(tmp_path / "t.db")
-    assert migrate(conn) == LATEST_VERSION == 18  # second call applies nothing
+    assert migrate(conn) == LATEST_VERSION == 19  # second call applies nothing
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -419,6 +419,13 @@ def test_migration_18_ai_calls_error_starts_empty(tmp_path):
         " VALUES ('extract', 'm', 'v', 'ok', '2026-11-16')"
     )
     conn.commit()
-    assert migrate(conn) == 18
+    assert migrate(conn) == 19
     assert conn.execute("SELECT error FROM ai_calls").fetchone()[0] is None
     conn.close()
+
+
+def test_daily_limit_columns(db):
+    columns = {r[1] for r in db.execute("PRAGMA table_info(ai_calls)")}
+    assert "profile_id" in columns
+    columns = {r[1] for r in db.execute("PRAGMA table_info(profiles)")}
+    assert "daily_limit_usd" in columns
