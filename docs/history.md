@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-16 — Pay per hour, week, month or year
+
+- Server `c42e9e6` (`feat/pay-period`, `docs/plan-pay-period.md`, design
+  `docs/superpowers/specs/2026-11-15-pay-period-settings-design.md`): the `weekly_hours`
+  fact (`extract-v6`: daily hours × 5, a range's lower end, null for flexible hours and
+  shift patterns); `job_finder/pay.py` (`weekly_hours_of()`, `convert_pay()`); migration
+  0017 `profiles.pay_period` (default month); `GET`/`POST /api/settings` (only the fields
+  sent change); `salary_view()` in the chosen period, "≈" and the ad's own figure under
+  it; the card's hours tag ("Part-time · 20 h/wk"); Me → Pay on the web. The final
+  review's fixes: saves in tap order with the last tap winning (web and phone), a quiet
+  Feed refresh restarts a running load.
+- Server `53918e0` (`fix/pay-hours`, the author after trying Hour on the phone): an ad
+  that doesn't say part time counts 40 h/week; before, Hour left ATS jobs (no employment
+  items) monthly.
+- Deployed on the Asus 2026-11-16 in a window: backup `job-finder-2026-11-16.db` with the
+  old code, `init` to schema 17, `enrich --limit 200` (200 re-read, 0 failed). The new
+  checks in `local/fact_checks.py` (#580 30 h, #386 and #388 20 h) pass there; the old
+  ones wait for their ads to be re-read. The check file now takes the database path.
+  Rollback `e2bf7e9` plus that backup.
+- App `e2f9332` (`feat/pay-period`): Me's Notifications item became Settings (the two
+  switches and Pay), `PayViewModel` (kept by the Activity so Back doesn't cancel a save),
+  `FeedViewModel.refresh(quiet = true)`. App `074373d`: the note under Pay. Checked on
+  the phone (rollback `1023a62`).
+
 ## 2026-11-15 — "Marked applied" checked end to end
 
 - A real profession.hu application: its confirmation email marked the liked job applied,

@@ -11,22 +11,23 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-15, the picker's Recent view)
+## Where we are (2026-11-16, pay per hour / week / month / year)
 
-- **Live:** server `e2bf7e9` (schema 16) on the Asus (rollback `be15b9d`). App `main`
-  `1023a62`, checked on the phone (rollback `c695f8f`). Details: the top of
-  `docs/history.md`.
-- **Done 2026-11-15:** small open item 10: approved CVs in the file picker's "Recent"
-  view (root flags `SUPPORTS_RECENTS` + `LOCAL_ONLY`, `recentFiles()`: newest 10 dated).
-- **Checked 2026-11-15:** the "Marked applied" end-to-end test with a real profession.hu
-  application (marked by the email, notification came, a tap opened Saved).
+- **Live:** server `53918e0` (schema 17) on the Asus (rollback `e2bf7e9` with the backup
+  `job-finder-2026-11-16.db`, schema 16). App `main` `074373d`, checked on the phone
+  (rollback `1023a62`). Details: the top of `docs/history.md`.
+- **Done 2026-11-16:** small open item 8, grown into a pay setting
+  (`docs/plan-pay-period.md`): the `weekly_hours` fact (`extract-v6`, 200 ads re-read,
+  3 new fact checks pass on the Asus); every salary shows in the profile's period
+  (Me → Pay, the phone's Settings), marked ≈ when worked out; an ad that doesn't say part
+  time counts 40 h/week.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
 - **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12 the motion pass (Android); 13 the engineering
   notes; 14 testers on iPhone through the web app. Small open items there too (§ "Small
-  open items" 7, 8, 11).
+  open items" 7, 11).
 - Deferred minors: the Logs of `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md`
-  and `docs/plan-ci.md`.
+  and `docs/plan-ci.md`; `convert_pay()` can round an exact half 10 Ft down (float).
 
 ## Setup and commands
 
