@@ -134,7 +134,20 @@ def test_old_master_row_loads_with_empty_portfolio():
 
 
 @pytest.mark.parametrize(
-    "url", ["javascript:alert(1)", "file:///etc/passwd", "a b.hu", ""]
+    "url",
+    [
+        "javascript:alert(1)",
+        "file:///etc/passwd",
+        "a b.hu",
+        "",
+        # Final review, 2026-11-11: edge links that passed and printed oddly.
+        "https:x.hu",
+        "https://",
+        "https:///x.hu",
+        "//x",
+        "/galeria",
+        "x",
+    ],
 )
 def test_portfolio_url_refuses_non_web(url):
     with pytest.raises(pydantic.ValidationError):
@@ -142,7 +155,13 @@ def test_portfolio_url_refuses_non_web(url):
 
 
 @pytest.mark.parametrize(
-    "url", ["https://example.hu/galeria", "github.com/szabo", "www.example.com"]
+    "url",
+    [
+        "https://example.hu/galeria",
+        "github.com/szabo",
+        "www.example.com",
+        "HTTPS://Example.hu",
+    ],
 )
 def test_portfolio_url_takes_web_addresses(url):
     assert PortfolioItem(name="X", url=url, description=None).url == url

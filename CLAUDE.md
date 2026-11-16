@@ -25,8 +25,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
   shimmer, a baseline profile: it would also fix a stutter on the first open after
-  start-up); 13 the engineering notes; 14 testers on iPhone through the web app. Small
-  open items there too (§ "Small open items" 7, 11).
+  start-up); 13 the engineering notes; 14 testers on iPhone through the web app. The
+  small open items there are all done (2026-11-16).
 - Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
   (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
   `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;

@@ -17,7 +17,7 @@ from job_finder.extract.ai import ExtractorUnavailable, Usage, unavailable_from
 from job_finder.rank.form import FilterSuggestion
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
-CV_IMPORT_VERSION = "cv-import-v3"
+CV_IMPORT_VERSION = "cv-import-v4"
 CV_TRANSLATE_VERSION = "cv-translate-v4"
 CV_TAILOR_VERSION = "cv-tailor-v12"
 CV_MIRROR_VERSION = "cv-mirror-v3"
@@ -33,6 +33,8 @@ Rules:
 the CV doesn't fill is an empty string or an empty list.
 - Experience, education and projects newest first.
 - Dates as YYYY or YYYY-MM. A job held now has current true and an empty end.
+- A school with one year only: put it in end, leave start empty, and add its path \
+(e.g. education[0].end) to unsure. A start with no end means the person still attends.
 - A skill's level only when the CV states it or clearly shows it; otherwise empty.
 - Names of tools, skills, employers, schools, certificates and projects exactly as \
 written.

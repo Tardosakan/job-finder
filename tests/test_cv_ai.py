@@ -186,7 +186,17 @@ def test_import_prompt_puts_licence_in_contact():
     assert "A driving licence is never a qualification." in IMPORT_PROMPT
     qualification = IMPORT_SCHEMA["$defs"]["Qualification"]["properties"]["name"]
     assert "not a driving licence" in qualification["description"]
-    assert CV_IMPORT_VERSION == "cv-import-v3"
+    assert CV_IMPORT_VERSION == "cv-import-v4"
+
+
+def test_import_prompt_puts_a_schools_lone_year_in_end():
+    # Final review, 2026-11-11: ongoing() reads a start with no end as "still
+    # attends", so a lone year (most often the year finished) must land in end, and
+    # be marked unsure for the review to show.
+    from job_finder.cv.ai import IMPORT_PROMPT
+
+    assert "A school with one year only" in IMPORT_PROMPT
+    assert "education[0].end" in IMPORT_PROMPT
 
 
 def test_prompts_know_the_portfolio():
@@ -206,7 +216,7 @@ def test_prompts_know_the_portfolio():
     assert "Keep every URL exactly" in TRANSLATE_PROMPT
     assert "Keep every URL exactly" in MIRROR_PROMPT
     assert (CV_IMPORT_VERSION, CV_TRANSLATE_VERSION, CV_MIRROR_VERSION) == (
-        "cv-import-v3",
+        "cv-import-v4",
         "cv-translate-v4",
         "cv-mirror-v3",
     )

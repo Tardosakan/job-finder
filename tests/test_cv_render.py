@@ -399,6 +399,8 @@ def test_href_adds_https_only_when_missing():
         ("behance.net/szabo", "behance.net/szabo"),
         ("https://www.example.com/", "example.com"),
         ("www.example.hu", "example.hu"),
+        ("HTTPS://WWW.Example.hu/", "Example.hu"),
+        ("Http://github.com/szabo", "github.com/szabo"),
     ],
 )
 def test_display_url(url, shown):

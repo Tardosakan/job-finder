@@ -15,8 +15,9 @@ def display_url(url: str) -> str:
     front, without "www.", without a "/" at the end.
 
     "https://www.example.hu/galeria/" → "example.hu/galeria";
-    "behance.net/szabo" stays as it is.
+    "behance.net/szabo" stays as it is; "HTTPS://" goes as "https://" does.
     """
     for front in ("https://", "http://", "www."):
-        url = url.removeprefix(front)
+        if url[: len(front)].casefold() == front:
+            url = url[len(front) :]
     return url.removesuffix("/")
