@@ -38,8 +38,8 @@ where the ad gives another one.
 
 - **A figure that pretends to be the ad's.** Any converted number carries "≈", and the
   ad's figure stays visible under it.
-- **A guess where we don't know the hours.** Without the hours (part-time with no
-  `weekly_hours`, or both/neither of full-time and part-time stated), an hourly figure is
+- **A guess where we don't know the hours.** Without the hours (part time with no
+  `weekly_hours`; an ad that doesn't say part time counts 40, §2), an hourly figure is
   never turned into week/month/year, and a weekly/monthly/yearly figure is never turned into
   hourly. The card shows the ad's own figure, unconverted, with no "≈".
 - **Web and phone disagreeing** about the choice.
@@ -77,8 +77,10 @@ where the ad gives another one.
 One helper decides the hours, from the employment items and the facts:
 
 - `weekly_hours` known → that number (also for a full-time ad that states e.g. 36 hours);
-- else full-time only ("Teljes munkaidő" alone) → 40;
-- else → unknown (no hour↔other conversion).
+- else the ad says part time ("Részmunkaidő") → unknown (no hour↔other conversion);
+- else → 40. *Changed 2026-11-16 (the author, after trying Hour on the phone): it was
+  "full-time only → 40, else unknown", which left Hour a mix of hourly and monthly
+  figures, because ATS boards give no employment items.*
 
 Hours per month = weekly × 4.4 (so 40 h/week = 176, today's `HOURS_PER_MONTH`).
 

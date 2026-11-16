@@ -19,13 +19,14 @@ WEEKS_PER_MONTH = 4.4  # 40 h/week × 4.4 = 176 h/month
 
 
 def weekly_hours_of(employment: Sequence[str], facts: Facts) -> int | None:
-    """The hours per week a job counts: the ad's own figure, else 40 for a full-time-only
-    ad, else unknown (part time without hours, or both or neither stated)."""
+    """The hours per week a job counts: the ad's own figure; else, when the ad doesn't say
+    part time, 40 (most salaries are full time, and a converted figure is marked ≈);
+    else unknown (part time without hours: a guess could be wrong by half)."""
     if facts.weekly_hours is not None:
         return facts.weekly_hours
-    if FULL_TIME in employment and PART_TIME not in employment:
-        return FULL_TIME_WEEKLY_HOURS
-    return None
+    if PART_TIME in employment:
+        return None
+    return FULL_TIME_WEEKLY_HOURS
 
 
 def convert_pay(

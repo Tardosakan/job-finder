@@ -59,7 +59,7 @@ pay_hour = "Hour"
 pay_week = "Week"
 pay_month = "Month"
 pay_year = "Year"
-pay_sub = "Pay given another way is worked out and marked ≈. Full time counts 40 hours a week; part time the ad's hours."
+pay_sub = "Pay given another way is worked out and marked ≈. An ad without its hours counts 40 a week; part time only the ad's own hours."
 
 [photo]
 none = "No photo yet."

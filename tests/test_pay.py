@@ -54,9 +54,17 @@ def test_weekly_hours_stated_wins_over_full_time():
         (("Részmunkaidő",), 20, 20),
         (("Részmunkaidő",), None, None),
         (("Teljes munkaidő", "Részmunkaidő"), None, None),
-        (("Alkalmazotti jogviszony",), None, None),
+        (("Alkalmazotti jogviszony",), None, 40),  # not said part time: counts full
+        ((), None, 40),  # an ATS board gives no employment items
     ],
-    ids=["full time", "part time with hours", "part time", "both", "neither"],
+    ids=[
+        "full time",
+        "part time with hours",
+        "part time",
+        "both",
+        "neither",
+        "no items",
+    ],
 )
 def test_weekly_hours_of(employment, hours, expected):
     assert weekly_hours_of(employment, ai_facts(weekly_hours=hours)) == expected
