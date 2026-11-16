@@ -6,6 +6,7 @@ from typing import Literal
 
 from job_finder.config import price_of
 from job_finder.db.extractions import credit_failures, usage_rows
+from job_finder.db.requests import worker_spend_usd
 
 Group = Literal["ads", "CVs", "other"]
 
@@ -68,11 +69,13 @@ def cost_message(
     )
     if not rows and not failed:
         return None
+    # The cap limits only the worker's calls (CVs, filters, added jobs).
+    worker = worker_spend_usd(conn, now=now)
     parts = ", ".join(f"{g} ${c:.2f}" for g, c in by_group.items() if c >= 0.005)
     lines = [
         f"AI cost yesterday ≈ ${sum(by_group.values()):.2f}"
         + (f" ({parts})" if parts else ""),
-        f"This month ≈ ${month:.2f} of the ${cap_usd:.2f} cap",
+        f"This month ≈ ${month:.2f} (CV work ≈ ${worker:.2f} of the ${cap_usd:.2f} cap)",
     ]
     if failed:
         lines.append(CREDIT_WARNING.format(n=failed))

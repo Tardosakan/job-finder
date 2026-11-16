@@ -78,7 +78,7 @@ def test_cost_message(db):
     _month(db)
     assert cost_message(db, now=NOW, cap_usd=5.0) == (
         "AI cost yesterday ≈ $1.20 (ads $0.05, CVs $1.15)\n"
-        "This month ≈ $3.40 of the $5.00 cap"
+        "This month ≈ $3.40 (CV work ≈ $3.35 of the $5.00 cap)"
     )
 
 
@@ -108,7 +108,7 @@ def test_credit_failures_add_a_warning(db):
     message = cost_message(db, now=NOW, cap_usd=5.0)
     assert message is not None
     assert message.endswith(
-        "This month ≈ $3.40 of the $5.00 cap\n"
+        "This month ≈ $3.40 (CV work ≈ $3.35 of the $5.00 cap)\n"
         "⚠ AI credit empty: 2 calls failed in the last 24 h. "
         "Top up at console.anthropic.com → Billing."
     )

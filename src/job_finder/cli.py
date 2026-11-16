@@ -448,7 +448,12 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 settings.discord_webhook_url, format_alert(report), client=client
             )
         cost_url = settings.discord_cost_webhook_url or settings.discord_webhook_url
-        costs = cost_message(conn, now=_now(), cap_usd=settings.ai_monthly_cap_usd)
+        try:
+            costs = cost_message(conn, now=_now(), cap_usd=settings.ai_monthly_cap_usd)
+        except Exception:
+            # The cost note is extra: it must never turn a good run into a failed one.
+            log.exception("cost message failed")
+            costs = None
         if cost_url and costs:
             send_discord(cost_url, costs, client=client)
     finally:

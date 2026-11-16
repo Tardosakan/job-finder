@@ -165,6 +165,18 @@ def test_cost_message_failure_keeps_exit_code(tmp_path, monkeypatch):
     assert cli.main(["collect"], settings=s, sources={"profession": FakeSource(3)}) == 0
 
 
+def test_cost_message_error_keeps_exit_code(tmp_path, monkeypatch):
+    import sqlite3
+
+    def broken(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(cli, "cost_message", broken)
+    s = settings(tmp_path, cost_webhook="https://discord.example/cost")
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    assert cli.main(["collect"], settings=s, sources={"profession": FakeSource(3)}) == 0
+
+
 def test_collect_writes_log_file(tmp_path):
     s = settings(tmp_path)
     cli.main(["search", "add", "helpdesk"], settings=s)
