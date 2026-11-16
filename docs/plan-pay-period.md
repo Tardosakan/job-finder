@@ -21,7 +21,9 @@ through `/api/settings`.
 
 - Periods are exactly `hour | week | month | year`; the default is `month`.
 - Full time (the ad states "Teljes munkaidő" alone) counts **40** h/week; a stated
-  `weekly_hours` always wins; otherwise the hours are unknown.
+  `weekly_hours` always wins; otherwise the hours are unknown. *Changed 2026-11-16
+  (`fix/pay-hours`): an ad that doesn't say part time counts 40; only part time without
+  hours stays unknown (the spec's §2).*
 - Hours per month = weekly × **4.4**; a year = **12** months.
 - Rounding when converted: hour to the nearest **10** Ft; week, month, year to the nearest
   **1 000** Ft; halves up. Not converted: the figure as the ad gives it.
