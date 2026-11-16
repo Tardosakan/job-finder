@@ -9,6 +9,7 @@ from job_finder.db.decisions import add_decision, undo_last
 from job_finder.db.extractions import log_ai_call
 from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import (
+    account_spend_usd,
     claim_next,
     drop_pdfs,
     fail_stale,
@@ -18,7 +19,6 @@ from job_finder.db.requests import (
     open_request,
     open_request_for,
     queue_request,
-    account_spend_usd,
     request_input,
     worker_spend_usd,
 )

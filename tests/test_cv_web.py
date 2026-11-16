@@ -309,6 +309,17 @@ def test_refused_request_shows_cap(client, db_path):
     assert "$5.00" in request["message"]
 
 
+def test_refused_request_shows_daily_limit(client, db_path):
+    conn = _db(db_path)
+    request_id = queue_request(conn, 1, "cv_import", at=NOW, input=PDF)
+    finish_request(conn, request_id, "refused", at=NOW, error="cv.error.daily_limit")
+    conn.commit()
+    [request] = client.get("/api/cv", headers=A).json()["requests"]
+    assert request["message"] == (
+        "Today's AI allowance for your account is used up. It starts again at midnight."
+    )
+
+
 def _page(client: TestClient) -> BeautifulSoup:
     response = client.get("/cv", headers={LOGIN_HEADER: "a@example.com"})
     assert response.status_code == 200
