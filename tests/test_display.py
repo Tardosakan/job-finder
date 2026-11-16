@@ -250,8 +250,8 @@ def test_salary_hourly_chosen_hour_is_the_ad_figure(db, monkeypatch):
 
 @pytest.mark.parametrize(
     "employment",
-    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő"), ("Alkalmazotti jogviszony",)],
-    ids=["part-time without weekly hours", "both", "neither"],
+    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő")],
+    ids=["part-time without weekly hours", "both"],
 )
 def test_salary_hourly_without_known_hours_stays_hourly(db, monkeypatch, employment):
     job = hourly(db, monkeypatch, 2200, 2200, employment)
@@ -276,6 +276,20 @@ def test_salary_monthly_in_years(db, monkeypatch):
         "Gross/yr",
         nb("600 000 Ft/mo gross in the ad"),
     )
+
+
+def test_salary_hourly_not_said_part_time_counts_full_time(db, monkeypatch):
+    # An ATS ad with no employment items: 40 h/week, marked ≈.
+    job = hourly(db, monkeypatch, 2200, 2200, ())
+    salary = salary_view(job.view, (), "month")
+    assert (salary.amount, salary.per) == (nb("≈ 387 000"), "Gross/mo")
+
+
+def test_salary_monthly_in_hours_without_items_counts_full_time(db, monkeypatch):
+    card_text_parses_as(monkeypatch, CardSalary(600_000, 600_000, "gross", "month"))
+    job = feed_job(db, salary="Br. 600e Ft havi bér", employment=())
+    salary = salary_view(job.view, (), "hour")
+    assert (salary.amount, salary.per) == (nb("≈ 3 410"), "Gross/hr")
 
 
 def test_salary_monthly_in_hours_needs_the_hours(db, monkeypatch):
@@ -354,8 +368,8 @@ def test_comparable_salary_part_time_with_hours(db):
 
 @pytest.mark.parametrize(
     "employment",
-    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő"), ("Alkalmazotti jogviszony",)],
-    ids=["part-time", "both", "neither"],
+    [PART_TIME, ("Teljes munkaidő", "Részmunkaidő")],
+    ids=["part-time", "both"],
 )
 def test_comparable_salary_hourly_without_known_hours_is_none(db, employment):
     got = comparable(db, salary="Br. 2 200 Ft/óra bér", employment=employment)
