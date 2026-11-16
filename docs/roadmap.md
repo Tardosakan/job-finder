@@ -462,7 +462,9 @@ names.
    (machine sharing, not the whole tailnet); first check with one tester that
    `Tailscale-User-Login` arrives for a shared-in user. Then `job-finder account login`
    per tester, Safari → Add to Home Screen, Filters filled first. Before many: a daily
-   limit on Claude work per account (cost). No notifications on the web app.
+   limit on Claude work per account (cost). *Done 2026-11-17: `docs/plan-daily-limit.md`
+   (schema 19). Changed 2026-11-17: the web app catches up with Android, design
+   `docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`.* No notifications on the web app.
    The web app stays the prototype (the author, 2026-11-14): testers only give a review,
    no catching up with Android. A real iPhone app, if ever, is a proper iOS app.
 
