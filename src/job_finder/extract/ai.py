@@ -103,13 +103,39 @@ class ExtractionInvalid(Exception):
         self.usage = usage
 
 
-class ExtractorUnavailable(Exception):
-    """The API could not be used; fatal means no point trying more ads this run."""
+CREDIT_PHRASE = "credit balance"  # in Anthropic's "credit balance is too low" error
+REASON_MESSAGE_CHARS = 200  # how much of Anthropic's error message a reason keeps
 
-    def __init__(self, reason: str, *, fatal: bool) -> None:
+
+class ExtractorUnavailable(Exception):
+    """The API could not be used; fatal means no point trying more ads this run.
+
+    credit: Anthropic said the account's credit is used up.
+    """
+
+    def __init__(self, reason: str, *, fatal: bool, credit: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
         self.fatal = fatal
+        self.credit = credit
+
+
+def unavailable_from(exc: anthropic.APIStatusError) -> ExtractorUnavailable:
+    """An HTTP error from the API, with Anthropic's own message when it sent one.
+
+    A credit error is fatal: every further call this run would fail the same way.
+    """
+    body = exc.body
+    message = ""
+    if isinstance(body, dict):
+        error = body.get("error")
+        if isinstance(error, dict) and isinstance(error.get("message"), str):
+            message = error["message"][:REASON_MESSAGE_CHARS]
+    reason = (
+        f"HTTP {exc.status_code}: {message}" if message else f"HTTP {exc.status_code}"
+    )
+    credit = CREDIT_PHRASE in message.casefold()
+    return ExtractorUnavailable(reason, fatal=credit, credit=credit)
 
 
 class FactExtractor(Protocol):
@@ -151,7 +177,7 @@ class ClaudeExtractor:
                 f"API key rejected (HTTP {exc.status_code})", fatal=True
             ) from exc
         except anthropic.APIStatusError as exc:
-            raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
+            raise unavailable_from(exc) from exc
         except anthropic.APIError as exc:
             raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 

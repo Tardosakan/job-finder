@@ -32,14 +32,25 @@ def extractor_for(
     answer: int | dict[str, Any],
     captured: list[dict[str, Any]] | None = None,
     families: tuple[str, ...] = (),
+    *,
+    message: str = "x",
+    body: str | None = None,
 ) -> ClaudeExtractor:
-    """answer is a Messages API response body (HTTP 200) or a bare error status."""
+    """answer is a Messages API response body (HTTP 200) or a bare error status.
+
+    An error status answers Anthropic's error JSON with `message`, or the plain `body`.
+    """
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         if captured is not None:
             captured.append(json.loads(request.content))
         if isinstance(answer, int):
-            error = {"type": "error", "error": {"type": "api_error", "message": "x"}}
+            if body is not None:
+                return httpx2.Response(answer, text=body)
+            error = {
+                "type": "error",
+                "error": {"type": "api_error", "message": message},
+            }
             return httpx2.Response(answer, json=error)
         return httpx2.Response(200, json=answer)
 
@@ -122,6 +133,36 @@ def test_500_is_nonfatal_unavailable():
     with pytest.raises(ExtractorUnavailable) as exc:
         extractor_for(500).extract(AD)
     assert not exc.value.fatal
+
+
+CREDIT = "Your credit balance is too low to access the Anthropic API."
+
+
+def test_reason_keeps_the_message():
+    with pytest.raises(ExtractorUnavailable) as exc:
+        extractor_for(500, message="Overloaded").extract(AD)
+    assert exc.value.reason == "HTTP 500: Overloaded"
+    assert not exc.value.credit
+
+
+def test_credit_error_is_fatal():
+    with pytest.raises(ExtractorUnavailable) as exc:
+        extractor_for(400, message=CREDIT).extract(AD)
+    assert exc.value.credit and exc.value.fatal
+    assert exc.value.reason.startswith("HTTP 400: Your credit balance")
+
+
+def test_long_message_is_cut_to_200():
+    with pytest.raises(ExtractorUnavailable) as exc:
+        extractor_for(400, message="a" * 500).extract(AD)
+    assert exc.value.reason == "HTTP 400: " + "a" * 200
+
+
+def test_error_without_body():
+    with pytest.raises(ExtractorUnavailable) as exc:
+        extractor_for(502, body="Bad gateway").extract(AD)
+    assert exc.value.reason.startswith("HTTP 502")
+    assert not exc.value.credit
 
 
 def test_prompt_version_is_v6():

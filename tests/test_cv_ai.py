@@ -25,7 +25,10 @@ def _message(text: str, *, stop_reason: str = "end_turn") -> dict[str, Any]:
 
 
 def reader_for(
-    answers: list[dict[str, Any] | int], captured: list[dict[str, Any]]
+    answers: list[dict[str, Any] | int],
+    captured: list[dict[str, Any]],
+    *,
+    message: str = "x",
 ) -> CvReader:
     """Each request gets the next answer: a response body, or an error status."""
 
@@ -33,7 +36,10 @@ def reader_for(
         captured.append(json.loads(request.content))
         answer = answers[len(captured) - 1]
         if isinstance(answer, int):
-            error = {"type": "error", "error": {"type": "api_error", "message": "x"}}
+            error = {
+                "type": "error",
+                "error": {"type": "api_error", "message": message},
+            }
             return httpx2.Response(answer, json=error)
         return httpx2.Response(200, json=answer)
 
@@ -97,6 +103,15 @@ def test_api_error_is_unavailable():
     captured: list[dict[str, Any]] = []
     with pytest.raises(ExtractorUnavailable):
         reader_for([529], captured).read_cv("CV text")
+
+
+def test_credit_error_is_marked():
+    captured: list[dict[str, Any]] = []
+    credit = "Your credit balance is too low to access the Anthropic API."
+    with pytest.raises(ExtractorUnavailable) as exc:
+        reader_for([400], captured, message=credit).read_cv("CV text")
+    assert exc.value.credit
+    assert exc.value.reason == f"HTTP 400: {credit}"
 
 
 def test_translate_ok():

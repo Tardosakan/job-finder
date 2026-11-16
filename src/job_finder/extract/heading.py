@@ -10,7 +10,12 @@ import anthropic
 import pydantic
 
 from job_finder.config import EXTRACT_MODEL
-from job_finder.extract.ai import ExtractionInvalid, ExtractorUnavailable, Usage
+from job_finder.extract.ai import (
+    ExtractionInvalid,
+    ExtractorUnavailable,
+    Usage,
+    unavailable_from,
+)
 
 HEADING_VERSION = "heading-1"
 
@@ -86,7 +91,7 @@ class ClaudeHeadingReader:
                 f"API key rejected (HTTP {exc.status_code})", fatal=True
             ) from exc
         except anthropic.APIStatusError as exc:
-            raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
+            raise unavailable_from(exc) from exc
         except anthropic.APIError as exc:
             raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 

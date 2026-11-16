@@ -13,7 +13,7 @@ from job_finder.cv.model import CV_SCHEMA, IMPORT_SCHEMA, ImportAnswer, MasterCV
 from job_finder.cv.paths import valid_paths
 from job_finder.cv.style import SectionSet
 from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
-from job_finder.extract.ai import ExtractorUnavailable, Usage
+from job_finder.extract.ai import ExtractorUnavailable, Usage, unavailable_from
 from job_finder.rank.form import FilterSuggestion
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
@@ -400,7 +400,7 @@ def _ask(
             f"API key rejected (HTTP {exc.status_code})", fatal=True
         ) from exc
     except anthropic.APIStatusError as exc:
-        raise ExtractorUnavailable(f"HTTP {exc.status_code}", fatal=False) from exc
+        raise unavailable_from(exc) from exc
     except anthropic.APIError as exc:
         raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 
