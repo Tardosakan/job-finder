@@ -105,7 +105,9 @@ def test_credit_failures_add_a_warning(db):
         outcome="error",
         error="HTTP 529: Overloaded",
     )  # not credit
-    assert cost_message(db, now=NOW, cap_usd=5.0).endswith(
+    message = cost_message(db, now=NOW, cap_usd=5.0)
+    assert message is not None
+    assert message.endswith(
         "This month ≈ $3.40 of the $5.00 cap\n"
         "⚠ AI credit empty: 2 calls failed in the last 24 h. "
         "Top up at console.anthropic.com → Billing."
