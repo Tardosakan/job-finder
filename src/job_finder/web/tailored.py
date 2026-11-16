@@ -52,6 +52,7 @@ ERROR_KEYS = (
     "cv.error.not_liked",
     "cv.error.source_gone",
     "cv.error.cap",
+    "cv.error.daily_limit",
     "cv.error.ai_down",
     "cv.error.ai_invalid",
     "cv.error.unexpected",

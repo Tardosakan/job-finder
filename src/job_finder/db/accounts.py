@@ -77,6 +77,29 @@ def set_login(conn: sqlite3.Connection, name: str, raw_login: str) -> Account:
     return Account(account.id, account.name, login)
 
 
+def daily_limit_of(
+    conn: sqlite3.Connection, profile_id: int, *, default: float
+) -> float:
+    """The account's daily AI limit in US dollars; `default` when it has none of its own."""
+    row = conn.execute(
+        "SELECT daily_limit_usd FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return default if row is None or row[0] is None else float(row[0])
+
+
+def set_daily_limit(conn: sqlite3.Connection, name: str, usd: float | None) -> Account:
+    """Give the account its own daily AI limit; None puts it back on the default."""
+    account = account_by_name(conn, name)
+    if account is None:
+        raise ValueError(f"no account named {name.strip()!r}")
+    if usd is not None and not usd >= 0:  # also refuses NaN
+        raise ValueError("the daily limit must be 0 or more")
+    conn.execute(
+        "UPDATE profiles SET daily_limit_usd = ? WHERE id = ?", (usd, account.id)
+    )
+    return account
+
+
 def _refuse_taken(conn: sqlite3.Connection, login: str, name: str) -> None:
     """Never move a login silently from one person to another."""
     owner = account_for_login(conn, login)

@@ -9,6 +9,7 @@ from job_finder.db.decisions import add_decision, undo_last
 from job_finder.db.extractions import log_ai_call
 from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import (
+    account_spend_usd,
     claim_next,
     drop_pdfs,
     fail_stale,
@@ -94,7 +95,14 @@ def test_drop_pdfs_only_that_account(db):
     assert request_input(db, of_b) == b"%PDF-b"
 
 
-def _call(db, purpose: str, model: str, at: datetime, tokens: tuple[int, int]) -> None:
+def _call(
+    db,
+    purpose: str,
+    model: str,
+    at: datetime,
+    tokens: tuple[int, int],
+    profile_id: int | None = None,
+) -> None:
     log_ai_call(
         db,
         run_id=None,
@@ -105,7 +113,21 @@ def _call(db, purpose: str, model: str, at: datetime, tokens: tuple[int, int]) -
         outcome="ok",
         usage=Usage(*tokens),
         at=at,
+        profile_id=profile_id,
     )
+
+
+def test_account_spend_counts_only_today(db):
+    a, b = _account(db, "a"), _account(db, "b")
+    day = datetime(2026, 11, 17, 23, 59).astimezone()
+    opus, haiku = "claude-opus-5-5", "claude-haiku-5-5"
+    _call(db, "cv_import", opus, day, (1_000_000, 0), a)  # $4.00, today
+    _call(db, "cv_import", opus, day - timedelta(days=1), (0, 100_000), a)
+    _call(db, "cv_import", haiku, day, (1_000_000, 0), b)  # someone else's
+    _call(db, "extract", opus, day, (1_000_000, 0))  # the enrich: no account
+
+    assert account_spend_usd(db, a, now=day) == pytest.approx(4.00)
+    assert account_spend_usd(db, a, now=day + timedelta(minutes=1)) == 0.0
 
 
 def test_worker_spend_counts_cv_calls_this_month(db):

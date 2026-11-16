@@ -363,3 +363,16 @@ def test_job_read_ai_down_skips_the_facts_call(db, tmp_path, me):
     assert _posting(db, added.posting_id)["title"] == "Rendszergazda"  # fallback
     request = latest_request(db, me, "job_read")
     assert request is not None and request.error == "added.error.unread"
+
+
+def test_job_read_over_daily_limit_names_the_row(db, tmp_path, me):
+    added = _add(db, me)
+    heading = FakeHeading()
+
+    _run(db, tmp_path, heading, FakeExtractor(), ai_daily_limit_usd=0.0)
+
+    assert heading.calls == 0
+    request = latest_request(db, me, "job_read")
+    assert request is not None
+    assert (request.status, request.error) == ("refused", "cv.error.daily_limit")
+    assert _posting(db, added.posting_id)["title"] == "Rendszergazda"

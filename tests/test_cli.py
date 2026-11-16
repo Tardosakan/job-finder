@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -1083,3 +1084,65 @@ def test_filters_convert_write_with_no_enabled_rules_is_refused(tmp_path, capsys
     assert cli.main(["filters", "convert", "--write"], settings=s) == 2
     assert "nothing to convert" in capsys.readouterr().err
     assert account_state(s) == (None, "empty")
+
+
+# The daily AI limit per account (docs/plan-daily-limit.md).
+
+
+def _limit_of(s, name: str):
+    conn = sqlite3.connect(s.db_path)
+    row = conn.execute("SELECT daily_limit_usd FROM profiles WHERE name = ?", (name,))
+    value = row.fetchone()[0]
+    conn.close()
+    return value
+
+
+def test_account_limit_set_and_default(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "Teszt"], settings=s)
+    capsys.readouterr()
+
+    assert cli.main(["account", "limit", "Teszt", "2"], settings=s) == 0
+    assert capsys.readouterr().out.strip() == "Teszt: $2.00 a day."
+    assert _limit_of(s, "Teszt") == 2.0
+
+    assert cli.main(["account", "limit", "Teszt", "--default"], settings=s) == 0
+    assert capsys.readouterr().out.strip() == "Teszt: the default, $0.50 a day."
+    assert _limit_of(s, "Teszt") is None
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["Teszt", "-1"],
+        ["Teszt", "abc"],
+        ["Teszt", "nan"],
+        ["Nincs", "1"],
+        ["Teszt", "1", "--default"],
+        ["Teszt"],
+    ],
+)
+def test_account_limit_bad_values(tmp_path, capsys, args):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "Teszt"], settings=s)
+    cli.main(["account", "limit", "Teszt", "3"], settings=s)
+    capsys.readouterr()
+
+    assert cli.main(["account", "limit", *args], settings=s) == 2
+    assert _limit_of(s, "Teszt") == 3.0
+
+
+def test_account_list_shows_limit_and_today(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "Teszt"], settings=s)
+    cli.main(["account", "add", "Anna"], settings=s)
+    cli.main(["account", "limit", "Anna", "1.5"], settings=s)
+    capsys.readouterr()
+
+    assert cli.main(["account", "list"], settings=s) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].split() == ["id", "name", "login", "limit", "today"]
+    teszt = next(line for line in lines if "Teszt" in line).split()
+    anna = next(line for line in lines if "Anna" in line).split()
+    assert teszt[-2:] == ["$0.50*", "$0.00"]
+    assert anna[-2:] == ["$1.50", "$0.00"]

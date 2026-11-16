@@ -56,7 +56,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   before it); `decided_posting_ids()` covers a whole duplicate group.
   `requests.py` (9b, schema 9): `ai_requests` (the web app queues, the worker claims;
   the uploaded PDF in `input` until `drop_pdfs()`, under `secure_delete`, at approval,
-  a failed import or a new upload), `worker_spend_usd()`; `cv.py`: `master_cvs`, one
+  a failed import or a new upload), `worker_spend_usd()`, `account_spend_usd()` (the
+  account's local day, from `ai_calls.profile_id`, schema 19); `cv.py`: `master_cvs`, one
   draft and one approved per account and language (`save_draft`, `edit_field`,
   `remove_item`, `approve`). `tailored.py` (9c, schema 10): `tailored_cvs`, one per liked
   job (`draft` → `rendering` → `approved` → `sent` on "Mark applied"), the PDF and the
@@ -109,8 +110,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (`MIRROR_PROMPT`, `CV_MIRROR_VERSION`) and skips a field changed in the target since.
 - `worker.py` (9b) — `job-finder worker`: claims `ai_requests` rows (`cv_import`,
   `cv_translate`) oldest first, refuses them above the month's cap
-  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; `cv_*`, `filters_draft` and `job_read` calls count), logs every call
-  in `ai_calls`, stores drafts in `master_cvs`; a row left `running` by a crash is failed
+  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5; `cv_*`, `filters_draft` and `job_read` calls count), then above the account's daily limit (`profiles.daily_limit_usd`, NULL:
+  `JOB_FINDER_AI_DAILY_LIMIT_USD`, default 0.50; `cv.error.daily_limit`), logs every call
+  in `ai_calls` with its account, stores drafts in `master_cvs`; a row left `running` by a crash is failed
   on the next start. Never migrates; refuses an old schema. 9c: `cv_tailor` (writes a
   tailored CV for a like, renders it) and `cv_render` (after an edit and Approve; a failed
   render returns the CV to `draft`), and `expire()` on start and between requests.

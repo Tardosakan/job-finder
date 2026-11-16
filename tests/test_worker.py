@@ -46,6 +46,7 @@ from job_finder.db.requests import (
     latest_request,
     queue_request,
     request_input,
+    unsent_mirrors,
 )
 from job_finder.db.tailored import (
     get_tailored,
@@ -1263,3 +1264,90 @@ def test_filters_draft_counts_toward_the_monthly_cap(db, tmp_path):
     request = latest_request(db, a, "filters_draft")
     assert request is not None and request.id == again
     assert (request.status, request.error) == ("refused", "cv.error.cap")
+
+
+def _spent_today(db, profile_id: int, input_tokens: int = 150_000) -> None:
+    """Opus input tokens logged for the account today: 150k is $0.60."""
+    log_ai_call(
+        db,
+        run_id=None,
+        posting_id=None,
+        purpose="cv_import",
+        model="claude-opus-5-5",
+        prompt_version="v",
+        outcome="ok",
+        usage=Usage(input_tokens, 0),
+        at=NOW,
+        profile_id=profile_id,
+    )
+    db.commit()
+
+
+def test_over_daily_limit_refused(db, tmp_path):
+    a, _ = _import(db, make_pdf(CV_LINES))
+    _spent_today(db, a)  # $0.60, over the $0.50 default
+    reader = FakeReader()
+
+    while process_next(db, reader, _settings(tmp_path), now=NOW):
+        pass
+
+    statuses = db.execute("SELECT status, error FROM ai_requests").fetchall()
+    assert [tuple(r) for r in statuses] == [("refused", "cv.error.daily_limit")]
+    assert reader.calls == []
+
+
+def test_daily_limit_is_per_account(db, tmp_path):
+    a, request_id = _import(db, make_pdf(CV_LINES))
+    b = add_account(db, "b").id
+    _spent_today(db, b)
+    reader = FakeReader()
+
+    while process_next(db, reader, _settings(tmp_path), now=NOW):
+        pass
+
+    row = db.execute("SELECT status FROM ai_requests WHERE id = ?", (request_id,))
+    assert row.fetchone()[0] == "done"
+    # the worker's own call is logged under the account that asked
+    owners = db.execute("SELECT profile_id FROM ai_calls WHERE purpose = 'cv_import'")
+    assert sorted(r[0] for r in owners) == sorted([a, b])
+
+
+def test_monthly_cap_wins_over_daily_limit(db, tmp_path):
+    a, _ = _import(db, make_pdf(CV_LINES))
+    _spent_today(db, a)
+
+    while process_next(
+        db, FakeReader(), _settings(tmp_path, ai_monthly_cap_usd=0.5), now=NOW
+    ):
+        pass
+
+    statuses = db.execute("SELECT status, error FROM ai_requests").fetchall()
+    assert [tuple(r) for r in statuses] == [("refused", "cv.error.cap")]
+
+
+def test_zero_limit_refuses_ai_but_not_render(db, tmp_path):
+    a, decision = _liked(db)
+    tailored_id = _rendering(db, a, decision)
+    tailor = FakeTailor()
+
+    while _tailor(db, tmp_path, tailor, ai_daily_limit_usd=0.0):
+        pass
+
+    assert _status(db, a, "cv_render") == ("done", None)
+    assert _status(db, a, "cv_tailor") == ("refused", "cv.error.daily_limit")
+    stored = get_tailored(db, a, tailored_id)
+    assert stored is not None and stored.status == "approved"
+    assert tailor.calls == 0
+
+
+def test_daily_limit_mirror_stays_retryable(db, tmp_path):
+    a, hu, _ = _pair(db)
+    _edit_job(db, a, hu)
+    _spent_today(db, a)
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    request = latest_request(db, a, "cv_mirror")
+    assert request is not None
+    assert (request.status, request.error) == ("refused", "cv.error.daily_limit")
+    assert [r.id for r in unsent_mirrors(db, a, final=())] == [request.id]

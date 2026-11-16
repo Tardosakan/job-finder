@@ -101,3 +101,9 @@ def test_cost_webhook():
     env = {"DISCORD_COST_WEBHOOK_URL": "https://discord.example/cost"}
     assert load_settings(env).discord_cost_webhook_url == "https://discord.example/cost"
     assert load_settings({}).discord_cost_webhook_url is None
+
+
+def test_ai_daily_limit():
+    assert load_settings({}).ai_daily_limit_usd == 0.5
+    env = {"JOB_FINDER_AI_DAILY_LIMIT_USD": "1.5"}
+    assert load_settings(env).ai_daily_limit_usd == 1.5

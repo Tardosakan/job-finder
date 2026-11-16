@@ -67,9 +67,11 @@ phone's Tailscale login picks the account, so every person needs a login before 
 app lets them in.
 
 ```bash
-uv run job-finder account list                          # name, login
+uv run job-finder account list                          # name, login, daily limit, today's spend
 uv run job-finder account login default you@example.com # the login that opens your account
 uv run job-finder account add anna --login anna@example.com
+uv run job-finder account limit anna 1                  # anna's AI work: at most $1 a day
+uv run job-finder account limit anna --default          # back to the default
 uv run job-finder --account anna prefs import annas-preferences.toml
 uv run job-finder --account anna ranked                 # anna's feed
 ```
@@ -98,7 +100,9 @@ uv run job-finder usage           # what the AI cost, CV calls included
 
 The worker needs `ANTHROPIC_API_KEY`. Its spending is capped per calendar month
 (`JOB_FINDER_AI_MONTHLY_CAP_USD`, default 5): above it, requests are refused and the page
-says so. Reading a CV once costs about $0.05–0.20.
+says so. Each account also has a daily limit (`JOB_FINDER_AI_DAILY_LIMIT_USD`, default
+0.50, or its own from `account limit`): above it, that account's requests are refused
+until midnight. Reading a CV once costs about $0.05–0.20.
 
 ## Tailored CV
 

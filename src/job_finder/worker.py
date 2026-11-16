@@ -38,7 +38,7 @@ from job_finder.cv.render import render_pdf
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
-from job_finder.db.accounts import photo_of
+from job_finder.db.accounts import daily_limit_of, photo_of
 from job_finder.db.added import added_text, drop_orphans
 from job_finder.db.cv import (
     approved_cv,
@@ -59,6 +59,7 @@ from job_finder.db.requests import (
     AI_KINDS,
     AiRequest,
     Status,
+    account_spend_usd,
     checkpoint_wal,
     claim_next,
     drop_pdfs,
@@ -169,6 +170,13 @@ def process_next(
         if request.kind == "job_read":
             _name_unread(conn, request)
         _end(conn, request, "refused", "cv.error.cap", now=now)
+        return True
+    if request.kind in AI_KINDS and account_spend_usd(
+        conn, request.profile_id, now=now
+    ) >= daily_limit_of(conn, request.profile_id, default=settings.ai_daily_limit_usd):
+        if request.kind == "job_read":
+            _name_unread(conn, request)
+        _end(conn, request, "refused", "cv.error.daily_limit", now=now)
         return True
     try:
         result: int | None = None
@@ -850,6 +858,7 @@ def _log_call(
             usage=usage,
             at=now,
             error=error,
+            profile_id=request.profile_id,
         )
 
 
