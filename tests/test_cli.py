@@ -8,13 +8,16 @@ from job_finder.config import Settings
 from job_finder.sources.base import AdDetail, SearchOutcome
 
 
-def settings(tmp_path: Path, webhook: str | None = None) -> Settings:
+def settings(
+    tmp_path: Path, webhook: str | None = None, cost_webhook: str | None = None
+) -> Settings:
     return Settings(
         db_path=tmp_path / "jobs.db",
         log_dir=tmp_path / "logs",
         request_interval=5.0,
         retry_wait=30.0,
         discord_webhook_url=webhook,
+        discord_cost_webhook_url=cost_webhook,
         # Never the working directory's sources.toml (the Asus has a real one there).
         sources_path=tmp_path / "sources.toml",
     )
@@ -101,6 +104,77 @@ def test_collect_alerts_only_when_not_ok(tmp_path, monkeypatch):
     assert calls == []
     cli.main(["collect"], settings=s, sources={"profession": FakeSource(0)})
     assert len(calls) == 1 and "FAILED" in calls[0]
+
+
+def _spent_yesterday(s: Settings) -> None:
+    from datetime import timedelta
+
+    from job_finder.db import open_db
+    from job_finder.db.extractions import log_ai_call
+    from job_finder.extract.ai import Usage
+
+    conn = open_db(s.db_path)
+    log_ai_call(
+        conn,
+        run_id=None,
+        posting_id=None,
+        purpose="cv_tailor",
+        model="claude-opus-5-5",
+        prompt_version="v",
+        outcome="ok",
+        usage=Usage(250_000, 0),  # $1.00
+        at=cli._now() - timedelta(days=1),
+    )
+    conn.commit()
+    conn.close()
+
+
+@pytest.mark.parametrize(
+    ("cost_webhook", "expected"),
+    [
+        ("https://discord.example/cost", "https://discord.example/cost"),
+        (None, "https://discord.example/hook"),
+    ],
+)
+def test_cost_message_goes_to_cost_channel(
+    tmp_path, monkeypatch, cost_webhook, expected
+):
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        cli,
+        "send_discord",
+        lambda url, text, *, client: calls.append((url, text)) or True,
+    )
+    s = settings(
+        tmp_path, webhook="https://discord.example/hook", cost_webhook=cost_webhook
+    )
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    _spent_yesterday(s)
+    cli.main(["collect"], settings=s, sources={"profession": FakeSource(3)})
+    assert len(calls) == 1
+    url, text = calls[0]
+    assert url == expected
+    assert text.startswith("AI cost yesterday ≈ $1.00 (CVs $1.00)")
+
+
+def test_cost_message_failure_keeps_exit_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "send_discord", lambda url, text, *, client: False)
+    s = settings(tmp_path, cost_webhook="https://discord.example/cost")
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    _spent_yesterday(s)
+    assert cli.main(["collect"], settings=s, sources={"profession": FakeSource(3)}) == 0
+
+
+def test_cost_message_error_keeps_exit_code(tmp_path, monkeypatch):
+    import sqlite3
+
+    def broken(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(cli, "cost_message", broken)
+    s = settings(tmp_path, cost_webhook="https://discord.example/cost")
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    assert cli.main(["collect"], settings=s, sources={"profession": FakeSource(3)}) == 0
 
 
 def test_collect_writes_log_file(tmp_path):
@@ -257,7 +331,17 @@ def test_usage_sums_tokens(tmp_path, capsys):
     assert cli.main(["usage"], settings=s) == 0
     out = capsys.readouterr().out
     # 3000 in × $0.10/M + 1000 out × $0.50/M = $0.0008
-    assert "claude-haiku-5-5  calls 2  in 3,000  out 1,000  ≈ $0.0008 (estimate)" in out
+    assert (
+        "extract  claude-haiku-5-5  calls 2  failed 0  in 3,000  out 1,000"
+        "  ≈ $0.0008 (estimate)"
+    ) in out
+    assert cli.main(["usage", "--csv"], settings=s) == 0
+    lines = capsys.readouterr().out.splitlines()
+    today = datetime.now().astimezone().date().isoformat()
+    assert lines == [
+        "day,purpose,model,calls,failed,input_tokens,output_tokens,usd",
+        f"{today},extract,claude-haiku-5-5,2,0,3000,1000,0.0008",
+    ]
 
 
 def test_jobs_show_ids(tmp_path, capsys):

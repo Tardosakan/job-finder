@@ -289,14 +289,18 @@ def test_ai_invalid_logged_and_failed(db, tmp_path):
 
 def test_api_down_failed(db, tmp_path):
     a, _ = _import(db, make_pdf(CV_LINES))
-    reader = FakeReader(ExtractorUnavailable("HTTP 529", fatal=False))
+    reason = "HTTP 400: Your credit balance is too low"
+    reader = FakeReader(ExtractorUnavailable(reason, fatal=True, credit=True))
 
     process_next(db, reader, _settings(tmp_path), now=NOW)
 
     request = latest_request(db, a, "cv_import")
     assert request is not None
     assert (request.status, request.error) == ("failed", "cv.error.ai_down")
-    assert _calls(db) == []
+    rows = db.execute(
+        "SELECT purpose, outcome, error, input_tokens, output_tokens FROM ai_calls"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [("cv_import", "error", reason, 0, 0)]
 
 
 def test_worker_needs_api_key(tmp_path, capsys):

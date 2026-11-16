@@ -185,7 +185,7 @@ def extract_pending(
             facts, error = _extract_one(extractor, row, log_call)
         except ExtractorUnavailable as exc:
             log.warning("AI extraction unavailable: %s", exc.reason)
-            log_call("error", Usage(0, 0))
+            log_call("error", Usage(0, 0), exc.reason)
             stats.errors += 1
             errors_in_row += 1
             if exc.fatal:
@@ -223,6 +223,7 @@ def _log_call(
     now: Callable[[], datetime],
     outcome: str,
     usage: Usage,
+    error: str | None = None,
 ) -> None:
     log_ai_call(
         conn,
@@ -234,6 +235,7 @@ def _log_call(
         outcome=outcome,
         usage=usage,
         at=now(),
+        error=error,
     )
     # Commit at once: an invalid answer is retried next, and holding the write lock
     # through that API call would block the web app for seconds.

@@ -51,6 +51,8 @@ class Settings:
     cv_style_path: Path = Path("cv-style.toml")
     ai_monthly_cap_usd: float = 5.0  # the worker refuses requests above this
     worker_poll_seconds: float = 3.0
+    # The morning AI cost message's own channel; unset: discord_webhook_url's channel.
+    discord_cost_webhook_url: str | None = None
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -82,4 +84,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         tailor_model=env.get("JOB_FINDER_TAILOR_MODEL") or TAILOR_MODEL,
         cv_style_path=Path(env.get("JOB_FINDER_CV_STYLE") or "cv-style.toml"),
         ai_monthly_cap_usd=float(env.get("JOB_FINDER_AI_MONTHLY_CAP_USD") or 5.0),
+        discord_cost_webhook_url=env.get("DISCORD_COST_WEBHOOK_URL") or None,
     )

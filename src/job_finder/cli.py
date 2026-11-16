@@ -1,6 +1,7 @@
 """The `job-finder` command."""
 
 import argparse
+import csv
 import json
 import logging
 import sqlite3
@@ -13,7 +14,8 @@ import anthropic
 import httpx
 
 from job_finder.backup import BackupError, backup_database
-from job_finder.config import PRICES_PER_MTOK, Settings, load_settings
+from job_finder.config import Settings, load_settings
+from job_finder.costs import CSV_HEADER, cost_message, usd
 from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
@@ -28,7 +30,7 @@ from job_finder.db.extractions import (
     delete_failed,
     latest_extraction,
     latest_facts,
-    usage_by_day,
+    usage_rows,
 )
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
@@ -204,6 +206,9 @@ def _parser() -> argparse.ArgumentParser:
 
     usage = commands.add_parser("usage", help="AI calls, tokens and estimated cost")
     usage.add_argument("--days", type=int, default=30)
+    usage.add_argument(
+        "--csv", action="store_true", help="print CSV, for a spreadsheet"
+    )
     usage.set_defaults(handler=_usage)
 
     backup = commands.add_parser(
@@ -442,6 +447,15 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
             send_discord(
                 settings.discord_webhook_url, format_alert(report), client=client
             )
+        cost_url = settings.discord_cost_webhook_url or settings.discord_webhook_url
+        try:
+            costs = cost_message(conn, now=_now(), cap_usd=settings.ai_monthly_cap_usd)
+        except Exception:
+            # The cost note is extra: it must never turn a good run into a failed one.
+            log.exception("cost message failed")
+            costs = None
+        if cost_url and costs:
+            send_discord(cost_url, costs, client=client)
     finally:
         client.close()
     return 1 if report.status == "failed" else 0
@@ -993,19 +1007,22 @@ def _backup(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
 
 def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     since = (_now().date() - timedelta(days=args.days)).isoformat()
+    rows = usage_rows(conn, since=since)
+    if args.csv:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(CSV_HEADER)
+        for row in rows:
+            cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+            writer.writerow([*(row[name] for name in CSV_HEADER[:-1]), f"{cost:.4f}"])
+        return 0
     total = 0.0
-    for row in usage_by_day(conn, since=since):
-        prices = PRICES_PER_MTOK.get(row["model"])
-        cost = "?"
-        if prices:
-            usd = (
-                row["input_tokens"] * prices[0] + row["output_tokens"] * prices[1]
-            ) / 1e6
-            total += usd
-            cost = f"≈ ${usd:.4f} (estimate)"
+    for row in rows:
+        cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+        total += cost
         print(
-            f"{row['day']}  {row['model']}  calls {row['calls']}  "
-            f"in {row['input_tokens']:,}  out {row['output_tokens']:,}  {cost}"
+            f"{row['day']}  {row['purpose']}  {row['model']}  calls {row['calls']}"
+            f"  failed {row['failed']}  in {row['input_tokens']:,}"
+            f"  out {row['output_tokens']:,}  ≈ ${cost:.4f} (estimate)"
         )
     print(f"Total for the last {args.days} days ≈ ${total:.4f} (estimate)")
     return 0

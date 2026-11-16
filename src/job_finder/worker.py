@@ -682,6 +682,9 @@ def _called[T](
         log.warning("request #%d: %s", request.id, invalid.reason)
         raise _Failed("cv.error.ai_invalid") from invalid
     except ExtractorUnavailable as down:
+        _log_call(
+            conn, reader, request, version, "error", Usage(0, 0), now, down.reason
+        )
         log.warning("request #%d: AI unavailable: %s", request.id, down.reason)
         raise _Failed("cv.error.ai_down") from down
     _log_call(conn, reader, request, version, "ok", usage, now)
@@ -815,6 +818,9 @@ def _attempts[T](
             log.warning("request #%d: %s", request.id, invalid.reason)
             continue
         except ExtractorUnavailable as down:
+            _log_call(
+                conn, model, request, version, "error", Usage(0, 0), now, down.reason
+            )
             log.warning("request #%d: AI unavailable: %s", request.id, down.reason)
             raise _AiDown from down
         _log_call(conn, model, request, version, "ok", usage, now)
@@ -830,6 +836,7 @@ def _log_call(
     outcome: str,
     usage: Usage,
     now: datetime,
+    error: str | None = None,
 ) -> None:
     with conn:
         log_ai_call(
@@ -842,6 +849,7 @@ def _log_call(
             outcome=outcome,
             usage=usage,
             at=now,
+            error=error,
         )
 
 
