@@ -433,6 +433,9 @@ names.
    tech-specific"), stage B/C. *More sources are on hold until the author asks
    (2026-11-13).*
 12. **Motion pass (Android)** (the author, 2026-11-14; to come back to): a smoother feel.
+   *Part A done 2026-11-16 (app `1af40a1`, `docs/plan-android-step-20.md`): haptics,
+   `animateItem()`, the card behind growing. Part B next: Saved and Me grow out of their
+   icon (chosen from a preview), predictive back.*
    Ideas, best value first: shared element transitions (a job's title flies from
    Feed/Saved into the detail; `SharedTransitionLayout` around `NavDisplay`), predictive
    back, haptics at the swipe threshold and the fly-out, `Modifier.animateItem()` on the

@@ -4,6 +4,21 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-16 — The motion pass, part A (app only)
+
+- App `1af40a1` (`feat/motion`, `docs/plan-android-step-20.md`): the card behind grows to
+  full size as the top card is dragged (`nextCardProgress()`); a tick when a drag crosses
+  the swipe line (`crossedThreshold()`, written by Claude at the author's request) and a
+  confirm tick on every fly-out; `animateItem()` on the Feed's List and on Saved. The
+  final review's fix: each drag step runs inside the launch, so steps queued in one frame
+  are not lost. Filters left the Feed's top bar (the author: it lives on Me; the empty
+  Feed's Check filters stays). Checked on the phone before the Filters change (rollback
+  `074373d`). No server change.
+- Deferred minors: a row fading out of List/Saved can still be tapped for a moment;
+  after Undo the old top card drops from full size to 0.95 in one frame.
+- Part B chosen with a preview: Saved and Me open by growing solid out of their icon
+  (no fade, rounded corners, a soft shadow on the edge), plus predictive back.
+
 ## 2026-11-16 — Pay per hour, week, month or year
 
 - Server `c42e9e6` (`feat/pay-period`, `docs/plan-pay-period.md`, design
