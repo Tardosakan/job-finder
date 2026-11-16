@@ -190,4 +190,18 @@ for everything else, and when either is unknown (null)."
 
 ## Log
 
-(filled in while building)
+- Built 2026-11-16, merged as app `4e8720e`; 599 tests, all app checks clean.
+- `motionFor()` was planned as the author's function; the author asked Claude to write it.
+- Rulings: `ExitTransition.KeepUntilTransitionsFinished` is internal, so `holdFor()` stands
+  in; the top key travels in entry metadata (`TOP_KEY`), not the content key (Navigation3
+  saves state under the content key, so it must be saveable).
+- Final review (fresh reviewer): 0 Critical, 0 Important; Review Focus 1–5 hold.
+- Deferred minors: taps outside the growing shape reach the Feed during the grow
+  (`clip = true` also clips hit testing); a navigation during the grow drops the clip for
+  one frame; `holdFor()` does nothing (the grow alone keeps the Feed) and its KDoc says
+  otherwise; `growClose()`'s `targetContentZIndex` is ignored; the grow starts from the
+  48 dp touch target, not the icon itself.
+- Changed after the phone checks (the author): 450 ms with the emphasized curve rushed and
+  the Feed blinked → 600 ms, even pace → an accelerating curve → a stronger one
+  (`CubicBezierEasing(0.3f, 0.1f, 0.9f, 0.2f)`, same gentle start) → 450 ms. A stutter on
+  the first open after start-up: debug-build first-time work, left for a baseline profile.

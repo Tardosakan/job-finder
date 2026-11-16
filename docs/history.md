@@ -4,6 +4,16 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-16 — The motion pass, part B (app only)
+
+- App `4e8720e` (`feat/grow-open`, `docs/plan-android-step-21.md`): Saved and Me grow solid
+  out of their icon over the Feed (a growing rounded clip with a soft shadow, no fade),
+  and Back or the back gesture shrinks them into it; every other screen keeps the slide
+  (`motionFor()`, written by Claude at the author's request). Tuned on the phone: 450 ms,
+  a gentle start that speeds up hard at the end. No server change. Rollback `1af40a1`.
+- Deferred minors: the Log of the plan. A stutter on the very first open after start-up
+  (debug build, first-time work); a baseline profile is the fix if it shows in release.
+
 ## 2026-11-16 — The motion pass, part A (app only)
 
 - App `1af40a1` (`feat/motion`, `docs/plan-android-step-20.md`): the card behind grows to
