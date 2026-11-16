@@ -11,22 +11,22 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-16, the AI cost tracker)
+## Where we are (2026-11-16, the CV link minors)
 
-- **Live:** server `25aa14e` (schema 18) on the Asus (rollback `53918e0` with the backup
-  `job-finder-2026-11-16.db`, schema 17). App `main` `4e8720e`, checked on the phone
-  (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Done 2026-11-16:** the AI cost tracker and the log fix (`docs/plan-cost-tracker.md`):
-  Anthropic's error text in the log and in `ai_calls.error`, `job-finder usage` per
-  purpose and `--csv`, a morning Discord cost message in its own channel. Before it, the
-  motion pass (roadmap §8 item 12, `docs/plan-android-step-20.md`, `-21.md`).
+- **Live:** server `90b8bdf` (schema 18) on the Asus (rollback `25aa14e`, no migration, no
+  backup needed). App `main` `4e8720e`, checked on the phone (rollback `1af40a1`).
+  Details: the top of `docs/history.md`.
+- **Done 2026-11-16:** small open items 11 (CV links need a site, `HTTPS://` strips for
+  display, `cv-import-v4` puts a school's lone year in `end`, marked unsure) and 7
+  (closed: no problem seen, I'll raise it if one shows). Before it, the AI cost tracker
+  (`docs/plan-cost-tracker.md`).
 - **To check:** the 07:00 cost message in Discord on 2026-11-17; top up the API credit.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
 - **Next:** mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
   shimmer, a baseline profile: it would also fix a stutter on the first open after
   start-up); 13 the engineering notes; 14 testers on iPhone through the web app. The
-  small open items there are all done (2026-11-16).
+  small open items are all done.
 - Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
   (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
   `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;

@@ -4,6 +4,40 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-16 — The CV link minors, small open items 7 and 11 (server only)
+
+- Server `90b8bdf` (`fix/cv-links`): `_web_url()` refuses `https:x.hu` (no `//` after the
+  scheme), `https://` alone, `//x`, `/galeria` and a host without a dot; `display_url()`
+  strips `https://`, `http://` and `www.` in any case; `cv-import-v4` puts a school's lone
+  year in `end` and marks it unsure (`ongoing()` reads a start with no end as "still
+  attends"). The 2 master CVs in the dev DB still load under the stricter rule.
+- Item 7 (the 30-day "old ad" step) closed by the author: no problem seen.
+- Deployed on the Asus 2026-11-16: no migration, 1891 tests pass there, web and worker
+  restarted. Rollback `25aa14e`.
+
+## 2026-11-16 — Where we were after the AI cost tracker (from CLAUDE.md)
+
+- **Live:** server `25aa14e` (schema 18) on the Asus (rollback `53918e0` with the backup
+  `job-finder-2026-11-16.db`, schema 17). App `main` `4e8720e`, checked on the phone
+  (rollback `1af40a1`). Details: the top of `docs/history.md`.
+- **Done 2026-11-16:** the AI cost tracker and the log fix (`docs/plan-cost-tracker.md`):
+  Anthropic's error text in the log and in `ai_calls.error`, `job-finder usage` per
+  purpose and `--csv`, a morning Discord cost message in its own channel. Before it, the
+  motion pass (roadmap §8 item 12, `docs/plan-android-step-20.md`, `-21.md`).
+- **To check:** the 07:00 cost message in Discord on 2026-11-17; top up the API credit.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+- **Next:** mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
+  shimmer, a baseline profile: it would also fix a stutter on the first open after
+  start-up); 13 the engineering notes; 14 testers on iPhone through the web app. Small
+  open items there too (§ "Small open items" 7, 11).
+- Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
+  (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
+  `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
+  `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
+  credit window is off by an hour across a clock change, and a day with only non-credit
+  failures says "$0.00" without naming them.
+
 ## 2026-11-16 — The AI cost tracker and the log fix (server only)
 
 - Why: CVs failed with `cv.error.ai_down` (HTTP 400, most likely the API credit ran out)
