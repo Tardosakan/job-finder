@@ -257,7 +257,17 @@ def test_usage_sums_tokens(tmp_path, capsys):
     assert cli.main(["usage"], settings=s) == 0
     out = capsys.readouterr().out
     # 3000 in × $0.10/M + 1000 out × $0.50/M = $0.0008
-    assert "claude-haiku-5-5  calls 2  in 3,000  out 1,000  ≈ $0.0008 (estimate)" in out
+    assert (
+        "extract  claude-haiku-5-5  calls 2  failed 0  in 3,000  out 1,000"
+        "  ≈ $0.0008 (estimate)"
+    ) in out
+    assert cli.main(["usage", "--csv"], settings=s) == 0
+    lines = capsys.readouterr().out.splitlines()
+    today = datetime.now().astimezone().date().isoformat()
+    assert lines == [
+        "day,purpose,model,calls,failed,input_tokens,output_tokens,usd",
+        f"{today},extract,claude-haiku-5-5,2,0,3000,1000,0.0008",
+    ]
 
 
 def test_jobs_show_ids(tmp_path, capsys):

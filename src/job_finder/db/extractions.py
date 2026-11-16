@@ -102,11 +102,19 @@ def log_ai_call(
     )
 
 
-def usage_by_day(conn: sqlite3.Connection, *, since: str) -> list[sqlite3.Row]:
+def usage_rows(
+    conn: sqlite3.Connection, *, since: str, until: str | None = None
+) -> list[sqlite3.Row]:
+    """AI calls per day, purpose and model, newest day first.
+
+    since and until are ISO days; until is not included. failed counts outcome 'error'.
+    """
     return conn.execute(
-        "SELECT substr(at, 1, 10) AS day, model, count(*) AS calls,"
+        "SELECT substr(at, 1, 10) AS day, purpose, model, count(*) AS calls,"
+        " sum(outcome = 'error') AS failed,"
         " sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens"
         " FROM ai_calls WHERE substr(at, 1, 10) >= ?"
-        " GROUP BY day, model ORDER BY day DESC, model",
-        (since,),
+        " AND (? IS NULL OR substr(at, 1, 10) < ?)"
+        " GROUP BY day, purpose, model ORDER BY day DESC, purpose, model",
+        (since, until, until),
     ).fetchall()
