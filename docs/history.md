@@ -17,7 +17,6 @@ Dates come from the commits. The live deployment is on the Asus (`docs/plan-depl
 
 ## 2026-11-17 — Where we are (the batch ad reads, late evening)
 
-
 - **Live:** server `39ca94e` (schema 20) on the Asus (rollback `cf9a98c`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
 - **Just done:** the nightly ad reads go through one Message Batch at half price
