@@ -201,6 +201,11 @@ def _parser() -> argparse.ArgumentParser:
     enrich.add_argument("-v", "--verbose", action="store_true")
     enrich.add_argument("--limit", type=int, help="most ads to read (default: 150)")
     enrich.add_argument(
+        "--live",
+        action="store_true",
+        help="read ads one at a time now, not in a half-price batch (can take minutes)",
+    )
+    enrich.add_argument(
         "--retry-failed", action="store_true", help="let the AI try failed ads again"
     )
     enrich.add_argument(
@@ -541,7 +546,9 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             conn.commit()
             print(f"Failed AI extractions cleared for retry: {removed}")
         run_id = start_run(conn, started_at=_now())
-        enriched = _run_enrich(conn, run_id, settings, sources, limit=args.limit)
+        enriched = _run_enrich(
+            conn, run_id, settings, sources, limit=args.limit, batch=not args.live
+        )
     finally:
         client.close()
     print(f"Run #{run_id}: {enriched.status}")
@@ -613,6 +620,7 @@ def _run_enrich(
     *,
     skip: Collection[str] = (),
     limit: int | None = None,
+    batch: bool = True,
 ) -> EnrichReport:
     # The AI reads every account's job types; only the card check waits for confirmed.
     pref_sets = card_check_sets(conn)
@@ -635,6 +643,7 @@ def _run_enrich(
         max_details=limit or settings.max_details,
         skip_sources=skip,
         pref_sets=pref_sets,
+        batch=batch,
     )
 
 
@@ -1066,12 +1075,22 @@ def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(CSV_HEADER)
         for row in rows:
-            cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+            cost = usd(
+                row["model"],
+                row["input_tokens"],
+                row["output_tokens"],
+                purpose=row["purpose"],
+            )
             writer.writerow([*(row[name] for name in CSV_HEADER[:-1]), f"{cost:.4f}"])
         return 0
     total = 0.0
     for row in rows:
-        cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+        cost = usd(
+            row["model"],
+            row["input_tokens"],
+            row["output_tokens"],
+            purpose=row["purpose"],
+        )
         total += cost
         print(
             f"{row['day']}  {row['purpose']}  {row['model']}  calls {row['calls']}"

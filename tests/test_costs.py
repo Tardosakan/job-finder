@@ -21,6 +21,7 @@ def test_unknown_model_counts_at_highest_price():
     [
         ("extract", "ads"),
         ("job_read", "ads"),
+        ("extract_batch", "ads"),
         ("cv_tailor", "CVs"),
         ("cv_import", "CVs"),
         ("filters_draft", "other"),
@@ -117,3 +118,20 @@ def test_credit_failures_add_a_warning(db):
 def test_no_calls_no_cost_message(db):
     _call(db, NOW - timedelta(days=3), "extract", "claude-haiku-5-5", 1000)
     assert cost_message(db, now=NOW, cap_usd=5.0) is None
+
+
+def test_batch_purpose_costs_half():
+    assert usd("claude-haiku-5-5", 1_000_000, 0, purpose="extract_batch") == (
+        pytest.approx(0.05)
+    )
+    assert usd("claude-haiku-5-5", 1_000_000, 0, purpose="extract") == (
+        pytest.approx(0.10)
+    )
+
+
+def test_cost_message_counts_batch_reads_at_half(db):
+    _call(db, NOW - timedelta(days=1), "extract_batch", "claude-haiku-5-5", 1_000_000)
+    assert cost_message(db, now=NOW, cap_usd=5.0) == (
+        "AI cost yesterday ≈ $0.05 (ads $0.05)\n"
+        "This month ≈ $0.05 (CV work ≈ $0.00 of the $5.00 cap)"
+    )

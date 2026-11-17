@@ -1159,3 +1159,19 @@ def test_account_list_shows_limit_and_today(tmp_path, capsys):
     anna = next(line for line in lines if "Anna" in line).split()
     assert teszt[-2:] == ["$0.50*", "$0.00"]
     assert anna[-2:] == ["$1.50", "$0.00"]
+
+
+def test_enrich_reads_in_a_batch_unless_live(tmp_path, capsys, monkeypatch):
+    seen: list[bool] = []
+    real = cli.run_enrich
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs["batch"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "run_enrich", spy)
+    s = collected(tmp_path, capsys)
+    sources = {"profession": FakeAdSource(0)}
+    cli.main(["enrich"], settings=s, sources=sources)
+    cli.main(["enrich", "--live"], settings=s, sources=sources)
+    assert seen == [True, True, False]  # collect, enrich, enrich --live

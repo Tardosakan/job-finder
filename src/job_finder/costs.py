@@ -22,13 +22,18 @@ CSV_HEADER = (
     "usd",
 )
 
-_AD_PURPOSES = frozenset({"extract", "job_read"})
+_AD_PURPOSES = frozenset({"extract", "extract_batch", "job_read"})
+# Calls sent through the Message Batches API, billed at half the normal price.
+BATCH_PURPOSES = frozenset({"extract_batch"})
 
 
-def usd(model: str, input_tokens: int, output_tokens: int) -> float:
+def usd(
+    model: str, input_tokens: int, output_tokens: int, *, purpose: str = ""
+) -> float:
     """The estimated cost; an unknown model counts at the highest price."""
     input_price, output_price = price_of(model)
-    return (input_tokens * input_price + output_tokens * output_price) / 1e6
+    cost = (input_tokens * input_price + output_tokens * output_price) / 1e6
+    return cost / 2 if purpose in BATCH_PURPOSES else cost
 
 
 def group_of(purpose: str) -> Group:
@@ -58,10 +63,20 @@ def cost_message(
     by_group = dict.fromkeys(GROUPS, 0.0)
     rows = usage_rows(conn, since=yesterday, until=today.isoformat())
     for row in rows:
-        cost = usd(row["model"], row["input_tokens"], row["output_tokens"])
+        cost = usd(
+            row["model"],
+            row["input_tokens"],
+            row["output_tokens"],
+            purpose=row["purpose"],
+        )
         by_group[group_of(row["purpose"])] += cost
     month = sum(
-        usd(row["model"], row["input_tokens"], row["output_tokens"])
+        usd(
+            row["model"],
+            row["input_tokens"],
+            row["output_tokens"],
+            purpose=row["purpose"],
+        )
         for row in usage_rows(conn, since=today.replace(day=1).isoformat())
     )
     failed = credit_failures(
