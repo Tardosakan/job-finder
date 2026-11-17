@@ -507,7 +507,8 @@ and a summary before each commit.
 The app is for anyone in any field. The author looks for tech jobs, but nothing in the
 code may assume that. The ranker, matching, preference groups, card fallback and web app
 are already field-neutral. These parts lean towards IT and need to change before another
-field (accounting or marketing, say) works as well. **Items 1 and 2 done (2026-11-17, `extract-v7`,
+field (accounting or marketing, say) works as well. **Items 1 and 2 built (2026-11-17, `extract-v7`; the re-read and non-IT fact checks on the
+Asus still to do,
 `docs/superpowers/plans/2026-11-17-ad-reading-any-field.md`):** examples from several
 fields, "skills, tools and methods", and `qualifications_required`/`_preferred`
 (certificates, licences) shown under Requirements. Item 3 is covered by the Filters form

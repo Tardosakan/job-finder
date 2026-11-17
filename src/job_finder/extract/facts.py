@@ -128,11 +128,11 @@ class Facts(BaseModel):
     # Defaults so facts read before v7 still load; always asked (facts_schema).
     qualifications_required: list[str] = Field(
         default=[],
-        description="Required certificates, licences, professional titles.",
+        description="Required certificates, licences, professional qualifications.",
     )
     qualifications_preferred: list[str] = Field(
         default=[],
-        description="Certificates, licences, titles that are only an advantage.",
+        description="Certificates, licences, qualifications that are only an advantage.",
     )
 
     @field_validator("min_years_experience")

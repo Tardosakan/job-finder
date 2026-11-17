@@ -50,7 +50,7 @@ so none of them is merely an advantage.
 counties without "megye" or "vármegye", e.g. "Pest".
 - Skills are short names of skills, tools and methods as written in the ad, from any \
 field (e.g. "Excel", "SAP", "könyvelés", "Linux", "betegápolás").
-- Qualifications are certificates, licences and professional titles the ad names \
+- Qualifications are certificates, licences and professional qualifications the ad names \
 (e.g. "B kategóriás jogosítvány", "mérlegképes könyvelő", "ACCA", \
 "targoncavezetői engedély"). Keep them out of skills. Required and preferred follow \
 the same split as skills.

@@ -180,6 +180,8 @@ def test_prompt_examples_span_fields():
 def test_prompt_keeps_licences_out_of_skills():
     assert "Qualifications are certificates, licences" in SYSTEM_PROMPT
     assert "Keep them out of skills" in SYSTEM_PROMPT
+    # Not "titles": the model would read a job name ("rendszergazda") as one.
+    assert "titles" not in SYSTEM_PROMPT
 
 
 def test_prompt_explains_weekly_hours():

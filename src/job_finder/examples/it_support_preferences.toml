@@ -88,7 +88,9 @@ keywords = ["linux", "python", "bash", "sql", "windows", "hardver*", "helpdesk",
 unless = ["biztonsági őr*", "vagyonőr*"]
 # key_tasks: the AI's task summaries are in Hungarian, so English ads ("hardware",
 # "network") still match Hungarian words like "hardver*" and "hálózat*".
-in = ["title", "description", "skills_required", "skills_preferred", "key_tasks", "tags"]
+# qualifications_*: extract-v7 keeps certificates (ITIL, CCNA) out of skills.
+in = ["title", "description", "skills_required", "skills_preferred", "key_tasks", "tags",
+      "qualifications_required", "qualifications_preferred"]
 
 [[preference]]
 label = "entry level"
