@@ -13,8 +13,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 
 ## Where we are (2026-11-17, the daily AI limit)
 
-- **Live:** server `224463b` (schema 19) on the Asus (rollback `90b8bdf` with the backup
-  `job-finder-2026-11-17.db`, schema 18). My account `default` has its own $5 a day.
+- **Live:** server `cf9a98c` (schema 20) on the Asus (rollback `224463b` with the backup
+  `job-finder-2026-11-17.db`, schema 19). My account `default` has its own $5 a day.
   App `main` `4e8720e`, checked on the phone (rollback `1af40a1`). Details: the top of
   `docs/history.md`.
 - **Done 2026-11-17:** the design for testers on iPhone
@@ -24,10 +24,10 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   (`docs/plan-daily-limit.md`, default $0.50, `job-finder account limit`).
 - **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
   monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`) before testers come.
-- **Done 2026-11-17, Part 0:** the Asus shared (machine sharing) with a second phone on its
-  own tailnet (GitHub login); `Tailscale-User-Login` arrives for a shared-in user and opens
-  its account (`tester`, empty, kept for testing).
-- **Next:** Part 2's plan (HU/EN for the web and the API).
+- **Done 2026-11-17:** Part 0 (the login arrives for a shared-in user: a second phone on
+  its own tailnet, account `tester`) and Part 2, Hungarian and English
+  (`docs/plan-languages.md`; Me → Language, per account; `account add` makes `hu`).
+- **Next:** Part 3's plan, step 1 first: the web's Settings page (pay period, language).
   Also mine, no code: results in the master CV.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
   My searches in the design is the exception).

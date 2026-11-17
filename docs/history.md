@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Hungarian and English (server only, schema 20)
+
+- Part 0 of the iPhone design passed first: the Asus shared (machine sharing) with a
+  second phone on its own tailnet (GitHub login); `Tailscale-User-Login` arrives for a
+  shared-in user and opens its account (`tester`, empty, kept for testing).
+- Server `cf9a98c` (`feat/languages`, `docs/plan-languages.md`): migration 0020
+  (`profiles.language`, `hu` | `en`, existing accounts `en`); `web/strings/hu.toml` with
+  `en.toml`'s keys and placeholders (tests); the login middleware sets the request's
+  language (a `ContextVar` in `web/strings.py`), so pages, `#jf-strings` and the API's
+  labels follow the account; Me → Language (reloads on save); `/api/settings` `language`;
+  the "Not allowed" refusal and `offline.html` in both, Hungarian first (`sw.js`
+  `offline-v3`); manifest `short_name` "Job Finder"; "540e"/"$5,00" in Hungarian;
+  `job-finder account add --language` (default `hu`), `account list` shows it.
+- Final review (fresh reviewer): no Critical; fixed salary ends ("legalább/legfeljebb
+  {amount}", "-tól" had the wrong vowel) and "A(z) Magyar …" in the CV mirror texts.
+- Deployed on the Asus 2026-11-17 ~02:10: maintenance window, backup
+  `job-finder-2026-11-17.db` (schema 19; this morning's schema-18 one kept as
+  `schema18-job-finder-2026-11-17.db`). Checked on the second phone in Hungarian and on
+  mine in English. Rollback `224463b` with that backup.
+- Deferred minors: "Why this score" reasons (built in `rank/ranker.py`) stay English;
+  requirement language names come from the AI facts ("English", "German"); the
+  two-accounts test is sequential, not concurrent; `add_account()` defaults to `en` while
+  the CLI defaults to `hu`; Hungarian "$5,00" (often written "5,00 $").
+
 ## 2026-11-17 — A daily AI limit per account (server only, schema 19)
 
 - Design for testers on iPhone approved
