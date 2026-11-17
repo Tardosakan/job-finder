@@ -1,5 +1,6 @@
 """Adding a job by hand in a phone-sized browser (docs/plan-add-job.md, Task 5)."""
 
+import pytest
 from factories import sample_ad
 from playwright.sync_api import Page, expect
 
@@ -51,7 +52,9 @@ def test_too_long_turns_save_off(phone: Page) -> None:
     expect(save).to_be_enabled()
 
 
-def test_paste_fills_the_box(phone: Page) -> None:
+def test_paste_fills_the_box(phone: Page, browser_name: str) -> None:
+    if browser_name != "chromium":
+        pytest.skip("clipboard permissions are Chromium's only")
     phone.context.grant_permissions(["clipboard-read", "clipboard-write"])
     phone.goto("/saved/add")
     phone.evaluate("navigator.clipboard.writeText('Rendszergazda, Budapest')")
