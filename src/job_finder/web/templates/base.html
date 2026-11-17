@@ -23,7 +23,7 @@
   <script src="{{ static_url("strings.js") }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="jf">
+<body class="jf" data-page="{{ tab | replace(".html", "") }}">
   {# A run with problems shows on Me; the round Me button carries a dot until then. #}
   {% set problem = status is not none and status.level in ("warning", "stuck", "failed") %}
   <header class="jf-topbar">

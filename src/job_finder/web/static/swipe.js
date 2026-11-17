@@ -19,6 +19,14 @@
   function place(card, dx) {
     const tilt = still.matches ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, dx / 20));
     card.style.transform = dx ? `translateX(${dx}px) rotate(${tilt}deg)` : "";
+    // The card behind grows towards full size as the drag nears the deciding line
+    // (as Android's Swiping.kt): app.css turns --grow (0-1) into its scale.
+    const behind = card.nextElementSibling;
+    if (behind) {
+      const grow = still.matches ? 0 : Math.min(1, Math.abs(dx) / (card.offsetWidth * THRESHOLD));
+      if (grow) behind.style.setProperty("--grow", grow.toFixed(3));
+      else behind.style.removeProperty("--grow");
+    }
     // Touch the attribute only when the intent changes: each change restyles the card.
     const intent = Math.abs(dx) < INTENT_PX ? undefined : dx > 0 ? "like" : "pass";
     if (card.dataset.drag !== intent) {
@@ -70,6 +78,7 @@
       // pointercancel: the browser took over (a vertical scroll), so spring back.
       const far = e.type === "pointerup" && Math.abs(dx) > card.offsetWidth * THRESHOLD;
       if (far) {
+        card.nextElementSibling?.style.removeProperty("--grow");
         feed.decide(card, dx > 0 ? "like" : "pass");
       } else {
         place(card, 0);

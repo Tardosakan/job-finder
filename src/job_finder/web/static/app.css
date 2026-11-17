@@ -410,12 +410,15 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 /* Its own layer, ready before a drag starts: moving it then repaints nothing. */
 .jf-stack > .jf-card:first-child { z-index: 1; will-change: transform; }
 .jf-stack > .jf-card:nth-child(2) {
-  transform: translateY(12px) scale(0.94);
+  /* --grow: 0 still, 1 when the top card's drag reaches the deciding line (swipe.js). */
+  transform: translateY(calc(12px * (1 - var(--grow, 0)))) scale(calc(0.94 + 0.06 * var(--grow, 0)));
   transform-origin: 50% 100%;
   background: var(--surface-high);
   border-color: transparent;
 }
 .jf-stack > .jf-card:nth-child(2) > * { visibility: hidden; }
+/* It follows the finger without lag while dragged; it eases back on release. */
+.jf-stack:has(> .is-dragging) > .jf-card:nth-child(2) { transition: none; }
 .jf-stack > .jf-card:nth-child(n + 3) { display: none; }
 
 /* ---- Feed (List): sort chips, the salary box, rows that compare --------- */
@@ -710,7 +713,27 @@ p.saved-cv { margin-left: 0; }
   body > .jf-topbar { view-transition-name: topbar; }
   .feed-view { view-transition-name: feed-view; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.15s; }
+  /* Saved and Me grow out of their icon on the Feed (and shrink back into it), as on
+     Android: 450 ms, a gentle start that speeds up towards the end. Only the Feed's
+     icons carry the names: a name used twice on one page cancels the transition. */
+  [data-page="feed"] .jf-topbar a[href="/saved"], [data-page="saved"] > main { view-transition-name: saved-open; }
+  [data-page="feed"] .jf-avatar, [data-page="me"] > main { view-transition-name: me-open; }
+  ::view-transition-group(saved-open), ::view-transition-group(me-open) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  /* List rows ease in, the first eight one after another. */
+  .jf-list > .jf-row { animation: row-in 0.24s ease-out both; }
+  .jf-list > .jf-row:nth-child(-n + 8) { animation-delay: calc(var(--row, 0) * 40ms); }
+  .jf-list > .jf-row:nth-child(2) { --row: 1; }
+  .jf-list > .jf-row:nth-child(3) { --row: 2; }
+  .jf-list > .jf-row:nth-child(4) { --row: 3; }
+  .jf-list > .jf-row:nth-child(5) { --row: 4; }
+  .jf-list > .jf-row:nth-child(6) { --row: 5; }
+  .jf-list > .jf-row:nth-child(7) { --row: 6; }
+  .jf-list > .jf-row:nth-child(8) { --row: 7; }
 }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---- Master CV ---------------------------------------------------------- */
 .cv-intro, .cv__hint { margin: 0 0 var(--space-4); color: var(--ink-muted); }

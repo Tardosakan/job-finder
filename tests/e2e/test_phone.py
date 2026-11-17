@@ -162,3 +162,75 @@ def test_inputs_never_zoom(phone: Page) -> None:
         )
         small = [(path, name, size) for name, size in sizes if size < 16]
         assert small == []
+
+
+BEHIND = ".jf-stack > .jf-card:nth-child(2)"
+SCALE = "card => new DOMMatrix(getComputedStyle(card).transform).a"
+
+
+def _behind_scale_mid_drag(page: Page, share: float) -> tuple[float, float]:
+    """Drag the top card `share` of its width, read the card behind's scale, release,
+    and read it again once it has settled."""
+    box = page.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(1, 6):
+        page.mouse.move(x + box["width"] * share * step / 5, y)
+    page.wait_for_timeout(100)
+    during = page.locator(BEHIND).evaluate(SCALE)
+    page.mouse.up()
+    page.wait_for_timeout(600)  # the spring back
+    return during, page.locator(BEHIND).evaluate(SCALE)
+
+
+def test_card_behind_grows_while_dragging(phone: Page) -> None:
+    during, after = _behind_scale_mid_drag(phone, 0.15)  # half the deciding line
+    assert 0.95 < during < 0.99
+    assert abs(after - 0.94) < 0.005
+
+
+def test_reduced_motion_keeps_cards_still(phone: Page) -> None:
+    phone.emulate_media(reduced_motion="reduce")
+    phone.reload()
+    during, _ = _behind_scale_mid_drag(phone, 0.15)
+    assert abs(during - 0.94) < 0.005
+
+
+def _names(page: Page) -> list[str]:
+    return [
+        page.locator('a[href="/saved"]').first.evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        ),
+        page.locator(".jf-avatar").evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        ),
+    ]
+
+
+def test_saved_and_me_grow_from_their_icons(phone: Page) -> None:
+    assert _names(phone) == ["saved-open", "me-open"]
+    phone.goto("/saved")
+    assert (
+        phone.locator("main").evaluate("e => getComputedStyle(e).viewTransitionName")
+        == "saved-open"
+    )
+    phone.goto("/me")
+    assert (
+        phone.locator("main").evaluate("e => getComputedStyle(e).viewTransitionName")
+        == "me-open"
+    )
+    # Only the Feed's icons grow: elsewhere the round Me button has no name.
+    assert (
+        phone.locator(".jf-avatar").evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        )
+        == "none"
+    )
+
+
+def test_reduced_motion_has_no_grow(phone: Page) -> None:
+    phone.emulate_media(reduced_motion="reduce")
+    phone.reload()
+    assert _names(phone) == ["none", "none"]
