@@ -386,6 +386,9 @@ def test_added_job_without_a_link_has_no_open_ad(client):
     assert soup.select_one(".jf-detail__body") is not None
     assert soup.select_one("a.detail-link") is None
     assert "open_in_new" not in response.text
+    # No site to name: the top bar says what it is, not "the site".
+    bar = soup.select_one("header .jf-topbar__title")
+    assert bar is not None and bar.get_text(strip=True) == "Added job"
 
 
 def test_added_job_detail_is_per_account(client):
