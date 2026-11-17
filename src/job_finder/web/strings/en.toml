@@ -122,6 +122,12 @@ remove = "Remove {word}"
 next_run = "A job that a looser filter lets back in may only show after the next morning run."
 
 [filters.error]
+place = "I don't know this place: {word}. Give a town or a county."
+language = "I don't know this language: {word}."
+years = "Years: a whole number from {low} to {high}."
+job_types = "At most {most} job types."
+title_words = "At most {most} title words."
+too_long = "At most {length} characters: {word}"
 form = "Check the filters: {problem}."
 no_form = "There is no filter form to confirm yet."
 convert_first = "This account has rules imported from a file. Run {command} on the Asus first, so saving the form does not replace them."

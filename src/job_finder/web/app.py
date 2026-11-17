@@ -117,7 +117,7 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.form import clean_form, form_with, language_label
+from job_finder.rank.form import FormError, clean_form, form_with, language_label
 from job_finder.rank.prefs import (
     MAX_FAMILIES,
     MAX_FAMILY_LENGTH,
@@ -212,6 +212,15 @@ LOGIN_HEADER = "Tailscale-User-Login"
 THEME_COOKIE = "jf_theme"  # set by prefs.js; read here, so the page never flashes
 VIEW_COOKIE = "jf_view"  # the Feed's Cards | List, set the same way
 VIEWS = ("cards", "list")  # the first is the default
+# rank.form.FormError's keys -> their catalogue texts (the strings tests read these).
+FORM_ERRORS = {
+    "place": "filters.error.place",
+    "language": "filters.error.language",
+    "years": "filters.error.years",
+    "job_types": "filters.error.job_types",
+    "title_words": "filters.error.title_words",
+    "too_long": "filters.error.too_long",
+}
 # The browser's bar colour per theme: app.css's --surface.
 THEME_COLORS = {"dark": "#101317", "light": "#f3f5f8"}
 # Me → Pay: each period's button.
@@ -603,6 +612,10 @@ def create_app(settings: Settings) -> FastAPI:
                 change.languages,
                 change.hide_titles,
             )
+        except FormError as error:
+            # In the person's language (the CLI keeps the English str()).
+            text = t(FORM_ERRORS[error.key], **error.values)
+            raise HTTPException(422, text) from None
         except PreferenceError as error:
             raise HTTPException(422, t("filters.error.form", problem=error)) from None
         with writing() as conn:

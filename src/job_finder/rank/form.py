@@ -83,6 +83,31 @@ def language_label(language: str, ui: str) -> str:
     return language.capitalize()
 
 
+class FormError(PreferenceError):
+    """A form entry the person can fix. `key` names its text in the web's catalogue
+    (`filters.error.<key>`, filled with `values`), so the app shows it in the person's
+    language; str() stays the English message the CLI prints."""
+
+    def __init__(self, message: str, key: str, **values: object) -> None:
+        super().__init__(message)
+        self.key = key
+        self.values = values
+
+
+def _tidy(raw: Sequence[str], max_length: int, what: str) -> list[str]:
+    """tidy_words(), its "too long" as a FormError."""
+    for name in raw:
+        word = " ".join(name.split())
+        if len(word) > max_length:
+            raise FormError(
+                f"{what} is at most {max_length} characters: {word!r}",
+                "too_long",
+                length=max_length,
+                word=word,
+            )
+    return tidy_words(raw, max_length, what)
+
+
 def _county(name: str) -> str | None:
     key = fold(normalise_county(name))
     return next((c for c in counties() if fold(c) == key), None)
@@ -91,7 +116,7 @@ def _county(name: str) -> str | None:
 def _places(raw: Sequence[str]) -> tuple[list[str], list[str]]:
     settlements: list[str] = []
     county_list: list[str] = []
-    for text in tidy_words(raw, 80, "a place"):
+    for text in _tidy(raw, 80, "a place"):
         county = _county(text)
         # "Pest megye" is the county; a bare name that is a town is the town.
         is_county_word = text.casefold().endswith(("megye", "vármegye"))
@@ -103,7 +128,7 @@ def _places(raw: Sequence[str]) -> tuple[list[str], list[str]]:
             if county not in county_list:
                 county_list.append(county)
         else:
-            raise PreferenceError(f"unknown place: {text!r}")
+            raise FormError(f"unknown place: {text!r}", "place", word=text)
     return settlements, county_list
 
 
@@ -139,9 +164,11 @@ def clean_form(
     """The form as typed, tidied. PreferenceError names the first bad entry."""
     settlements, county_list = _places(places)
 
-    types = tidy_words(job_types, MAX_FAMILY_LENGTH, "a job type")
+    types = _tidy(job_types, MAX_FAMILY_LENGTH, "a job type")
     if len(types) > MAX_FAMILIES:
-        raise PreferenceError(f"at most {MAX_FAMILIES} job types")
+        raise FormError(
+            f"at most {MAX_FAMILIES} job types", "job_types", most=MAX_FAMILIES
+        )
 
     if level is not None and level not in get_args(Level):
         raise PreferenceError(f"unknown level {level!r}")
@@ -151,23 +178,30 @@ def clean_form(
             or not isinstance(max_years, int)
             or not MIN_YEARS <= max_years <= MAX_YEARS
         ):
-            raise PreferenceError(
-                f"years of experience: a whole number {MIN_YEARS} to {MAX_YEARS}"
+            raise FormError(
+                f"years of experience: a whole number {MIN_YEARS} to {MAX_YEARS}",
+                "years",
+                low=MIN_YEARS,
+                high=MAX_YEARS,
             )
     else:
         max_years = None
 
     langs: list[str] = []
-    for text in tidy_words(languages, 40, "a language"):
+    for text in _tidy(languages, 40, "a language"):
         english = language_name(text)
         if english is None:
-            raise PreferenceError(f"unknown language: {text!r}")
+            raise FormError(f"unknown language: {text!r}", "language", word=text)
         if english not in langs:
             langs.append(english)
 
-    hide = tidy_words(hide_titles, MAX_HIDE_LENGTH, "a title word")
+    hide = _tidy(hide_titles, MAX_HIDE_LENGTH, "a title word")
     if len(hide) > MAX_HIDE_TITLES:
-        raise PreferenceError(f"at most {MAX_HIDE_TITLES} title words")
+        raise FormError(
+            f"at most {MAX_HIDE_TITLES} title words",
+            "title_words",
+            most=MAX_HIDE_TITLES,
+        )
 
     return FilterForm(
         settlements=tuple(settlements),

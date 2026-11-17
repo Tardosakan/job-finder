@@ -124,6 +124,12 @@ remove = "{word} törlése"
 next_run = "Egy lazább szűrő által visszaengedett állás lehet, hogy csak a következő reggeli futás után jelenik meg."
 
 [filters.error]
+place = "Ezt a helyet nem ismerem: {word}. Adj meg egy települést vagy megyét."
+language = "Ezt a nyelvet nem ismerem: {word}."
+years = "Évek: egész szám {low} és {high} között."
+job_types = "Legfeljebb {most} munkakör adható meg."
+title_words = "Legfeljebb {most} címszó adható meg."
+too_long = "Legfeljebb {length} karakter: {word}"
 form = "Nézd át a szűrőket: {problem}."
 no_form = "Még nincs jóváhagyandó szűrőűrlap."
 convert_first = "Ennek a fióknak fájlból importált szabályai vannak. Előbb futtasd a(z) {command} parancsot az Asuson, hogy az űrlap mentése ne írja felül őket."

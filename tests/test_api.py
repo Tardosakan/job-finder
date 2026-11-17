@@ -740,9 +740,7 @@ def test_api_form_bad_place_or_language_is_422_and_saves_nothing(tmp_path):
     client = filters_db(path, PREFS, "Rendszergazda")
     bad_place = post_form(client, {**FORM, "places": ["Nowhereville"]})
     assert bad_place.status_code == 422
-    assert bad_place.json()["detail"] == t(
-        "filters.error.form", problem="unknown place: 'Nowhereville'"
-    )
+    assert bad_place.json()["detail"] == t("filters.error.place", word="Nowhereville")
     bad_lang = post_form(client, {**FORM, "languages": ["klingon"]})
     assert bad_lang.status_code == 422
     assert "klingon" in bad_lang.json()["detail"]

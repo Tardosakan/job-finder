@@ -121,6 +121,47 @@ def test_filters_speaks_hungarian(db_path, client):
     assert "angol" in text and "English" not in text
 
 
+@pytest.mark.parametrize(
+    ("change", "key", "values"),
+    [
+        ({"places": ["Debrecenn"]}, "filters.error.place", {"word": "Debrecenn"}),
+        ({"languages": ["klingon"]}, "filters.error.language", {"word": "klingon"}),
+        (
+            {"level": "entry", "max_years": 31},
+            "filters.error.years",
+            {"low": 1, "high": 30},
+        ),
+        (
+            {"hide_titles": [f"w{n}" for n in range(31)]},
+            "filters.error.title_words",
+            {"most": 30},
+        ),
+        (
+            {"places": ["x" * 81]},
+            "filters.error.too_long",
+            {"length": 80, "word": "x" * 81},
+        ),
+    ],
+)
+def test_form_refusals_speak_hungarian(client, change, key, values):
+    empty = {
+        "places": [],
+        "remote_ok": False,
+        "job_types": [],
+        "level": None,
+        "max_years": None,
+        "languages": [],
+        "hide_titles": [],
+    }
+    response = client.post(
+        "/api/filters/form",
+        json={**empty, **change},
+        headers={**ANNA, "Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == catalogue("hu")[key].format(**values)
+
+
 # Task 4: the pages with no account behind them, and numbers.
 
 
