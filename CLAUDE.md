@@ -11,32 +11,36 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, Part 3 step 4 built)
+## Where we are (2026-11-18, the iPhone design built and deployed)
 
-- **Live:** server `a19332f` (schema 20) on the Asus (rollback `0e55b28`, same schema).
-  App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just built, not deployed:** Part 3 step 4: the web's CV in one language (EN | HU,
-  folded sections, ✎ Edit on its own page, + Add, Retry; the tailored CV folds the same
-  way, a draft's field opens an editor) (`docs/superpowers/plans/2026-11-17-web-cv-one-language.md`).
-  `main` `34263d8`, pushed. No migration.
-- **Next (the author):** deploy (`git pull`, `uv sync --frozen`, restart `job-finder-web`),
-  then the phone check in the plan's Task 4. Then Part 3 step 5: anything else found by
-  comparing each Android screen with its web page.
-- **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
-  `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
-  raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
-- **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
-  Parts 0, 1, 2 and 3 steps 1–4 done. Left: 3 step 5, 3b, 3c, 4, 5, 6. IT testers can
-  start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
-  The author asked (2026-11-17) to build these straight through, stopping only for
-  decisions.
+- **Live:** server `88d33c7` (schema 20) on the Asus (rollback `a19332f`, same schema).
+  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: the top of `docs/history.md`.
+- **Just done, deployed:** every part of the iPhone design
+  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`): 3 step 5 (photo crop,
+  Paste, View CV), 3b My searches (web + Android; at most 5 keywords, 1–2 pages, plain
+  job-title characters only), 3c ads read in any field (prompt `extract-v7`,
+  qualifications), 4 iOS Safari (WebKit as iPhone in CI, Home Screen meta, edge drags,
+  motion), 5 `docs/testers.md`, 6 Android in Hungarian + Language in Settings. Plans in
+  `docs/superpowers/plans/2026-11-17-*` and `2026-11-18-android-hu-en-searches.md`.
+  Checked on the phone: Language both ways (app, Feed, web), My searches, the web's crop.
+- **Next (the author, 2026-11-18):** the iPhone check (Add to Home Screen, notch, no
+  zoom on a field, Open PDF → Done, the photo picker); top up the API credit, then the 3c
+  fact checks: `könyvelő` is already in My searches, so after a run with credit:
+  `job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, add checks for
+  two non-IT ads. If a hand-written preferences file is used on the Asus: add
+  `qualifications_required`/`_preferred` to its "my skills" `in` list and re-import.
+- **To check:** `job-finder usage --days 1` shows `extract_batch` rows and a Sonnet
+  `cv_tailor` row; the 07:00 cost message in Discord; raise the monthly cap
+  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come. Optional: WebKit tests
+  locally need `sudo uv run playwright install-deps webkit` once.
+- **Then:** testers can start (IT after the iPhone check, others after the 3c checks).
 - **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
   not started.
 - **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
   now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
   swiping is free.
-- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
-  My searches in the design is the exception). Also mine, no code: results in the master CV.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
   flying into the detail, shimmer); 13 the engineering notes.
 - Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
@@ -48,7 +52,17 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   detail test checks only the fallback title, Saved's group and row headings are both
   `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
   side padding; from the CV: contact/summary save field by field (a refused second field
-  leaves the first saved), "nothing changed" compares with the page as loaded.
+  leaves the first saved), "nothing changed" compares with the page as loaded. From the
+  iPhone design: My searches (web and app) keeps a chip after a 404 remove, its cap
+  check isn't under `BEGIN IMMEDIATE`, disabled CLI searches count toward the 5; a block
+  on one keyword still stops the whole source; Discord alerts don't set
+  `allowed_mentions`; the photo JPEG loop steps once below 0.3, no redraw when the crop
+  dialog resizes, a failed encode says "offline"; "too long" on Add counts UTF-16
+  units; a tap in the card's left 24 px doesn't open it; the zoom test misses the CV
+  edit, tailored CV and Saved heading pages; `ai.py`'s version comment stops at v5,
+  `docs/usage.md` doesn't list `qualifications_*`; on Android 8–12 notifications use
+  the phone's language; Android's "added" line stays after a later refusal; the AppCompat
+  DayNight theme makes the paste toolbar follow the phone's dark mode.
 
 ## Setup and commands
 
