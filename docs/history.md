@@ -4,6 +4,23 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Batch ad reads deployed
+
+- **Deployed:** server `39ca94e` on the Asus (rollback `cf9a98c`; no schema change, no
+  backup needed). The 07:00 collect and `job-finder enrich` now read pending ads in one
+  Message Batch at half price, waiting at most 30 minutes (`poll_delay()`: 10 s, then a
+  tenth of the time waited, at most 60 s). `enrich --live` reads one at a time; phone
+  jobs (`worker`) stay live. Cost rows: purpose `extract_batch`, counted at half price.
+  Design `docs/superpowers/specs/2026-11-17-batch-ad-reads-design.md`, plan
+  `docs/superpowers/plans/2026-11-17-batch-ad-reads.md`.
+- **Also 2026-11-17:** CV tailoring on the Asus switched to Sonnet 5.5 through `.env`
+  (`JOB_FINDER_TAILOR_MODEL`); the code default stays Opus.
+- **To check (after the API top-up):** `job-finder usage --days 1` shows `extract_batch`
+  rows and a Sonnet `cv_tailor` row.
+- Deferred minors: a passing API error while creating the batch marks the run failed and
+  alerts (the live path counts it and goes on); errored or expired batch answers are
+  dropped without a log line counting them.
+
 ## 2026-11-17 — Where we are (the daily AI limit)
 
 - **Live:** server `cf9a98c` (schema 20) on the Asus (rollback `224463b` with the backup
