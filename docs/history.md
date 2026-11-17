@@ -4,6 +4,40 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Where we are (the daily AI limit)
+
+- **Live:** server `cf9a98c` (schema 20) on the Asus (rollback `224463b` with the backup
+  `job-finder-2026-11-17.db`, schema 19). My account `default` has its own $5 a day.
+  App `main` `4e8720e`, checked on the phone (rollback `1af40a1`). Details: the top of
+  `docs/history.md`.
+- **Done 2026-11-17:** the design for testers on iPhone
+  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`, approved: the web app
+  catches up with Android, HU/EN, My searches on profession.hu, ad reading for any
+  field; no native iOS app, no Mac) and its Part 1, a daily AI limit per account
+  (`docs/plan-daily-limit.md`, default $0.50, `job-finder account limit`).
+- **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
+  monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`) before testers come.
+- **Done 2026-11-17:** Part 0 (the login arrives for a shared-in user: a second phone on
+  its own tailnet, account `tester`) and Part 2, Hungarian and English
+  (`docs/plan-languages.md`; Me → Language, per account; `account add` makes `hu`).
+- **Next:** Part 3's plan, step 1 first: the web's Settings page (pay period, language).
+  Also mine, no code: results in the master CV.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
+  My searches in the design is the exception).
+- **Later (`docs/roadmap.md` §8):** the baseline profile (its own small design, any
+  time) and 12's other leftovers (the title flying into the detail, shimmer); 13 the
+  engineering notes.
+- Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
+  (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
+  `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
+  `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
+  credit window is off by an hour across a clock change, and a day with only non-credit
+  failures says "$0.00" without naming them. The daily limit's: one request can overshoot
+  it (checked before each); a refused added-job read says "Couldn't read the ad" and a
+  refused filters draft says nothing (both as for the monthly cap); a refused mirror needs
+  Retry by hand; no check on a negative env limit or `inf`; `account list` reads the
+  limit twice.
+
 ## 2026-11-17 — Hungarian and English (server only, schema 20)
 
 - Part 0 of the iPhone design passed first: the Asus shared (machine sharing) with a

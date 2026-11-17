@@ -11,39 +11,29 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, the daily AI limit)
+## Where we are (2026-11-17, evening)
 
 - **Live:** server `cf9a98c` (schema 20) on the Asus (rollback `224463b` with the backup
-  `job-finder-2026-11-17.db`, schema 19). My account `default` has its own $5 a day.
-  App `main` `4e8720e`, checked on the phone (rollback `1af40a1`). Details: the top of
-  `docs/history.md`.
-- **Done 2026-11-17:** the design for testers on iPhone
-  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`, approved: the web app
-  catches up with Android, HU/EN, My searches on profession.hu, ad reading for any
-  field; no native iOS app, no Mac) and its Part 1, a daily AI limit per account
-  (`docs/plan-daily-limit.md`, default $0.50, `job-finder account limit`).
+  `job-finder-2026-11-17.db`, schema 19). App `main` `4e8720e` (rollback `1af40a1`).
+  Details: the top of `docs/history.md`.
+- **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
+  Parts 0, 1 (daily AI limit) and 2 (HU/EN) done; 3 → 3b → 3c → 4 → 5 → 6 left. IT
+  testers can start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover`
+  and `100dvh` (no WebKit tests, no apple-touch-icon yet).
+- **Next:** Part 3's plan, step 1: the web's Settings page (pay period, language) and,
+  added 2026-11-17, **no automatic CV for new accounts** (`account add` sets
+  `cv_after_like` off; the column's default stays 1). Until then: switch it off on the
+  `tester` phone (Me → CV after like).
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 (shared), a tailored CV $0.015,
+  CV import/translate ~$0.026 each; swiping is free. A tester ≈ $0.50 a month, a heavy
+  one ≈ $1.80. Filters draft and mirror costs not measured yet.
 - **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
-  monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`) before testers come.
-- **Done 2026-11-17:** Part 0 (the login arrives for a shared-in user: a second phone on
-  its own tailnet, account `tester`) and Part 2, Hungarian and English
-  (`docs/plan-languages.md`; Me → Language, per account; `account add` makes `hu`).
-- **Next:** Part 3's plan, step 1 first: the web's Settings page (pay period, language).
-  Also mine, no code: results in the master CV.
+  monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
-  My searches in the design is the exception).
-- **Later (`docs/roadmap.md` §8):** the baseline profile (its own small design, any
-  time) and 12's other leftovers (the title flying into the detail, shimmer); 13 the
-  engineering notes.
-- Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
-  (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
-  `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
-  `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
-  credit window is off by an hour across a clock change, and a day with only non-credit
-  failures says "$0.00" without naming them. The daily limit's: one request can overshoot
-  it (checked before each); a refused added-job read says "Couldn't read the ad" and a
-  refused filters draft says nothing (both as for the monthly cap); a refused mirror needs
-  Retry by hand; no check on a negative env limit or `inf`; `account list` reads the
-  limit twice.
+  My searches in the design is the exception). Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
+  flying into the detail, shimmer); 13 the engineering notes.
+- Deferred minors: listed in the history entry "Where we are (the daily AI limit)".
 
 ## Setup and commands
 
