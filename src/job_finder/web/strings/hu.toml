@@ -62,6 +62,11 @@ pay_week = "Hét"
 pay_month = "Hónap"
 pay_year = "Év"
 pay_sub = "A másképp megadott fizetést átszámolja, és ≈ jellel jelöli. Ha a hirdetés nem írja az óraszámot, heti 40 órával számol; részmunkaidőnél csak a hirdetés saját óraszámával."
+language = "Nyelv"
+language_label = "Az app nyelve"
+# Each language by its own name, the same in both catalogues.
+language_hu = "Magyar"
+language_en = "English"
 
 [photo]
 none = "Még nincs fénykép."

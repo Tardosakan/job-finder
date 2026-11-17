@@ -1800,21 +1800,37 @@ def test_feeds_at_the_same_time_rank_one_after_another(client, monkeypatch):
 
 def test_api_settings_get(client):
     got = client.get("/api/settings", headers=ME)
-    assert got.json() == {"cv_after_like": True, "pay_period": "month"}
+    assert got.json() == {
+        "cv_after_like": True,
+        "pay_period": "month",
+        "language": "en",
+    }
 
 
 def test_api_settings_post_pay_only_keeps_cv_after_like(client):
     client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
     got = client.post("/api/settings", json={"pay_period": "year"}, headers=JSON)
-    assert got.json() == {"cv_after_like": False, "pay_period": "year"}
+    assert got.json() == {
+        "cv_after_like": False,
+        "pay_period": "year",
+        "language": "en",
+    }
     again = client.get("/api/settings", headers=ME)
-    assert again.json() == {"cv_after_like": False, "pay_period": "year"}
+    assert again.json() == {
+        "cv_after_like": False,
+        "pay_period": "year",
+        "language": "en",
+    }
 
 
 def test_api_settings_post_cv_only_keeps_pay_period(client):
     client.post("/api/settings", json={"pay_period": "hour"}, headers=JSON)
     got = client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
-    assert got.json() == {"cv_after_like": False, "pay_period": "hour"}
+    assert got.json() == {
+        "cv_after_like": False,
+        "pay_period": "hour",
+        "language": "en",
+    }
 
 
 def test_api_settings_rejects_unknown_period(client):

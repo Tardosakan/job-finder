@@ -60,6 +60,11 @@ pay_week = "Week"
 pay_month = "Month"
 pay_year = "Year"
 pay_sub = "Pay given another way is worked out and marked ≈. An ad without its hours counts 40 a week; part time only the ad's own hours."
+language = "Language"
+language_label = "App language"
+# Each language by its own name, the same in both catalogues.
+language_hu = "Magyar"
+language_en = "English"
 
 [photo]
 none = "No photo yet."

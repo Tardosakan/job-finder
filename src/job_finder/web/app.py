@@ -34,6 +34,7 @@ from job_finder.cv.paths import BadPath
 from job_finder.cv.photo import PNG_MARK, photo_problem
 from job_finder.cv.style import load_style
 from job_finder.db.accounts import (
+    Account,
     account_for_login,
     cv_after_like,
     has_photo,
@@ -41,9 +42,11 @@ from job_finder.db.accounts import (
     photo_at,
     photo_of,
     set_cv_after_like,
+    set_language,
     set_pay_period,
     set_photo,
 )
+from job_finder.db.accounts import language as account_language
 from job_finder.db.added import (
     MAX_PASTE_CHARS,
     add_job,
@@ -175,7 +178,15 @@ from job_finder.web.display import (
     saved_row,
     with_distances,
 )
-from job_finder.web.strings import js_strings, t, t_html, tn_html
+from job_finder.web.strings import (
+    Language,
+    current_language,
+    js_strings,
+    t,
+    t_html,
+    tn_html,
+    use_language,
+)
 from job_finder.web.tailored import (
     SavedCv,
     TailoredOut,
@@ -207,6 +218,8 @@ PAY_LABELS: dict[PayPeriod, str] = {
     "month": "me.pay_month",
     "year": "me.pay_year",
 }
+# Me → Language: each button, in LANGUAGES' order (each language by its own name).
+LANGUAGE_LABELS: dict[Language, str] = {"hu": "me.language_hu", "en": "me.language_en"}
 _HERE = Path(__file__).parent
 
 
@@ -215,11 +228,13 @@ class SettingsIn(BaseModel):
 
     cv_after_like: bool | None = None
     pay_period: PayPeriod | None = None
+    language: Language | None = None
 
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
     pay_period: PayPeriod
+    language: Language
 
 
 class FamiliesIn(BaseModel):
@@ -299,6 +314,7 @@ def create_app(settings: Settings) -> FastAPI:
         t=t_html,
         tn=tn_html,
         js_strings=js_strings,
+        language=current_language,
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     style = load_style(settings.cv_style_path)
@@ -315,12 +331,14 @@ def create_app(settings: Settings) -> FastAPI:
     async def _checked(request: Request, call_next: RequestResponseEndpoint):
         # Trusted only because the app listens on loopback, behind `tailscale serve`.
         # The login picks the account; a login no account has gets nothing.
-        account_id = await run_in_threadpool(
-            account_id_for, request.headers.get(LOGIN_HEADER, "")
+        account = await run_in_threadpool(
+            account_for, request.headers.get(LOGIN_HEADER, "")
         )
-        if account_id is None:
+        if account is None:
             return PlainTextResponse(t("error.not_allowed"), status_code=403)
-        request.state.account_id = account_id
+        request.state.account_id = account.id
+        # Every word from here on is in the account's language, the refusals below too.
+        use_language(account.language)
         # CSRF protection for writes: `tailscale serve` adds the login header to a
         # request that another site makes the phone's browser send, too. Two layers:
         # browsers mark such requests cross-site, and a JSON POST can't be sent
@@ -335,10 +353,9 @@ def create_app(settings: Settings) -> FastAPI:
                 return PlainTextResponse(t("error.send_json"), status_code=415)
         return await call_next(request)
 
-    def account_id_for(login: str) -> int | None:
+    def account_for(login: str) -> Account | None:
         with reading() as conn:
-            account = account_for_login(conn, login)
-        return account.id if account else None
+            return account_for_login(conn, login)
 
     @contextmanager
     def reading() -> Iterator[sqlite3.Connection]:
@@ -671,6 +688,9 @@ def create_app(settings: Settings) -> FastAPI:
                 cv_after_like=cv_after_like(conn, profile_of(request)),
                 pay_period=pay_period(conn, profile_of(request)),
                 pay_choices=[(p, t(PAY_LABELS[p])) for p in PAY_PERIODS],
+                language_choices=[
+                    (lang, t(key)) for lang, key in LANGUAGE_LABELS.items()
+                ],
                 photo_at=(
                     photo_at(conn, profile_of(request))
                     if has_photo(conn, profile_of(request))
@@ -682,6 +702,7 @@ def create_app(settings: Settings) -> FastAPI:
         return SettingsOut(
             cv_after_like=cv_after_like(conn, profile_id),
             pay_period=pay_period(conn, profile_id),
+            language=account_language(conn, profile_id),
         )
 
     @app.get("/api/settings")
@@ -697,6 +718,8 @@ def create_app(settings: Settings) -> FastAPI:
                 set_cv_after_like(conn, profile_id, change.cv_after_like)
             if change.pay_period is not None:
                 set_pay_period(conn, profile_id, change.pay_period)
+            if change.language is not None:
+                set_language(conn, profile_id, change.language)
             return settings_of(conn, profile_id)
 
     # ---- The CV photo: stored here, put into the PDF by the worker.
