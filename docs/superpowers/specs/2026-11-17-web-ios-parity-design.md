@@ -131,6 +131,10 @@ the login before any other part.
 The gaps, in the order to build them:
 
 1. **Settings page** (pay period, language), linked from Me, as the Android Settings.
+   *(The author's ask, 2026-11-17)* **No automatic CV for new accounts:** `account add`
+   sets `cv_after_like` off (the column's default stays 1, so existing accounts keep theirs),
+   as it sets `hu`. Saving a job then costs nothing; "Make CV" stays one tap away. The
+   switch (on Me today) moves to Settings or stays linked from it.
 2. **Filters as a form**: the five sections the Android app has (Where, Job types, My level,
    Languages, Hide titles), the CV-filled draft and its confirm, job types added/removed
    (`/api/filters/form`, `/confirm`, `/families`). Replaces the read-only page.
