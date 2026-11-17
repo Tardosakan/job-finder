@@ -405,6 +405,28 @@ def section_flagged(section: SectionView) -> bool:
     )
 
 
+def edit_target(
+    sections: list[SectionView], item: str | None, section: str | None
+) -> tuple[SectionView, ItemView, bool] | None:
+    """What the edit page shows: the section, the item to fill in and whether it is a
+    new one. `item` is a list item's path (experience[0]) or a one-record section's
+    name (contact, goal); `section` alone is Add (the section's blank). Anything else,
+    or both, is None (404)."""
+    if (item is None) == (section is None):
+        return None
+    for view in sections:
+        if section is not None and view.name == section and view.blank is not None:
+            return view, view.blank, True
+        if item is None:
+            continue
+        if not view.removable and view.name == item:
+            return view, view.items[0], False
+        found = next((i for i in view.items if view.removable and i.path == item), None)
+        if found is not None:
+            return view, found, False
+    return None
+
+
 def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
     """An item's title and subtitle, as the app shows it closed."""
     data = item.model_dump()

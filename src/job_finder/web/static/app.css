@@ -763,6 +763,11 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
 .cv-row__sub { color: var(--ink-muted); font-size: 14px; }
 .cv-row__flag { color: var(--on-warning-container); font-size: 14px; font-weight: 600; }
 .cv-add { justify-self: start; margin-top: var(--space-1); }
+.cv-edit { display: grid; gap: var(--space-2); }
+.cv-field__hint { color: var(--ink-muted); font-size: 14px; }
+.cv-edit__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.cv-edit__remove { margin-right: auto; color: var(--error); }
+.jf .cv-edit__remove { color: var(--error); }
 @media (prefers-reduced-motion: reduce) { details.cv-section > summary > .jf-icon:last-child { transition: none; } }
 
 /* ---- Tailored CV check screen ------------------------------------------- */

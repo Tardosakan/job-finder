@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{# One master CV item on its own page, as Android's edit page: every field at once,
+   Save, Cancel and (an existing list item) Remove. Back and Cancel return to the CV
+   with this section open; cv_item.js saves. #}
+{% block head %}<script src="{{ static_url("cv_item.js") }}" defer></script>{% endblock %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="{{ back }}" aria-label="{{ t("nav.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block status %}{% endblock %}
+{% block content %}
+{% set kind = "add" if new else ("list" if section.removable else "record") %}
+{# A list item's fields are named on their own (title); a record's by their full path
+   (contact.email), as /field takes them. #}
+{% set cut = (item.path | length + 1) if kind == "list" else 0 %}
+<form class="cv-edit" data-edit data-cv="{{ cv.id }}" data-kind="{{ kind }}" data-back="{{ back }}"
+  {% if kind == "add" %}data-section="{{ section.name }}"{% elif kind == "list" %}data-item="{{ item.path }}"{% endif %}>
+  {% for f in item.fields %}
+  {% set path = f.path[cut:] %}
+  <label class="cv-field{% if f.flag %} cv-field--flag{% endif %}">
+    {% if f.kind == "check" %}
+    <span class="cv-field__check"><input type="checkbox" data-path="{{ path }}" {% if f.value %}checked{% endif %}> {{ f.label }}</span>
+    {% else %}
+    <span class="cv-field__label">{{ f.label }}</span>
+    {% if f.kind == "lines" %}
+    <textarea rows="{{ [f.value | length + 1, 3] | max }}" data-path="{{ path }}" data-lines>{{ f.value | join("\n") }}</textarea>
+    <span class="cv-field__hint">{{ t("cv.lines_hint") }}</span>
+    {% elif f.kind == "choice" %}
+    <select data-path="{{ path }}">
+      {% for choice in f.choices %}<option value="{{ choice }}" {% if (f.value or "") == choice %}selected{% endif %}>{{ choice or "—" }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <input type="text" data-path="{{ path }}" value="{{ f.value or "" }}">
+    {% endif %}
+    {% endif %}
+    {% if f.flag %}<span class="cv-field__flag">{{ icon("warning") }}{{ f.flag }}</span>{% endif %}
+  </label>
+  {% endfor %}
+  <p class="cv-error" role="alert" hidden></p>
+  <div class="cv-edit__actions">
+    {% if kind == "list" %}<button type="button" class="jf-btn jf-btn--text cv-edit__remove" data-remove>{{ icon("delete") }}{{ t("cv.remove") }}</button>{% endif %}
+    <a class="jf-btn jf-btn--outlined" href="{{ back }}" data-cancel>{{ t("cv.cancel") }}</a>
+    <button type="submit" class="jf-btn jf-btn--filled" data-save>{{ t("cv.save") }}</button>
+  </div>
+</form>
+{% endblock %}

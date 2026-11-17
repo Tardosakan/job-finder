@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block head %}<script src="{{ static_url("cv.js") }}" defer></script>{% endblock %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/me" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
 {% block title %}{{ t("cv.title") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}

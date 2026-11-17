@@ -162,6 +162,7 @@ from job_finder.web.cv import (
     cv_sections,
     cv_shown,
     cv_state,
+    edit_target,
     me_line,
     request_out,
     section_flagged,
@@ -867,6 +868,36 @@ def create_app(settings: Settings) -> FastAPI:
                 samesite="strict",
             )
         return response
+
+    @app.get("/cv/{cv_id}/edit", response_class=HTMLResponse)
+    def cv_item_page(
+        request: Request,
+        cv_id: int,
+        item: str | None = None,
+        section: str | None = None,
+    ) -> Response:
+        # One item on its own page, as Android's edit page; Add when only a section.
+        profile_id = profile_of(request)
+        with reading() as conn:
+            stored = get_cv(conn, profile_id, cv_id)
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            out = cv_out(stored, today=today())
+            target = edit_target(cv_sections(stored, out), item, section)
+            if target is None:
+                raise HTTPException(404, t("cv.error.no_item"))
+            view, shown, new = target
+            back = f"/cv?language={out.language}&open={view.name}"
+            return page(
+                request,
+                "cv_item.html",
+                conn,
+                cv=out,
+                section=view,
+                item=shown,
+                new=new,
+                back=back,
+            )
 
     @app.get("/api/cv")
     def api_cv(request: Request) -> CvStateOut:

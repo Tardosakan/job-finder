@@ -871,3 +871,68 @@ def test_cv_page_speaks_hungarian(client, db_path):
     line = _one(page, "details[data-section=experience] .cv-section__line")
     assert line.text.strip() == "2 munkahely"
     assert "Szerkesztés" in _one(page, ".cv-row a").text
+
+
+# ---- An item on its own page -------------------------------------------------------
+
+
+def test_edit_page_shows_every_field_of_the_item(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    page = _get(client, f"/cv/{hu}/edit?item=experience[0]")
+    root = _one(page, "[data-edit]")
+    assert (root["data-kind"], root["data-item"]) == ("list", "experience[0]")
+    assert _one(page, "input[data-path=title]")["value"] == "Helpdesk munkatárs"
+    assert _one(page, "input[data-path=employer]")["value"] == "Példa Kft."
+    assert _one(page, "input[type=checkbox][data-path=current]").has_attr("checked")
+    tasks = _one(page, "textarea[data-path=tasks]")
+    assert tasks.text == "Felhasználókat támogattam\nGépeket telepítettem"
+    assert _one(page, "[data-save]") and _one(page, "[data-remove]")
+    back = "/cv?language=hu&open=experience"
+    assert _one(page, "a[data-cancel]")["href"] == back
+    assert root["data-back"] == back
+
+
+def test_edit_page_for_add_is_empty_without_remove(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    page = _get(client, f"/cv/{hu}/edit?section=skills")
+    root = _one(page, "[data-edit]")
+    assert (root["data-kind"], root["data-section"]) == ("add", "skills")
+    assert _one(page, "input[data-path=name]")["value"] == ""
+    assert _one(page, "select[data-path=level]")
+    assert page.select_one("[data-remove]") is None
+
+
+def test_edit_page_contact_has_no_remove(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    page = _get(client, f"/cv/{hu}/edit?item=contact")
+    root = _one(page, "[data-edit]")
+    assert root["data-kind"] == "record"
+    assert (
+        _one(page, "input[data-path='contact.email']")["value"] == "teszt@example.com"
+    )
+    assert page.select_one("[data-remove]") is None
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "item=experience[9]",
+        "item=skills",
+        "section=contact",
+        "section=nope",
+        "item=nope",
+        "",
+        "item=contact&section=skills",
+    ],
+)
+def test_edit_page_404s(client, db_path, query):
+    hu, _ = _approved_pair(db_path)
+    response = client.get(f"/cv/{hu}/edit?{query}", headers=A)
+    assert response.status_code == 404
+
+
+def test_edit_page_404s_for_another_account(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    response = client.get(f"/cv/{hu}/edit?item=contact", headers=B)
+    assert response.status_code == 404
+    assert "Teszt Elek" not in response.text
