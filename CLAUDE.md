@@ -11,23 +11,23 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, night)
+## Where we are (2026-11-17, late night)
 
 - **Live:** server `eb4464d` (schema 20) on the Asus (rollback `39ca94e`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just done:** Part 3 step 1 of the iPhone design: the web's Settings page (Pay,
-  Language, CV after a like; linked from Me, Back goes to Me) and `account add` starts
-  new accounts with CV after a like off (`docs/superpowers/plans/2026-11-17-web-settings-page.md`).
-  The icon font is now `symbols-v2.woff2` (added the gear). `tester`'s switch is off.
+- **Just done, not deployed:** Part 3 step 2: the web's Filters is the five-section form
+  as on Android (`filters.js` saves each change and reloads; refusals in the person's
+  language via `rank.form.FormError`). `main` `8d04adc`, pushed; no migration
+  (`docs/superpowers/plans/2026-11-17-web-filters-form.md`).
+- **Next:** deploy it (rollback `eb4464d`), change a title word on the phone, check the
+  Feed; then a plan for Part 3 step 3: Saved split into Saved and Applied, a permanent
+  Undo on the Feed card, a short undo message, a detail view from Saved.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
   raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
 - **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
-  Parts 0, 1, 2 and 3 step 1 done. Left: 3 steps 2–5, 3b, 3c, 4, 5, 6. IT testers can
+  Parts 0, 1, 2 and 3 steps 1–2 done. Left: 3 steps 3–5, 3b, 3c, 4, 5, 6. IT testers can
   start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
-- **Next:** a plan for Part 3 step 2: Filters as a form (the five Android sections, the
-  CV-filled draft and its confirm, job types; `/api/filters/form`, `/confirm`,
-  `/families`), replacing the read-only page. Each later step gets its own plan.
 - **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
   not started.
 - **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
@@ -37,9 +37,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   My searches in the design is the exception). Also mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
   flying into the detail, shimmer); 13 the engineering notes.
-- Deferred minors: `test_settings_speaks_hungarian` checks one word (could check that no
-  English-only string shows); the history entries "Batch ad reads deployed" and "Where we
-  are (the daily AI limit)".
+- Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
+  "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
+  a field loses focus after a refused save (the iPhone keyboard closes), "more than one
+  rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
+  every field allows 60 characters (server: 80 for a place, 40 for a language).
 
 ## Setup and commands
 
