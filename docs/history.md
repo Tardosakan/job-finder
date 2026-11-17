@@ -4,6 +4,44 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Where we are (after midnight, the phone-check fixes deployed)
+
+- **Live:** server `a19332f` (schema 20) on the Asus (rollback `0e55b28`, same schema).
+  App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
+- **Just done, deployed:** Part 3 step 3: Saved split into Saved and Applied, List's 4 s
+  "Liked · Undo" message, an added job's own detail page
+  (`docs/superpowers/plans/2026-11-17-web-saved-applied.md`); checked on the phone.
+- **Fixed and deployed (the author's phone check):** the Cards | List switch stays
+  centred in List; Filters only from Me (Back goes to Me); Settings' card is "CVs for
+  jobs", not "Master CV". Me's photo card keeps its "Master CV" heading (the author).
+- **Next:** a plan for Part 3 step 4: the master CV one language at a time.
+- **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
+  `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
+  raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
+- **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
+  Parts 0, 1, 2 and 3 steps 1–3 done. Left: 3 steps 4–5, 3b, 3c, 4, 5, 6. IT testers can
+  start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
+  The author asked (2026-11-17) to build these straight through, stopping only for
+  decisions.
+- **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
+  not started.
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
+  now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
+  swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
+  My searches in the design is the exception). Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
+  flying into the detail, shimmer); 13 the engineering notes.
+- Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
+  "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
+  a field loses focus after a refused save (the iPhone keyboard closes), "more than one
+  rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
+  every field allows 60 characters (server: 80 for a place, 40 for a language); from
+  Saved/Applied: a failed List save hides the earlier decision's message, the per-account
+  detail test checks only the fallback title, Saved's group and row headings are both
+  `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
+  side padding.
+
 ## 2026-11-17 — The web's CV in one language (built)
 
 - Part 3 step 4 of the iPhone design, on branch `feat/web-cv-one-language`, merged to

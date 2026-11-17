@@ -11,22 +11,22 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, after midnight)
+## Where we are (2026-11-17, Part 3 step 4 built)
 
 - **Live:** server `a19332f` (schema 20) on the Asus (rollback `0e55b28`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just done, deployed:** Part 3 step 3: Saved split into Saved and Applied, List's 4 s
-  "Liked · Undo" message, an added job's own detail page
-  (`docs/superpowers/plans/2026-11-17-web-saved-applied.md`); checked on the phone.
-- **Fixed and deployed (the author's phone check):** the Cards | List switch stays
-  centred in List; Filters only from Me (Back goes to Me); Settings' card is "CVs for
-  jobs", not "Master CV". Me's photo card keeps its "Master CV" heading (the author).
-- **Next:** a plan for Part 3 step 4: the master CV one language at a time.
+- **Just built, not deployed:** Part 3 step 4: the web's CV in one language (EN | HU,
+  folded sections, ✎ Edit on its own page, + Add, Retry; the tailored CV folds the same
+  way, a draft's field opens an editor) (`docs/superpowers/plans/2026-11-17-web-cv-one-language.md`).
+  `main` `34263d8`, pushed. No migration.
+- **Next (the author):** deploy (`git pull`, `uv sync --frozen`, restart `job-finder-web`),
+  then the phone check in the plan's Task 4. Then Part 3 step 5: anything else found by
+  comparing each Android screen with its web page.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
   raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
 - **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
-  Parts 0, 1, 2 and 3 steps 1–3 done. Left: 3 steps 4–5, 3b, 3c, 4, 5, 6. IT testers can
+  Parts 0, 1, 2 and 3 steps 1–4 done. Left: 3 step 5, 3b, 3c, 4, 5, 6. IT testers can
   start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
   The author asked (2026-11-17) to build these straight through, stopping only for
   decisions.
@@ -47,7 +47,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   Saved/Applied: a failed List save hides the earlier decision's message, the per-account
   detail test checks only the fallback title, Saved's group and row headings are both
   `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
-  side padding.
+  side padding; from the CV: contact/summary save field by field (a refused second field
+  leaves the first saved), "nothing changed" compares with the page as loaded.
 
 ## Setup and commands
 
