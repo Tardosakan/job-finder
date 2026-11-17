@@ -511,6 +511,26 @@ def create_app(settings: Settings) -> FastAPI:
                 readings=reading_states(conn, profile_id),
             )
 
+    @app.get("/saved/job/{posting_id}", response_class=HTMLResponse)
+    def saved_job(request: Request, posting_id: int) -> Response:
+        # A hand-added job's detail (a found job opens its ad instead); another
+        # account's job, or a found one, is 404.
+        with reading() as conn:
+            profile_id = profile_of(request)
+            prefs = account_preferences(conn, profile_id)
+            now = datetime.now().astimezone()
+            job = added_job(conn, profile_id, posting_id, prefs, now=now)
+            if job is None:
+                raise HTTPException(404, t("error.job_gone"))
+            (job,) = with_distances([job], home_of(conn, profile_id))
+            return page(
+                request,
+                "saved_job.html",
+                conn,
+                c=card_info(job, pay_period(conn, profile_id)),
+                d=detail_info(job),
+            )
+
     @app.get("/saved/add", response_class=HTMLResponse)
     def add_page(request: Request) -> Response:
         with reading() as conn:

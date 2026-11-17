@@ -29,49 +29,56 @@
   <header class="jf-topbar jf-topbar--nav">
     <button type="button" class="jf-btn jf-btn--icon" data-close aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</button>
     <p class="jf-topbar__title">{{ d.site }}</p>
-    <a class="jf-btn jf-btn--icon" href="{{ d.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ t("detail.open_ad_label", site=d.site) }}">{{ icon("open_in_new") }}</a>
+    {% if d.url %}<a class="jf-btn jf-btn--icon" href="{{ d.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ t("detail.open_ad_label", site=d.site) }}">{{ icon("open_in_new") }}</a>{% endif %}
   </header>
-  <div class="jf-detail__body">
-    <div class="jf-detail__head">
-      <div class="jf-detail__scoreline">
-        <span class="jf-score jf-score--lg" data-sign="{{ c.sign }}">{{ c.score }}</span>
-        <span class="jf-detail__scorelabel">{{ d.score_label }}</span>
-      </div>
-      <div>
-        <h2 class="jf-detail__title">{{ c.title }}</h2>
-        {% if c.company %}<p class="jf-card__company">{{ c.company }}</p>{% endif %}
-      </div>
-      {{ fact_tags(c.facts) }}
-      {{ salary_block(c.salary) }}
-    </div>
-    <section class="jf-section">
-      <h3>{{ t("detail.key_tasks") }}</h3>
-      {% if d.key_tasks %}
-      <ul>{% for task in d.key_tasks %}<li>{{ task }}</li>{% endfor %}</ul>
-      {% else %}
-      <p class="jf-note">{{ t("detail.not_read") }}</p>
-      {% endif %}
-    </section>
-    <section class="jf-section">
-      <h3>{{ t("detail.requirements") }}</h3>
-      <dl class="jf-req">
-        {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
-      </dl>
-    </section>
-    <section class="jf-section">
-      <h3>{{ t("detail.why") }}</h3>
-      <ul class="jf-why">
-        {% for reason in d.reasons %}
-        <li><span>{{ reason.text }}</span><span class="jf-score" data-sign="{{ reason.sign }}">{{ reason.weight }}</span></li>
-        {% else %}
-        <li class="jf-note">{{ t("detail.no_reasons") }}</li>
-        {% endfor %}
-        <li class="is-total"><span>{{ t("detail.total") }}</span><span class="jf-score" data-sign="{{ c.sign }}">{{ c.score }}</span></li>
-      </ul>
-    </section>
-    <a class="jf-btn jf-btn--outlined detail-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ t("detail.open_ad", site=d.site) }}{{ icon("open_in_new") }}</a>
-  </div>
+  {{ detail_body(c, d) }}
 </template>
+{%- endmacro %}
+
+{# The detail's body: in the Feed's dialog (job_detail) and on an added job's own page
+   (saved_job.html). A job added by hand may have no link and, until it is read, no
+   title. #}
+{% macro detail_body(c, d) -%}
+<div class="jf-detail__body">
+  <div class="jf-detail__head">
+    <div class="jf-detail__scoreline">
+      <span class="jf-score jf-score--lg" data-sign="{{ c.sign }}">{{ c.score }}</span>
+      <span class="jf-detail__scorelabel">{{ d.score_label }}</span>
+    </div>
+    <div>
+      <h2 class="jf-detail__title">{{ c.title or t("saved.added_job") }}</h2>
+      {% if c.company %}<p class="jf-card__company">{{ c.company }}</p>{% endif %}
+    </div>
+    {{ fact_tags(c.facts) }}
+    {{ salary_block(c.salary) }}
+  </div>
+  <section class="jf-section">
+    <h3>{{ t("detail.key_tasks") }}</h3>
+    {% if d.key_tasks %}
+    <ul>{% for task in d.key_tasks %}<li>{{ task }}</li>{% endfor %}</ul>
+    {% else %}
+    <p class="jf-note">{{ t("detail.not_read") }}</p>
+    {% endif %}
+  </section>
+  <section class="jf-section">
+    <h3>{{ t("detail.requirements") }}</h3>
+    <dl class="jf-req">
+      {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
+    </dl>
+  </section>
+  <section class="jf-section">
+    <h3>{{ t("detail.why") }}</h3>
+    <ul class="jf-why">
+      {% for reason in d.reasons %}
+      <li><span>{{ reason.text }}</span><span class="jf-score" data-sign="{{ reason.sign }}">{{ reason.weight }}</span></li>
+      {% else %}
+      <li class="jf-note">{{ t("detail.no_reasons") }}</li>
+      {% endfor %}
+      <li class="is-total"><span>{{ t("detail.total") }}</span><span class="jf-score" data-sign="{{ c.sign }}">{{ c.score }}</span></li>
+    </ul>
+  </section>
+  {% if d.url %}<a class="jf-btn jf-btn--outlined detail-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ t("detail.open_ad", site=d.site) }}{{ icon("open_in_new") }}</a>{% endif %}
+</div>
 {%- endmacro %}
 
 {# Under the cards and at the bottom of the detail view; detail.js wires every copy. #}

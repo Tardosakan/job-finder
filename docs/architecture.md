@@ -129,7 +129,10 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   facts with the unchanged extractor (`facts_for(families)`); a failed title read falls
   back to `added_title.fallback_title()`. Web: `/saved/add` (`added.html`, `added.js`),
   `POST /api/added`, `/api/added/{id}/heading|read|remove`; `/api/saved` rows carry
-  `added` and `reading`.
+  `added` and `reading`. A tap on an added row opens `/saved/job/{posting_id}`
+  (`saved_job.html`, `_job.html`'s `detail_body`, no decision bar); a found row opens
+  its ad. The Saved page is grouped by `display.saved_groups()` (Saved, then Applied
+  newest first); List's 4 s "Liked · Undo" message lives in `detail.js`.
 - `web/tailored.py` (9c) — the tailored CV on the phone: its stage on Saved, the check
   screen's view (`check()`: marks against the current approved master, `can_approve`),
   `pdf_filename()`. The web app queues `cv_tailor`/`cv_render` and serves the stored PDF;

@@ -2,9 +2,9 @@
 {% block head %}<script src="{{ static_url("saved.js") }}" defer></script>{% endblock %}
 {% block title %}{{ t("nav.saved") }}<span class="jf-topbar__sub">{{ tn("saved.count", jobs | length) }}</span>{% endblock %}
 {% block content %}
-{# A tap on a row opens the ad on its site (the title link covers the row); the
-   application screen comes later. Mark applied sits above that link. A job added by
-   hand (docs/plan-add-job.md) may have no link, and has Edit and Remove. #}
+{# A tap on a row opens the ad on its site (the title link covers the row); a job
+   added by hand (docs/plan-add-job.md) opens its own detail page instead, and has Edit
+   and Remove. Mark applied sits above that link. #}
 <a class="jf-btn jf-btn--tonal saved-add" href="/saved/add">{{ icon("add") }}{{ t("saved.add") }}</a>
 {% if jobs %}
 {# Two headed groups, as on Android: not applied yet (newest saved first), then
@@ -21,7 +21,10 @@
 <li class="jf-row saved-row" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
   <span class="jf-score jf-score--sm" data-sign="{{ s.sign }}">{{ s.score }}</span>
   <div class="jf-row__body">
-    {% if job.url %}
+    {% if job.added %}
+    {# Added by hand: its own detail page, as on Android; a found job opens its ad. #}
+    <h2 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ job.title or t("saved.added_job") }}</a></h2>
+    {% elif job.url %}
     <h2 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title or t("saved.added_job") }}</a>{{ icon("open_in_new") }}</h2>
     {% else %}
     <h2 class="jf-row__title">{{ job.title or t("saved.added_job") }}</h2>

@@ -21,3 +21,17 @@ def test_a_short_paste_warns_before_saving(phone: Page) -> None:
     phone.locator("textarea[name=text]").fill("Rendszergazda")
 
     expect(phone.get_by_text("Under 600 characters")).to_be_visible()
+
+
+def test_tap_an_added_job_opens_its_detail(phone: Page) -> None:
+    phone.goto("/saved/add")
+    phone.locator("textarea[name=text]").fill(sample_ad("hu"))
+    phone.get_by_role("button", name="Save").click()
+    phone.wait_for_url("**/saved")
+
+    phone.locator(".saved-row").first.click()
+
+    phone.wait_for_url("**/saved/job/*")
+    expect(phone.locator(".jf-detail__title")).to_have_text("Added job")
+    phone.get_by_role("link", name="Back").click()
+    phone.wait_for_url("**/saved")

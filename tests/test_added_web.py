@@ -283,21 +283,25 @@ def test_add_page_has_the_form(client):
 
 
 def test_added_row_while_reading(client):
-    decision_id = _add(client).json()["decision_id"]
+    added = _add(client).json()
+    decision_id = added["decision_id"]
 
     row = _row(_saved_html(client), decision_id)
 
     assert row.select_one(".saved-added") is not None  # the "Added" label
     title = row.select_one(".jf-row__title")
     assert title is not None and "Added job" in title.get_text()
-    assert row.select_one("a.saved-row__link") is None  # no link pasted
+    # No link pasted, yet the row opens the job's own detail page (as on Android).
+    link = row.select_one("a.saved-row__link")
+    assert link is not None and link["href"] == f"/saved/job/{added['posting_id']}"
     assert "Reading the ad…" in row.get_text()
     assert row.select_one(f'[data-edit="{decision_id}"]') is not None
     assert row.select_one(f'[data-remove="{decision_id}"]') is not None
 
 
 def test_added_row_after_a_failed_read(client, db_path):
-    decision_id = _add(client, link="https://example.com/job").json()["decision_id"]
+    added = _add(client, link="https://example.com/job").json()
+    decision_id = added["decision_id"]
     conn = open_db(db_path)
     conn.execute("UPDATE ai_requests SET status = 'failed'")
     conn.commit()
@@ -308,7 +312,7 @@ def test_added_row_after_a_failed_read(client, db_path):
     assert "Couldn't read the ad" in row.get_text()
     assert row.select_one(f'[data-read="{decision_id}"]') is not None
     link = row.select_one("a.saved-row__link")
-    assert link is not None and link["href"] == "https://example.com/job"
+    assert link is not None and link["href"] == f"/saved/job/{added['posting_id']}"
 
 
 def test_applied_added_row_has_no_remove(client, db_path):
@@ -337,3 +341,63 @@ def test_found_row_has_none_of_it(client):
 
     for selector in (".saved-added", "[data-edit]", "[data-remove]", "[data-read]"):
         assert row.select_one(selector) is None, selector
+
+
+# ---- An added job's detail (docs/superpowers/plans/2026-11-17-web-saved-applied.md) --
+
+
+def _detail(client, posting_id: int, headers=JSON):
+    return client.get(f"/saved/job/{posting_id}", headers=headers)
+
+
+def test_added_row_links_to_its_detail(client):
+    added = _add(client, link="https://example.com/job").json()
+
+    row = _row(_saved_html(client), added["decision_id"])
+
+    link = row.select_one("a.saved-row__link")
+    assert link is not None and link["href"] == f"/saved/job/{added['posting_id']}"
+    assert not link.has_attr("target")  # the same tab: Back returns to Saved
+    assert "open_in_new" not in row.get_text()
+
+
+def test_added_job_detail_page(client):
+    posting_id = _add(client, link="https://example.com/job").json()["posting_id"]
+
+    response = _detail(client, posting_id)
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.text, "html.parser")
+    title = soup.select_one("h2.jf-detail__title")
+    assert title is not None and title.get_text(strip=True) == "Added job"
+    assert soup.select_one('header a[href="/saved"]') is not None
+    assert soup.select_one("[data-decide]") is None  # no decision bar from Saved
+    open_ad = soup.select_one("a.detail-link")
+    assert open_ad is not None and open_ad["href"] == "https://example.com/job"
+
+
+def test_added_job_without_a_link_has_no_open_ad(client):
+    posting_id = _add(client).json()["posting_id"]
+
+    response = _detail(client, posting_id)
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.text, "html.parser")
+    assert soup.select_one(".jf-detail__body") is not None
+    assert soup.select_one("a.detail-link") is None
+    assert "open_in_new" not in response.text
+
+
+def test_added_job_detail_is_per_account(client):
+    posting_id = _add(client).json()["posting_id"]
+
+    response = _detail(client, posting_id, headers=ANNA_JSON)
+
+    assert response.status_code == 404
+    assert "Added job" not in response.text
+
+
+def test_a_found_job_has_no_saved_detail(client):
+    posting_id = client.get("/api/feed", headers=JSON).json()["jobs"][0]["posting_id"]
+
+    assert _detail(client, posting_id).status_code == 404
