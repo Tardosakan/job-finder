@@ -13,14 +13,14 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 
 ## Where we are (2026-11-17, after midnight)
 
-- **Live:** server `0e55b28` (schema 20) on the Asus (rollback `22ea022`, same schema).
+- **Live:** server `a19332f` (schema 20) on the Asus (rollback `0e55b28`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
 - **Just done, deployed:** Part 3 step 3: Saved split into Saved and Applied, List's 4 s
   "Liked · Undo" message, an added job's own detail page
   (`docs/superpowers/plans/2026-11-17-web-saved-applied.md`); checked on the phone.
-- **Fixed, pushed, not deployed yet (the author's phone check):** the Cards | List switch
-  stays centred in List; Filters only from Me (Back goes to Me); Settings' card is
-  "CVs for jobs", not "Master CV". Deploy: the short update, no migration.
+- **Fixed and deployed (the author's phone check):** the Cards | List switch stays
+  centred in List; Filters only from Me (Back goes to Me); Settings' card is "CVs for
+  jobs", not "Master CV". Me's photo card keeps its "Master CV" heading (the author).
 - **Next:** a plan for Part 3 step 4: the master CV one language at a time.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;

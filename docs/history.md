@@ -4,6 +4,15 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Three fixes from the phone check deployed
+
+- **Deployed:** server `a19332f` on the Asus (rollback `0e55b28`; no schema change; only
+  `job-finder-web` restarted). The Cards | List switch stays centred in List (the page is
+  a flex column in Cards, a block in List); the Feed's top bar no longer links Filters
+  (Android has it in Me only), so Filters' Back goes to Me; Settings' card is "CVs for
+  jobs" ("Önéletrajzok az állásokhoz"), not "Master CV"; Settings' Back says "Back".
+  2393 tests passed on the dev PC. Me's photo card keeps "Master CV" (the author).
+
 ## 2026-11-17 — The web's Saved and Applied deployed
 
 - **Deployed:** server `0e55b28` on the Asus (rollback `22ea022`; no schema change, no
