@@ -11,21 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, late night)
+## Where we are (2026-11-17, after midnight)
 
-- **Live:** server `1bfb2dd` (schema 20) on the Asus (rollback `eb4464d`, same schema).
+- **Live:** server `0e55b28` (schema 20) on the Asus (rollback `22ea022`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just done, deployed:** Part 3 step 2: the web's Filters is the five-section form
-  as on Android (`docs/superpowers/plans/2026-11-17-web-filters-form.md`); checked on
-  the phone.
-- **Next:** a plan for Part 3 step 3: Saved split into Saved and Applied, a permanent
-  Undo on the Feed card, a short undo message, a detail view from Saved.
+- **Just done, deployed:** Part 3 step 3: Saved split into Saved and Applied, List's 4 s
+  "Liked · Undo" message, an added job's own detail page
+  (`docs/superpowers/plans/2026-11-17-web-saved-applied.md`); checked on the phone.
+- **Fixing now (the author's phone check):** the Cards | List switch jumps to the left in
+  List; the Filters icon still on the Feed's top bar (Android has it only in Me);
+  Settings' "Master CV" heading looks like a second master CV.
+- **Next:** a plan for Part 3 step 4: the master CV one language at a time.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
   raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
 - **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
-  Parts 0, 1, 2 and 3 steps 1–2 done. Left: 3 steps 3–5, 3b, 3c, 4, 5, 6. IT testers can
+  Parts 0, 1, 2 and 3 steps 1–3 done. Left: 3 steps 4–5, 3b, 3c, 4, 5, 6. IT testers can
   start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
+  The author asked (2026-11-17) to build these straight through, stopping only for
+  decisions.
 - **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
   not started.
 - **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
@@ -39,7 +43,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
   a field loses focus after a refused save (the iPhone keyboard closes), "more than one
   rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
-  every field allows 60 characters (server: 80 for a place, 40 for a language).
+  every field allows 60 characters (server: 80 for a place, 40 for a language); from
+  Saved/Applied: a failed List save hides the earlier decision's message, the per-account
+  detail test checks only the fallback title, Saved's group and row headings are both
+  `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
+  side padding.
 
 ## Setup and commands
 
