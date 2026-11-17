@@ -11,24 +11,23 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-17, late evening)
+## Where we are (2026-11-17, night)
 
-- **Live:** server `39ca94e` (schema 20) on the Asus (rollback `cf9a98c`, same schema).
+- **Live:** server `eb4464d` (schema 20) on the Asus (rollback `39ca94e`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just done:** the nightly ad reads go through one Message Batch at half price
-  (`docs/superpowers/specs/2026-11-17-batch-ad-reads-design.md`); CV tailoring on the
-  Asus uses Sonnet 5.5 through `.env` (code default still Opus).
+- **Just done:** Part 3 step 1 of the iPhone design: the web's Settings page (Pay,
+  Language, CV after a like; linked from Me, Back goes to Me) and `account add` starts
+  new accounts with CV after a like off (`docs/superpowers/plans/2026-11-17-web-settings-page.md`).
+  The icon font is now `symbols-v2.woff2` (added the gear). `tester`'s switch is off.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;
   raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
 - **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
-  Parts 0, 1 (daily AI limit) and 2 (HU/EN) done; 3 → 3b → 3c → 4 → 5 → 6 left. IT
-  testers can start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover`
-  and `100dvh` (no WebKit tests, no apple-touch-icon yet).
-- **Next:** Part 3's plan, step 1: the web's Settings page (pay period, language) and
-  **no automatic CV for new accounts** (`account add` sets `cv_after_like` off; the
-  column's default stays 1). Until then: switch it off on the `tester` phone (Me → CV
-  after like).
+  Parts 0, 1, 2 and 3 step 1 done. Left: 3 steps 2–5, 3b, 3c, 4, 5, 6. IT testers can
+  start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover` and `100dvh`.
+- **Next:** a plan for Part 3 step 2: Filters as a form (the five Android sections, the
+  CV-filled draft and its confirm, job types; `/api/filters/form`, `/confirm`,
+  `/families`), replacing the read-only page. Each later step gets its own plan.
 - **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
   not started.
 - **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
@@ -38,8 +37,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   My searches in the design is the exception). Also mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
   flying into the detail, shimmer); 13 the engineering notes.
-- Deferred minors: the history entries "Batch ad reads deployed" and "Where we are (the
-  daily AI limit)".
+- Deferred minors: `test_settings_speaks_hungarian` checks one word (could check that no
+  English-only string shows); the history entries "Batch ad reads deployed" and "Where we
+  are (the daily AI limit)".
 
 ## Setup and commands
 
