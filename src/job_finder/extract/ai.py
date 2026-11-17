@@ -2,15 +2,22 @@
 
 import hashlib
 import json
-from collections.abc import Sequence
+import logging
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, cast, runtime_checkable
 
 import anthropic
 import pydantic
+from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+from anthropic.types.messages.batch_create_params import Request
 
 from job_finder.config import EXTRACT_MODEL
 from job_finder.extract.facts import Facts, facts_schema
+
+log = logging.getLogger(__name__)
 
 # Bump on every prompt or schema change: postings are then extracted again.
 # v2 page fields, v3 text beyond card, v4 either/or, v5 role family
@@ -138,11 +145,62 @@ def unavailable_from(exc: anthropic.APIStatusError) -> ExtractorUnavailable:
     return ExtractorUnavailable(reason, fatal=credit, credit=credit)
 
 
+@contextmanager
+def _api_errors() -> Iterator[None]:
+    """Turn the SDK's errors into ExtractorUnavailable, fatal when retrying is useless."""
+    try:
+        yield
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
+        raise ExtractorUnavailable(
+            f"API key rejected (HTTP {exc.status_code})", fatal=True
+        ) from exc
+    except anthropic.APIStatusError as exc:
+        raise unavailable_from(exc) from exc
+    except anthropic.APIError as exc:
+        raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
+
+
+BATCH_MAX_WAIT = 1800.0  # seconds a run waits for its batch before cancelling it
+BATCH_CANCEL_WAIT = 120.0  # seconds to wait for a cancelled batch to end
+_CUSTOM_ID = "posting-"
+
+# One batch answer: the facts and their usage, or why the answer was unusable.
+type BatchResult = tuple[Facts, Usage] | ExtractionInvalid
+
+
+def poll_delay(waited: float) -> float:
+    """Seconds to sleep before the next status check, given the seconds waited so far.
+
+    Early checks catch the usual quick batch; later ones can be rarer.
+    """
+    raise NotImplementedError
+
+
+def _posting_id(custom_id: str) -> int | None:
+    """posting-12 -> 12; None for an id this code did not send."""
+    number = custom_id.removeprefix(_CUSTOM_ID)
+    return int(number) if number != custom_id and number.isdigit() else None
+
+
 class FactExtractor(Protocol):
     model: str
     prompt_version: str
 
     def extract(self, ad: AdInput) -> tuple[Facts, Usage]: ...
+
+
+@runtime_checkable
+class BatchExtractor(FactExtractor, Protocol):
+    """An extractor that can also read many ads in one Message Batch."""
+
+    def extract_batch(
+        self,
+        ads: Mapping[int, AdInput],
+        *,
+        clock: Callable[[], float] = ...,
+        sleep: Callable[[float], None] = ...,
+        delay: Callable[[float], float] | None = ...,
+    ) -> dict[int, BatchResult]: ...
 
 
 class ClaudeExtractor:
@@ -174,17 +232,62 @@ class ClaudeExtractor:
         }
 
     def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
-        try:
+        with _api_errors():
             response = self._client.messages.create(**self.params(ad))
-        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
-            raise ExtractorUnavailable(
-                f"API key rejected (HTTP {exc.status_code})", fatal=True
-            ) from exc
-        except anthropic.APIStatusError as exc:
-            raise unavailable_from(exc) from exc
-        except anthropic.APIError as exc:
-            raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
         return self.answer(response)
+
+    def extract_batch(
+        self,
+        ads: Mapping[int, AdInput],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        delay: Callable[[float], float] | None = None,
+    ) -> dict[int, BatchResult]:
+        """Read the ads (posting id -> ad) in one Message Batch, at half price.
+
+        Waits until the batch ends, at most BATCH_MAX_WAIT seconds; then cancels it and
+        keeps what finished. A posting missing from the result was not read (an error,
+        an expiry, the timeout): it stays pending for the next run.
+        """
+        if not ads:
+            return {}
+        delay = delay or poll_delay
+        batches = self._client.messages.batches
+        with _api_errors():
+            batch = batches.create(
+                requests=[
+                    Request(
+                        custom_id=f"{_CUSTOM_ID}{pid}",
+                        params=cast(MessageCreateParamsNonStreaming, self.params(ad)),
+                    )
+                    for pid, ad in ads.items()
+                ]
+            )
+            start = clock()
+            deadline = start + BATCH_MAX_WAIT
+            cancelled = False
+            while batch.processing_status != "ended":
+                if clock() >= deadline:
+                    if cancelled:
+                        log.warning("batch %s did not end after cancel", batch.id)
+                        return {}
+                    log.warning("batch %s still running: cancelled", batch.id)
+                    batches.cancel(batch.id)
+                    cancelled = True
+                    deadline = clock() + BATCH_CANCEL_WAIT
+                sleep(delay(clock() - start))
+                batch = batches.retrieve(batch.id)
+            results: dict[int, BatchResult] = {}
+            for item in batches.results(batch.id):
+                pid = _posting_id(item.custom_id)
+                if pid is None or pid not in ads or item.result.type != "succeeded":
+                    continue
+                try:
+                    results[pid] = self.answer(item.result.message)
+                except ExtractionInvalid as exc:
+                    results[pid] = exc
+        return results
 
     def answer(self, response: anthropic.types.Message) -> tuple[Facts, Usage]:
         """The facts in one answer, live or from a batch; ExtractionInvalid if unusable."""
