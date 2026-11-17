@@ -4,6 +4,44 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — A daily AI limit per account (server only, schema 19)
+
+- Design for testers on iPhone approved
+  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`): the web app catches up
+  with Android instead of staying the prototype (replaces roadmap §8 item 14's "no
+  catching up"); a native iOS app parked (no Mac; Compose Multiplatform + $99/yr +
+  TestFlight if ever).
+- Server `224463b` (`feat/daily-limit`, `docs/plan-daily-limit.md`): migration 0019
+  (`ai_calls.profile_id`, `profiles.daily_limit_usd`); the worker refuses an account's AI
+  work past its limit for the local day (`cv.error.daily_limit`, after the monthly cap);
+  `job-finder account limit NAME USD|--default`; `account list` shows limit and today.
+- Deployed on the Asus 2026-11-17: maintenance window, backup
+  `job-finder-2026-11-17.db` (schema 18), 1911 tests pass there, `default` set to $5 a
+  day. Rollback `90b8bdf` with that backup.
+
+## 2026-11-17 — Where we were after the CV link minors (from CLAUDE.md)
+
+- **Live:** server `90b8bdf` (schema 18) on the Asus (rollback `25aa14e`, no migration, no
+  backup needed). App `main` `4e8720e`, checked on the phone (rollback `1af40a1`).
+  Details: the top of `docs/history.md`.
+- **Done 2026-11-16:** small open items 11 (CV links need a site, `HTTPS://` strips for
+  display, `cv-import-v4` puts a school's lone year in `end`, marked unsure) and 7
+  (closed: no problem seen, I'll raise it if one shows). Before it, the AI cost tracker
+  (`docs/plan-cost-tracker.md`).
+- **To check:** the 07:00 cost message in Discord on 2026-11-17; top up the API credit.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+- **Next:** mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
+  shimmer, a baseline profile: it would also fix a stutter on the first open after
+  start-up); 13 the engineering notes; 14 testers on iPhone through the web app. The
+  small open items are all done.
+- Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
+  (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
+  `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
+  `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
+  credit window is off by an hour across a clock change, and a day with only non-credit
+  failures says "$0.00" without naming them.
+
 ## 2026-11-16 — The CV link minors, small open items 7 and 11 (server only)
 
 - Server `90b8bdf` (`fix/cv-links`): `_web_url()` refuses `https:x.hu` (no `//` after the

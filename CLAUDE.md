@@ -11,28 +11,37 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-16, the CV link minors)
+## Where we are (2026-11-17, the daily AI limit)
 
-- **Live:** server `90b8bdf` (schema 18) on the Asus (rollback `25aa14e`, no migration, no
-  backup needed). App `main` `4e8720e`, checked on the phone (rollback `1af40a1`).
-  Details: the top of `docs/history.md`.
-- **Done 2026-11-16:** small open items 11 (CV links need a site, `HTTPS://` strips for
-  display, `cv-import-v4` puts a school's lone year in `end`, marked unsure) and 7
-  (closed: no problem seen, I'll raise it if one shows). Before it, the AI cost tracker
-  (`docs/plan-cost-tracker.md`).
-- **To check:** the 07:00 cost message in Discord on 2026-11-17; top up the API credit.
-- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-- **Next:** mine, no code: results in the master CV.
-- **Later (`docs/roadmap.md` §8):** 12's leftovers (the job's title flying into the detail,
-  shimmer, a baseline profile: it would also fix a stutter on the first open after
-  start-up); 13 the engineering notes; 14 testers on iPhone through the web app. The
-  small open items are all done.
+- **Live:** server `224463b` (schema 19) on the Asus (rollback `90b8bdf` with the backup
+  `job-finder-2026-11-17.db`, schema 18). My account `default` has its own $5 a day.
+  App `main` `4e8720e`, checked on the phone (rollback `1af40a1`). Details: the top of
+  `docs/history.md`.
+- **Done 2026-11-17:** the design for testers on iPhone
+  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`, approved: the web app
+  catches up with Android, HU/EN, My searches on profession.hu, ad reading for any
+  field; no native iOS app, no Mac) and its Part 1, a daily AI limit per account
+  (`docs/plan-daily-limit.md`, default $0.50, `job-finder account limit`).
+- **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
+  monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`) before testers come.
+- **Next:** mine: Part 0, share the Asus with one tester and check that
+  `Tailscale-User-Login` arrives. Then Part 2's plan (HU/EN for the web and the API).
+  Also mine, no code: results in the master CV.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
+  My searches in the design is the exception).
+- **Later (`docs/roadmap.md` §8):** the baseline profile (its own small design, any
+  time) and 12's other leftovers (the title flying into the detail, shimmer); 13 the
+  engineering notes.
 - Deferred minors: the Logs of `docs/plan-android-step-20.md`, `docs/plan-android-step-21.md`
   (quick ones: a tap beside the growing shape reaches the Feed; `holdFor()` does nothing),
   `docs/plan-minors-17-19.md`, `docs/plan-filters-form.md` and `docs/plan-ci.md`;
   `convert_pay()` can round an exact half 10 Ft down (float); the cost message's 24 h
   credit window is off by an hour across a clock change, and a day with only non-credit
-  failures says "$0.00" without naming them.
+  failures says "$0.00" without naming them. The daily limit's: one request can overshoot
+  it (checked before each); a refused added-job read says "Couldn't read the ad" and a
+  refused filters draft says nothing (both as for the monthly cap); a refused mirror needs
+  Retry by hand; no check on a negative env limit or `inf`; `account list` reads the
+  limit twice.
 
 ## Setup and commands
 
