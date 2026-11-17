@@ -172,8 +172,9 @@ def poll_delay(waited: float) -> float:
     """Seconds to sleep before the next status check, given the seconds waited so far.
 
     Early checks catch the usual quick batch; later ones can be rarer.
+    10 s for the first 100 s, then a tenth of the time waited, at most 60 s.
     """
-    raise NotImplementedError
+    return min(60.0, max(10.0, waited / 10))
 
 
 def _ride_out[T](call: Callable[[], T], what: str, batch_id: str) -> T | None:

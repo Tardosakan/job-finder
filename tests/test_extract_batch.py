@@ -130,7 +130,6 @@ def read(extractor: ClaudeExtractor, fake_time, delay=lambda waited: 10.0):
     )
 
 
-@pytest.mark.xfail(raises=NotImplementedError, strict=True)
 def test_poll_delay_is_sane():
     for waited in (0, 5, 60, 600, 1799):
         assert 0 < poll_delay(waited) <= 60
