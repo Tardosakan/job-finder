@@ -44,6 +44,8 @@ cards = "Kártyák"
 list = "Lista"
 
 [me]
+settings = "Beállítások"
+settings_sub = "Fizetés, nyelv, önéletrajz kedvelés után"
 appearance = "Megjelenés"
 filters_sub = "Minden szabály, és hány állást rejt el"
 theme = "Téma"

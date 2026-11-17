@@ -689,17 +689,28 @@ def create_app(settings: Settings) -> FastAPI:
                 "me.html",
                 conn,
                 cv_line=me_line(state),
-                cv_after_like=cv_after_like(conn, profile_of(request)),
-                pay_period=pay_period(conn, profile_of(request)),
-                pay_choices=[(p, t(PAY_LABELS[p])) for p in PAY_PERIODS],
-                language_choices=[
-                    (lang, t(key)) for lang, key in LANGUAGE_LABELS.items()
-                ],
                 photo_at=(
                     photo_at(conn, profile_of(request))
                     if has_photo(conn, profile_of(request))
                     else None
                 ),
+            )
+
+    @app.get("/settings", response_class=HTMLResponse)
+    def settings_page(request: Request) -> Response:
+        """Pay, Language and the CV switch, opened from Me (as Android's Settings)."""
+        with reading() as conn:
+            profile_id = profile_of(request)
+            return page(
+                request,
+                "settings.html",
+                conn,
+                cv_after_like=cv_after_like(conn, profile_id),
+                pay_period=pay_period(conn, profile_id),
+                pay_choices=[(p, t(PAY_LABELS[p])) for p in PAY_PERIODS],
+                language_choices=[
+                    (lang, t(key)) for lang, key in LANGUAGE_LABELS.items()
+                ],
             )
 
     def settings_of(conn: sqlite3.Connection, profile_id: int) -> SettingsOut:

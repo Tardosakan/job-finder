@@ -25,7 +25,7 @@
     });
   }
 
-  // Me → CV: whether a like starts a tailored CV. The button shows the saved choice.
+  // Settings → CV: whether a like starts a tailored CV. The button shows the saved choice.
   const cvSwitch = document.querySelector("[data-cv-after-like]");
   if (cvSwitch) {
     cvSwitch.addEventListener("click", async () => {
@@ -48,7 +48,7 @@
     });
   }
 
-  // Me → Pay: how salaries are shown, saved on the server. Pressed at once; the saves go
+  // Settings → Pay: how salaries are shown, saved on the server. Pressed at once; the saves go
   // one at a time in tap order (so the server ends on the last tap), and only the last
   // tap's answer reaches the switch: a failed last save goes back to what the server has.
   const pays = [...document.querySelectorAll("[data-pay-choice]")];
@@ -90,7 +90,7 @@
     });
   }
 
-  // Me → Language: saved on the server, which writes every page's words, so a saved
+  // Settings → Language: saved on the server, which writes every page's words, so a saved
   // choice reloads the page. A failed save goes back to the server's choice.
   const languages = [...document.querySelectorAll("[data-language-choice]")];
   const languageMessage = document.querySelector("[data-language-message]");

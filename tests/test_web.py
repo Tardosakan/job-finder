@@ -453,6 +453,33 @@ def test_me_needs_the_login(client):
     assert client.get("/me", headers={LOGIN_HEADER: "someone@else"}).status_code == 403
 
 
+def test_settings_needs_the_login(client):
+    assert client.get("/settings").status_code == 403
+    headers = {LOGIN_HEADER: "someone@else"}
+    assert client.get("/settings", headers=headers).status_code == 403
+
+
+def test_settings_has_the_cv_switch_with_the_saved_choice(client):
+    client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
+    soup = BeautifulSoup(client.get("/settings", headers=ME).text, "html.parser")
+    switch = soup.select_one("[data-cv-after-like]")
+    assert switch is not None and switch["aria-pressed"] == "false"
+
+
+def test_me_links_settings_and_keeps_only_the_theme(client):
+    soup = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    assert soup.select_one('main a.jf-item[href="/settings"]') is not None
+    for hook in ("data-cv-after-like", "data-pay-choice", "data-language-choice"):
+        assert soup.select_one(f"[{hook}]") is None
+    assert soup.select("[data-theme-choice]")
+
+
+def test_settings_back_goes_to_me(client):
+    soup = BeautifulSoup(client.get("/settings", headers=ME).text, "html.parser")
+    back = soup.select_one("header.jf-topbar a.jf-btn--icon")
+    assert back is not None and back["href"] == "/me"
+
+
 # --- the card front and its detail view ---------------------------------------------
 
 
@@ -1184,6 +1211,7 @@ def test_static_links_are_versioned(client):
         ("/", "swipe.js"),
         ("/saved", "saved.js"),
         ("/me", "prefs.js"),
+        ("/settings", "prefs.js"),
         ("/", "prefs.js"),
         ("/?view=list", "list.js"),
     ):
@@ -1203,7 +1231,7 @@ def test_versioned_static_files_are_kept_for_good(client):
     css = re.search(r'"(/static/app\.css\?v=\w+)"', page)
     assert css is not None
     assert client.get(css[1], headers=ME).headers["cache-control"] == keep
-    font = client.get("/static/fonts/symbols-v1.woff2", headers=ME)
+    font = client.get("/static/fonts/symbols-v2.woff2", headers=ME)
     assert font.headers["cache-control"] == keep
     plain = client.get("/static/app.css", headers=ME)  # no version: may change
     assert "immutable" not in plain.headers.get("cache-control", "")
@@ -1707,8 +1735,9 @@ def test_get_routes_do_not_write(client, db_path):
         "/saved",
         "/filters",
         "/me",
+        "/settings",
         "/static/app.css",
-        "/static/fonts/symbols-v1.woff2",
+        "/static/fonts/symbols-v2.woff2",
         "/sw.js",
         "/manifest.webmanifest",
         "/offline",
@@ -1864,9 +1893,9 @@ def test_api_feed_and_job_use_the_profile_period(tmp_path):
     assert job["salary"][0].startswith("≈ 7\u00a0200\u00a0000 Ft")
 
 
-def test_me_shows_the_pay_switch_with_the_saved_choice(client):
+def test_settings_shows_the_pay_switch_with_the_saved_choice(client):
     client.post("/api/settings", json={"pay_period": "week"}, headers=JSON)
-    soup = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    soup = BeautifulSoup(client.get("/settings", headers=ME).text, "html.parser")
     buttons = soup.select("[data-pay-choice]")
     assert [b["data-pay-choice"] for b in buttons] == ["hour", "week", "month", "year"]
     assert [b["aria-pressed"] for b in buttons] == ["false", "true", "false", "false"]

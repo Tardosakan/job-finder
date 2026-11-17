@@ -42,6 +42,8 @@ cards = "Cards"
 list = "List"
 
 [me]
+settings = "Settings"
+settings_sub = "Pay, language, CV after a like"
 appearance = "Appearance"
 filters_sub = "Every rule and how many jobs it hides"
 theme = "Theme"

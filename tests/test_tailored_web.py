@@ -234,7 +234,7 @@ def test_setting_toggle(client, db_path):
         == 1
     )
     conn.close()
-    me = client.get("/me", headers=ME)
+    me = client.get("/settings", headers=ME)
     pressed = BeautifulSoup(me.text, "html.parser").select_one("[data-cv-after-like]")
     assert pressed is not None and pressed["aria-pressed"] == "false"
     on = client.post("/api/settings", json={"cv_after_like": True}, headers=JSON)

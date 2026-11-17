@@ -27,5 +27,5 @@ https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL
 
 **Adding an icon:** add its name to `icons.txt` (the tests check every icon a template
 uses is listed there), fetch the CSS again with the new list, save the woff2 it names as
-`symbols-v2.woff2` (next number), point `app.css`'s `@font-face` at it and delete the old
+the next number (`symbols-v3.woff2` after v2), point `app.css`'s `@font-face` at it and delete the old
 file.

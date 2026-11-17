@@ -19,6 +19,7 @@ open_in_new
 person
 public
 schedule
+settings
 style
 tune
 undo

@@ -87,11 +87,16 @@ def test_settings_rejects_other_languages(client):
     assert client.get("/api/settings", headers=ME).json()["language"] == "en"
 
 
-def test_me_has_the_language_switch(client):
-    page = client.get("/me", headers=ANNA).text
+def test_settings_has_the_language_switch(client):
+    page = client.get("/settings", headers=ANNA).text
     assert 'data-language-choice="hu" aria-pressed="true"' in page
     assert 'data-language-choice="en" aria-pressed="false"' in page
     assert catalogue("hu")["me.language"] in page
+
+
+def test_settings_speaks_hungarian(client):
+    page = client.get("/settings", headers=ANNA).text
+    assert catalogue("hu")["me.settings"] in page
 
 
 # Task 4: the pages with no account behind them, and numbers.

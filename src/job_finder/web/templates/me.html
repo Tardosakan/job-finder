@@ -17,6 +17,7 @@
 <ul class="jf-items">
   <li><a class="jf-item" href="/cv">{{ icon("description") }}<span><span class="jf-item__title">{{ t("cv.title") }}</span><span class="jf-item__sub">{{ cv_line }}</span></span>{{ icon("chevron_right") }}</a></li>
   <li><a class="jf-item" href="/filters">{{ icon("tune") }}<span><span class="jf-item__title">{{ t("filters.title") }}</span><span class="jf-item__sub">{{ t("me.filters_sub") }}</span></span>{{ icon("chevron_right") }}</a></li>
+  <li><a class="jf-item" href="/settings">{{ icon("settings") }}<span><span class="jf-item__title">{{ t("me.settings") }}</span><span class="jf-item__sub">{{ t("me.settings_sub") }}</span></span>{{ icon("chevron_right") }}</a></li>
 </ul>
 <section class="me-card">
   <h2>{{ t("cv.title") }}</h2>
@@ -31,10 +32,6 @@
     <input type="file" accept="image/jpeg,image/png,image/*" hidden data-photo-input>
   </div>
   <p class="jf-item__sub" role="status" data-photo-message></p>
-  <div class="jf-switch">
-    <button type="button" data-cv-after-like aria-pressed="{{ "true" if cv_after_like else "false" }}">{{ icon("description") }}{{ t("me.cv_after_like") }}</button>
-  </div>
-  <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
 </section>
 <section class="me-card">
   <h2>{{ t("me.appearance") }}</h2>
@@ -43,22 +40,5 @@
     <button type="button" data-theme-choice="dark" aria-pressed="{{ "true" if theme == "dark" else "false" }}">{{ icon("dark_mode") }}{{ t("me.dark") }}</button>
     <button type="button" data-theme-choice="light" aria-pressed="{{ "true" if theme == "light" else "false" }}">{{ icon("light_mode") }}{{ t("me.light") }}</button>
   </div>
-</section>
-<section class="me-card me-pay">
-  <h2>{{ t("me.pay") }}</h2>
-  {# Saved on the server (profiles.pay_period): the phone shows the same choice. #}
-  <div class="jf-switch" role="group" aria-label="{{ t("me.pay_label") }}">
-    {% for choice, label in pay_choices %}<button type="button" data-pay-choice="{{ choice }}" aria-pressed="{{ "true" if choice == pay_period else "false" }}">{{ label }}</button>{% endfor %}
-  </div>
-  <p class="jf-item__sub">{{ t("me.pay_sub") }}</p>
-  <p class="jf-item__sub" role="status" data-pay-message></p>
-</section>
-<section class="me-card me-language">
-  <h2>{{ t("me.language") }}</h2>
-  {# Saved on the server (profiles.language); the page reloads in the new language. #}
-  <div class="jf-switch" role="group" aria-label="{{ t("me.language_label") }}">
-    {% for choice, label in language_choices %}<button type="button" data-language-choice="{{ choice }}" aria-pressed="{{ "true" if choice == language() else "false" }}" lang="{{ choice }}">{{ label }}</button>{% endfor %}
-  </div>
-  <p class="jf-item__sub" role="status" data-language-message></p>
 </section>
 {% endblock %}
