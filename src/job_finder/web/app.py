@@ -100,6 +100,7 @@ from job_finder.db.searches import (
     add_search,
     list_searches,
     normalise_keyword,
+    plain_keyword,
     remove_search,
 )
 from job_finder.db.tailored import (
@@ -843,6 +844,8 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(422, t("searches.error.blank"))
         if len(keyword) > MAX_KEYWORD_CHARS:
             raise HTTPException(422, t("searches.error.too_long"))
+        if not plain_keyword(keyword):
+            raise HTTPException(422, t("searches.error.characters"))
         if not 1 <= search.pages <= MAX_ACCOUNT_PAGES:
             raise HTTPException(422, t("searches.error.pages"))
         profile_id = profile_of(request)

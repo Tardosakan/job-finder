@@ -575,6 +575,7 @@ next_run = "Az új keresések első állásai a következő reggeli futás után
 [searches.error]
 blank = "Előbb írj be egy kulcsszót."
 too_long = "Legfeljebb 60 karakter."
+characters = "Csak betűt, számot, szóközt és + # . - / & jelet használj."
 pages = "1 vagy 2 oldal."
 too_many = "Legfeljebb 5 keresés lehet: előbb törölj egyet."
 duplicate = "Ez a keresés már megvan."

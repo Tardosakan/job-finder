@@ -1,6 +1,7 @@
 """Profiles and the saved searches the collector runs."""
 
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -12,6 +13,9 @@ MAX_PAGES_LIMIT = 5
 MAX_ACCOUNT_SEARCHES = 5
 MAX_ACCOUNT_PAGES = 2
 MAX_KEYWORD_CHARS = 60
+# What a job title needs ("C# fejlesztő", "UX/UI", "R&D", ".NET") and nothing a site's
+# firewall reads as an attack: a blocked keyword stops the source for the whole run.
+KEYWORD_MARKS = frozenset(" +#.-/&")
 
 # From docs/brief.md: the author's own example profile, not a built-in default.
 EXAMPLE_KEYWORDS: tuple[str, ...] = (
@@ -63,8 +67,16 @@ def profile_names(conn: sqlite3.Connection) -> set[str]:
 
 
 def normalise_keyword(keyword: str) -> str:
-    """One space between words, case folded: "  Rendszer  Gazda " is "rendszer gazda"."""
-    return " ".join(keyword.split()).casefold()
+    """One space between words, case folded: "  Rendszer  Gazda " is "rendszer gazda".
+    NFC first, so an "á" pasted as "a" + accent is the same search as a typed one."""
+    return " ".join(unicodedata.normalize("NFC", keyword).split()).casefold()
+
+
+def plain_keyword(keyword: str) -> bool:
+    """Letters, digits and KEYWORD_MARKS only, and no ".." (a path-like keyword)."""
+    return ".." not in keyword and all(
+        c.isalnum() or c in KEYWORD_MARKS for c in keyword
+    )
 
 
 def add_search(

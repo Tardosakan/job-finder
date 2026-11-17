@@ -573,6 +573,7 @@ next_run = "New searches bring their first jobs after the next morning run."
 [searches.error]
 blank = "Type a keyword first."
 too_long = "At most 60 characters."
+characters = "Use letters, digits, spaces and + # . - / & only."
 pages = "1 or 2 pages."
 too_many = "At most 5 searches: remove one first."
 duplicate = "You already have this search."

@@ -69,6 +69,10 @@ def test_add_keeps_accents(client):
         ("x" * 61, 2, "At most 60 characters."),
         ("tesztelő", 0, "1 or 2 pages."),
         ("tesztelő", 3, "1 or 2 pages."),
+        *(
+            (bad, 2, "Use letters, digits, spaces and + # . - / & only.")
+            for bad in ("<script>", "' or 1=1 --", "../../etc", "@everyone", "a$&b")
+        ),
     ],
 )
 def test_add_refuses(client, keyword, pages, text):
@@ -157,3 +161,18 @@ def test_empty_feed_links_searches(client):
     )
     page = _soup(client, "/?view=cards", ANNA)
     assert page.select_one('.jf-empty a[href="/searches"]') is not None
+
+
+@pytest.mark.parametrize(
+    "keyword", ["C# fejlesztő", "UX/UI", "R&D", ".NET", "B2B sales"]
+)
+def test_job_title_characters_are_fine(client, keyword):
+    assert _add(client, keyword, headers=ANNA_JSON).status_code == 200
+
+
+def test_decomposed_accents_are_the_same_search(client):
+    decomposed = "ha\u0301lo\u0301zat"  # "hálózat" as pasted from a PDF or a Mac
+    response = _add(client, decomposed, headers=ANNA_JSON)
+    assert response.status_code == 200
+    assert response.json()["searches"][0]["keyword"] == "hálózat"
+    assert _add(client, "hálózat", headers=ANNA_JSON).status_code == 409
