@@ -1418,17 +1418,37 @@ def test_list_loads_list_js_and_cards_do_not(client):
     assert "/static/list.js" not in cards and "/static/swipe.js" in cards
 
 
-def test_list_has_undo_and_the_error_line_in_reach(client):
-    # The dialog closes after a decision: Undo and a failed save's message must be
-    # on the page itself, at the bottom of the screen, not after 100 rows.
+def test_list_has_the_message_bar_in_reach(client):
+    # The dialog closes after a decision: the "Liked · Undo" message and a failed
+    # save's line must be on the page itself, at the bottom, not after 100 rows.
     soup = feed_soup(client, "?view=list")
     bar = soup.select_one("main .list-undo")
     assert bar is not None
-    undo = bar.select_one("button[data-undo]")
-    assert undo is not None and undo.has_attr("disabled")  # nothing to undo yet
-    assert undo.get_text(strip=True).endswith("Undo")
+    notice = bar.select_one("[data-notice][role=status]")
+    assert notice is not None and notice.has_attr("hidden")
+    assert notice.select_one("[data-notice-text]") is not None
+    undo = notice.select_one("button[data-undo]")
+    assert undo is not None and undo.get_text(strip=True).endswith("Undo")
     assert bar.select_one(".swipe-error[role=alert]") is not None
     assert len(soup.select("main .swipe-error")) == 1
+
+
+def test_cards_have_no_decision_message(client):
+    # Android took it away over the cards: it covered the Undo button.
+    assert feed_soup(client, "?view=cards").select_one("[data-notice]") is None
+
+
+def test_the_message_words_reach_the_scripts(client):
+    def words() -> dict[str, str]:
+        soup = feed_soup(client, "?view=list")
+        script = soup.select_one("#jf-strings")
+        assert script is not None
+        texts = json.loads(script.get_text())
+        return {key: texts[key] for key in ("liked", "passed")}
+
+    assert words() == {"liked": "Liked", "passed": "Passed"}
+    client.post("/api/settings", json={"language": "hu"}, headers=JSON)
+    assert words() == {"liked": "Elmentve", "passed": "Kihagyva"}
 
 
 def test_list_row_has_no_swipe_hooks(client):

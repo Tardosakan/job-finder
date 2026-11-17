@@ -14,6 +14,12 @@ window.jfFeed = (() => {
   const doneLine = document.querySelector("[data-done]");
   const countLine = document.querySelector("[data-to-decide]");
   const LEAVE_MS = 200; // the fly-out (or the fade, with reduced motion) in app.css
+  // List only: "Liked" / "Passed" with Undo after a decision, for NOTICE_MS (as on
+  // Android); with no job left it stays, being the only Undo on the page.
+  const notice = document.querySelector("[data-notice]");
+  const noticeText = notice ? notice.querySelector("[data-notice-text]") : null;
+  const NOTICE_MS = 4000;
+  let noticeTimer = 0;
   let last = null; // { item, parent, next, decisionId } of the latest decision
   let busy = false;
   let shown = null; // the job the dialog shows
@@ -42,6 +48,22 @@ window.jfFeed = (() => {
     }
     // Done when no job is left: a card in the stack or a row in the list.
     if (doneLine) doneLine.hidden = Boolean(document.querySelector("main [data-posting-id]"));
+  }
+
+  function say(swipe) {
+    if (!notice) return;
+    clearTimeout(noticeTimer);
+    noticeText.textContent = swipe === "like" ? jfText("liked") : jfText("passed");
+    notice.hidden = false;
+    if (document.querySelector("main [data-posting-id]")) {
+      noticeTimer = setTimeout(hush, NOTICE_MS);
+    }
+  }
+
+  function hush() {
+    if (!notice) return;
+    clearTimeout(noticeTimer);
+    notice.hidden = true;
   }
 
   function count(by) {
@@ -99,9 +121,11 @@ window.jfFeed = (() => {
     if (error) {
       parent.insertBefore(item, next);
       count(1);
+      hush();
       showError(error.message || jfText("offline"));
     } else {
       last = { item, parent, next, decisionId: data.decision_id };
+      say(swipe);
     }
     busy = false;
     refresh();
@@ -116,6 +140,7 @@ window.jfFeed = (() => {
       last.parent.insertBefore(last.item, last.next);
       last = null;
       count(1);
+      hush();
     } catch (error) {
       showError(error.message || jfText("offline"));
     } finally {

@@ -488,8 +488,23 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--surface);
 }
-.list-undo:has([data-undo]:disabled):has(.swipe-error[hidden]) { display: none; }
-.list-undo [data-undo]:disabled { display: none; }
+.list-undo:has(.list-notice[hidden]):has(.swipe-error[hidden]) { display: none; }
+/* Android's snackbar: the ink as the background, the page's colour as the text. */
+.list-notice {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-1) 0 var(--space-4);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font: 500 15px/20px var(--font-sans);
+}
+.list-notice[hidden] { display: none; }
+.jf .list-notice .jf-btn--text { color: var(--surface); }
 .list-undo .swipe-error { flex: 1; margin: 0; }
 .feed-list .list-capped { margin: var(--space-3) 0 0; }
 .feed-list .empty { margin-top: var(--space-6); }

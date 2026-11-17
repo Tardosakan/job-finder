@@ -516,6 +516,8 @@ doubled = "The same word twice: reword it"
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
 [js]
 filters_save_failed = "Couldn't save. This part is as before."
+liked = "Liked"
+passed = "Passed"
 photo_unreadable = "This picture can't be opened. Try another one."
 offline = "Can't reach the Asus. Try again."
 save_failed = "Couldn't save ({status})"
