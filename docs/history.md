@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — Where we are (the iPhone design, evening)
+
+- **Live:** server `cf9a98c` (schema 20) on the Asus (rollback `224463b` with the backup
+  `job-finder-2026-11-17.db`, schema 19). App `main` `4e8720e` (rollback `1af40a1`).
+  Details: the top of `docs/history.md`.
+- **The iPhone design** (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`):
+  Parts 0, 1 (daily AI limit) and 2 (HU/EN) done; 3 → 3b → 3c → 4 → 5 → 6 left. IT
+  testers can start after 3b, others after 3c. Part 4 so far: only `viewport-fit=cover`
+  and `100dvh` (no WebKit tests, no apple-touch-icon yet).
+- **Next:** Part 3's plan, step 1: the web's Settings page (pay period, language) and,
+  added 2026-11-17, **no automatic CV for new accounts** (`account add` sets
+  `cv_after_like` off; the column's default stays 1). Until then: switch it off on the
+  `tester` phone (Me → CV after like).
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 (shared), a tailored CV $0.015,
+  CV import/translate ~$0.026 each; swiping is free. A tester ≈ $0.50 a month, a heavy
+  one ≈ $1.80. Filters draft and mirror costs not measured yet.
+- **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
+  monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
+  My searches in the design is the exception). Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
+  flying into the detail, shimmer); 13 the engineering notes.
+- Deferred minors: listed in the history entry "Where we are (the daily AI limit)".
+
 ## 2026-11-17 — Batch ad reads deployed
 
 - **Deployed:** server `39ca94e` on the Asus (rollback `cf9a98c`; no schema change, no
