@@ -175,7 +175,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `health.evaluate()` turns the numbers into problems; `notify.py` sends the optional
   Discord alert.
 - `web/` — `app.py`: `create_app()`, the phone PWA (FastAPI + Jinja2 + plain JS): the Feed is home,
-  with Saved, a read-only Filters and Me in its top bar (no tab bar); every request needs a `Tailscale-User-Login` that some account has (the middleware
+  with Saved, Filters (the five-section form as on Android; `filters.js` POSTs the whole
+  form for each change and reloads) and Me in its top bar (no tab bar); every request needs a `Tailscale-User-Login` that some account has (the middleware
   looks it up on a `query_only` connection and sets `request.state.account_id`; every
   route reads and writes only that account's data; `job-finder web` refuses to start
   while no account has a login); POSTs

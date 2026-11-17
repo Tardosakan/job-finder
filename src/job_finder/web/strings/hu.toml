@@ -509,6 +509,7 @@ doubled = "Ugyanaz a szó kétszer: fogalmazd át"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
 [js]
+filters_save_failed = "Nem sikerült menteni. Ez a rész a régi maradt."
 photo_unreadable = "Ez a kép nem nyitható meg. Próbálj egy másikat."
 offline = "Nem érem el az Asust. Próbáld újra."
 save_failed = "Nem sikerült menteni ({status})"
