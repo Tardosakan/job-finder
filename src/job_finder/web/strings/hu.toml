@@ -213,8 +213,8 @@ degree = "diploma"
 
 [salary]
 unit = "Ft"
-from = "{amount}-tól"
-up_to = "{amount}-ig"
+from = "legalább {amount}"
+up_to = "legfeljebb {amount}"
 not_posted = "Fizetés nincs megadva"
 as_written = "Ahogy a hirdetés írja"
 approx = "≈ {amount}"
@@ -352,15 +352,15 @@ now = "most"
 [cv.working]
 import = "Az önéletrajzod beolvasása…"
 translate = "A másik nyelvű változat készül…"
-mirror = "{language} frissül…"
+mirror = "{language} változat frissül…"
 
 [cv.done]
 import = "Beolvasta az önéletrajzodat: nézd át lent."
 translate = "Kész a másik nyelvű változat: nézd át lent."
-mirror = "A(z) {language} önéletrajz naprakész."
+mirror = "{language} önéletrajz naprakész."
 
 [cv.mirror]
-draft_waiting = "A(z) {language} vázlat átnézésre vár: az itteni módosítások nem jutnak el hozzá. Előbb hagyd jóvá, aztán szerkeszd."
+draft_waiting = "{language} vázlat átnézésre vár: az itteni módosítások nem jutnak el hozzá. Előbb hagyd jóvá, aztán szerkeszd."
 misaligned = "A két nyelv már nem párosul tételenként, ezért a módosítások abban a nyelvben maradnak, ahol készülnek. Töltsd fel újra az önéletrajzodat, hogy újra párba álljanak."
 
 [cv.me]

@@ -56,7 +56,7 @@ def t(key: str, **values: object) -> str:
     return catalogue(current_language())[key].format(**values)
 
 
-def t_in(language: Language, key: str, **values: object) -> str:
+def t_in(language: Language, key: str, /, **values: object) -> str:
     """t() in one given language, whatever the request's (the no-account pages)."""
     return catalogue(language)[key].format(**values)
 

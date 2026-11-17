@@ -11,7 +11,14 @@ from job_finder.db import open_db
 from job_finder.db.accounts import add_account
 from job_finder.web.app import create_app
 from job_finder.web.display import _thousands, dollars
-from job_finder.web.strings import catalogue, in_both, js_strings, t, use_language
+from job_finder.web.strings import (
+    catalogue,
+    in_both,
+    js_strings,
+    t,
+    t_in,
+    use_language,
+)
 
 ANNA = {"Tailscale-User-Login": "anna@example.com"}
 
@@ -125,3 +132,23 @@ def test_dollars_use_the_language_decimal_mark():
     assert dollars(5) == "$5,00"
     use_language("en")
     assert dollars(0.5) == "$0.50"
+
+
+# Final review: Hungarian wording that broke on real values.
+
+
+def test_hu_salary_ends_need_no_vowel_harmony():
+    from job_finder.web.display import _amount
+
+    use_language("hu")
+    assert _amount(500_000, None) == "legalább 500\u00a0000"
+    assert _amount(None, 800_000) == "legfeljebb 800\u00a0000"
+
+
+@pytest.mark.parametrize(
+    "key", ["cv.working.mirror", "cv.done.mirror", "cv.mirror.draft_waiting"]
+)
+def test_hu_language_names_start_the_sentence(key):
+    # Filled with "Magyar" / "Angol": "A(z) Magyar …" is not Hungarian.
+    text = t_in("hu", key, language=catalogue("hu")["cv.language_en"])
+    assert text.startswith("Angol ")
