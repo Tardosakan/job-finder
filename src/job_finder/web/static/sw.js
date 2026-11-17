@@ -5,7 +5,7 @@
 
 // Bump whenever offline.html changes: the new worker caches it again and
 // "activate" deletes the old copy.
-const CACHE = "offline-v2";
+const CACHE = "offline-v3";
 const OFFLINE = "/offline";
 // What `tailscale serve` answers when the app behind it is down.
 const UNREACHABLE = [502, 503, 504];

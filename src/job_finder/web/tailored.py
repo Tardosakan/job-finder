@@ -25,6 +25,7 @@ from job_finder.db.cv import approved_cv
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
+from job_finder.web.display import dollars
 from job_finder.web.strings import t
 
 Stage = Literal[
@@ -107,7 +108,7 @@ def error_text(
     """Why a CV failed, in plain words; the cap's text names the month's spend."""
     if error == "cv.error.cap":
         spent = worker_spend_usd(conn, now=now)
-        return t(error, cap=f"${cap:.2f}", spent=f"${spent:.2f}")
+        return t(error, cap=dollars(cap), spent=dollars(spent))
     if error not in ERROR_KEYS:  # a value this version does not know: never a 500
         error = "cv.error.unexpected"
     return t(error)

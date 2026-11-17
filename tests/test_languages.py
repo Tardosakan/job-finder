@@ -1,5 +1,6 @@
 """Part 2: each request speaks its account's language (docs/plan-languages.md)."""
 
+import html
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,8 @@ from test_web import JSON, ME, make_db, web_settings
 from job_finder.db import open_db
 from job_finder.db.accounts import add_account
 from job_finder.web.app import create_app
-from job_finder.web.strings import catalogue, js_strings, t, use_language
+from job_finder.web.display import _thousands, dollars
+from job_finder.web.strings import catalogue, in_both, js_strings, t, use_language
 
 ANNA = {"Tailscale-User-Login": "anna@example.com"}
 
@@ -83,3 +85,43 @@ def test_me_has_the_language_switch(client):
     assert 'data-language-choice="hu" aria-pressed="true"' in page
     assert 'data-language-choice="en" aria-pressed="false"' in page
     assert catalogue("hu")["me.language"] in page
+
+
+# Task 4: the pages with no account behind them, and numbers.
+
+
+def test_in_both_is_hungarian_first():
+    assert in_both("error.not_allowed") == "Nincs hozzáférés\nNot allowed"
+    assert in_both("offline.retry") == "Újra\nRetry"
+
+
+def test_the_refusal_is_in_both_languages_after_a_hungarian_request(client):
+    # A request with no account after a Hungarian one: nothing of hers carries over.
+    client.get("/", headers=ANNA)
+    response = client.get("/", headers={"Tailscale-User-Login": "nobody@x"})
+    assert response.status_code == 403
+    assert response.text == in_both("error.not_allowed")
+
+
+def test_offline_page_in_both_languages_hungarian_first(client):
+    page = html.unescape(client.get("/offline", headers=ME).text)
+    assert '<html lang="hu">' in page
+    for key in ("offline.title", "offline.tailscale", "offline.asus"):
+        hungarian, english = catalogue("hu")[key], catalogue("en")[key]
+        assert page.index(hungarian) < page.index(english), key
+    # The same in both, whoever's phone cached it.
+    assert page == html.unescape(client.get("/offline", headers=ANNA).text)
+
+
+def test_thousands_suffix_follows_the_language():
+    use_language("hu")
+    assert _thousands(540_000) == "540e"
+    use_language("en")
+    assert _thousands(540_000) == "540k"
+
+
+def test_dollars_use_the_language_decimal_mark():
+    use_language("hu")
+    assert dollars(5) == "$5,00"
+    use_language("en")
+    assert dollars(0.5) == "$0.50"

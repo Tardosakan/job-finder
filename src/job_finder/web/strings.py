@@ -61,6 +61,13 @@ def t_in(language: Language, key: str, **values: object) -> str:
     return catalogue(language)[key].format(**values)
 
 
+def in_both(key: str) -> str:
+    """The text for `key` in every language, Hungarian first, one per line: what a
+    page with no account behind it says, e.g. "Nincs hozzáférés\nNot allowed".
+    The texts it is used for have no {placeholders}."""
+    return "\n".join(catalogue(language)[key] for language in LANGUAGES)
+
+
 def tn(key: str, n: int, **values: object) -> str:
     """The plural form of `key` for `n` (`key.one` or `key.other`); {n} is filled."""
     return t(f"{key}.{'one' if n == 1 else 'other'}", n=n, **values)

@@ -634,8 +634,14 @@ def salary_summary(jobs: Sequence[FeedJob]) -> SalarySummary | None:
 
 
 def _thousands(amount: int) -> str:
-    """540 000 → "540k", 1 300 000 → "1 300k": rounded, halves up."""
-    return f"{huf((amount + 500) // 1000)}k"
+    """540 000 → "540k" ("540e" in Hungarian), 1 300 000 → "1 300k": rounded, halves
+    up."""
+    return f"{huf((amount + 500) // 1000)}{t('number.thousands_suffix')}"
+
+
+def dollars(amount: float) -> str:
+    """5 → "$5.00" in English, "$5,00" in Hungarian (the AI budget's figures)."""
+    return f"${amount:.2f}".replace(".", t("number.decimal"))
 
 
 @dataclass(frozen=True)

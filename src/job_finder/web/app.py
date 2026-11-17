@@ -181,9 +181,11 @@ from job_finder.web.display import (
 from job_finder.web.strings import (
     Language,
     current_language,
+    in_both,
     js_strings,
     t,
     t_html,
+    t_in,
     tn_html,
     use_language,
 )
@@ -315,6 +317,7 @@ def create_app(settings: Settings) -> FastAPI:
         tn=tn_html,
         js_strings=js_strings,
         language=current_language,
+        t_in=t_in,
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     style = load_style(settings.cv_style_path)
@@ -335,7 +338,8 @@ def create_app(settings: Settings) -> FastAPI:
             account_for, request.headers.get(LOGIN_HEADER, "")
         )
         if account is None:
-            return PlainTextResponse(t("error.not_allowed"), status_code=403)
+            # No account, so no language: both, Hungarian first.
+            return PlainTextResponse(in_both("error.not_allowed"), status_code=403)
         request.state.account_id = account.id
         # Every word from here on is in the account's language, the refusals below too.
         use_language(account.language)

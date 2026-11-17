@@ -112,7 +112,8 @@ def test_auth_right_login_200(client):
 def test_auth_wrong_login_403(client):
     response = client.get("/", headers={"Tailscale-User-Login": "someone@else.com"})
     assert response.status_code == 403
-    assert response.text == "Not allowed"
+    # No account behind it, so no language: both, Hungarian first (Part 2).
+    assert response.text == "Nincs hozzáférés\nNot allowed"
 
 
 def test_auth_missing_header_403(client):
@@ -1561,7 +1562,7 @@ def test_manifest_served(client):
     assert response.headers["content-type"].startswith("application/manifest+json")
     manifest = response.json()
     assert manifest["name"] == "Job Finder"
-    assert manifest["short_name"] == "Jobs"
+    assert manifest["short_name"] == "Job Finder"  # one name in both languages
     assert manifest["start_url"] == "/"
     assert manifest["display"] == "standalone"
     assert manifest["theme_color"] and manifest["background_color"]
@@ -1612,8 +1613,8 @@ def test_offline_page_is_dark_and_cache_bumped(client):
     page = client.get("/offline", headers=ME).text
     assert "background: #101317" in page
     assert '<meta name="theme-color" content="#101317">' in page
-    # offline.html changed in R2: the worker must cache it again under a new name.
-    assert 'const CACHE = "offline-v2";' in client.get("/sw.js", headers=ME).text
+    # offline.html changed in Part 2: the worker must cache it again under a new name.
+    assert 'const CACHE = "offline-v3";' in client.get("/sw.js", headers=ME).text
 
 
 def test_offline_page_needs_no_feed(tmp_path):

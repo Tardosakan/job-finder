@@ -27,6 +27,7 @@ from job_finder.db.requests import (
 from job_finder.db.requests import (
     unsent_mirrors as failed_mirrors,
 )
+from job_finder.web.display import dollars
 from job_finder.web.strings import t
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -202,7 +203,7 @@ def request_out(
         message = t(_DONE[request.kind], language=language)
     elif request.error == "cv.error.cap":
         spent = worker_spend_usd(conn, now=now)
-        message = t("cv.error.cap", cap=f"${cap:.2f}", spent=f"${spent:.2f}")
+        message = t("cv.error.cap", cap=dollars(cap), spent=dollars(spent))
     else:
         message = t(request.error or "cv.error.ai_invalid")
     return RequestOut(

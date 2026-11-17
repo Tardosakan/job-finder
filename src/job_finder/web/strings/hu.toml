@@ -250,6 +250,11 @@ week = "Ft/hét"
 month = "Ft/hó"
 year = "Ft/év"
 
+# How the app writes numbers: "540k" / "540e", "$5.00" / "$5,00".
+[number]
+thousands_suffix = "e"
+decimal = ","
+
 [list]
 box_title = "Fizetések ebben a listában"
 sort_label = "Rendezés"

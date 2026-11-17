@@ -248,6 +248,11 @@ week = "Ft/wk"
 month = "Ft/mo"
 year = "Ft/yr"
 
+# How the app writes numbers: "540k" / "540e", "$5.00" / "$5,00".
+[number]
+thousands_suffix = "k"
+decimal = "."
+
 [list]
 box_title = "Salaries in this list"
 sort_label = "Sort"

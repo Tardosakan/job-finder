@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="hu">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101317">
-  <title>{{ t("app.title") }}</title>
+  <title>{{ t_in("hu", "offline.title") }} · {{ t_in("en", "offline.title") }}</title>
   {# Cached alone by sw.js and shown when the Asus can't be reached: everything it
      needs is in this file, so the system font and the dark tokens are inline (no
      cookie, no theme: it is cached once). Change it → bump CACHE in sw.js. #}
@@ -38,11 +38,17 @@
   </style>
 </head>
 <body>
-  <h1>{{ t("offline.title") }}</h1>
-  <ul>
-    <li>{{ t("offline.tailscale") }}</li>
-    <li>{{ t("offline.asus") }}</li>
-  </ul>
-  <button type="button" onclick="location.reload()">{{ t("offline.retry") }}</button>
+  {# No account behind it (cached once, shown to whoever's phone it is on): both
+     languages, Hungarian first. #}
+  {% for language in ("hu", "en") %}
+  <section lang="{{ language }}">
+    <h1>{{ t_in(language, "offline.title") }}</h1>
+    <ul>
+      <li>{{ t_in(language, "offline.tailscale") }}</li>
+      <li>{{ t_in(language, "offline.asus") }}</li>
+    </ul>
+  </section>
+  {% endfor %}
+  <button type="button" onclick="location.reload()">{{ t_in("hu", "offline.retry") }} / {{ t_in("en", "offline.retry") }}</button>
 </body>
 </html>
