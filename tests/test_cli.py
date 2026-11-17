@@ -883,6 +883,17 @@ def test_account_add_language_hungarian_by_default(tmp_path, capsys):
     assert any(line.split()[1:2] == ["default"] and " en " in line for line in lines)
 
 
+def test_account_add_turns_cv_after_like_off(tmp_path):
+    from job_finder.db import open_db
+
+    s = settings(tmp_path)
+    assert cli.main(["account", "add", "bob"], settings=s) == 0
+    conn = open_db(s.db_path)
+    rows = dict(conn.execute("SELECT name, cv_after_like FROM profiles").fetchall())
+    conn.close()
+    assert rows == {"default": 1, "bob": 0}
+
+
 def test_account_login_taken_is_a_usage_error(tmp_path, capsys):
     s = settings(tmp_path)
     cli.main(["account", "add", "anna", "--login", "anna@example.com"], settings=s)

@@ -6,6 +6,7 @@ from job_finder.db.accounts import (
     account_by_name,
     account_for_login,
     add_account,
+    cv_after_like,
     daily_limit_of,
     language,
     list_accounts,
@@ -159,3 +160,9 @@ def test_the_column_refuses_other_languages(db):
     anna = add_account(db, "anna")
     with pytest.raises(sqlite3.IntegrityError):
         db.execute("UPDATE profiles SET language = 'de' WHERE id = ?", (anna.id,))
+
+
+def test_add_account_can_start_without_the_cv_switch(db):
+    anna = add_account(db, "anna", cv_after_like=False)
+    assert cv_after_like(db, anna.id) is False
+    assert cv_after_like(db, add_account(db, "bob").id) is True  # the default stays on

@@ -57,7 +57,9 @@ def add_account(
     *,
     login: str | None = None,
     language: Language = "en",
+    cv_after_like: bool = True,
 ) -> Account:
+    """A new account. The CLI starts people with `cv_after_like` off (no AI spent on a like)."""
     name = name.strip()
     if not name:
         raise ValueError("account name must not be empty")
@@ -67,8 +69,9 @@ def add_account(
     if stored is not None:
         _refuse_taken(conn, stored, name)
     cursor = conn.execute(
-        "INSERT INTO profiles (name, login, language, created_at) VALUES (?, ?, ?, ?)",
-        (name, stored, language, _now()),
+        "INSERT INTO profiles (name, login, language, cv_after_like, created_at)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (name, stored, language, int(cv_after_like), _now()),
     )
     return Account(_last_id(cursor), name, stored, language)
 

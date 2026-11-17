@@ -141,7 +141,12 @@ def _parser() -> argparse.ArgumentParser:
     account_commands.add_parser("list", help="list accounts").set_defaults(
         handler=_account_list
     )
-    account_add = account_commands.add_parser("add", help="add an account")
+    account_add = account_commands.add_parser(
+        "add",
+        help="add an account",
+        description="Add an account. It starts with 'Make a CV after a like' off;"
+        " the person can switch it on in the app's Settings.",
+    )
     account_add.add_argument("name")
     account_add.add_argument("--login", help="the Tailscale login that opens it")
     account_add.add_argument(
@@ -359,7 +364,13 @@ def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -
 def _account_add(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     ensure_default_profile(conn)  # ids stay in order: the default account comes first
     try:
-        account = add_account(conn, args.name, login=args.login, language=args.language)
+        account = add_account(
+            conn,
+            args.name,
+            login=args.login,
+            language=args.language,
+            cv_after_like=False,
+        )
     except ValueError as exc:
         raise UsageError(str(exc)) from exc
     conn.commit()
