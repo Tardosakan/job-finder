@@ -19,6 +19,7 @@ from job_finder.rank.form import (
     form_from_preferences,
     form_preferences,
     form_to_json,
+    language_label,
     language_name,
 )
 from job_finder.rank.prefs import (
@@ -631,3 +632,9 @@ def test_cv_preferences_with_only_unusable_skills_has_no_skill_rule():
 def test_cv_education_survives_odd_text():
     odd = _school("́\x00" * 50, "ß" * 500, "�")
     assert cv_education(_edu_cv(odd)) == "unknown"
+
+
+def test_language_label_follows_the_app_language():
+    assert language_label("english", "en") == "English"
+    assert language_label("english", "hu") == "angol"
+    assert language_label("klingon", "hu") == "klingon"

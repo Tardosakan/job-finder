@@ -1,38 +1,75 @@
 {% extends "base.html" %}
+{% block head %}<script src="{{ static_url("filters.js") }}" defer></script>{% endblock %}
 {% block title %}{{ t("filters.title") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
-{% macro rule(line, quiet=false) %}
-<li class="filter-rule">
-  <span class="filter-rule__label">{{ line.label }}{% if line.hides %}<span class="jf-hides{% if quiet %} jf-hides--quiet{% endif %}">{{ icon("visibility_off") }}{{ line.hides }}</span>{% endif %}</span>
-  <span class="filter-rule__effect">{{ line.effect }}</span>
-</li>
+{# The form as Android's Filters screen. filters.js sends the whole form for each change
+   (POST /api/filters/form) and reloads; a refusal shows under its section. #}
+{% macro message() %}<p class="filter-message" role="status" data-filters-message></p>{% endmacro %}
+{% macro chip_list(name, words, field, show=none) %}
+{% if words %}
+<ul class="filter-chips">
+  {% for word in words %}
+  {% set label = show[word] if show else word %}
+  <li><button type="button" class="jf-chip" data-remove="{{ name }}" data-word="{{ word }}" aria-label="{{ t("filters.remove", word=label) }}">{{ label }}{{ icon("close") }}</button></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<form class="filter-add" data-add="{{ name }}">
+  <input type="text" name="word" maxlength="60" autocomplete="off" aria-label="{{ field }}" placeholder="{{ field }}">
+  <button type="submit" class="jf-btn jf-btn--outlined">{{ t("filters.add") }}</button>
+</form>
 {% endmacro %}
-{% if view is none or not (view.job_types or view.rules or view.off) %}
-<p class="empty">{{ t("filters.empty", command="<code>job-finder prefs import</code>" | safe) }}</p>
-{% else %}
-<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", view.hidden_now) }}</strong>{{ t("filters.several") }}</p></div>
-{% if view.job_types %}
-<section class="filter-block">
+<div data-filters>
+<script type="application/json" id="jf-filters-form">{{ form.model_dump() | tojson }}</script>
+{% if state == "filled" %}
+<section class="jf-banner filter-check" data-section="check">
+  <div>
+    <p>{{ t("filters.filled") }}</p>
+    <button type="button" class="jf-btn jf-btn--tonal" data-looks-right>{{ t("filters.looks_right") }}</button>
+    {{ message() }}
+  </div>
+</section>
+{% endif %}
+<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{{ t("filters.several") }}</p></div>
+<section class="filter-block" data-section="where">
+  <h2>{{ t("filters.where") }}</h2>
+  {{ chip_list("places", form.places, t("filters.new_place")) }}
+  <div class="jf-switch">
+    <button type="button" data-remote-ok aria-pressed="{{ "true" if form.remote_ok else "false" }}">{{ icon("home_work") }}{{ t("filters.remote_ok") }}</button>
+  </div>
+  {{ message() }}
+</section>
+<section class="filter-block" data-section="job_types">
   <h2>{{ t("filters.job_types") }}</h2>
-  {% if view.families %}
-  <ul class="jf-facts">{% for family in view.families %}<li class="jf-fact">{{ icon("check") }}{{ family }}</li>{% endfor %}</ul>
+  {{ chip_list("job_types", form.job_types, t("filters.new_job_type")) }}
+  {{ message() }}
+</section>
+<section class="filter-block" data-section="level">
+  <h2>{{ t("filters.level") }}</h2>
+  <div class="jf-switch" role="group" aria-label="{{ t("filters.level") }}">
+    {% for level, label in (("entry", t("filters.level_entry")), ("junior", t("filters.level_junior")), ("medior", t("filters.level_medior")), ("senior", t("filters.level_senior"))) %}<button type="button" data-level="{{ level }}" aria-pressed="{{ "true" if form.level == level else "false" }}">{{ label }}</button>{% endfor %}
+  </div>
+  {% if form.level in ("entry", "junior") %}
+  <p class="filter-years">{{ t("filters.max_years") }}</p>
+  <form class="filter-add filter-add--years" data-max-years>
+    <input type="text" name="years" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="{{ form.max_years if form.max_years is not none else "" }}" aria-label="{{ t("filters.max_years_field") }}" placeholder="{{ t("filters.max_years_field") }}">
+    <button type="submit" class="jf-btn jf-btn--outlined">{{ t("filters.set") }}</button>
+  </form>
+  <p class="filter-note">{{ t("filters.max_years_hint") }}</p>
   {% endif %}
-  <ul class="filter-rules">{% for line in view.job_types %}{{ rule(line) }}{% endfor %}</ul>
+  {{ message() }}
 </section>
-{% endif %}
-{% if view.rules %}
-<section class="filter-block">
-  <h2>{{ t("filters.rules") }}</h2>
-  <ul class="filter-rules">{% for line in view.rules %}{{ rule(line) }}{% endfor %}</ul>
+<section class="filter-block" data-section="languages">
+  <h2>{{ t("filters.languages") }}</h2>
+  {{ chip_list("languages", form.languages, t("filters.new_language"), language_labels) }}
+  {{ message() }}
 </section>
-{% endif %}
-{% if view.off %}
-<section class="filter-block">
-  <h2>{{ t("filters.off") }}</h2>
-  <ul class="filter-rules is-off">{% for line in view.off %}{{ rule(line, quiet=true) }}{% endfor %}</ul>
+<section class="filter-block" data-section="hide_titles">
+  <h2>{{ t("filters.hide_titles") }}</h2>
+  {{ chip_list("hide_titles", form.hide_titles, t("filters.new_title_word")) }}
+  {{ message() }}
 </section>
-{% endif %}
-<p class="filter-note">{% if has_form %}{{ t("filters.set_in_app") }}{% else %}{{ t("filters.how_to_change", file="<code>my-preferences.toml</code>" | safe, command="<code>job-finder prefs import my-preferences.toml</code>" | safe) }}{% endif %}</p>
-{% endif %}
+<p class="filter-note">{{ t("filters.next_run") }}</p>
+</div>
 {% endblock %}

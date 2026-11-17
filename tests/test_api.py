@@ -18,7 +18,6 @@ from test_web import (
     make_db,
     pay,
     row_titles,
-    rules_of,
     run_db,
     web_settings,
 )
@@ -550,7 +549,7 @@ def test_api_filters_needs_the_login(client):
     assert client.get("/api/filters").status_code == 403
 
 
-def test_api_filters_has_the_pages_lines(tmp_path):
+def test_api_filters_has_the_rule_lines(tmp_path):
     prefs = [
         *PREFS,
         Preference(
@@ -580,9 +579,6 @@ def test_api_filters_has_the_pages_lines(tmp_path):
     assert body["off"] == [
         {"label": "old ads", "effect": "\u22121 per 30 days", "hides": None}
     ]
-    # The same lines as the Filters page.
-    page = client.get("/filters", headers=ME).text
-    assert set(rules_of(page)) == {"senior", "linux", "old ads"}
 
 
 def test_api_filters_without_a_login_403(tmp_path):

@@ -99,6 +99,28 @@ def test_settings_speaks_hungarian(client):
     assert catalogue("hu")["me.settings"] in page
 
 
+def test_filters_speaks_hungarian(db_path, client):
+    from bs4 import BeautifulSoup
+
+    from job_finder.db.preferences import save_form
+    from job_finder.rank.form import FilterForm
+
+    conn = open_db(db_path)
+    anna = conn.execute("SELECT id FROM profiles WHERE name = 'anna'").fetchone()[0]
+    save_form(
+        conn, anna, FilterForm(languages=("english",), level="entry"), "confirmed"
+    )
+    conn.commit()
+    conn.close()
+    page = html.unescape(client.get("/filters", headers=ANNA).text)
+    text = BeautifulSoup(page, "html.parser").get_text(" ", strip=True)
+    hu = catalogue("hu")
+    for key in ("filters.where", "filters.level", "filters.level_entry"):
+        assert hu[key] in text
+    assert hu["filters.hide_titles"] in text
+    assert "angol" in text and "English" not in text
+
+
 # Task 4: the pages with no account behind them, and numbers.
 
 

@@ -27,8 +27,8 @@ from job_finder.db.searches import ensure_default_profile
 from job_finder.extract.facts import Facts, LanguageReq
 from job_finder.health import Problem
 from job_finder.rank.fingerprint import prefs_fingerprint
+from job_finder.rank.form import FilterForm, FilterState
 from job_finder.rank.prefs import (
-    AdAge,
     Keywords,
     Preference,
     RoleFamilies,
@@ -44,6 +44,7 @@ from job_finder.web.app import (
     run_time,
 )
 from job_finder.web.display import short_date
+from job_finder.web.strings import catalogue
 
 LOGIN = "Me@Example.com"
 ME = {"Tailscale-User-Login": " me@example.com "}  # case and spaces don't matter
@@ -1050,7 +1051,7 @@ def test_another_accounts_job_type_is_other_for_me(tmp_path):
     assert (my_row["score"], annas_row["score"]) == (-8, 3)
 
 
-# --- Filters (read-only) -------------------------------------------------------------
+# --- Filters (the form) --------------------------------------------------------------
 
 
 def filters_db(path: Path, prefs: list[Preference], *titles: str) -> TestClient:
@@ -1062,96 +1063,88 @@ def filters_db(path: Path, prefs: list[Preference], *titles: str) -> TestClient:
     return TestClient(create_app(web_settings(path)))
 
 
-def rules_of(page: str) -> dict[str, str]:
-    """Each rule line by its label: "<effect> | <hides line>"."""
-    soup = BeautifulSoup(page, "html.parser")
-    lines = {}
-    for li in soup.select(".filter-rule"):
-        label = li.select_one(".filter-rule__label")
-        effect = li.select_one(".filter-rule__effect")
-        hides = li.select_one(".jf-hides")
-        assert label is not None and effect is not None
-        name = label.find(string=True, recursive=False)
-        lines[str(name).strip()] = " | ".join(
-            [effect.get_text(strip=True)]
-            + ([hides.get_text(" ", strip=True)] if hides else [])
-        )
-    return lines
-
-
-def test_filters_lists_every_rule_with_its_count(client):
-    page = text_of(client.get("/filters", headers=ME))
-    assert "1 job hidden right now" in page
-    assert "A job can be hidden by more than one rule." in page
-    assert rules_of(page) == {
-        "senior": "Hides | visibility_off Hides 1 job",
-        "linux": "+2",
-    }
-    assert "job-finder prefs import my-preferences.toml" in page
-
-
-def test_filters_page_of_a_form_account_says_set_them_in_the_app(tmp_path):
-    from job_finder.rank.form import FilterForm
-
-    path = tmp_path / "x.db"
-    client = filters_db(path, PREFS, "Rendszergazda")
+def form_db(path: Path, form, state: FilterState = "confirmed") -> TestClient:
+    """The account with no rules of its own and this filter form."""
+    make_db(path, "Rendszergazda", "Senior Linux mérnök")
     conn = open_db(path)
-    save_form(conn, 1, FilterForm(job_types=("help desk",)), "confirmed")
+    replace_preferences(conn, 1, [])
+    if form is not None:
+        save_form(conn, 1, form, state)
     conn.commit()
     conn.close()
-    page = text_of(client.get("/filters", headers=ME))
-    assert "change them there" in page
-    assert "prefs import" not in page
+    return TestClient(create_app(web_settings(path)))
 
 
-def test_filters_groups_off_rules_with_what_they_would_hide(tmp_path):
-    prefs = [
-        *PREFS,
-        Preference(
-            "rendszergazda",
-            "job_type",
-            Keywords(("rendszergazda",), ("title",)),
-            "hide",
-            0,
-            enabled=False,
-        ),
-        Preference(
-            "old ads", "other", AdAge((30, 60, 90)), "push_down", 1, enabled=False
-        ),
-    ]
-    client = filters_db(
-        tmp_path / "x.db",
-        prefs,
-        "Rendszergazda",
-        "Linux rendszergazda",
-        "Senior Linux mérnök",
+def filters_soup(client: TestClient) -> BeautifulSoup:
+    return BeautifulSoup(text_of(client.get("/filters", headers=ME)), "html.parser")
+
+
+def chips(soup: BeautifulSoup, where: str) -> list[str]:
+    return [str(b["data-word"]) for b in soup.select(f'[data-remove="{where}"]')]
+
+
+def test_filters_shows_the_saved_form(tmp_path):
+    form = FilterForm(
+        settlements=("Debrecen",),
+        counties=("Pest",),
+        remote_ok=True,
+        job_types=("help desk",),
+        level="junior",
+        max_years=3,
+        languages=("english",),
+        hide_titles=("senior",),
     )
-    soup = BeautifulSoup(client.get("/filters", headers=ME).text, "html.parser")
-    off = soup.select_one(".filter-rules.is-off")
-    assert off is not None
-    assert rules_of(str(off)) == {
-        "rendszergazda": "Hides | visibility_off Would hide 2 jobs",
-        "old ads": "\u22121 per 30 days",
-    }
-    # An off rule hides nothing now: only the "senior" rule counts in the total.
-    assert "1 job hidden right now" in soup.get_text()
+    soup = filters_soup(form_db(tmp_path / "x.db", form))
+    assert chips(soup, "places") == ["Debrecen", "Pest megye"]
+    assert chips(soup, "job_types") == ["help desk"]
+    assert chips(soup, "languages") == ["english"]
+    assert chips(soup, "hide_titles") == ["senior"]
+    remote = soup.select_one("[data-remote-ok]")
+    assert remote is not None and remote["aria-pressed"] == "true"
+    picked = soup.select('[data-level][aria-pressed="true"]')
+    assert [b["data-level"] for b in picked] == ["junior"]
+    years = soup.select_one("[data-max-years] input")
+    assert years is not None and years["value"] == "3"
+    assert soup.select_one("[data-looks-right]") is None  # confirmed: no banner
+    blob = soup.select_one("#jf-filters-form")
+    assert blob is not None and json.loads(blob.get_text())["max_years"] == 3
 
 
-def test_filters_shows_the_job_types(tmp_path):
-    prefs = [
-        Preference("job types", "job_type", RoleFamilies(("IT support",)), "boost", 3),
-        Preference("other job type", "job_type", RoleFamilyOther(), "push_down", 8),
+def test_filters_sections_are_in_androids_order(client):
+    soup = filters_soup(client)
+    assert [s["data-section"] for s in soup.select("section[data-section]")] == [
+        "where",
+        "job_types",
+        "level",
+        "languages",
+        "hide_titles",
     ]
-    client = filters_db(tmp_path / "x.db", prefs, "Helpdesk")
-    page = text_of(client.get("/filters", headers=ME))
-    soup = BeautifulSoup(page, "html.parser")
-    assert [f.get_text(" ", strip=True) for f in soup.select(".jf-fact")] == [
-        "check IT support"
-    ]
-    assert rules_of(page) == {"job types": "+3", "other job type": "\u22128"}
 
 
-def test_filters_leaves_out_running_run_and_decided_jobs(tmp_path):
+def test_filters_years_only_for_entry_and_junior(tmp_path):
+    medior = filters_soup(form_db(tmp_path / "m.db", FilterForm(level="medior")))
+    assert medior.select_one("[data-max-years]") is None
+    entry = filters_soup(form_db(tmp_path / "e.db", FilterForm(level="entry")))
+    assert len(entry.select("[data-max-years]")) == 1
+
+
+def test_filters_filled_shows_the_banner_and_looks_right(tmp_path):
+    client = form_db(tmp_path / "x.db", FilterForm(job_types=("help desk",)), "filled")
+    soup = filters_soup(client)
+    assert soup.select_one("[data-looks-right]") is not None
+    assert catalogue("en")["filters.filled"] in soup.get_text()
+
+
+def test_filters_of_an_empty_account_shows_empty_sections(tmp_path):
+    soup = filters_soup(form_db(tmp_path / "x.db", None))
+    assert len(soup.select("section[data-section]")) == 5
+    assert soup.select("[data-remove]") == []
+    assert soup.select_one("[data-looks-right]") is None
+    assert soup.select('[data-level][aria-pressed="true"]') == []
+    assert "0 jobs hidden right now" in soup.get_text()
+
+
+def test_filters_hidden_count_leaves_out_running_run_and_decided_jobs(tmp_path):
     path = tmp_path / "x.db"
     started = datetime.now().astimezone() - timedelta(minutes=10)
     make_db(path, "Senior Linux mérnök", run_id_started=started)  # still being read
@@ -1165,24 +1158,9 @@ def test_filters_leaves_out_running_run_and_decided_jobs(tmp_path):
     conn.commit()
     conn.close()
     client = TestClient(create_app(web_settings(path)))
-    assert rules_of(client.get("/filters", headers=ME).text)["senior"].endswith(
-        "Hides 1 job"
-    )
+    assert "1 job hidden right now" in filters_soup(client).get_text()
     assert swipe(client, 2, "pass").status_code == 200  # decided: no longer counted
-    assert rules_of(client.get("/filters", headers=ME).text)["senior"].endswith(
-        "Hides 0 jobs"
-    )
-
-
-def test_filters_without_rules_says_how_to_add_them(tmp_path):
-    conn = open_db(tmp_path / "x.db")
-    my_account(conn)
-    conn.commit()
-    conn.close()
-    client = TestClient(create_app(web_settings(tmp_path / "x.db")))
-    page = client.get("/filters", headers=ME).text
-    text = BeautifulSoup(page, "html.parser").get_text(" ", strip=True)
-    assert "No rules yet: import them with job-finder prefs import on the Asus." in text
+    assert "0 jobs hidden right now" in filters_soup(client).get_text()
 
 
 def test_filters_reached_from_feed_and_me(client):
@@ -1212,6 +1190,7 @@ def test_static_links_are_versioned(client):
         ("/saved", "saved.js"),
         ("/me", "prefs.js"),
         ("/settings", "prefs.js"),
+        ("/filters", "filters.js"),
         ("/", "prefs.js"),
         ("/?view=list", "list.js"),
     ):

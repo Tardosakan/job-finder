@@ -117,7 +117,7 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.form import clean_form, form_with
+from job_finder.rank.form import clean_form, form_with, language_label
 from job_finder.rank.prefs import (
     MAX_FAMILIES,
     MAX_FAMILY_LENGTH,
@@ -140,6 +140,7 @@ from job_finder.web.api import (
     applied_out,
     feed_out,
     filters_out,
+    form_out,
     job_out,
     saved_out,
 )
@@ -564,13 +565,21 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/filters", response_class=HTMLResponse)
     def filters(request: Request) -> Response:
+        # The form as Android's Filters screen; filters.js saves each change.
         with reading() as conn:
+            profile_id = profile_of(request)
+            form, state = get_form(conn, profile_id)
+            shown = form_out(form)
+            view = filters_now(conn, profile_id)
+            ui = current_language()
             return page(
                 request,
                 "filters.html",
                 conn,
-                view=filters_now(conn, profile_of(request)),
-                has_form=get_form(conn, profile_of(request))[0] is not None,
+                form=shown,
+                state=state,
+                hidden_now=view.hidden_now,
+                language_labels={x: language_label(x, ui) for x in shown.languages},
             )
 
     def filters_reply(conn: sqlite3.Connection, profile_id: int) -> FiltersOut:

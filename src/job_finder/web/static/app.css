@@ -285,33 +285,31 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf-fact .jf-icon { font-size: 18px; color: var(--ink-muted); }
 .jf-fact--warn { background: var(--warning-container); color: var(--on-warning-container); }
 .jf-fact--warn .jf-icon { color: inherit; }
-.jf-hides { display: flex; align-items: center; gap: var(--space-1); margin: 6px 0 0; font: 600 13px/18px var(--font-sans); color: var(--pass); }
-.jf-hides .jf-icon { font-size: 16px; }
-.jf-hides--quiet { color: var(--ink-muted); font-weight: 500; }
 
-/* ---- Filters (read-only) ------------------------------------------------ */
+/* ---- Filters (the form, as Android's) ------------------------------------ */
 .filter-block { padding-block: var(--space-5); border-top: 1px solid var(--hairline); }
 .jf-banner + .filter-block { margin-top: var(--space-3); border-top: 0; }
 .filter-block h2 { margin: 0 0 var(--space-3); font: 600 16px/22px var(--font-sans); }
-.filter-block .jf-facts { margin-bottom: var(--space-3); }
-.filter-rules { margin: 0; padding: 0; list-style: none; }
-.filter-rule {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  font: 400 15px/21px var(--font-sans);
+.filter-check { margin-bottom: var(--space-3); background: var(--primary-container); color: var(--on-primary-container); }
+.filter-check .jf-btn { margin-top: var(--space-3); }
+.filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.filter-chips .jf-chip { height: auto; min-height: 32px; padding-right: var(--space-2); background: transparent; white-space: normal; text-align: left; cursor: pointer; }
+.filter-add { display: flex; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.filter-add input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/22px var(--font-sans); /* 16px: no zoom on focus */
 }
-.filter-rule + .filter-rule { border-top: 1px solid var(--hairline); }
-.filter-rule__label { overflow-wrap: anywhere; }
-.filter-rule__effect {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  font-stretch: 87.5%;
-  white-space: nowrap;
-}
-.is-off .filter-rule__label, .is-off .filter-rule__effect { color: var(--ink-muted); }
+.filter-add--years input { flex: none; width: 5rem; }
+.filter-years { margin: var(--space-4) 0 var(--space-2); font: 400 15px/21px var(--font-sans); }
+.filter-message { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--error); }
+.filter-message:empty { display: none; }
 .filter-note { margin: var(--space-2) 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 
 /* ---- List items: settings-style rows that lead somewhere (Me) ----------- */

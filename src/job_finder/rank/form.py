@@ -72,6 +72,17 @@ def language_name(text: str) -> str | None:
     return _LANGUAGE_BY_NAME.get(fold(" ".join(text.split())))
 
 
+def language_label(language: str, ui: str) -> str:
+    """How a stored language (English lowercase, "english") is shown in the app's
+    language `ui` ("en" or "hu"): "English" in English, "angol" in Hungarian. A
+    language not in `_LANGUAGES` is shown as stored."""
+    if language not in _LANGUAGES:
+        return language
+    if ui == "hu":
+        return _LANGUAGES[language]
+    return language.capitalize()
+
+
 def _county(name: str) -> str | None:
     key = fold(normalise_county(name))
     return next((c for c in counties() if fold(c) == key), None)
