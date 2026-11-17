@@ -258,3 +258,34 @@ def test_plausible_weekly_hours_are_kept():
 def test_schema_has_no_defaults():
     # Strict structured outputs: every property required, none with a default.
     assert all("default" not in prop for prop in FACTS_SCHEMA["properties"].values())
+
+
+# ---- qualifications (extract-v7) -------------------------------------------
+
+
+def test_facts_without_qualifications_still_load():
+    old = ai_facts().model_dump(
+        exclude={"qualifications_required", "qualifications_preferred"}
+    )
+    facts = Facts.model_validate(old)
+    assert facts.qualifications_required == []
+    assert facts.qualifications_preferred == []
+
+
+def test_schema_always_asks_for_qualifications():
+    for families in ((), ("software development",)):
+        schema = facts_schema(families)
+        for name in ("qualifications_required", "qualifications_preferred"):
+            assert name in schema["required"]
+            assert schema["properties"][name]["type"] == "array"
+            assert schema["properties"][name]["items"] == {"type": "string"}
+
+
+def test_qualifications_are_cleaned_like_skills():
+    facts = ai_facts(qualifications_required=["  B kategóriás   jogosítvány ", " "])
+    assert facts.qualifications_required == ["B kategóriás jogosítvány"]
+
+
+def test_skills_read_as_any_field():
+    description = FACTS_SCHEMA["properties"]["skills_required"]["description"]
+    assert "skills, tools and methods" in description

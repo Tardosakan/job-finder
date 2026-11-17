@@ -94,10 +94,10 @@ class Facts(BaseModel):
         description="Every language the ad mentions, required or preferred."
     )
     skills_required: list[str] = Field(
-        description="Required tools, technologies and skills, short names as written."
+        description="Required skills, tools and methods, short names as written."
     )
     skills_preferred: list[str] = Field(
-        description="Tools, technologies and skills that are only an advantage."
+        description="Skills, tools and methods that are only an advantage."
     )
     key_tasks: list[str] = Field(description="At most 5 main tasks, short phrases.")
     job_type: str = Field(description="1-4 Hungarian words naming the job type.")
@@ -125,6 +125,16 @@ class Facts(BaseModel):
         " weekly figure (12 órás műszak).",
     )
 
+    # Defaults so facts read before v7 still load; always asked (facts_schema).
+    qualifications_required: list[str] = Field(
+        default=[],
+        description="Required certificates, licences, professional titles.",
+    )
+    qualifications_preferred: list[str] = Field(
+        default=[],
+        description="Certificates, licences, titles that are only an advantage.",
+    )
+
     @field_validator("min_years_experience")
     @classmethod
     def _plausible_years(cls, value: int | None) -> int | None:
@@ -140,7 +150,13 @@ class Facts(BaseModel):
     def _plausible_salary(cls, value: int | None) -> int | None:
         return value if value is not None and value >= 0 else None
 
-    @field_validator("skills_required", "skills_preferred", "key_tasks")
+    @field_validator(
+        "skills_required",
+        "skills_preferred",
+        "key_tasks",
+        "qualifications_required",
+        "qualifications_preferred",
+    )
     @classmethod
     def _clean_items(cls, values: list[str]) -> list[str]:
         return [item for value in values if (item := " ".join(value.split()))]
@@ -155,8 +171,9 @@ def facts_schema(families: Sequence[str]) -> dict[str, Any]:
     Without families, role_family is left out (nothing asked, no tokens spent).
     """
     schema = copy.deepcopy(_MODEL_SCHEMA)
-    schema["properties"]["weekly_hours"].pop("default")
-    schema["required"].append("weekly_hours")
+    for name in ("weekly_hours", "qualifications_required", "qualifications_preferred"):
+        schema["properties"][name].pop("default")
+        schema["required"].append(name)
     prop = schema["properties"].pop("role_family")
     if families:
         schema["properties"]["role_family"] = {
