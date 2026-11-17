@@ -1,0 +1,493 @@
+# Every word the phone app says, in Hungarian: the same keys as en.toml (a test checks
+# it, plurals and {placeholders} included). The app talks to its user with "te".
+# Keys are dotted; a table with `one` and `other` is a plural (strings.tn()): Hungarian
+# says both the same ("1 állás", "3 állás"), but both stay.
+# {name} is a placeholder. Job ads are never in here: they are shown as written.
+
+[app]
+title = "Állások"
+
+[status]
+no_run = "Még nem futott."
+none_new = "{when}, nincs új állás"
+going = "A mai futás még tart"
+going_next = "Az új állások itt jelennek meg, ha kész."
+stuck = "{when}: a futás befejezés nélkül leállt"
+failed = "{when}: a futás nem sikerült"
+details = "Részletek: {command} az Asuson."
+me_problem = "Én: az utolsó futásnál gondok voltak"
+
+[status.ok]
+one = "{when}, {n} új állás"
+other = "{when}, {n} új állás"
+
+[status.warning]
+one = "{when}, {n} új állás, gondokkal"
+other = "{when}, {n} új állás, gondokkal"
+
+[time]
+today = "Ma {time}"
+yesterday = "Tegnap {time}"
+date = "{month} {day}., {weekday} {time}"
+date_year = "{year}. {month} {day}., {weekday} {time}"
+weekdays = "H K Sze Cs P Szo V"
+months = "jan. febr. márc. ápr. máj. jún. júl. aug. szept. okt. nov. dec."
+day_month = "{month} {day}."
+
+[nav]
+back = "Vissza a listához"
+feed = "Ajánlások"
+saved = "Mentettek"
+me = "Én"
+view = "Nézet"
+cards = "Kártyák"
+list = "Lista"
+
+[me]
+appearance = "Megjelenés"
+filters_sub = "Minden szabály, és hány állást rejt el"
+theme = "Téma"
+dark = "Sötét"
+light = "Világos"
+cv_after_like = "Önéletrajz minden kedvelés után"
+cv_after_like_sub = "Önéletrajzot ír minden álláshoz, amelyet Érdekel-nek jelölsz (az AI-t használja)."
+photo = "Fénykép"
+photo_sub = "Az ezután készülő önéletrajzokon szerepel."
+photo_edit = "Módosítás"
+photo_remove = "Törlés"
+pay = "Fizetés"
+pay_label = "Fizetés mutatása"
+pay_hour = "Óra"
+pay_week = "Hét"
+pay_month = "Hónap"
+pay_year = "Év"
+pay_sub = "A másképp megadott fizetést átszámolja, és ≈ jellel jelöli. Ha a hirdetés nem írja az óraszámot, heti 40 órával számol; részmunkaidőnél csak a hirdetés saját óraszámával."
+
+[photo]
+none = "Még nincs fénykép."
+
+[photo.error]
+type = "Válassz JPEG vagy PNG képet."
+too_big = "Ez a kép túl nagy (1 MB fölött)."
+
+[feed]
+no_profile = "Még nincs profil: futtasd a(z) {command} parancsot az Asuson."
+done = "Ezzel az oldallal kész."
+check_more = "Van még?"
+
+[feed.empty]
+title = "Mára ennyi volt"
+next_today = "Következő futás ma {time}-kor"
+next_tomorrow = "Következő futás holnap {time}-kor"
+check = "Szűrők megnézése"
+
+[feed.empty.hidden]
+one = "A szűrőid elrejtenek {n} mai állást"
+other = "A szűrőid elrejtenek {n} mai állást"
+
+[feed.to_decide]
+one = "{n} vár döntésre"
+other = "{n} vár döntésre"
+
+[filters]
+title = "Szűrők"
+several = "Egy állást több szabály is elrejthet."
+job_types = "Munkakörök"
+rules = "Szabályok"
+off = "Kikapcsolva"
+empty = "Még nincs szabály: importáld a(z) {command} paranccsal az Asuson."
+how_to_change = "Egy szabály módosításához szerkeszd a(z) {file} fájlt az Asuson, és futtasd a(z) {command} parancsot."
+set_in_app = "Ezek a szabályok az appban beállított szűrőkből készültek: ott módosítsd őket."
+
+[filters.error]
+form = "Nézd át a szűrőket: {problem}."
+no_form = "Még nincs jóváhagyandó szűrőűrlap."
+convert_first = "Ennek a fióknak fájlból importált szabályai vannak. Előbb futtasd a(z) {command} parancsot az Asuson, hogy az űrlap mentése ne írja felül őket."
+families = "Adj meg 1–{most} munkakört, mindegyiket legfeljebb {length} karakterrel."
+no_job_types = "Nincs módosítható munkakör-szabály: adj hozzá egy role_families szabályt a(z) {command} paranccsal az Asuson."
+
+[filters.hidden_now]
+one = "{n} állás most rejtve"
+other = "{n} állás most rejtve"
+
+[filters.hides]
+one = "{n} állást rejt el"
+other = "{n} állást rejt el"
+
+[filters.would_hide]
+one = "{n} állást rejtene el"
+other = "{n} állást rejtene el"
+
+[filters.effect]
+hide = "Elrejt"
+per_term = "{points} minden talált kifejezésért"
+per_days = "{points} minden {days} nap után"
+at_days = "{points} a(z) {days}. nap után, naponta"
+
+[decide]
+label = "Döntés"
+pass = "Nem nekem való"
+like = "Érdekel"
+undo = "Az utolsó döntés visszavonása"
+
+[card]
+region_unclear = "Távmunka, régió nincs megadva"
+weekly_hours = "heti {hours} óra"
+
+[age]
+today = "ma"
+yesterday = "tegnap"
+
+[age.days]
+one = "{n} napja"
+other = "{n} napja"
+
+[age.months]
+one = "{n} hónapja"
+other = "{n} hónapja"
+
+[age.years]
+one = "{n} éve"
+other = "{n} éve"
+
+[detail]
+label = "Az állás részletei"
+back = "Vissza"
+key_tasks = "Fő feladatok"
+not_read = "A hirdetést még nem olvasta be: csak a kártya adatai látszanak."
+requirements = "Elvárások"
+score = "Egyezés"
+score_posted = "Egyezés, feladva: {age}"
+why = "Miért ennyi"
+total = "Pontszám"
+no_reasons = "Nincs egyező beállítás"
+open_ad = "Megnyitás: {site}"
+open_ad_label = "A hirdetés megnyitása itt: {site}"
+site_unknown = "az oldal"
+
+[work_mode]
+onsite = "Helyszíni"
+hybrid = "Hibrid"
+remote = "Távmunka"
+unknown = "Munkavégzés módja nincs megadva"
+
+[hours]
+full = "Teljes munkaidő"
+part = "Részmunkaidő"
+either = "Teljes vagy részmunkaidő"
+unknown = "Munkaidő nincs megadva"
+
+[place]
+unknown = "Helyszín nincs megadva"
+km = "{km} km"
+km_unit = "km"
+
+[requirements]
+experience = "Tapasztalat"
+languages = "Nyelvek"
+education = "Végzettség"
+skills = "Készségek"
+not_stated = "Nincs megadva"
+beginners = "Pályakezdők is jöhetnek"
+no_languages = "Nincs említve"
+language = "{language} ({details})"
+required = "elvárás"
+advantage = "előny"
+education_required = "{level} szükséges"
+education_advantage = "{level} előny"
+
+[requirements.at_least_years]
+one = "Legalább {n} év"
+other = "Legalább {n} év"
+
+[education]
+none = "nincs"
+secondary = "középfokú végzettség"
+vocational = "szakképesítés"
+degree = "diploma"
+
+[salary]
+unit = "Ft"
+from = "{amount}-tól"
+up_to = "{amount}-ig"
+not_posted = "Fizetés nincs megadva"
+as_written = "Ahogy a hirdetés írja"
+approx = "≈ {amount}"
+in_ad = "{figure} a hirdetésben"
+
+[salary.basis]
+gross = "Bruttó"
+net = "Nettó"
+unknown = "Nincs megadva, hogy bruttó vagy nettó"
+ai = "A hirdetés szövegéből, nincs megadva, hogy bruttó vagy nettó"
+
+[salary.per.gross]
+hour = "Bruttó/óra"
+week = "Bruttó/hét"
+month = "Bruttó/hó"
+year = "Bruttó/év"
+
+[salary.per.net]
+hour = "Nettó/óra"
+week = "Nettó/hét"
+month = "Nettó/hó"
+year = "Nettó/év"
+
+[salary.per.unknown]
+hour = "Óránként"
+week = "Hetente"
+month = "Havonta"
+year = "Évente"
+
+[salary.unit_per]
+hour = "Ft/óra"
+week = "Ft/hét"
+month = "Ft/hó"
+year = "Ft/év"
+
+[list]
+box_title = "Fizetések ebben a listában"
+sort_label = "Rendezés"
+capped = "Az első {n} látszik"
+undo = "Visszavonás"
+box_range = "{low} – {high} Ft · középen {middle}"
+net_note = "Nettó: többet ér, mint amennyinek látszik"
+no_home = "Nincs távolság: írd be az önéletrajzodba (Én → Önéletrajz) a települést, ahol laksz, ahogy a térképen áll, pl. \"Budaörs\" vagy \"Szentendre, Pest\"."
+
+[list.sort]
+score = "Pontszám"
+salary = "Fizetés"
+newest = "Legújabb"
+experience = "Kevesebb tapasztalat"
+distance = "Távolság"
+
+[salary.short_basis]
+gross = "bruttó"
+net = "nettó"
+
+[saved]
+closed = "A hirdetés lezárult"
+saved_on = "Mentve: {date}"
+applied_on = "Jelentkeztél: {date}"
+mark_applied = "Jelentkeztem"
+make_cv = "Önéletrajz készítése"
+try_again = "Újra"
+cv_working = "Írom az önéletrajzodat…"
+cv_check = "Ellenőrizendő önéletrajz"
+cv_ready = "Kész az önéletrajz"
+open_pdf = "PDF megnyitása"
+empty_title = "Még nincs mentett állás"
+empty = "Az Érdekel-nek jelölt állások itt jelennek meg."
+added_job = "Hozzáadott állás"
+added = "Hozzáadva"
+add = "Állás hozzáadása"
+reading = "A hirdetés beolvasása…"
+unread = "Nem sikerült beolvasni a hirdetést"
+edit = "Szerkesztés"
+remove = "Törlés"
+remove_confirm = "Törlöd ezt az állást? A szövege és az önéletrajza is törlődik."
+
+[added]
+title = "Állás hozzáadása"
+intro = "Másold ki bárhonnan a teljes hirdetést, és illeszd be ide. A címet, a céget és a részleteket kiolvassa belőle; a címet később javíthatod."
+text_label = "A hirdetés"
+link_label = "Link (nem kötelező)"
+save = "Mentés"
+cancel = "Mégse"
+short = "600 karakternél rövidebb: önéletrajzhoz kevés, de el van mentve."
+title_label = "Munkakör"
+company_label = "Cég"
+blank = "Előbb illeszd be a hirdetést."
+too_long = "Ez túl hosszú: legfeljebb 30 000 karakter lehet."
+bad_link = "A linknek http:// vagy https:// kezdetűnek kell lennie."
+bad_heading = "A cím 1–200 karakter lehet, a cég legfeljebb 200."
+busy = "A hirdetés beolvasása már folyik."
+applied = "Ahová jelentkeztél, az marad: nem törölhető."
+
+[saved.count]
+one = "{n} állás"
+other = "{n} állás"
+
+[offline]
+title = "Nem érem el az Asust"
+tailscale = "Be van kapcsolva a Tailscale ezen a telefonon?"
+asus = "Be van kapcsolva az Asus?"
+retry = "Újra"
+
+[error]
+not_allowed = "Nincs hozzáférés"
+cross_site = "Más oldalról nem engedélyezett"
+send_json = "JSON-t küldj"
+job_gone = "Ez az állás már nincs meghirdetve"
+run_reading = "A mai futás még olvassa ezt az állást"
+already_decided = "Már döntöttél"
+undo_not_last = "Csak az utolsó húzás vonható vissza"
+applied_not_like = "Csak mentett állásnál jelölheted, hogy jelentkeztél"
+no_saved_job = "Nincs ilyen mentett állás"
+
+[cv]
+title = "Fő önéletrajz"
+intro = "Töltsd fel az önéletrajzodat PDF-ben. Egyszer beolvassa azokba az adatokba, amelyekhez minden testre szabott önéletrajzot ellenőriz; egyszer átnézed, aztán elkészül a másik nyelvű változat még egy átnézésre."
+upload = "Önéletrajz feltöltése (PDF)"
+upload_again = "Új PDF feltöltése"
+check = "Nézd át a kiemelt mezőket, javítsd, ami rossz, aztán hagyd jóvá."
+approve = "Jóváhagyás"
+approved = "Jóváhagyva"
+draft = "Átnézendő vázlat"
+remove = "Törlés"
+language_hu = "Magyar"
+language_en = "Angol"
+now = "most"
+
+[cv.working]
+import = "Az önéletrajzod beolvasása…"
+translate = "A másik nyelvű változat készül…"
+mirror = "{language} frissül…"
+
+[cv.done]
+import = "Beolvasta az önéletrajzodat: nézd át lent."
+translate = "Kész a másik nyelvű változat: nézd át lent."
+mirror = "A(z) {language} önéletrajz naprakész."
+
+[cv.mirror]
+draft_waiting = "A(z) {language} vázlat átnézésre vár: az itteni módosítások nem jutnak el hozzá. Előbb hagyd jóvá, aztán szerkeszd."
+misaligned = "A két nyelv már nem párosul tételenként, ezért a módosítások abban a nyelvben maradnak, ahol készülnek. Töltsd fel újra az önéletrajzodat, hogy újra párba álljanak."
+
+[cv.me]
+none = "Nincs feltöltve"
+working = "Beolvasás alatt…"
+draft = "Átnézendő vázlat"
+approved = "Jóváhagyva: {languages}"
+
+[cv.section]
+contact = "Elérhetőség"
+goal = "Összefoglaló"
+experience = "Szakmai tapasztalat"
+education = "Tanulmányok"
+skills = "Készségek"
+languages = "Nyelvtudás"
+projects = "Projektek"
+qualifications = "Bizonyítványok és engedélyek"
+portfolio = "Portfólió és linkek"
+
+[cv.field]
+name = "Név"
+email = "E-mail"
+phone = "Telefon"
+place = "Lakóhely"
+links = "Linkek (soronként egy)"
+birth_date = "Születési dátum (ÉÉÉÉ-HH-NN)"
+driving_licence = "Jogosítvány"
+goal = "Összefoglaló vagy cél"
+title = "Munkakör"
+employer = "Munkáltató"
+start = "Kezdete (ÉÉÉÉ vagy ÉÉÉÉ-HH)"
+end = "Vége (ÉÉÉÉ vagy ÉÉÉÉ-HH)"
+current = "Jelenleg itt dolgozom"
+tasks = "Feladatok (soronként egy)"
+achievements = "Eredmények (soronként egy)"
+school = "Iskola"
+degree = "Végzettség"
+field = "Szak"
+level = "Szint"
+language = "Nyelv"
+description = "Leírás"
+tools = "Eszközök (soronként egy)"
+issuer = "Kiállító"
+year = "Év"
+url = "Link (webcím)"
+
+[cv.flag]
+unsure = "Nézd meg: a beolvasás nem volt biztos benne"
+end_before_start = "Előbb ér véget, mint ahogy kezdődik"
+future = "Ez a dátum a jövőben van"
+current_with_end = "Jelenleginek jelölve, de van záró dátuma"
+no_end = "Nincs záró dátum, és nincs jelenleginek jelölve"
+empty = "Üres: a legtöbb önéletrajzban van ilyen"
+no_history = "Nincs se tapasztalat, se tanulmány"
+contact_in_body = "Az elérhetőség csak az Elérhetőség részbe való: töröld innen"
+
+[cv.error]
+no_retry = "Nincs mit újrapróbálni."
+mirror_contact = "Egy módosított mezőben az elérhetőséged van, ezért nem fordította le. Vedd ki, és mentsd újra."
+mirror_moved = "Néhány módosítás nem jutott át a másik nyelvbe, mert annak tételei elmozdultak. Nézd meg ott, és javítsd kézzel."
+scanned = "Ebben a PDF-ben nincs szöveg, csak a képe (szkennelt). Azt a PDF-et töltsd fel, amelyet a szövegszerkesztőd mentett."
+encrypted = "Ez a PDF jelszóval védett. Tölts fel egyet jelszó nélkül."
+unreadable = "Ez a fájl nem olvasható PDF-ként."
+too_many_pages = "Ez a PDF 10 oldalnál hosszabb. Csak az önéletrajzodat töltsd fel."
+not_pdf = "Ez nem PDF."
+too_big = "A PDF nagyobb 5 MB-nál."
+busy = "Már folyik egy önéletrajz beolvasása. Várd meg, amíg kész."
+daily_limit = "A fiókod mai AI-kerete elfogyott. Éjfélkor újraindul."
+cap = "Az e havi AI-keret ({cap}) elfogyott ({spent} elköltve). 1-jén nullázódik, vagy emeld meg a JOB_FINDER_AI_MONTHLY_CAP_USD értékét."
+ai_invalid = "Az AI válasza nem használható. Próbáld újra."
+ai_down = "Az AI szolgáltatás nem érhető el. Próbáld újra később."
+restarted = "A worker beolvasás közben újraindult. Próbáld újra."
+source_gone = "A fordítandó önéletrajz már nincs meg. Hagyj jóvá újra egy önéletrajzot."
+contact_in_body = "A neved, e-mail-címed, telefonszámod vagy egy link az önéletrajz szövegében van. Töröld a kiemelt mezőkből, aztán koppints a Jóváhagyásra a másik nyelvhez."
+unexpected = "Valami elromlott a beolvasás közben. Próbáld újra; ha megint előfordul, nézd meg a worker naplóját az Asuson."
+no_cv = "Nincs ilyen önéletrajz"
+ad_gone = "A hirdetés lezárult, vagy egy hete nem látszott, ezért nem készült önéletrajz."
+ad_short = "A hirdetés túl rövid ahhoz, hogy önéletrajzot írjon belőle."
+ad_unread = "A hirdetést még nem olvasta be, így nincs mihez igazítani az önéletrajzot. Próbáld újra holnap."
+ad_vague = "A hirdetés túl keveset mond az állásról ahhoz, hogy hozzá igazítsa az önéletrajzot."
+no_master_hu = "A hirdetés magyar, és nincs jóváhagyott magyar önéletrajzod. Hagyj jóvá egyet az Önéletrajz oldalon."
+no_master_en = "A hirdetés angol, és nincs jóváhagyott angol önéletrajzod. Hagyj jóvá egyet az Önéletrajz oldalon."
+not_liked = "Ezt az állást már nem kedveled."
+already_sent = "Ennél az állásnál jelölted, hogy jelentkeztél, ezért az önéletrajza úgy marad, ahogy elküldted."
+not_ready = "Ez az önéletrajz még nem áll készen erre."
+fact_field = "Ez a rész az önéletrajzodból van másolva, itt nem szerkeszthető."
+required = "{field} nem lehet üres."
+bad_value = "{field}: {reason}"
+bad_field = "Ez a mező nem módosítható."
+
+[cv.tailored]
+title = "Önéletrajz ehhez az álláshoz"
+gone = "Ez az önéletrajz már nincs meg (a kedvelést visszavontad, vagy a hirdetés lezárult)."
+open_ad = "Hirdetés megnyitása"
+hint = "Javíts ki minden piros sort, és erősíts meg minden sárgát, aztán hagyd jóvá. Minden módosításhoz új PDF kell."
+problems = "Jóváhagyás előtt javítandó"
+confirm = "Megerősítés"
+confirmed = "Megerősítve"
+was = "volt: {text}"
+for_names = "ehhez: {text}"
+new_words = "új: {text}"
+rendering = "A PDF készül…"
+approved = "Jóváhagyva. Ez az önéletrajz már nem szerkeszthető."
+open_pdf = "PDF megnyitása"
+detail = "{text}: {detail}"
+
+[cv.problem]
+banned = "Kerülendő kifejezés"
+language = "Rossz nyelven írva"
+voice = "Igével írd, ahogy te csináltad (…tam / …tem)"
+garbled = "Egy szó elrontva (kötőjel van benne): írd be újra"
+contact = "Elérhetőség van a szövegben"
+no_summary = "Az összefoglaló üres"
+too_long = "A PDF túl hosszú"
+render_failed = "A PDF nem készült el: hagyd jóvá újra a próbához"
+master_gone = "A fő önéletrajz, amelyből ez készült, már nincs meg: hagyd jóvá újra az Önéletrajz oldalon"
+new_claim = "Valami új, ami nincs az önéletrajzodban"
+no_source = "Egy készség, ami nincs az önéletrajzodban"
+
+[cv.mark]
+new_claim = "Nincs az önéletrajzodban: töröld"
+no_source = "Nincs az önéletrajzodban: töröld ezt a készséget"
+broader_name = "Tágabban megnevezve, mint az önéletrajzodban"
+raised_level = "Erősebben fogalmazva, mint az önéletrajzodban"
+stretch = "Többet állít, mint az önéletrajzod"
+doubled = "Ugyanaz a szó kétszer: fogalmazd át"
+
+# What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
+[js]
+photo_unreadable = "Ez a kép nem nyitható meg. Próbálj egy másikat."
+offline = "Nem érem el az Asust. Próbáld újra."
+save_failed = "Nem sikerült menteni ({status})"
+applied_today = "Ma jelentkeztél"
+confirm_remove = "Törlöd?"
+added_chars = "{n} karakter"
+not_saved = "Nincs mentve"
+
+[js.to_decide]
+one = "{n} vár döntésre"
+other = "{n} vár döntésre"
