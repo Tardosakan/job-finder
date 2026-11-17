@@ -13,14 +13,12 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 
 ## Where we are (2026-11-17, late night)
 
-- **Live:** server `eb4464d` (schema 20) on the Asus (rollback `39ca94e`, same schema).
+- **Live:** server `1bfb2dd` (schema 20) on the Asus (rollback `eb4464d`, same schema).
   App `main` `4e8720e` (rollback `1af40a1`). Details: the top of `docs/history.md`.
-- **Just done, not deployed:** Part 3 step 2: the web's Filters is the five-section form
-  as on Android (`filters.js` saves each change and reloads; refusals in the person's
-  language via `rank.form.FormError`). `main` `8d04adc`, pushed; no migration
-  (`docs/superpowers/plans/2026-11-17-web-filters-form.md`).
-- **Next:** deploy it (rollback `eb4464d`), change a title word on the phone, check the
-  Feed; then a plan for Part 3 step 3: Saved split into Saved and Applied, a permanent
+- **Just done, deployed:** Part 3 step 2: the web's Filters is the five-section form
+  as on Android (`docs/superpowers/plans/2026-11-17-web-filters-form.md`); checked on
+  the phone.
+- **Next:** a plan for Part 3 step 3: Saved split into Saved and Applied, a permanent
   Undo on the Feed card, a short undo message, a detail view from Saved.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;

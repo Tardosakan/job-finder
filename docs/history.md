@@ -4,6 +4,12 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — The web's Filters form deployed
+
+- **Deployed:** server `1bfb2dd` on the Asus (rollback `eb4464d`; no schema change, no
+  backup needed; web and worker restarted, 2374 tests passed there). Checked on the
+  phone: a title word changed in Filters and the Feed followed.
+
 ## 2026-11-17 — The web's Filters as a form (built, not deployed)
 
 - Part 3 step 2 of the iPhone design, merged to `main` `8d04adc` and pushed. `/filters`
