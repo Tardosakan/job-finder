@@ -35,3 +35,30 @@ def test_tap_an_added_job_opens_its_detail(phone: Page) -> None:
     expect(phone.locator(".jf-detail__title")).to_have_text("Added job")
     phone.get_by_role("link", name="Back").click()
     phone.wait_for_url("**/saved")
+
+
+def test_too_long_turns_save_off(phone: Page) -> None:
+    phone.goto("/saved/add")
+    box = phone.locator("textarea[name=text]")
+    save = phone.get_by_role("button", name="Save")
+
+    expect(save).to_be_disabled()  # blank
+    box.fill("a" * 30_001)
+    expect(phone.get_by_text("That's too long")).to_be_visible()
+    expect(save).to_be_disabled()
+    box.fill(sample_ad("hu"))
+    expect(phone.get_by_text("That's too long")).to_be_hidden()
+    expect(save).to_be_enabled()
+
+
+def test_paste_fills_the_box(phone: Page) -> None:
+    phone.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    phone.goto("/saved/add")
+    phone.evaluate("navigator.clipboard.writeText('Rendszergazda, Budapest')")
+
+    phone.get_by_role("button", name="Paste").click()
+
+    expect(phone.locator("textarea[name=text]")).to_have_value(
+        "Rendszergazda, Budapest"
+    )
+    expect(phone.get_by_text("22 characters")).to_be_visible()

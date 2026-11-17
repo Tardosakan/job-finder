@@ -330,6 +330,7 @@ group_applied = "Jelentkeztél"
 
 [added]
 title = "Állás hozzáadása"
+paste = "Beillesztés"
 intro = "Másold ki bárhonnan a teljes hirdetést, és illeszd be ide. A címet, a céget és a részleteket kiolvassa belőle; a címet később javíthatod."
 text_label = "A hirdetés"
 link_label = "Link (nem kötelező)"

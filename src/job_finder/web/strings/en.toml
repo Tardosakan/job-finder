@@ -328,6 +328,7 @@ group_applied = "Applied"
 
 [added]
 title = "Add a job"
+paste = "Paste"
 intro = "Copy the whole ad from anywhere and paste it here. The title, company and details are read from it; you can fix the title later."
 text_label = "The ad"
 link_label = "Link (optional)"

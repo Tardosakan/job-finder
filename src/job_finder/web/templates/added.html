@@ -6,14 +6,18 @@
 {% block content %}
 {# A job found outside the app, pasted whole: the worker reads its title, company and
    facts (docs/plan-add-job.md). Saved with a warning when too short for a CV. #}
-<form class="added-form" data-added data-min="{{ min_chars }}">
+<form class="added-form" data-added data-min="{{ min_chars }}" data-max="{{ max_chars }}">
   <p class="added-form__intro">{{ t("added.intro") }}</p>
-  {# No maxlength: the browser counts an emoji as two and would cut a paste early; the
-     server checks the length and its "too long" shows under the form. #}
+  {# No maxlength: the browser counts an emoji as two and would cut a paste early;
+     added.js says "too long" as the server counts (trimmed length), and so does it. #}
   <label class="cv-field"><span class="cv-field__label">{{ t("added.text_label") }}</span>
     <textarea name="text" rows="12" required></textarea></label>
-  <p class="added-form__count" aria-live="polite"><span data-count></span>
-    <span class="added-form__short" data-short hidden>{{ t("added.short") }}</span></p>
+  {# Paste reads the clipboard only when tapped; added.js shows it where the browser can. #}
+  <p class="added-form__count" aria-live="polite">
+    <button type="button" class="jf-btn jf-btn--outlined" data-paste hidden>{{ t("added.paste") }}</button>
+    <span data-count></span>
+    <span class="added-form__short" data-short hidden>{{ t("added.short") }}</span>
+    <span class="added-form__short added-form__short--error" data-too-long hidden>{{ t("added.too_long") }}</span></p>
   <label class="cv-field"><span class="cv-field__label">{{ t("added.link_label") }}</span>
     <input type="url" name="link" inputmode="url" maxlength="2000"></label>
   <p class="cv-error" role="alert" hidden></p>
