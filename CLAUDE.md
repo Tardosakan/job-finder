@@ -122,6 +122,7 @@ stops at the first error.
   through `static_url()`.
 - Fetching stays polite: honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing).
   profession.hu's ÁSZF VI.1 forbids scraping: a forbidden adapter runs only with
-  `enabled = true`; profession's stays on by my choice until the email-alert adapter works.
+  `enabled = true`; profession's stays on by my choice, and runs every account's My searches
+  keywords (at most 5 each, 1–2 pages; my choice, 2026-11-17).
 - The app stays field-neutral: boards to follow are profile config; the IT bias still in the
   prompt and the example profile is `docs/roadmap.md` §8 ("Not tech-specific").

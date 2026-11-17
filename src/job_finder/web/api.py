@@ -359,3 +359,22 @@ def filters_out(
 
 def _lines_out(lines: Sequence[FilterLine]) -> list[FilterLineOut]:
     return [FilterLineOut(label=x.label, effect=x.effect, hides=x.hides) for x in lines]
+
+
+class SearchOut(BaseModel):
+    """One of the account's own profession.hu keywords (My searches)."""
+
+    id: int
+    keyword: str  # normalised: "rendszer gazda"
+    pages: int  # result pages fetched each morning, 1 or 2
+
+
+class SearchesOut(BaseModel):
+    searches: list[SearchOut]
+    max_searches: int  # 5: the page says when the list is full
+    max_pages: int  # 2
+
+
+class SearchIn(BaseModel):
+    keyword: str
+    pages: int = 2

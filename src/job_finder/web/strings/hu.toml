@@ -561,6 +561,26 @@ stretch = "Többet állít, mint az önéletrajzod"
 doubled = "Ugyanaz a szó kétszer: fogalmazd át"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
+[searches]
+title = "Kereséseim"
+sub = "Kulcsszavak, amelyeket minden reggel megnézünk a profession.hu-n"
+intro = "Ezeket minden reggel megnézzük a profession.hu-n. Hogy melyik állás jelenik meg, azt a szűrőid döntik el."
+keyword = "Kulcsszó"
+pages = "Oldalak"
+add = "Hozzáadás"
+remove = "{keyword} törlése"
+empty = "Még nincs keresésed. Adj meg egy munkakört vagy egy készséget, pl. \"rendszergazda\"."
+next_run = "Az új keresések első állásai a következő reggeli futás után jönnek."
+
+[searches.error]
+blank = "Előbb írj be egy kulcsszót."
+too_long = "Legfeljebb 60 karakter."
+characters = "Csak betűt, számot, szóközt és + # . - / & jelet használj."
+pages = "1 vagy 2 oldal."
+too_many = "Legfeljebb 5 keresés lehet: előbb törölj egyet."
+duplicate = "Ez a keresés már megvan."
+unknown = "Ez a keresés már nincs meg."
+
 [js]
 filters_save_failed = "Nem sikerült menteni. Ez a rész a régi maradt."
 liked = "Elmentve"

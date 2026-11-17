@@ -1,11 +1,21 @@
 """Profiles and the saved searches the collector runs."""
 
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 
 DEFAULT_PROFILE = "default"
 MAX_PAGES_LIMIT = 5
+
+# My searches on the web (the iPhone design, Part 3b): profession.hu forbids scraping
+# (ÁSZF VI.1), so what testers can add stays small. The CLI keeps 1-5 pages.
+MAX_ACCOUNT_SEARCHES = 5
+MAX_ACCOUNT_PAGES = 2
+MAX_KEYWORD_CHARS = 60
+# What a job title needs ("C# fejlesztő", "UX/UI", "R&D", ".NET") and nothing a site's
+# firewall reads as an attack: a blocked keyword stops the source for the whole run.
+KEYWORD_MARKS = frozenset(" +#.-/&")
 
 # From docs/brief.md: the author's own example profile, not a built-in default.
 EXAMPLE_KEYWORDS: tuple[str, ...] = (
@@ -56,6 +66,19 @@ def profile_names(conn: sqlite3.Connection) -> set[str]:
     return {row[0] for row in conn.execute("SELECT name FROM profiles")}
 
 
+def normalise_keyword(keyword: str) -> str:
+    """One space between words, case folded: "  Rendszer  Gazda " is "rendszer gazda".
+    NFC first, so an "á" pasted as "a" + accent is the same search as a typed one."""
+    return " ".join(unicodedata.normalize("NFC", keyword).split()).casefold()
+
+
+def plain_keyword(keyword: str) -> bool:
+    """Letters, digits and KEYWORD_MARKS only, and no ".." (a path-like keyword)."""
+    return ".." not in keyword and all(
+        c.isalnum() or c in KEYWORD_MARKS for c in keyword
+    )
+
+
 def add_search(
     conn: sqlite3.Connection,
     profile_id: int,
@@ -64,7 +87,7 @@ def add_search(
     source: str = "profession",
     max_pages: int = 2,
 ) -> int:
-    normalised = " ".join(keyword.split()).casefold()
+    normalised = normalise_keyword(keyword)
     if not normalised:
         raise ValueError("keyword must not be empty")
     if not 1 <= max_pages <= MAX_PAGES_LIMIT:

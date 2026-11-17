@@ -93,6 +93,16 @@ from job_finder.db.requests import (
     request_input,
 )
 from job_finder.db.runs import recent_runs
+from job_finder.db.searches import (
+    MAX_ACCOUNT_PAGES,
+    MAX_ACCOUNT_SEARCHES,
+    MAX_KEYWORD_CHARS,
+    add_search,
+    list_searches,
+    normalise_keyword,
+    plain_keyword,
+    remove_search,
+)
 from job_finder.db.tailored import (
     StoredTailored,
     account_tailored,
@@ -134,6 +144,9 @@ from job_finder.web.api import (
     NextRunOut,
     RunOut,
     SavedOut,
+    SearchesOut,
+    SearchIn,
+    SearchOut,
     Sort,
     StatusOut,
     UndoneOut,
@@ -244,6 +257,8 @@ PAY_LABELS: dict[PayPeriod, str] = {
 }
 # Me → Language: each button, in LANGUAGES' order (each language by its own name).
 LANGUAGE_LABELS: dict[Language, str] = {"hu": "me.language_hu", "en": "me.language_en"}
+# The one site My searches runs keywords on (the author's choice, 2026-11-17).
+SEARCH_SOURCE = "profession"
 _HERE = Path(__file__).parent
 
 
@@ -792,6 +807,66 @@ def create_app(settings: Settings) -> FastAPI:
             if change.language is not None:
                 set_language(conn, profile_id, change.language)
             return settings_of(conn, profile_id)
+
+    # ---- My searches: the account's own profession.hu keywords (Part 3b). The
+    # collector runs them at the next morning run; the web never fetches.
+
+    def searches_of(conn: sqlite3.Connection, profile_id: int) -> SearchesOut:
+        return SearchesOut(
+            searches=[
+                SearchOut(id=s.id, keyword=s.keyword, pages=s.max_pages)
+                for s in list_searches(conn, profile_id)
+                if s.source == SEARCH_SOURCE
+            ],
+            max_searches=MAX_ACCOUNT_SEARCHES,
+            max_pages=MAX_ACCOUNT_PAGES,
+        )
+
+    @app.get("/searches", response_class=HTMLResponse)
+    def searches_page(request: Request) -> Response:
+        with reading() as conn:
+            return page(
+                request,
+                "searches.html",
+                conn,
+                searches=searches_of(conn, profile_of(request)),
+            )
+
+    @app.get("/api/searches")
+    def api_searches(request: Request) -> SearchesOut:
+        with reading() as conn:
+            return searches_of(conn, profile_of(request))
+
+    @app.post("/api/searches")
+    def api_search_add(request: Request, search: SearchIn) -> SearchesOut:
+        keyword = normalise_keyword(search.keyword)
+        if not keyword:
+            raise HTTPException(422, t("searches.error.blank"))
+        if len(keyword) > MAX_KEYWORD_CHARS:
+            raise HTTPException(422, t("searches.error.too_long"))
+        if not plain_keyword(keyword):
+            raise HTTPException(422, t("searches.error.characters"))
+        if not 1 <= search.pages <= MAX_ACCOUNT_PAGES:
+            raise HTTPException(422, t("searches.error.pages"))
+        profile_id = profile_of(request)
+        with writing() as conn:
+            mine = searches_of(conn, profile_id).searches
+            if any(s.keyword == keyword for s in mine):
+                raise HTTPException(409, t("searches.error.duplicate"))
+            if len(mine) >= MAX_ACCOUNT_SEARCHES:
+                raise HTTPException(422, t("searches.error.too_many"))
+            add_search(
+                conn, profile_id, keyword, source=SEARCH_SOURCE, max_pages=search.pages
+            )
+            return searches_of(conn, profile_id)
+
+    @app.post("/api/searches/{search_id}/remove")
+    def api_search_remove(request: Request, search_id: int) -> SearchesOut:
+        profile_id = profile_of(request)
+        with writing() as conn:
+            if not remove_search(conn, profile_id, search_id):
+                raise HTTPException(404, t("searches.error.unknown"))
+            return searches_of(conn, profile_id)
 
     # ---- The CV photo: stored here, put into the PDF by the worker.
 

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block head %}<script src="{{ static_url("searches.js") }}" defer></script>{% endblock %}
+{# Opened from Me (and the empty Feed), so Back goes to Me, as Filters'. #}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/me" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block title %}{{ t("searches.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% block content %}
+{# The account's own profession.hu keywords (the iPhone design, Part 3b). searches.js
+   posts each add and remove and redraws the list from the answer. #}
+<section class="filter-block searches" data-searches data-max="{{ searches.max_searches }}">
+  <p class="jf-item__sub">{{ t("searches.intro") }}</p>
+  <p class="jf-item__sub" data-searches-empty {% if searches.searches %}hidden{% endif %}>{{ t("searches.empty") }}</p>
+  <ul class="filter-chips" data-searches-list>
+    {% for s in searches.searches %}
+    <li><button type="button" class="jf-chip" data-remove-search="{{ s.id }}" aria-label="{{ t("searches.remove", keyword=s.keyword) }}">{{ s.keyword }}{{ icon("close") }}</button></li>
+    {% endfor %}
+  </ul>
+  <template data-search-chip><li><button type="button" class="jf-chip" data-remove-search aria-label="{{ t("searches.remove", keyword="{keyword}") }}"><span></span>{{ icon("close") }}</button></li></template>
+  <form class="filter-add" data-search-add>
+    <input type="text" name="keyword" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="{{ t("searches.keyword") }}" placeholder="{{ t("searches.keyword") }}">
+    <button type="submit" class="jf-btn jf-btn--outlined">{{ t("searches.add") }}</button>
+  </form>
+  <div class="searches__pages">
+    <span class="jf-item__sub" id="searches-pages">{{ t("searches.pages") }}</span>
+    <div class="jf-switch" role="group" aria-labelledby="searches-pages">
+      {% for n in range(1, searches.max_pages + 1) %}<button type="button" data-pages-choice="{{ n }}" aria-pressed="{{ "true" if n == searches.max_pages else "false" }}">{{ n }}</button>{% endfor %}
+    </div>
+  </div>
+  <p class="filter-message" role="status" data-searches-message></p>
+  <p class="filter-note" data-searches-next hidden>{{ t("searches.next_run") }}</p>
+</section>
+{% endblock %}
