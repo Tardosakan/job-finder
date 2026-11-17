@@ -251,3 +251,10 @@ def test_user_message_without_families_names_none():
 def test_prompt_explains_role_family():
     assert "role_family" in SYSTEM_PROMPT
     assert "day to day" in SYSTEM_PROMPT
+
+
+def test_params_are_what_extract_sends():
+    captured: list[dict[str, Any]] = []
+    extractor = extractor_for(recorded("api_ok.json"), captured)
+    extractor.extract(AD)
+    assert captured[0] == json.loads(json.dumps(extractor.params(AD)))

@@ -159,19 +159,23 @@ class ClaudeExtractor:
         self.prompt_version = prompt_version_for(self.families)
         self._schema: dict[str, Any] = facts_schema(self.families)
 
+    def params(self, ad: AdInput) -> dict[str, Any]:
+        """The Messages API request for one ad: sent live, or as one batch request."""
+        return {
+            "model": self.model,
+            "max_tokens": 4096,
+            "system": SYSTEM_PROMPT,
+            # Haiku 5.5 rejects temperature and disabled thinking; low effort keeps it cheap.
+            "output_config": {
+                "effort": "low",
+                "format": {"type": "json_schema", "schema": self._schema},
+            },
+            "messages": [{"role": "user", "content": user_message(ad, self.families)}],
+        }
+
     def extract(self, ad: AdInput) -> tuple[Facts, Usage]:
         try:
-            response = self._client.messages.create(
-                model=self.model,
-                max_tokens=4096,
-                system=SYSTEM_PROMPT,
-                # Haiku 5.5 rejects temperature and disabled thinking; low effort keeps it cheap.
-                output_config={
-                    "effort": "low",
-                    "format": {"type": "json_schema", "schema": self._schema},
-                },
-                messages=[{"role": "user", "content": user_message(ad, self.families)}],
-            )
+            response = self._client.messages.create(**self.params(ad))
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
             raise ExtractorUnavailable(
                 f"API key rejected (HTTP {exc.status_code})", fatal=True
@@ -180,7 +184,10 @@ class ClaudeExtractor:
             raise unavailable_from(exc) from exc
         except anthropic.APIError as exc:
             raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
+        return self.answer(response)
 
+    def answer(self, response: anthropic.types.Message) -> tuple[Facts, Usage]:
+        """The facts in one answer, live or from a batch; ExtractionInvalid if unusable."""
         usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
         if response.stop_reason in ("refusal", "max_tokens"):
             raise ExtractionInvalid(f"stop_reason {response.stop_reason}", usage)
