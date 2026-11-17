@@ -8,6 +8,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
+from job_finder.language import LANGUAGES, Language
 from job_finder.pay import PAY_PERIODS, PayPeriod
 
 
@@ -16,6 +17,7 @@ class Account:
     id: int
     name: str
     login: str | None
+    language: Language = "en"
 
 
 def normalise_login(raw: str) -> str:
@@ -27,15 +29,15 @@ def normalise_login(raw: str) -> str:
 
 
 def list_accounts(conn: sqlite3.Connection) -> list[Account]:
-    rows = conn.execute("SELECT id, name, login FROM profiles ORDER BY id")
-    return [Account(r[0], r[1], r[2]) for r in rows]
+    rows = conn.execute("SELECT id, name, login, language FROM profiles ORDER BY id")
+    return [Account(r[0], r[1], r[2], r[3]) for r in rows]
 
 
 def account_by_name(conn: sqlite3.Connection, name: str) -> Account | None:
     row = conn.execute(
-        "SELECT id, name, login FROM profiles WHERE name = ?", (name.strip(),)
+        "SELECT id, name, login, language FROM profiles WHERE name = ?", (name.strip(),)
     ).fetchone()
-    return Account(row[0], row[1], row[2]) if row else None
+    return Account(row[0], row[1], row[2], row[3]) if row else None
 
 
 def account_for_login(conn: sqlite3.Connection, raw_login: str) -> Account | None:
@@ -44,13 +46,17 @@ def account_for_login(conn: sqlite3.Connection, raw_login: str) -> Account | Non
     except ValueError:
         return None
     row = conn.execute(
-        "SELECT id, name, login FROM profiles WHERE login = ?", (login,)
+        "SELECT id, name, login, language FROM profiles WHERE login = ?", (login,)
     ).fetchone()
-    return Account(row[0], row[1], row[2]) if row else None
+    return Account(row[0], row[1], row[2], row[3]) if row else None
 
 
 def add_account(
-    conn: sqlite3.Connection, name: str, *, login: str | None = None
+    conn: sqlite3.Connection,
+    name: str,
+    *,
+    login: str | None = None,
+    language: Language = "en",
 ) -> Account:
     name = name.strip()
     if not name:
@@ -61,10 +67,10 @@ def add_account(
     if stored is not None:
         _refuse_taken(conn, stored, name)
     cursor = conn.execute(
-        "INSERT INTO profiles (name, login, created_at) VALUES (?, ?, ?)",
-        (name, stored, _now()),
+        "INSERT INTO profiles (name, login, language, created_at) VALUES (?, ?, ?, ?)",
+        (name, stored, language, _now()),
     )
-    return Account(_last_id(cursor), name, stored)
+    return Account(_last_id(cursor), name, stored, language)
 
 
 def set_login(conn: sqlite3.Connection, name: str, raw_login: str) -> Account:
@@ -140,6 +146,18 @@ def pay_period(conn: sqlite3.Connection, profile_id: int) -> PayPeriod:
 
 def set_pay_period(conn: sqlite3.Connection, profile_id: int, pay: PayPeriod) -> None:
     conn.execute("UPDATE profiles SET pay_period = ? WHERE id = ?", (pay, profile_id))
+
+
+def language(conn: sqlite3.Connection, profile_id: int) -> Language:
+    """The language the app speaks to the account (Me → Language); "en" by default."""
+    row = conn.execute(
+        "SELECT language FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return row[0] if row and row[0] in LANGUAGES else "en"
+
+
+def set_language(conn: sqlite3.Connection, profile_id: int, lang: Language) -> None:
+    conn.execute("UPDATE profiles SET language = ? WHERE id = ?", (lang, profile_id))
 
 
 def photo_of(conn: sqlite3.Connection, profile_id: int) -> bytes | None:
