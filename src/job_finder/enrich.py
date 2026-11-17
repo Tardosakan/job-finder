@@ -22,6 +22,7 @@ from job_finder.db.postings import mark_duplicates
 from job_finder.db.runs import record_enrich
 from job_finder.extract.ai import (
     AdInput,
+    BatchExtractor,
     ExtractionInvalid,
     ExtractorUnavailable,
     FactExtractor,
@@ -173,14 +174,21 @@ def extract_pending(
     run_id: int | None,
     now: Callable[[], datetime],
     limit: int,
+    batch: bool = False,
 ) -> ExtractStats:
+    """Read the pending ads' facts: one call per ad, or (batch) one Message Batch for
+    all of them at half price, with a live retry for an unusable batch answer."""
     stats = ExtractStats()
     errors_in_row = 0
     pending = pending_extractions(
         conn, prompt_version=extractor.prompt_version, limit=limit
     )
+    if batch and isinstance(extractor, BatchExtractor):
+        return _extract_batched(conn, extractor, pending, run_id=run_id, now=now)
     for row in pending:
-        log_call = partial(_log_call, conn, extractor, run_id, row["posting_id"], now)
+        log_call = partial(
+            _log_call, conn, extractor, run_id, row["posting_id"], now, "extract"
+        )
         try:
             facts, error = _extract_one(extractor, row, log_call)
         except ExtractorUnavailable as exc:
@@ -198,29 +206,116 @@ def extract_pending(
                 return stats
             continue
         errors_in_row = 0
-        save_extraction(
-            conn,
-            row["posting_id"],
-            model=extractor.model,
-            prompt_version=extractor.prompt_version,
-            facts=facts,
-            error=error,
-            created_at=now(),
-        )
-        conn.commit()
-        if facts is None:
-            stats.failed += 1
-        else:
-            stats.extracted += 1
+        _save(conn, extractor, row["posting_id"], facts, error, now, stats)
     return stats
+
+
+def _extract_batched(
+    conn: sqlite3.Connection,
+    extractor: BatchExtractor,
+    pending: Sequence[sqlite3.Row],
+    *,
+    run_id: int | None,
+    now: Callable[[], datetime],
+) -> ExtractStats:
+    """One batch for every pending ad. An ad without an answer stays pending."""
+    stats = ExtractStats()
+    if not pending:
+        return stats
+    try:
+        results = extractor.extract_batch(
+            {row["posting_id"]: ad_input(row) for row in pending}
+        )
+    except ExtractorUnavailable as exc:
+        log.warning("AI batch unavailable: %s", exc.reason)
+        _log_call(
+            conn,
+            extractor,
+            run_id,
+            None,
+            now,
+            "extract_batch",
+            "error",
+            Usage(0, 0),
+            exc.reason,
+        )
+        stats.errors += 1
+        stats.stopped = exc.reason
+        return stats
+    for row in pending:
+        pid = row["posting_id"]
+        result = results.get(pid)
+        if result is None:
+            stats.errors += 1
+            continue
+        if isinstance(result, ExtractionInvalid):
+            _log_call(
+                conn,
+                extractor,
+                run_id,
+                pid,
+                now,
+                "extract_batch",
+                "invalid",
+                result.usage,
+            )
+            log_call = partial(_log_call, conn, extractor, run_id, pid, now, "extract")
+            try:
+                facts, error = _extract_one(
+                    extractor,
+                    row,
+                    log_call,
+                    attempts=EXTRACT_ATTEMPTS - 1,
+                    reason=result.reason,
+                )
+            except ExtractorUnavailable as exc:
+                log.warning("AI extraction unavailable: %s", exc.reason)
+                log_call("error", Usage(0, 0), exc.reason)
+                stats.errors += 1
+                if exc.fatal:
+                    stats.stopped = exc.reason
+                    return stats
+                continue
+        else:
+            facts, usage = result
+            _log_call(conn, extractor, run_id, pid, now, "extract_batch", "ok", usage)
+            error = None
+        _save(conn, extractor, pid, facts, error, now, stats)
+    return stats
+
+
+def _save(
+    conn: sqlite3.Connection,
+    extractor: FactExtractor,
+    posting_id: int,
+    facts: Facts | None,
+    error: str | None,
+    now: Callable[[], datetime],
+    stats: ExtractStats,
+) -> None:
+    save_extraction(
+        conn,
+        posting_id,
+        model=extractor.model,
+        prompt_version=extractor.prompt_version,
+        facts=facts,
+        error=error,
+        created_at=now(),
+    )
+    conn.commit()
+    if facts is None:
+        stats.failed += 1
+    else:
+        stats.extracted += 1
 
 
 def _log_call(
     conn: sqlite3.Connection,
     extractor: FactExtractor,
     run_id: int | None,
-    posting_id: int,
+    posting_id: int | None,
     now: Callable[[], datetime],
+    purpose: str,
     outcome: str,
     usage: Usage,
     error: str | None = None,
@@ -229,7 +324,7 @@ def _log_call(
         conn,
         run_id=run_id,
         posting_id=posting_id,
-        purpose="extract",
+        purpose=purpose,
         model=extractor.model,
         prompt_version=extractor.prompt_version,
         outcome=outcome,
@@ -270,10 +365,15 @@ def _extract_one(
     extractor: FactExtractor,
     row: sqlite3.Row,
     log_call: Callable[[str, Usage], None],
+    *,
+    attempts: int = EXTRACT_ATTEMPTS,
+    reason: str = "",
 ) -> tuple[Facts | None, str | None]:
-    """(facts, None) on success, (None, reason) after EXTRACT_ATTEMPTS invalid answers."""
-    reason = ""
-    for _ in range(EXTRACT_ATTEMPTS):
+    """(facts, None) on success, (None, reason) after `attempts` invalid answers.
+
+    reason: why an earlier try (a batch answer) was invalid, kept if no try is left.
+    """
+    for _ in range(attempts):
         try:
             facts, usage = extractor.extract(ad_input(row))
         except ExtractionInvalid as exc:
@@ -304,6 +404,7 @@ def run_enrich(
     max_details: int,
     skip_sources: Collection[str] = (),
     pref_sets: Sequence[Sequence[Preference]] = (),
+    batch: bool = False,
 ) -> EnrichReport:
     # First, so a duplicate is never fetched or read by the AI.
     marked = mark_duplicates(conn, today=now().date())
@@ -328,7 +429,7 @@ def run_enrich(
     extraction = None
     if extractor is not None:
         extraction = extract_pending(
-            conn, extractor, run_id=run_id, now=now, limit=max_details
+            conn, extractor, run_id=run_id, now=now, limit=max_details, batch=batch
         )
     problems = evaluate_enrich(details, extraction, ai_enabled=extractor is not None)
     status = record_enrich(

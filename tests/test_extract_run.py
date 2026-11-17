@@ -7,7 +7,12 @@ from typing import Any
 from factories import card
 
 from job_finder.db.details import save_detail
-from job_finder.db.extractions import delete_failed, latest_facts, pending_extractions
+from job_finder.db.extractions import (
+    credit_failures,
+    delete_failed,
+    latest_facts,
+    pending_extractions,
+)
 from job_finder.db.postings import upsert_cards
 from job_finder.enrich import ad_input, extract_pending
 from job_finder.extract.ai import (
@@ -290,3 +295,100 @@ def test_family_list_edit_makes_read_postings_pending(db):
     assert run(db, ScriptedExtractor(newer, prompt_version=edited)).extracted == 1
     latest = latest_facts(db, pid)
     assert latest is not None and latest.role_family == "software development"
+
+
+class BatchingExtractor(ScriptedExtractor):
+    """Answers a batch from a dict (posting id -> result), or raises; live like Scripted."""
+
+    def __init__(self, batch: dict[int, Any] | Exception, *answers: Facts | Exception):
+        super().__init__(*answers)
+        self.batch = batch
+        self.batched: list[list[int]] = []
+
+    def extract_batch(self, ads, *, clock=None, sleep=None, delay=None):
+        self.batched.append(sorted(ads))
+        if isinstance(self.batch, Exception):
+            raise self.batch
+        return {pid: r for pid, r in self.batch.items() if pid in ads}
+
+
+def run_batch(db, extractor, limit: int = 50):
+    return extract_pending(db, extractor, run_id=None, now=NOW, limit=limit, batch=True)
+
+
+def purposes(db) -> list[str]:
+    return [r[0] for r in db.execute("SELECT purpose FROM ai_calls ORDER BY id")]
+
+
+def test_batch_saves_facts_and_logs_batch_purpose(db):
+    a, b = add_with_details(db, 1, 2)
+    extractor = BatchingExtractor({a: (FACTS, USAGE), b: (FACTS, USAGE)})
+    stats = run_batch(db, extractor)
+    assert stats.extracted == 2
+    assert latest_facts(db, a) == FACTS and latest_facts(db, b) == FACTS
+    assert purposes(db) == ["extract_batch", "extract_batch"]
+    assert ai_calls(db) == ["ok", "ok"]
+    assert extractor.calls == []
+
+
+def test_batch_with_nothing_pending_sends_nothing(db):
+    extractor = BatchingExtractor({})
+    run_batch(db, extractor)
+    assert extractor.batched == []
+
+
+def test_batch_invalid_is_retried_live_once(db):
+    (pid,) = add_with_details(db, 1)
+    extractor = BatchingExtractor({pid: invalid()}, FACTS)
+    stats = run_batch(db, extractor)
+    assert stats.extracted == 1
+    assert latest_facts(db, pid) == FACTS
+    assert ai_calls(db) == ["invalid", "ok"]
+    assert purposes(db) == ["extract_batch", "extract"]
+
+
+def test_batch_invalid_twice_marks_failed(db):
+    (pid,) = add_with_details(db, 1)
+    stats = run_batch(db, BatchingExtractor({pid: invalid()}, invalid()))
+    assert stats.failed == 1
+    assert pending_extractions(db, prompt_version="extract-v1", limit=10) == []
+
+
+def test_batch_invalid_then_live_error_stays_pending(db):
+    (pid,) = add_with_details(db, 1)
+    down = ExtractorUnavailable("HTTP 529", fatal=False)
+    stats = run_batch(db, BatchingExtractor({pid: invalid()}, down))
+    assert stats.errors == 1
+    assert latest_facts(db, pid) is None
+    pending = pending_extractions(db, prompt_version="extract-v1", limit=10)
+    assert [r["posting_id"] for r in pending] == [pid]
+
+
+def test_batch_missing_answers_stay_pending(db):
+    a, b = add_with_details(db, 1, 2)
+    extractor = BatchingExtractor({a: (FACTS, USAGE)})
+    stats = run_batch(db, extractor)
+    assert (stats.extracted, stats.errors) == (1, 1)
+    assert purposes(db) == ["extract_batch"]
+    run_batch(db, extractor)
+    assert extractor.batched[-1] == [b]
+
+
+def test_batch_credit_error_stops_and_is_counted(db):
+    add_with_details(db, 1)
+    credit = ExtractorUnavailable(
+        "HTTP 400: Your credit balance is too low", fatal=True, credit=True
+    )
+    stats = run_batch(db, BatchingExtractor(credit))
+    assert stats.stopped == "HTTP 400: Your credit balance is too low"
+    assert credit_failures(db, since="2026-10-18") == 1
+    assert purposes(db) == ["extract_batch"]
+
+
+def test_live_mode_ignores_extract_batch(db):
+    (pid,) = add_with_details(db, 1)
+    extractor = BatchingExtractor({pid: (FACTS, USAGE)}, FACTS)
+    run(db, extractor)
+    assert extractor.batched == []
+    assert len(extractor.calls) == 1
+    assert purposes(db) == ["extract"]
