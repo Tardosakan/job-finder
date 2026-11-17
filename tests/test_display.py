@@ -1085,3 +1085,18 @@ def test_saved_groups_leave_out_an_empty_group():
     applied = _rows((1, "2026-10-20T09:00:00+02:00"))
     assert [g.name for g in display.saved_groups(applied)] == ["applied"]
     assert display.saved_groups([]) == []
+
+
+def test_requirements_show_qualifications(db):
+    facts = ai_facts(
+        skills_required=["Excel"],
+        qualifications_required=["B kategóriás jogosítvány"],
+        qualifications_preferred=["ACCA"],
+    )
+    assert detail_info(feed_job(db, facts)).requirements[-2:] == (
+        ("Skills", "Excel"),
+        ("Qualifications", "B kategóriás jogosítvány"),
+    )
+    assert "Qualifications" not in dict(
+        detail_info(feed_job(db, ai_facts())).requirements
+    )

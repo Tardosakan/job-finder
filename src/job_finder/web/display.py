@@ -842,6 +842,13 @@ def _requirements(
     ]
     if facts.skills_required:
         lines.append((t("requirements.skills"), ", ".join(facts.skills_required)))
+    if facts.qualifications_required:
+        lines.append(
+            (
+                t("requirements.qualifications"),
+                ", ".join(facts.qualifications_required),
+            )
+        )
     return tuple(lines)
 
 

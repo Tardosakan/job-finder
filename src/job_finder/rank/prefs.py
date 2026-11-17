@@ -25,6 +25,7 @@ Group = Literal[
 TextField = Literal[
     "title", "company", "categories", "tags", "card", "description",
     "skills_required", "skills_preferred", "key_tasks", "job_type",
+    "qualifications_required", "qualifications_preferred",
 ]  # fmt: skip
 FactField = Literal[
     "min_years_experience", "entry_level_ok", "student_job", "education_required",

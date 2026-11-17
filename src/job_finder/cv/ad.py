@@ -70,6 +70,7 @@ def cv_language(ad_text: str) -> Literal["hu", "en"]:
 def _has_requirement(facts: Facts) -> bool:
     return bool(
         facts.skills_required
+        or facts.qualifications_required
         or facts.min_years_experience is not None
         or facts.education_required not in ("none", "unknown")
         or facts.languages

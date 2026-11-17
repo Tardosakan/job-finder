@@ -642,3 +642,14 @@ def test_hidden_for_everyone():
     assert hidden_for_everyone(senior, [hides]) is True
     assert hidden_for_everyone(senior, []) is False  # nobody judged it yet: read it
     assert hidden_for_everyone(job(title="Rendszergazda"), [hides]) is False
+
+
+def test_text_pref_matches_qualifications():
+    licence = pref(
+        "driving licence",
+        Keywords(terms=("jogosítvány",), fields=("qualifications_required",)),
+        weight=2,
+    )
+    j = job(ai=facts(qualifications_required=["B kategóriás jogosítvány"]))
+    assert reasons(rank(j, [licence])) == ["+2 driving licence: jogosítvány"]
+    assert rank(job(ai=facts()), [licence]).reasons == ()
