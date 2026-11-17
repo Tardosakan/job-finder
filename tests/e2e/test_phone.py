@@ -123,3 +123,42 @@ def test_the_view_switch_stays_put_in_list(phone: Page) -> None:
     in_cards = switch_x()
     phone.goto("/?view=list")
     assert abs(switch_x() - in_cards) < 1
+
+
+def _drag_from(page: Page, x: float, y: float) -> str:
+    """Press at (x, y), move 80 px right, and read the top card's transform mid-drag."""
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(1, 9):
+        page.mouse.move(x + 10 * step, y)
+    page.wait_for_timeout(50)  # one animation frame for swipe.js to place the card
+    transform = page.locator(TOP_CARD).first.evaluate("card => card.style.transform")
+    page.mouse.up()
+    return transform
+
+
+def test_drag_from_the_left_edge_is_ignored(phone: Page) -> None:
+    # iOS's back swipe starts at the screen's left edge: the card leaves it alone.
+    box = phone.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    y = box["y"] + box["height"] / 2
+    assert box["x"] < 24
+    assert _drag_from(phone, 20, y) == ""
+    assert _drag_from(phone, 40, y) != ""
+
+
+INPUT_PAGES = ("/", "/me", "/settings", "/filters", "/searches", "/saved/add", "/cv")
+
+
+def test_inputs_never_zoom(phone: Page) -> None:
+    # iOS zooms into a field under 16 px on focus and doesn't zoom back.
+    for path in INPUT_PAGES:
+        phone.goto(path)
+        sizes = phone.evaluate(
+            """() => [...document.querySelectorAll(
+                 "input:not([type=file]):not([type=hidden]), textarea, select")]
+               .map(e => [e.name || e.outerHTML.slice(0, 60),
+                          parseFloat(getComputedStyle(e).fontSize)])"""
+        )
+        small = [(path, name, size) for name, size in sizes if size < 16]
+        assert small == []

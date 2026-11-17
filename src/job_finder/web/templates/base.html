@@ -7,6 +7,12 @@
   <meta name="theme-color" content="{{ theme_color }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
+  {# Add to Home Screen on an iPhone: Safari reads these, not the manifest's icons. #}
+  <link rel="apple-touch-icon" href="/static/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Job Finder">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="{{ static_url("app.css") }}">
   <script>
     // Only for the "Can't reach the Asus" page, see sw.js.

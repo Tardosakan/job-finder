@@ -8,6 +8,8 @@
   const THRESHOLD = 0.3; // of the card's width
   const INTENT_PX = 40; // from here the head row says what a release would do
   const MAX_TILT = 3; // degrees
+  // iOS's back swipe starts at the screen's left edge: a press there is left to it.
+  const EDGE_PX = 24;
   // A tap: released within TAP_MS, having moved under TAP_PX either way. A small
   // wobble still opens; a slow, deliberate drag never does.
   const TAP_PX = 10;
@@ -28,6 +30,7 @@
   stack.addEventListener("pointerdown", (event) => {
     const card = feed.top();
     if (!card || card.dataset.leave || !card.contains(event.target)) return;
+    if (event.clientX < EDGE_PX) return;
     const startX = event.clientX;
     const startY = event.clientY;
     const startTime = event.timeStamp;
