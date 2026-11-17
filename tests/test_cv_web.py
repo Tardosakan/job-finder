@@ -3,13 +3,13 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from factories import sample_contact, sample_cv
 from fastapi.testclient import TestClient
 from test_web import web_settings
 
 from job_finder.db import open_db
-from job_finder.db.accounts import add_account
+from job_finder.db.accounts import add_account, set_language
 from job_finder.db.cv import approve, get_cv, save_draft
 from job_finder.db.requests import (
     finish_request,
@@ -333,11 +333,13 @@ def test_cv_page_renders(client, db_path):
 
     _draft(db_path, unsure=["skills[0].level"])
     page = _page(client)
-    flagged = page.select(".cv-field--flag")
-    assert [f["data-field"] for f in flagged] == ["skills[0].level"]
+    # One language, short rows: a field's flag shows on its item's row.
+    flagged = page.select(".cv-row__flag")
+    assert len(flagged) == 1
+    parent = flagged[0].find_parent("details")
+    assert parent is not None and parent["data-section"] == "skills"
     assert page.select_one("[data-approve]") is not None
-    email = page.select_one("[data-path='contact.email']")
-    assert email is not None and email["value"] == "teszt@example.com"
+    assert page.select_one("[data-path]") is None  # fields are on the edit page
 
 
 def test_cv_page_waits_for_open_request(client):
@@ -736,3 +738,136 @@ def test_add_portfolio_item_in_both(client, db_path):
     assert response.status_code == 200
     other = get_cv(_db(db_path), 1, en)
     assert other is not None and other.cv.portfolio[-1].url == "example.hu/galeria"
+
+
+# ---- The web's CV in one language (iPhone design, Part 3 step 4) ------------------
+
+
+def _one(node, css: str) -> Tag:
+    """The one element `css` finds; the test fails if there is none."""
+    found = node.select_one(css)
+    assert found is not None, css
+    return found
+
+
+def _get(client: TestClient, url: str, **kwargs) -> BeautifulSoup:
+    response = client.get(url, headers={LOGIN_HEADER: "a@example.com"}, **kwargs)
+    assert response.status_code == 200
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def _only_en(db_path: Path) -> int:
+    conn = _db(db_path)
+    cv_id = save_draft(
+        conn,
+        1,
+        language="en",
+        origin="import",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    approve(conn, 1, cv_id, at=NOW)
+    conn.commit()
+    conn.close()
+    return cv_id
+
+
+def test_cv_page_shows_one_language_with_a_switch(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    page = _get(client, "/cv")
+    assert [s["data-cv"] for s in page.select("[data-cv]")] == [str(hu)]
+    links = page.select(".jf-switch a")
+    assert [a["href"] for a in links] == ["/cv?language=hu", "/cv?language=en"]
+    assert links[0].has_attr("aria-current") and not links[1].has_attr("aria-current")
+
+
+def test_cv_page_language_from_query_then_cookie(client, db_path):
+    hu, en = _approved_pair(db_path)
+    assert _one(_get(client, "/cv?language=en"), "[data-cv]")["data-cv"] == str(en)
+    assert client.cookies.get("jf_cv_language") == "en"  # the switch is remembered
+    assert _one(_get(client, "/cv"), "[data-cv]")["data-cv"] == str(en)
+    assert _one(_get(client, "/cv?language=hu"), "[data-cv]")["data-cv"] == str(hu)
+
+
+def test_cv_page_unknown_language_falls_back(client, db_path):
+    en = _only_en(db_path)
+    page = _get(client, "/cv?language=hu")
+    assert _one(page, "[data-cv]")["data-cv"] == str(en)
+    assert page.select_one(".jf-switch") is None
+
+
+def test_cv_sections_closed_with_counts(client, db_path):
+    long_goal = "Rendszergazda szeretnék lenni egy nagy cégnél, ahol tanulhatok."
+    _draft(db_path, cv=sample_cv().model_copy(update={"goal": long_goal}))
+    page = _get(client, "/cv")
+    sections = {d["data-section"]: d for d in page.select("details.cv-section")}
+    assert not any(d.has_attr("open") for d in sections.values())
+    line = _one(sections["experience"], ".cv-section__line").text.strip()
+    assert line == "2 jobs"
+    goal = _one(sections["goal"], ".cv-section__line").text.strip()
+    assert goal == long_goal[:39] + "…"
+
+
+def test_cv_page_opens_the_asked_section(client, db_path):
+    _approved_pair(db_path)
+    page = _get(client, "/cv?open=experience")
+    opened = [d["data-section"] for d in page.select("details.cv-section[open]")]
+    assert opened == ["experience"]
+
+
+def test_cv_item_rows_have_edit_links(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    page = _get(client, "/cv")
+    job = _one(page, "details[data-section=experience] .cv-row")
+    assert "Helpdesk munkatárs – Példa Kft." in job.text
+    assert "2023-03 – now" in job.text
+    assert _one(job, "a")["href"] == f"/cv/{hu}/edit?item=experience[0]"
+    add = _one(page, "details[data-section=skills] a.cv-add")
+    assert add["href"] == f"/cv/{hu}/edit?section=skills"
+    contact = _one(page, "details[data-section=contact] .cv-row a")
+    assert contact["href"] == f"/cv/{hu}/edit?item=contact"
+    assert page.select_one("details[data-section=goal] a.cv-add") is None
+
+
+def test_cv_page_flags_a_section(client, db_path):
+    _draft(db_path, unsure=["skills[0].level"])
+    page = _get(client, "/cv")
+    _one(page, "details[data-section=skills] .cv-section__flag")
+    assert page.select_one("details[data-section=education] .cv-section__flag") is None
+
+
+def test_cv_page_mirror_retry_button(client, db_path):
+    hu, _ = _approved_pair(db_path)
+    _refused_mirror(db_path, hu)
+    page = _get(client, "/cv")
+    _one(page, "[data-mirror-retry]")
+
+
+def test_cv_page_shows_the_notes(client, db_path):
+    _approved_pair(db_path)
+    conn = _db(db_path)
+    save_draft(
+        conn,
+        1,
+        language="en",
+        origin="translation",
+        cv=sample_cv(),
+        contact=sample_contact(),
+        unsure=[],
+        at=NOW,
+    )
+    conn.commit()
+    assert "English draft" in _one(_get(client, "/cv"), ".cv-note").text
+
+
+def test_cv_page_speaks_hungarian(client, db_path):
+    _approved_pair(db_path)
+    conn = _db(db_path)
+    set_language(conn, 1, "hu")
+    conn.commit()
+    page = _get(client, "/cv")
+    line = _one(page, "details[data-section=experience] .cv-section__line")
+    assert line.text.strip() == "2 munkahely"
+    assert "Szerkesztés" in _one(page, ".cv-row a").text

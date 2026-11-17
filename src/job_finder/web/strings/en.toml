@@ -374,6 +374,40 @@ remove = "Remove"
 language_hu = "Hungarian"
 language_en = "English"
 now = "now"
+edit = "Edit"
+add = "Add"
+mirror_retry = "Retry"
+language_switch = "CV language"
+flagged = "Something to check"
+
+
+[cv.count.experience]
+one = "{n} job"
+other = "{n} jobs"
+
+[cv.count.education]
+one = "{n} school"
+other = "{n} schools"
+
+[cv.count.skills]
+one = "{n} skill"
+other = "{n} skills"
+
+[cv.count.languages]
+one = "{n} language"
+other = "{n} languages"
+
+[cv.count.projects]
+one = "{n} project"
+other = "{n} projects"
+
+[cv.count.qualifications]
+one = "{n} qualification"
+other = "{n} qualifications"
+
+[cv.count.portfolio]
+one = "{n} link"
+other = "{n} links"
 
 [cv.working]
 import = "Reading your CV…"

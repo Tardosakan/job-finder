@@ -145,6 +145,7 @@ from job_finder.web.api import (
     saved_out,
 )
 from job_finder.web.cv import (
+    CV_LANGUAGE_COOKIE,
     LANGUAGES,
     MAX_PDF_BYTES,
     AddIn,
@@ -163,6 +164,9 @@ from job_finder.web.cv import (
     cv_state,
     me_line,
     request_out,
+    section_flagged,
+    section_line,
+    shown_cv,
     unsent_mirrors,
 )
 from job_finder.web.display import (
@@ -828,18 +832,41 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/cv", response_class=HTMLResponse)
     def cv_page(request: Request) -> Response:
+        # One language at a time, as Android: ?language= wins over the cookie (the
+        # switch works without JS); a language with no CV shows the first one.
         profile_id = profile_of(request)
+        wanted = request.query_params.get("language") or request.cookies.get(
+            CV_LANGUAGE_COOKIE
+        )
         with reading() as conn:
             state = cv_state_now(conn, profile_id)
-            shown = []
-            for out in state.cvs:
-                stored = get_cv(conn, profile_id, out.id)
+            cv = shown_cv(state.cvs, wanted)
+            sections = []
+            if cv is not None:
+                stored = get_cv(conn, profile_id, cv.id)
                 assert stored is not None
-                shown.append((out, cv_sections(stored, out)))
+                sections = cv_sections(stored, cv)
             languages = {code: t(key) for code, key in LANGUAGES.items()}
-            return page(
-                request, "cv.html", conn, state=state, shown=shown, languages=languages
+            response = page(
+                request,
+                "cv.html",
+                conn,
+                state=state,
+                cv=cv,
+                sections=sections,
+                languages=languages,
+                open=request.query_params.get("open"),
+                section_line=section_line,
+                section_flagged=section_flagged,
             )
+        if cv is not None and request.query_params.get("language") == cv.language:
+            response.set_cookie(
+                CV_LANGUAGE_COOKIE,
+                cv.language,
+                max_age=60 * 60 * 24 * 365,
+                samesite="strict",
+            )
+        return response
 
     @app.get("/api/cv")
     def api_cv(request: Request) -> CvStateOut:

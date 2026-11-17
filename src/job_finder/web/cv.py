@@ -28,7 +28,7 @@ from job_finder.db.requests import (
     unsent_mirrors as failed_mirrors,
 )
 from job_finder.web.display import dollars
-from job_finder.web.strings import t
+from job_finder.web.strings import t, tn
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
 KINDS: tuple[Kind, ...] = ("cv_import", "cv_translate", "cv_mirror")
@@ -354,6 +354,55 @@ def cv_sections(stored: StoredCv, out: CvOut) -> list[SectionView]:
             SectionView(name, t(_SECTIONS[name]), items, True, flags.get(name), blank)
         )
     return sections
+
+
+# ---- The page's one-language view (iPhone design, Part 3 step 4) -----------------
+
+CV_LANGUAGE_COOKIE = "jf_cv_language"  # the CV page's EN | HU, like the Feed's view
+SUMMARY_LENGTH = 40  # a closed one-record section's line, as Android's
+# Every key spelled out, so the strings tests see each one in use.
+_COUNTS = {
+    "experience": "cv.count.experience",
+    "education": "cv.count.education",
+    "skills": "cv.count.skills",
+    "languages": "cv.count.languages",
+    "projects": "cv.count.projects",
+    "qualifications": "cv.count.qualifications",
+    "portfolio": "cv.count.portfolio",
+}
+
+
+def shown_cv(cvs: list[CvOut], wanted: str | None) -> CvOut | None:
+    """The CV in the wanted language, else the first one; None with no CV."""
+    return next((c for c in cvs if c.language == wanted), cvs[0] if cvs else None)
+
+
+def first_text(fields: list[FieldView], limit: int = SUMMARY_LENGTH) -> str:
+    """The first filled text of a one-record section, cut to `limit` with "…"."""
+    text = ""
+    for f in fields:
+        if isinstance(f.value, str) and f.value.strip():
+            text = f.value
+        elif isinstance(f.value, list) and f.value:
+            text = str(f.value[0])
+        if text:
+            break
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def section_line(section: SectionView) -> str:
+    """A closed section's line: "3 jobs", or a one-record section's own text."""
+    if not section.removable and len(section.items) == 1:
+        return first_text(section.items[0].fields)
+    return tn(_COUNTS[section.name], len(section.items))
+
+
+def section_flagged(section: SectionView) -> bool:
+    """Whether something in the section needs a look (an unsure or odd field)."""
+    return section.flag is not None or any(
+        f.flag for item in section.items for f in item.fields
+    )
 
 
 def item_lines(section: str, item: BaseModel) -> tuple[str, str]:

@@ -376,6 +376,40 @@ remove = "Törlés"
 language_hu = "Magyar"
 language_en = "Angol"
 now = "most"
+edit = "Szerkesztés"
+add = "Hozzáadás"
+mirror_retry = "Újra"
+language_switch = "Az önéletrajz nyelve"
+flagged = "Van mit átnézni"
+
+
+[cv.count.experience]
+one = "{n} munkahely"
+other = "{n} munkahely"
+
+[cv.count.education]
+one = "{n} iskola"
+other = "{n} iskola"
+
+[cv.count.skills]
+one = "{n} készség"
+other = "{n} készség"
+
+[cv.count.languages]
+one = "{n} nyelv"
+other = "{n} nyelv"
+
+[cv.count.projects]
+one = "{n} projekt"
+other = "{n} projekt"
+
+[cv.count.qualifications]
+one = "{n} képesítés"
+other = "{n} képesítés"
+
+[cv.count.portfolio]
+one = "{n} link"
+other = "{n} link"
 
 [cv.working]
 import = "Az önéletrajzod beolvasása…"
