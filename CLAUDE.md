@@ -24,8 +24,10 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   (`docs/plan-daily-limit.md`, default $0.50, `job-finder account limit`).
 - **To check:** the 07:00 cost message in Discord; top up the API credit; raise the
   monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`) before testers come.
-- **Next:** mine: Part 0, share the Asus with one tester and check that
-  `Tailscale-User-Login` arrives. Then Part 2's plan (HU/EN for the web and the API).
+- **Done 2026-11-17, Part 0:** the Asus shared (machine sharing) with a second phone on its
+  own tailnet (GitHub login); `Tailscale-User-Login` arrives for a shared-in user and opens
+  its account (`tester`, empty, kept for testing).
+- **Next:** Part 2's plan (HU/EN for the web and the API).
   Also mine, no code: results in the master CV.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11;
   My searches in the design is the exception).
