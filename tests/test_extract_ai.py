@@ -165,8 +165,23 @@ def test_error_without_body():
     assert not exc.value.credit
 
 
-def test_prompt_version_is_v6():
-    assert PROMPT_VERSION == "extract-v6"
+def test_prompt_version_is_v7():
+    assert PROMPT_VERSION == "extract-v7"
+
+
+def test_prompt_examples_span_fields():
+    # Not tech-specific (roadmap §8): the model copies its examples.
+    for word in ("könyvelés", "ápoló", "jogosítvány", "Excel"):
+        assert word in SYSTEM_PROMPT
+    assert "Hungarian job site" not in SYSTEM_PROMPT
+    assert "Active Directory" not in SYSTEM_PROMPT
+
+
+def test_prompt_keeps_licences_out_of_skills():
+    assert "Qualifications are certificates, licences" in SYSTEM_PROMPT
+    assert "Keep them out of skills" in SYSTEM_PROMPT
+    # Not "titles": the model would read a job name ("rendszergazda") as one.
+    assert "titles" not in SYSTEM_PROMPT
 
 
 def test_prompt_explains_weekly_hours():

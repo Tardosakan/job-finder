@@ -242,7 +242,7 @@ def test_cv_skills_make_a_per_term_boost():
     assert rule.match == Keywords(
         ("Linux", "Splunk"),
         ("title", "description", "skills_required", "skills_preferred", "tags",
-         "key_tasks"),
+         "key_tasks", "qualifications_required", "qualifications_preferred"),
         per_term=True,
     )  # fmt: skip
     assert (rule.action, rule.weight, rule.group) == ("boost", 1, "skill")

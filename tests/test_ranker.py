@@ -642,3 +642,22 @@ def test_hidden_for_everyone():
     assert hidden_for_everyone(senior, [hides]) is True
     assert hidden_for_everyone(senior, []) is False  # nobody judged it yet: read it
     assert hidden_for_everyone(job(title="Rendszergazda"), [hides]) is False
+
+
+def test_text_pref_matches_qualifications():
+    licence = pref(
+        "driving licence",
+        Keywords(terms=("jogosítvány",), fields=("qualifications_required",)),
+        weight=2,
+    )
+    j = job(ai=facts(qualifications_required=["B kategóriás jogosítvány"]))
+    assert reasons(rank(j, [licence])) == ["+2 driving licence: jogosítvány"]
+    assert rank(job(ai=facts()), [licence]).reasons == ()
+
+
+def test_example_skills_also_read_qualifications():
+    # extract-v7 moves certificates ("ITIL Foundation") out of skills.
+    skills = next(p for p in example_preferences() if p.label == "my skills")
+    assert isinstance(skills.match, Keywords)
+    assert "qualifications_required" in skills.match.fields
+    assert "qualifications_preferred" in skills.match.fields

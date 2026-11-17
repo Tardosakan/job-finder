@@ -93,3 +93,10 @@ def test_education_degree_is_a_requirement():
 
 def test_good_ad_is_none():
     assert ad_problem(sample_ad("en"), good_facts()) is None
+
+
+def test_licence_alone_is_a_requirement():
+    facts = ai_facts(
+        key_tasks=["x"], qualifications_required=["B kategóriás jogosítvány"]
+    )
+    assert ad_problem(sample_ad("en"), facts) is None

@@ -21,11 +21,12 @@ log = logging.getLogger(__name__)
 
 # Bump on every prompt or schema change: postings are then extracted again.
 # v2 page fields, v3 text beyond card, v4 either/or, v5 role family
-PROMPT_VERSION = "extract-v6"
+PROMPT_VERSION = "extract-v7"
 
 SYSTEM_PROMPT = """\
-You read one job ad from a Hungarian job site and record facts about it in the given \
-JSON schema. Ads are usually in Hungarian, sometimes in English.
+You read one job ad (from a job site, a job-alert email or an employer's careers \
+page) and record facts about it in the given JSON schema. Ads are usually in \
+Hungarian, sometimes in English.
 
 Rules:
 - Record only what the ad states. Never guess: when the ad does not say, use null, \
@@ -47,10 +48,15 @@ vagy német"), mark each alternative as required: the candidate must have one of
 so none of them is merely an advantage.
 - Places are where the work is done, not the company's seat or other offices. Write \
 counties without "megye" or "vármegye", e.g. "Pest".
-- Skills are short tool, technology or skill names as written in the ad \
-(e.g. "Linux", "Active Directory", "ITIL").
+- Skills are short names of skills, tools and methods as written in the ad, from any \
+field (e.g. "Excel", "SAP", "könyvelés", "Linux", "betegápolás").
+- Qualifications are certificates, licences and professional qualifications the ad names \
+(e.g. "B kategóriás jogosítvány", "mérlegképes könyvelő", "ACCA", \
+"targoncavezetői engedély"). Keep them out of skills. Required and preferred follow \
+the same split as skills.
 - key_tasks: at most 5 short phrases in the ad's language.
-- job_type: 1-4 Hungarian words, e.g. "rendszergazda", "helpdesk munkatárs".
+- job_type: 1-4 Hungarian words, e.g. "rendszergazda", "bérszámfejtő", "ápoló", \
+"raktári munkatárs". Hungarian even when the ad is in English.
 - weekly_hours: the working hours per week if the ad states them. Daily hours count \
 five days ("napi 4 óra" → 20). A range counts its lower end ("heti 20-30 óra" → 20). \
 null when the hours are not stated or are flexible ("rugalmas"), and for shift \

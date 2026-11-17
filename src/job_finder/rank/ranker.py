@@ -366,6 +366,8 @@ def _text(job: JobView, field: str) -> str:
         "skills_preferred": lambda: "\n".join(facts.skills_preferred),
         "key_tasks": lambda: "\n".join(facts.key_tasks),
         "job_type": lambda: facts.job_type,
+        "qualifications_required": lambda: "\n".join(facts.qualifications_required),
+        "qualifications_preferred": lambda: "\n".join(facts.qualifications_preferred),
     }
     return texts[field]() or ""
 

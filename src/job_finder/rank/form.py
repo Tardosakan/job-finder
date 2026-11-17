@@ -243,7 +243,7 @@ _SALARY_SHOWN = FieldCheck("salary_shown", "==", True)
 _OLD_AD_STEPS = (30, 90, 365)
 _SKILL_FIELDS = (
     "title", "description", "skills_required", "skills_preferred", "tags",
-    "key_tasks",
+    "key_tasks", "qualifications_required", "qualifications_preferred",
 )  # fmt: skip
 
 _LABEL_AREA = "outside my places"
