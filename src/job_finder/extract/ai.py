@@ -176,6 +176,19 @@ def poll_delay(waited: float) -> float:
     raise NotImplementedError
 
 
+def _ride_out[T](call: Callable[[], T], what: str, batch_id: str) -> T | None:
+    """The call's answer; None after a passing API error (logged), which the waiting
+    batch survives. A fatal error (key, credit) still ends the wait."""
+    try:
+        with _api_errors():
+            return call()
+    except ExtractorUnavailable as exc:
+        if exc.fatal:
+            raise
+        log.warning("batch %s: %s failed (%s), waiting on", batch_id, what, exc.reason)
+        return None
+
+
 def _posting_id(custom_id: str) -> int | None:
     """posting-12 -> 12; None for an id this code did not send."""
     number = custom_id.removeprefix(_CUSTOM_ID)
@@ -264,6 +277,7 @@ class ClaudeExtractor:
                     for pid, ad in ads.items()
                 ]
             )
+            batch_id = batch.id
             start = clock()
             deadline = start + BATCH_MAX_WAIT
             cancelled = False
@@ -273,11 +287,16 @@ class ClaudeExtractor:
                         log.warning("batch %s did not end after cancel", batch.id)
                         return {}
                     log.warning("batch %s still running: cancelled", batch.id)
-                    batches.cancel(batch.id)
+                    # Refused when the batch has just ended: its answers still count.
+                    _ride_out(lambda: batches.cancel(batch_id), "cancel", batch_id)
                     cancelled = True
                     deadline = clock() + BATCH_CANCEL_WAIT
                 sleep(delay(clock() - start))
-                batch = batches.retrieve(batch.id)
+                # A failed check is not the batch failing: it runs on, already paid for.
+                batch = (
+                    _ride_out(lambda: batches.retrieve(batch_id), "check", batch_id)
+                    or batch
+                )
             results: dict[int, BatchResult] = {}
             for item in batches.results(batch.id):
                 pid = _posting_id(item.custom_id)

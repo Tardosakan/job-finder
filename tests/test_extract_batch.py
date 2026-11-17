@@ -70,12 +70,14 @@ class FakeBatches:
 
     def __init__(
         self,
-        statuses: list[str],
+        statuses: list[str | int],
         results: list[dict[str, Any]],
         *,
         create_error: tuple[int, str] | None = None,
         ends_on_cancel: bool = False,
+        cancel_error: int | None = None,
     ) -> None:
+        self.cancel_error = cancel_error
         self.statuses = statuses
         self.results = results
         self.create_error = create_error
@@ -97,11 +99,17 @@ class FakeBatches:
             self.cancelled += 1
             if self.ends_on_cancel:
                 self.statuses = ["ended"]
+            if self.cancel_error:
+                error = {"type": "error", "error": {"type": "x", "message": "ended"}}
+                return httpx2.Response(self.cancel_error, json=error)
             return httpx2.Response(200, json=batch_body("canceling"))
         if path.endswith("/results"):
             lines = "\n".join(json.dumps(r) for r in self.results)
             return httpx2.Response(200, text=lines)
         status = self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]
+        if isinstance(status, int):  # a failed status check
+            error = {"type": "error", "error": {"type": "x", "message": "busy"}}
+            return httpx2.Response(status, json=error)
         return httpx2.Response(200, json=batch_body(status))
 
 
@@ -207,3 +215,17 @@ def test_batch_of_nothing_sends_nothing(fake_time):
         == {}
     )
     assert fake.created == []
+
+
+def test_batch_rides_out_a_failed_status_check(fake_time):
+    fake = FakeBatches(["in_progress", 529, "ended"], [succeeded("posting-1")])
+    assert set(read(extractor_for(fake), fake_time)) == {1}
+
+
+def test_batch_refused_cancel_still_reads_finished(fake_time):
+    fake = FakeBatches(
+        ["in_progress"], [succeeded("posting-1")], ends_on_cancel=True, cancel_error=400
+    )
+    results = read(extractor_for(fake), fake_time, delay=lambda waited: 60.0)
+    assert fake.cancelled == 1
+    assert set(results) == {1}
