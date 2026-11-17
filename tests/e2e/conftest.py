@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, Playwright
 from test_web import LOGIN, make_db
 
 # Made-up jobs. The test account's preferences (test_web.PREFS) hide "senior" and boost
@@ -81,13 +81,27 @@ def server(tmp_path: Path) -> Iterator[str]:
             process.wait()
 
 
+IPHONE = "iPhone 13"
+
+
 @pytest.fixture
-def phone(browser: Browser, server: str) -> Iterator[Page]:
-    """A phone-sized page that logs in the way Tailscale does, on the card feed."""
+def phone(
+    browser: Browser, browser_name: str, playwright: Playwright, server: str
+) -> Iterator[Page]:
+    """A phone-sized page that logs in the way Tailscale does, on the card feed.
+
+    In WebKit (`--browser webkit`) it is an iPhone (size, touch, Safari's user agent),
+    the testers' phone; otherwise a typical Android phone in Chromium.
+    """
+    device = (
+        dict(playwright.devices[IPHONE])
+        if browser_name == "webkit"
+        else {"viewport": {"width": 412, "height": 915}, "has_touch": True}
+    )
+    device.pop("default_browser_type", None)
     context = browser.new_context(
+        **device,
         base_url=server,
-        viewport={"width": 412, "height": 915},  # a typical Android phone
-        has_touch=True,
         extra_http_headers={"Tailscale-User-Login": LOGIN},
         service_workers="block",  # always the live page, never one cached by sw.js
     )

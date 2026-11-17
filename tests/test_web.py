@@ -1973,3 +1973,22 @@ def test_settings_shows_the_pay_switch_with_the_saved_choice(client):
     assert [b["data-pay-choice"] for b in buttons] == ["hour", "week", "month", "year"]
     assert [b["aria-pressed"] for b in buttons] == ["false", "true", "false", "false"]
     assert soup.select_one("[data-pay-message][role=status]") is not None
+
+
+def test_home_screen_meta(client):
+    page = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    icon = page.select_one("link[rel=apple-touch-icon]")
+    assert icon is not None and str(icon["href"]).endswith("icon-180.png")
+    metas = {str(m["name"]): m["content"] for m in page.select("meta[name]")}
+    assert metas["apple-mobile-web-app-capable"] == "yes"
+    assert metas["mobile-web-app-capable"] == "yes"
+    assert metas["apple-mobile-web-app-title"] == "Job Finder"
+    assert metas["apple-mobile-web-app-status-bar-style"] == "default"
+    assert client.get("/static/icon-180.png", headers=ME).status_code == 200
+
+
+def test_photo_picker_accepts_jpeg_png(client):
+    # iOS hands over a JPEG for a HEIC photo when HEIC isn't accepted.
+    page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    picker = page.select_one("[data-photo-input]")
+    assert picker is not None and picker["accept"] == "image/jpeg,image/png"

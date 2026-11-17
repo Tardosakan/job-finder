@@ -37,10 +37,15 @@ jobs:
         run: sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'
 
   e2e:
-    name: End-to-end (real browser)
+    name: End-to-end (${{ matrix.browser }})
     needs: checks
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
+    strategy:
+      fail-fast: false  # a WebKit failure must not hide Chromium's result
+      matrix:
+        # webkit runs as an iPhone (tests/e2e/conftest.py): the testers' phones.
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -49,15 +54,15 @@ jobs:
           enable-cache: true
       - name: Install (exactly from uv.lock)
         run: uv sync --frozen
-      - name: Install Chromium
-        run: uv run playwright install --with-deps chromium
+      - name: Install the browser
+        run: uv run playwright install --with-deps ${{ matrix.browser }}
       - name: End-to-end tests
-        run: uv run pytest tests/e2e -m e2e --tracing retain-on-failure
+        run: uv run pytest tests/e2e -m e2e --browser ${{ matrix.browser }} --tracing retain-on-failure
       - name: Keep the browser traces of a failed test
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.browser }}
           path: test-results/
 
   performance:

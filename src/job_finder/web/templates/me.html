@@ -30,7 +30,7 @@
   <div class="me-photo-actions">
     <button type="button" class="jf-btn jf-btn--outlined" data-photo-edit>{{ icon("edit") }}{{ t("me.photo_edit") }}</button>
     {% if photo_at %}<button type="button" class="jf-btn jf-btn--outlined" data-photo-remove>{{ icon("delete") }}{{ t("me.photo_remove") }}</button>{% endif %}
-    <input type="file" accept="image/jpeg,image/png,image/*" hidden data-photo-input>
+    <input type="file" accept="image/jpeg,image/png" hidden data-photo-input>
   </div>
   <p class="jf-item__sub" role="status" data-photo-message></p>
 </section>

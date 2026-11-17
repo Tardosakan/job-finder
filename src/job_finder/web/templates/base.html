@@ -7,17 +7,27 @@
   <meta name="theme-color" content="{{ theme_color }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
+  {# Add to Home Screen on an iPhone: Safari reads these, not the manifest's icons. #}
+  <link rel="apple-touch-icon" href="/static/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Job Finder">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="{{ static_url("app.css") }}">
   <script>
     // Only for the "Can't reach the Asus" page, see sw.js.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+    // A reload shows the same page again: app.css skips the rows' ease-in then.
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+      document.documentElement.classList.add("is-reload");
+    }
   </script>
   {# The scripts' words, from the same catalogue (strings.js_strings()). #}
   <script type="application/json" id="jf-strings">{{ js_strings() | tojson }}</script>
   <script src="{{ static_url("strings.js") }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="jf">
+<body class="jf" data-page="{{ tab | replace(".html", "") }}">
   {# A run with problems shows on Me; the round Me button carries a dot until then. #}
   {% set problem = status is not none and status.level in ("warning", "stuck", "failed") %}
   <header class="jf-topbar">

@@ -123,3 +123,141 @@ def test_the_view_switch_stays_put_in_list(phone: Page) -> None:
     in_cards = switch_x()
     phone.goto("/?view=list")
     assert abs(switch_x() - in_cards) < 1
+
+
+def _drag_from(page: Page, x: float, y: float) -> str:
+    """Press at (x, y), move 80 px right, and read the top card's transform mid-drag."""
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(1, 9):
+        page.mouse.move(x + 10 * step, y)
+    page.wait_for_timeout(50)  # one animation frame for swipe.js to place the card
+    transform = page.locator(TOP_CARD).first.evaluate("card => card.style.transform")
+    page.mouse.up()
+    return transform
+
+
+def test_drag_from_the_left_edge_is_ignored(phone: Page) -> None:
+    # iOS's back swipe starts at the screen's left edge: the card leaves it alone.
+    box = phone.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    y = box["y"] + box["height"] / 2
+    assert box["x"] < 24
+    assert _drag_from(phone, 20, y) == ""
+    assert _drag_from(phone, 40, y) != ""
+
+
+INPUT_PAGES = ("/", "/me", "/settings", "/filters", "/searches", "/saved/add", "/cv")
+
+
+def test_inputs_never_zoom(phone: Page) -> None:
+    # iOS zooms into a field under 16 px on focus and doesn't zoom back.
+    for path in INPUT_PAGES:
+        phone.goto(path)
+        sizes = phone.evaluate(
+            """() => [...document.querySelectorAll(
+                 "input:not([type=file]):not([type=hidden]), textarea, select")]
+               .map(e => [e.name || e.outerHTML.slice(0, 60),
+                          parseFloat(getComputedStyle(e).fontSize)])"""
+        )
+        small = [(path, name, size) for name, size in sizes if size < 16]
+        assert small == []
+
+
+BEHIND = ".jf-stack > .jf-card:nth-child(2)"
+SCALE = "card => new DOMMatrix(getComputedStyle(card).transform).a"
+
+
+def _behind_scale_mid_drag(page: Page, share: float) -> tuple[float, float]:
+    """Drag the top card `share` of its width, read the card behind's scale, release,
+    and read it again once it has settled."""
+    box = page.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(1, 6):
+        page.mouse.move(x + box["width"] * share * step / 5, y)
+    page.wait_for_timeout(100)
+    during = page.locator(BEHIND).evaluate(SCALE)
+    page.mouse.up()
+    page.wait_for_timeout(600)  # the spring back
+    return during, page.locator(BEHIND).evaluate(SCALE)
+
+
+def test_card_behind_grows_while_dragging(phone: Page) -> None:
+    during, after = _behind_scale_mid_drag(phone, 0.15)  # half the deciding line
+    assert 0.95 < during < 0.99
+    assert abs(after - 0.94) < 0.005
+
+
+def test_reduced_motion_keeps_cards_still(phone: Page) -> None:
+    phone.emulate_media(reduced_motion="reduce")
+    phone.reload()
+    during, _ = _behind_scale_mid_drag(phone, 0.15)
+    assert abs(during - 0.94) < 0.005
+
+
+def _names(page: Page) -> list[str]:
+    return [
+        page.locator('a[href="/saved"]').first.evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        ),
+        page.locator(".jf-avatar").evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        ),
+    ]
+
+
+def test_saved_and_me_grow_from_their_icons(phone: Page) -> None:
+    assert _names(phone) == ["saved-open", "me-open"]
+    phone.goto("/saved")
+    assert (
+        phone.locator("main").evaluate("e => getComputedStyle(e).viewTransitionName")
+        == "saved-open"
+    )
+    phone.goto("/me")
+    assert (
+        phone.locator("main").evaluate("e => getComputedStyle(e).viewTransitionName")
+        == "me-open"
+    )
+    # Only the Feed's icons grow: elsewhere the round Me button has no name.
+    assert (
+        phone.locator(".jf-avatar").evaluate(
+            "e => getComputedStyle(e).viewTransitionName"
+        )
+        == "none"
+    )
+
+
+def test_reduced_motion_has_no_grow(phone: Page) -> None:
+    phone.emulate_media(reduced_motion="reduce")
+    phone.reload()
+    assert _names(phone) == ["none", "none"]
+
+
+def test_card_behind_never_shrinks_on_a_decision(phone: Page) -> None:
+    # Past the line the card behind is full size; it must stay so while the top card
+    # flies out (no shrink back to 0.94, then a second grow).
+    box = phone.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    behind = phone.locator(BEHIND)
+    behind.evaluate("card => card.dataset.watch = '1'")
+    phone.mouse.move(x, y)
+    phone.mouse.down()
+    for step in range(1, 11):
+        phone.mouse.move(x + box["width"] * 0.06 * step, y)
+    phone.wait_for_timeout(100)
+    phone.mouse.up()
+    phone.wait_for_timeout(100)
+    watched = phone.locator("[data-watch]")
+    assert watched.evaluate(SCALE) >= 0.99
+
+
+def test_rows_do_not_ease_in_again_on_a_reload(phone: Page) -> None:
+    phone.goto("/?view=list")
+    row = phone.locator(".jf-list > .jf-row").first
+    assert row.evaluate("r => getComputedStyle(r).animationName") == "row-in"
+    phone.reload()
+    assert row.evaluate("r => getComputedStyle(r).animationName") == "none"
