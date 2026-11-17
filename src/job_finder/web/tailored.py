@@ -25,8 +25,9 @@ from job_finder.db.cv import approved_cv
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
+from job_finder.web.cv import COUNTS, first_text
 from job_finder.web.display import dollars
-from job_finder.web.strings import t
+from job_finder.web.strings import t, tn
 
 Stage = Literal[
     "none",
@@ -527,6 +528,29 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
     ]
     other = [v for v in views if v.path not in placed]
     return sections, other
+
+
+def section_alert(section: SectionView) -> Literal["blocked", "confirm"] | None:
+    """What most needs a look in a closed section: a red mark beats an unconfirmed
+    yellow one (on an item or a field)."""
+    marks = [
+        m
+        for item in section.items
+        for m in [*item.marks, *(m for f in item.fields for m in f.marks)]
+        if not (m.zone == "yellow" and m.confirmed)
+    ]
+    if any(m.zone == "red" for m in marks):
+        return "blocked"
+    if any(m.zone == "yellow" for m in marks):
+        return "confirm"
+    return None
+
+
+def section_line(section: SectionView) -> str:
+    """A closed section's line: the summary's first text, else "3 jobs"."""
+    if section.name in COUNTS:
+        return tn(COUNTS[section.name], len(section.items))
+    return first_text(f.value for item in section.items for f in item.fields)
 
 
 def _notes(reason: str, detail: str) -> list[str]:

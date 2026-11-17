@@ -516,6 +516,8 @@ bad_value = "{field}: {reason}"
 bad_field = "That field can't be changed."
 
 [cv.tailored]
+blocked = "Blocks approval"
+to_confirm = "To confirm"
 title = "CV for this job"
 gone = "This CV is gone (the like was undone or the ad closed)."
 open_ad = "Open ad"

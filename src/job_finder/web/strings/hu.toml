@@ -518,6 +518,8 @@ bad_value = "{field}: {reason}"
 bad_field = "Ez a mező nem módosítható."
 
 [cv.tailored]
+blocked = "Akadályozza a jóváhagyást"
+to_confirm = "Megerősítendő"
 title = "Önéletrajz ehhez az álláshoz"
 gone = "Ez az önéletrajz már nincs meg (a kedvelést visszavontad, vagy a hirdetés lezárult)."
 open_ad = "Hirdetés megnyitása"

@@ -3,11 +3,12 @@
 from datetime import datetime
 from pathlib import Path
 
-from factories import sample_contact, sample_cv
+from factories import sample_contact, sample_cv, sample_tailored
 from playwright.sync_api import Page, expect
 
 from job_finder.db import open_db
 from job_finder.db.cv import approve, get_cv, save_draft
+from job_finder.db.tailored import save_tailored
 
 NOW = datetime(2026, 11, 17, 9, 0).astimezone()
 
@@ -110,3 +111,58 @@ def test_remove_an_item_asks_first(phone: Page, tmp_path: Path) -> None:
     rows = phone.locator("details[data-section=skills] .cv-row")
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text("Splunk")
+
+
+def tailored_draft(page: Page, tmp_path: Path) -> int:
+    """A like on the first job, and a tailored draft for it (no worker in the tests)."""
+    approved_pair(tmp_path)
+    response = page.request.post(
+        "/decisions",
+        data={"posting_id": 1, "swipe": "like"},
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.ok, response.text()
+    decision = response.json()["decision_id"]
+    conn = open_db(tmp_path / "jobs.db")
+    tailored_id = save_tailored(
+        conn,
+        1,
+        decision,
+        master_cv_id=None,
+        language="hu",
+        section_set="default",
+        cv=sample_tailored(),
+        problems=[],
+        pdf=b"%PDF-1.4 tailored",
+        pages=1,
+        at=NOW,
+    )
+    conn.commit()
+    conn.close()
+    return tailored_id
+
+
+def test_tailored_field_edits_in_a_dialog(phone: Page, tmp_path: Path) -> None:
+    tid = tailored_draft(phone, tmp_path)
+    phone.goto(f"/cv/tailored/{tid}")
+    phone.locator("details[data-section=summary] > summary").click()
+    phone.locator("button[data-edit=summary]").click()
+    dialog = phone.locator("dialog.tedit")
+    expect(dialog).to_be_visible()
+    phone.locator("dialog.tedit textarea").fill("Rendszergazda vagyok, Linuxszal.")
+    phone.locator("[data-dialog-save]").click()
+    phone.wait_for_url("**open=summary")
+    expect(phone.locator("details[data-section=summary]")).to_have_attribute("open", "")
+    expect(phone.locator("button[data-edit=summary]")).to_contain_text("Linuxszal")
+
+
+def test_tailored_dialog_cancel_sends_nothing(phone: Page, tmp_path: Path) -> None:
+    tid = tailored_draft(phone, tmp_path)
+    phone.goto(f"/cv/tailored/{tid}")
+    phone.locator("details[data-section=summary] > summary").click()
+    phone.locator("button[data-edit=summary]").click()
+    phone.locator("dialog.tedit textarea").fill("Ezt nem mentem.")
+    phone.get_by_role("button", name="Cancel").click()
+    expect(phone.locator("dialog.tedit")).to_be_hidden()
+    expect(phone.locator("button[data-edit=summary]")).not_to_contain_text("nem mentem")
+    assert "open=" not in phone.url

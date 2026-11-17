@@ -209,6 +209,12 @@ from job_finder.web.tailored import (
     tailored_stage,
     tailored_view,
 )
+from job_finder.web.tailored import (
+    section_alert as tailored_alert,
+)
+from job_finder.web.tailored import (
+    section_line as tailored_line,
+)
 
 FEED_CARDS = 30
 KEEP_FOR_GOOD = "public, max-age=31536000, immutable"  # a year, never re-checked
@@ -1191,6 +1197,9 @@ def create_app(settings: Settings) -> FastAPI:
                 out=checked.out,
                 sections=sections,
                 other=other,
+                open=request.query_params.get("open"),
+                section_alert=tailored_alert,
+                section_line=tailored_line,
             )
 
     @app.get("/api/tailored/{tailored_id}")

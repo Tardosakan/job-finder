@@ -13,20 +13,21 @@
 </p>
 {% endfor %}
 {% endmacro %}
-{% macro field_input(f) %}
+{# A field: its label over its text. In a draft it is a button that opens the one
+   editor dialog (as Android's field tap); approved, plain text. #}
+{% macro field_view(f) %}
 <div class="cv-field tfield{% if f.marks %} tfield--{{ "red" if f.marks | selectattr("zone", "equalto", "red") | list else "yellow" }}{% endif %}">
-  <label>
+  {% set text = f.value if f.kind != "lines" else f.value | join("\n") %}
+  {% if out.status == "draft" %}
+  <button type="button" class="tfield__edit" data-edit="{{ f.path }}" data-kind="{{ f.kind }}" data-label="{{ f.label }}" data-value="{{ f.value | tojson | forceescape }}">
     <span class="cv-field__label">{{ f.label }}</span>
-    {% if out.status != "draft" %}
-    <span class="tfield__text">{{ f.value if f.kind != "lines" else f.value | join("\n") }}</span>
-    {% elif f.kind == "lines" %}
-    <textarea rows="{{ [f.value | length + 1, 2] | max }}" data-path="{{ f.path }}" data-lines>{{ f.value | join("\n") }}</textarea>
-    {% elif f.kind == "area" %}
-    <textarea rows="4" data-path="{{ f.path }}">{{ f.value }}</textarea>
-    {% else %}
-    <input type="text" data-path="{{ f.path }}" value="{{ f.value }}">
-    {% endif %}
-  </label>
+    <span class="tfield__text">{{ text or "—" }}</span>
+    {{ icon("edit") }}
+  </button>
+  {% else %}
+  <span class="cv-field__label">{{ f.label }}</span>
+  <span class="tfield__text">{{ text or "—" }}</span>
+  {% endif %}
   {{ marks_of(f.marks) }}
 </div>
 {% endmacro %}
@@ -57,23 +58,46 @@
   {% endif %}
   {% if other %}<div class="cv-section">{{ marks_of(other) }}</div>{% endif %}
   {% for section in sections %}
-  <div class="cv-section">
-    <h3>{{ section.title }}</h3>
+  {% set alert = section_alert(section) %}
+  <details class="cv-section" name="cv-section" data-section="{{ section.name }}"{% if open == section.name %} open{% endif %}>
+    <summary>
+      <span class="cv-section__head"><span class="cv-section__title">{{ section.title }}</span><span class="cv-section__line">{{ section_line(section) }}</span></span>
+      {% if alert == "blocked" %}<span class="cv-section__flag cv-section__flag--blocked" role="img" aria-label="{{ t("cv.tailored.blocked") }}">{{ icon("error") }}</span>
+      {% elif alert == "confirm" %}<span class="cv-section__flag" role="img" aria-label="{{ t("cv.tailored.to_confirm") }}">{{ icon("warning") }}</span>{% endif %}
+      {{ icon("chevron_right") }}
+    </summary>
     {% for item in section.items %}
     <div class="cv-item">
       {% if item.head or item.sub %}<p class="titem__head"><strong>{{ item.head }}</strong>{% if item.sub %} <span>{{ item.sub }}</span>{% endif %}</p>{% endif %}
-      {% for f in item.fields %}{{ field_input(f) }}{% endfor %}
+      {% for f in item.fields %}{{ field_view(f) }}{% endfor %}
       {{ marks_of(item.marks) }}
       {% if item.removable and out.status == "draft" %}<button type="button" class="jf-btn jf-btn--outlined cv-remove" data-remove="{{ item.path }}">{{ icon("delete") }}{{ t("cv.remove") }}</button>{% endif %}
     </div>
     {% endfor %}
-  </div>
+  </details>
   {% endfor %}
   {% if out.status == "draft" %}
   <button type="button" class="jf-btn jf-btn--filled cv-approve" data-approve {% if not out.can_approve %}disabled{% endif %}>{{ icon("check") }}{{ t("cv.approve") }}</button>
   {% elif out.status == "approved" %}
   <a class="jf-btn jf-btn--filled cv-approve" href="/cv/tailored/{{ out.id }}/pdf" target="_blank" rel="noopener">{{ icon("description") }}{{ t("cv.tailored.open_pdf") }}</a>
   {% endif %}
+{% if out.status == "draft" %}
+<dialog class="tedit" aria-labelledby="tedit-label">
+  <form method="dialog" class="cv-edit">
+    <label class="cv-field">
+      <span class="cv-field__label" id="tedit-label"></span>
+      <input type="text" data-dialog-input hidden>
+      <textarea rows="6" data-dialog-input hidden></textarea>
+      <span class="cv-field__hint" data-lines-hint hidden>{{ t("cv.lines_hint") }}</span>
+    </label>
+    <p class="cv-error" role="alert" hidden></p>
+    <div class="cv-edit__actions">
+      <button type="submit" class="jf-btn jf-btn--outlined" value="cancel" formnovalidate>{{ t("cv.cancel") }}</button>
+      <button type="submit" class="jf-btn jf-btn--filled" value="save" data-dialog-save>{{ t("cv.save") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
 </section>
 {% endif %}
 {% endblock %}

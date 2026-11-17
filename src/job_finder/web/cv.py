@@ -7,6 +7,7 @@ call happen in the worker.
 import re
 import sqlite3
 import types
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Literal, Union, get_args, get_origin
@@ -361,7 +362,7 @@ def cv_sections(stored: StoredCv, out: CvOut) -> list[SectionView]:
 CV_LANGUAGE_COOKIE = "jf_cv_language"  # the CV page's EN | HU, like the Feed's view
 SUMMARY_LENGTH = 40  # a closed one-record section's line, as Android's
 # Every key spelled out, so the strings tests see each one in use.
-_COUNTS = {
+COUNTS = {
     "experience": "cv.count.experience",
     "education": "cv.count.education",
     "skills": "cv.count.skills",
@@ -377,25 +378,25 @@ def shown_cv(cvs: list[CvOut], wanted: str | None) -> CvOut | None:
     return next((c for c in cvs if c.language == wanted), cvs[0] if cvs else None)
 
 
-def first_text(fields: list[FieldView], limit: int = SUMMARY_LENGTH) -> str:
-    """The first filled text of a one-record section, cut to `limit` with "…"."""
+def first_text(values: Iterable[object], limit: int = SUMMARY_LENGTH) -> str:
+    """A one-record section's line: its first filled text (a list gives its first
+    entry), cut to `limit` with "…"."""
     text = ""
-    for f in fields:
-        if isinstance(f.value, str) and f.value.strip():
-            text = f.value
-        elif isinstance(f.value, list) and f.value:
-            text = str(f.value[0])
+    for value in values:
+        if isinstance(value, str):
+            text = value.strip()
+        elif isinstance(value, list) and value:
+            text = str(value[0]).strip()
         if text:
             break
-    text = text.strip()
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def section_line(section: SectionView) -> str:
     """A closed section's line: "3 jobs", or a one-record section's own text."""
     if not section.removable and len(section.items) == 1:
-        return first_text(section.items[0].fields)
-    return tn(_COUNTS[section.name], len(section.items))
+        return first_text(f.value for f in section.items[0].fields)
+    return tn(COUNTS[section.name], len(section.items))
 
 
 def section_flagged(section: SectionView) -> bool:

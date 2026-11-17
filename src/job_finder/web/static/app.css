@@ -784,3 +784,11 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
 .titem__head { margin: 0; }
 .titem__head span { color: var(--ink-muted); }
 .cv-approve[disabled] { opacity: 0.5; cursor: not-allowed; }
+.cv-section__flag--blocked { color: var(--error); }
+.tfield__edit { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tfield__edit .cv-field__label { grid-column: 1; }
+.tfield__edit .tfield__text { grid-column: 1; }
+.tfield__edit > .jf-icon { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-muted); font-size: 20px; }
+.tfield--red .tfield__edit .tfield__text { text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
+.tedit { width: min(36rem, calc(100vw - 2 * var(--space-4))); max-height: calc(100dvh - 2 * var(--space-6)); padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); }
+.tedit::backdrop { background: rgb(0 0 0 / 0.4); }
