@@ -90,6 +90,37 @@
     });
   }
 
+  // Me → Language: saved on the server, which writes every page's words, so a saved
+  // choice reloads the page. A failed save goes back to the server's choice.
+  const languages = [...document.querySelectorAll("[data-language-choice]")];
+  const languageMessage = document.querySelector("[data-language-message]");
+  const pressLanguage = (choice) => {
+    for (const button of languages) {
+      button.setAttribute("aria-pressed", String(button.dataset.languageChoice === choice));
+    }
+  };
+  const spoken = document.documentElement.lang;
+  for (const button of languages) {
+    button.addEventListener("click", async () => {
+      const want = button.dataset.languageChoice;
+      if (want === spoken) return;
+      pressLanguage(want);
+      languageMessage.textContent = "";
+      try {
+        const response = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language: want }),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        location.reload();
+      } catch (error) {
+        pressLanguage(spoken);
+        languageMessage.textContent = jfText("not_saved");
+      }
+    });
+  }
+
   for (const link of document.querySelectorAll("[data-view-choice]")) {
     link.addEventListener("click", () => remember("jf_view", link.dataset.viewChoice));
   }

@@ -1,6 +1,7 @@
 """The strings catalogue: every word the app says comes from web/strings/en.toml."""
 
 import re
+import string
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,8 @@ PYTHON = sorted(WEB.glob("*.py"))
 # t("feed.empty.title"), tn("requirements.at_least_years", n), jfText("offline") and
 # jfTextN("to_decide", n) in JS.
 CALL = re.compile(r"""\b(?:t|tn|t_html|tn_html)\(\s*["']([\w.]+)["']""")
+# t_in("hu", "offline.title") and t_in(language, "offline.title"): the key is second.
+T_IN_CALL = re.compile(r"""\bt_in\(\s*[\w"']+\s*,\s*["']([\w.]+)["']""")
 JS_CALL = re.compile(r"""\bjfTextN?\(\s*["']([\w.]+)["']""")
 # Keys kept in dicts (display.py's _WORK_MODES…): any dotted literal in Python.
 DOTTED = re.compile(r"""["']([a-z_]+(?:\.[a-z_0-9]+)+)["']""")
@@ -29,13 +32,15 @@ def _read(paths: list[Path]) -> str:
 
 def _used_keys() -> set[str]:
     code = _read(TEMPLATES + PYTHON)
-    keys = set(CALL.findall(code)) | set(DOTTED.findall(_read(PYTHON)))
+    keys = set(CALL.findall(code)) | set(T_IN_CALL.findall(code))
+    keys |= set(DOTTED.findall(_read(PYTHON)))
     return keys | {f"js.{key}" for key in JS_CALL.findall(_read(SCRIPTS))}
 
 
 def test_every_key_in_use_is_in_the_catalogue():
     known = {PLURAL.sub("", key) for key in catalogue()}
-    called = set(CALL.findall(_read(TEMPLATES + PYTHON)))
+    code = _read(TEMPLATES + PYTHON)
+    called = set(CALL.findall(code)) | set(T_IN_CALL.findall(code))
     called |= {f"js.{key}" for key in JS_CALL.findall(_read(SCRIPTS))}
     assert called, "the scan found no calls: the pattern is broken"
     assert sorted(called - known) == []
@@ -109,3 +114,24 @@ def test_js_strings_are_the_js_table_without_its_prefix():
     assert texts["offline"] == catalogue()["js.offline"]
     assert not any(key.startswith("js.") for key in texts)
     assert len(texts) == sum(key.startswith("js.") for key in catalogue())
+
+
+# Part 2: the Hungarian catalogue has the same keys and placeholders as the English.
+
+
+def _placeholders(text: str) -> set[str]:
+    return {name for _, name, _, _ in string.Formatter().parse(text) if name}
+
+
+def test_hu_has_exactly_the_keys_of_en():
+    assert catalogue("hu").keys() == catalogue("en").keys()
+
+
+@pytest.mark.parametrize("key", sorted(catalogue("en")))
+def test_hu_has_the_same_placeholders(key):
+    assert _placeholders(catalogue("hu")[key]) == _placeholders(catalogue("en")[key])
+
+
+def test_hu_day_and_month_names_count():
+    assert len(catalogue("hu")["time.weekdays"].split()) == 7
+    assert len(catalogue("hu")["time.months"].split()) == 12

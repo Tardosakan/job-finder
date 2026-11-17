@@ -870,6 +870,19 @@ def test_account_list_shows_a_dash_without_login(tmp_path, capsys):
     )
 
 
+def test_account_add_language_hungarian_by_default(tmp_path, capsys):
+    s = settings(tmp_path)
+    assert cli.main(["account", "add", "bob"], settings=s) == 0
+    assert cli.main(["account", "add", "cy", "--language", "en"], settings=s) == 0
+    capsys.readouterr()
+    cli.main(["account", "list"], settings=s)
+    lines = capsys.readouterr().out.splitlines()
+    assert "language" in lines[0]
+    assert any(line.split()[1:2] == ["bob"] and " hu " in line for line in lines)
+    assert any(line.split()[1:2] == ["cy"] and " en " in line for line in lines)
+    assert any(line.split()[1:2] == ["default"] and " en " in line for line in lines)
+
+
 def test_account_login_taken_is_a_usage_error(tmp_path, capsys):
     s = settings(tmp_path)
     cli.main(["account", "add", "anna", "--login", "anna@example.com"], settings=s)
@@ -1141,7 +1154,7 @@ def test_account_list_shows_limit_and_today(tmp_path, capsys):
 
     assert cli.main(["account", "list"], settings=s) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].split() == ["id", "name", "login", "limit", "today"]
+    assert lines[0].split() == ["id", "name", "login", "language", "limit", "today"]
     teszt = next(line for line in lines if "Teszt" in line).split()
     anna = next(line for line in lines if "Anna" in line).split()
     assert teszt[-2:] == ["$0.50*", "$0.00"]

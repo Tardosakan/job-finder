@@ -7,10 +7,12 @@ from job_finder.db.accounts import (
     account_for_login,
     add_account,
     daily_limit_of,
+    language,
     list_accounts,
     normalise_login,
     pay_period,
     set_daily_limit,
+    set_language,
     set_login,
     set_pay_period,
 )
@@ -126,3 +128,34 @@ def test_daily_limit_rejects_negative_and_unknown(db):
         set_daily_limit(db, "Teszt", -1)
     with pytest.raises(ValueError):
         set_daily_limit(db, "Nincs", 1)
+
+
+# Part 2: the language each account speaks.
+
+
+def test_existing_and_default_accounts_are_english(db):
+    profile_id = ensure_default_profile(db)
+    assert language(db, profile_id) == "en"
+    assert language(db, 999) == "en"  # no such account: English, as pay_period()
+
+
+def test_add_account_with_a_language(db):
+    anna = add_account(db, "anna", login="anna@x", language="hu")
+    assert anna.language == "hu"
+    assert language(db, anna.id) == "hu"
+    found = account_for_login(db, "anna@x")
+    assert found is not None and found.language == "hu"
+    assert add_account(db, "bob").language == "en"
+
+
+def test_set_language(db):
+    anna = add_account(db, "anna")
+    set_language(db, anna.id, "hu")
+    assert language(db, anna.id) == "hu"
+    assert [a.language for a in list_accounts(db) if a.name == "anna"] == ["hu"]
+
+
+def test_the_column_refuses_other_languages(db):
+    anna = add_account(db, "anna")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("UPDATE profiles SET language = 'de' WHERE id = ?", (anna.id,))

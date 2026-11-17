@@ -1,6 +1,6 @@
 {
   "name": "Job Finder",
-  "short_name": "Jobs",
+  "short_name": "Job Finder",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

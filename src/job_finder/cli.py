@@ -62,6 +62,7 @@ from job_finder.db.searches import (
 from job_finder.enrich import EnrichReport, run_enrich
 from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
 from job_finder.http import PoliteFetcher, make_client
+from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
 from job_finder.pipeline import run_collect
@@ -143,6 +144,12 @@ def _parser() -> argparse.ArgumentParser:
     account_add = account_commands.add_parser("add", help="add an account")
     account_add.add_argument("name")
     account_add.add_argument("--login", help="the Tailscale login that opens it")
+    account_add.add_argument(
+        "--language",
+        choices=LANGUAGES,
+        default="hu",
+        help="the language the app speaks to it (default: hu)",
+    )
     account_add.set_defaults(handler=_account_add)
     account_login = account_commands.add_parser(
         "login", help="set the Tailscale login that opens an account"
@@ -326,7 +333,10 @@ def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -
     conn.commit()
     now = datetime.now().astimezone()
     default = settings.ai_daily_limit_usd
-    print(f"{'id':>4}  {'name':<12}  {'login':<26}  {'limit':>7}  {'today':>7}")
+    print(
+        f"{'id':>4}  {'name':<12}  {'login':<26}  {'language':<8}"
+        f"  {'limit':>7}  {'today':>7}"
+    )
     for a in list_accounts(conn):
         own = conn.execute(
             "SELECT daily_limit_usd FROM profiles WHERE id = ?", (a.id,)
@@ -334,14 +344,17 @@ def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -
         limit = f"${daily_limit_of(conn, a.id, default=default):.2f}"
         limit += "*" if own is None else ""
         today = f"${account_spend_usd(conn, a.id, now=now):.2f}"
-        print(f"{a.id:>4}  {a.name:<12}  {a.login or '—':<26}  {limit:>7}  {today:>7}")
+        print(
+            f"{a.id:>4}  {a.name:<12}  {a.login or '—':<26}  {a.language:<8}"
+            f"  {limit:>7}  {today:>7}"
+        )
     return 0
 
 
 def _account_add(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     ensure_default_profile(conn)  # ids stay in order: the default account comes first
     try:
-        account = add_account(conn, args.name, login=args.login)
+        account = add_account(conn, args.name, login=args.login, language=args.language)
     except ValueError as exc:
         raise UsageError(str(exc)) from exc
     conn.commit()

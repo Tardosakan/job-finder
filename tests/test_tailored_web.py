@@ -219,7 +219,11 @@ def test_applied_removes_an_unapproved_draft(client, db_path):
 def test_setting_toggle(client, db_path):
     response = client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
     assert response.status_code == 200
-    assert response.json() == {"cv_after_like": False, "pay_period": "month"}
+    assert response.json() == {
+        "cv_after_like": False,
+        "pay_period": "month",
+        "language": "en",
+    }
     conn = _db(db_path)
     assert (
         conn.execute("SELECT cv_after_like FROM profiles WHERE id = 1").fetchone()[0]
@@ -234,7 +238,7 @@ def test_setting_toggle(client, db_path):
     pressed = BeautifulSoup(me.text, "html.parser").select_one("[data-cv-after-like]")
     assert pressed is not None and pressed["aria-pressed"] == "false"
     on = client.post("/api/settings", json={"cv_after_like": True}, headers=JSON)
-    assert on.json() == {"cv_after_like": True, "pay_period": "month"}
+    assert on.json() == {"cv_after_like": True, "pay_period": "month", "language": "en"}
 
 
 def test_saved_shows_stages(client, db_path):

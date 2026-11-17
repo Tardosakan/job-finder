@@ -112,7 +112,8 @@ def test_auth_right_login_200(client):
 def test_auth_wrong_login_403(client):
     response = client.get("/", headers={"Tailscale-User-Login": "someone@else.com"})
     assert response.status_code == 403
-    assert response.text == "Not allowed"
+    # No account behind it, so no language: both, Hungarian first (Part 2).
+    assert response.text == "Nincs hozzáférés\nNot allowed"
 
 
 def test_auth_missing_header_403(client):
@@ -1561,7 +1562,7 @@ def test_manifest_served(client):
     assert response.headers["content-type"].startswith("application/manifest+json")
     manifest = response.json()
     assert manifest["name"] == "Job Finder"
-    assert manifest["short_name"] == "Jobs"
+    assert manifest["short_name"] == "Job Finder"  # one name in both languages
     assert manifest["start_url"] == "/"
     assert manifest["display"] == "standalone"
     assert manifest["theme_color"] and manifest["background_color"]
@@ -1612,8 +1613,8 @@ def test_offline_page_is_dark_and_cache_bumped(client):
     page = client.get("/offline", headers=ME).text
     assert "background: #101317" in page
     assert '<meta name="theme-color" content="#101317">' in page
-    # offline.html changed in R2: the worker must cache it again under a new name.
-    assert 'const CACHE = "offline-v2";' in client.get("/sw.js", headers=ME).text
+    # offline.html changed in Part 2: the worker must cache it again under a new name.
+    assert 'const CACHE = "offline-v3";' in client.get("/sw.js", headers=ME).text
 
 
 def test_offline_page_needs_no_feed(tmp_path):
@@ -1800,21 +1801,37 @@ def test_feeds_at_the_same_time_rank_one_after_another(client, monkeypatch):
 
 def test_api_settings_get(client):
     got = client.get("/api/settings", headers=ME)
-    assert got.json() == {"cv_after_like": True, "pay_period": "month"}
+    assert got.json() == {
+        "cv_after_like": True,
+        "pay_period": "month",
+        "language": "en",
+    }
 
 
 def test_api_settings_post_pay_only_keeps_cv_after_like(client):
     client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
     got = client.post("/api/settings", json={"pay_period": "year"}, headers=JSON)
-    assert got.json() == {"cv_after_like": False, "pay_period": "year"}
+    assert got.json() == {
+        "cv_after_like": False,
+        "pay_period": "year",
+        "language": "en",
+    }
     again = client.get("/api/settings", headers=ME)
-    assert again.json() == {"cv_after_like": False, "pay_period": "year"}
+    assert again.json() == {
+        "cv_after_like": False,
+        "pay_period": "year",
+        "language": "en",
+    }
 
 
 def test_api_settings_post_cv_only_keeps_pay_period(client):
     client.post("/api/settings", json={"pay_period": "hour"}, headers=JSON)
     got = client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
-    assert got.json() == {"cv_after_like": False, "pay_period": "hour"}
+    assert got.json() == {
+        "cv_after_like": False,
+        "pay_period": "hour",
+        "language": "en",
+    }
 
 
 def test_api_settings_rejects_unknown_period(client):

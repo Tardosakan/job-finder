@@ -53,4 +53,12 @@
   <p class="jf-item__sub">{{ t("me.pay_sub") }}</p>
   <p class="jf-item__sub" role="status" data-pay-message></p>
 </section>
+<section class="me-card me-language">
+  <h2>{{ t("me.language") }}</h2>
+  {# Saved on the server (profiles.language); the page reloads in the new language. #}
+  <div class="jf-switch" role="group" aria-label="{{ t("me.language_label") }}">
+    {% for choice, label in language_choices %}<button type="button" data-language-choice="{{ choice }}" aria-pressed="{{ "true" if choice == language() else "false" }}" lang="{{ choice }}">{{ label }}</button>{% endfor %}
+  </div>
+  <p class="jf-item__sub" role="status" data-language-message></p>
+</section>
 {% endblock %}
