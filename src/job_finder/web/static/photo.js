@@ -28,8 +28,15 @@ const cropRect = (w, h, frame, scale, offset) => {
   return { x: centreX - side / 2, y: centreY - side / 2, side };
 };
 
+/** A picture's size shrunk to at most `max` on its long side (never grown). */
+const fitSize = (w, h, max) => {
+  const k = Math.min(1, max / Math.max(w, h));
+  return { width: Math.round(w * k), height: Math.round(h * k) };
+};
+
 (() => {
   const PHOTO_SIZE = 800;
+  const MAX_DECODED = 2048; // as Android: a 24 MP phone photo would be ~96 MB to keep
   const MAX_PHOTO_BYTES = 1_000_000;
   const MAX_ZOOM = 5;
   const DIM = "rgb(0 0 0 / 0.55)";
@@ -41,6 +48,7 @@ const cropRect = (w, h, frame, scale, offset) => {
   const dialog = document.querySelector("dialog.photo-crop");
   const canvas = dialog.querySelector("[data-crop-canvas]");
   const use = dialog.querySelector("[data-crop-use]");
+  const cancel = dialog.querySelector("[data-crop-cancel]");
 
   const post = async (url, body) => {
     const response = await fetch(url, {
@@ -68,19 +76,27 @@ const cropRect = (w, h, frame, scale, offset) => {
     });
 
   // ---- The crop step --------------------------------------------------------------
+  // `bitmap` is the picked picture at most MAX_DECODED px on its long side (a canvas).
   let bitmap = null;
+  let busy = false; // the crop is being encoded or sent: Cancel waits
+  let frameRequest = 0;
   let scale = 1;
   let offset = { x: 0, y: 0 };
   const pointers = new Map();
 
   const frame = () => canvas.clientWidth || 1;
 
-  const draw = () => {
+  const paint = () => {
+    frameRequest = 0;
     if (!bitmap) return;
     const size = frame();
     const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(size * ratio);
-    canvas.height = Math.round(size * ratio);
+    const pixels = Math.round(size * ratio);
+    // Setting the size reallocates the canvas: only when it changes.
+    if (canvas.width !== pixels) {
+      canvas.width = pixels;
+      canvas.height = pixels;
+    }
     const ctx = canvas.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size, size);
@@ -94,6 +110,11 @@ const cropRect = (w, h, frame, scale, offset) => {
     ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
     ctx.fillStyle = DIM;
     ctx.fill("evenodd");
+  };
+
+  // At most one paint per screen frame, however many pointer moves come in.
+  const draw = () => {
+    if (!frameRequest) frameRequest = requestAnimationFrame(paint);
   };
 
   const move = (dx, dy, zoom = 1) => {
@@ -142,10 +163,13 @@ const cropRect = (w, h, frame, scale, offset) => {
 
   dialog.addEventListener("close", () => {
     pointers.clear();
-    if (bitmap) bitmap.close();
     bitmap = null;
   });
-  dialog.querySelector("[data-crop-cancel]").addEventListener("click", () => dialog.close());
+  // Escape asks to cancel; while the photo is being sent it can't be taken back.
+  dialog.addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
+  cancel.addEventListener("click", () => dialog.close());
 
   // The part inside the frame as a JPEG, its quality stepped down until it fits.
   const croppedJpeg = async () => {
@@ -165,7 +189,9 @@ const cropRect = (w, h, frame, scale, offset) => {
 
   use.addEventListener("click", async () => {
     if (!bitmap) return;
+    busy = true;
     use.disabled = true;
+    cancel.disabled = true;
     try {
       const jpeg = await croppedJpeg();
       await post("/api/me/photo", { data: await base64Of(jpeg) });
@@ -174,7 +200,9 @@ const cropRect = (w, h, frame, scale, offset) => {
       dialog.close();
       showError(error);
     } finally {
+      busy = false;
       use.disabled = false;
+      cancel.disabled = false;
     }
   });
 
@@ -186,12 +214,19 @@ const cropRect = (w, h, frame, scale, offset) => {
     input.value = "";
     if (!file) return;
     message.textContent = "";
+    let picked;
     try {
-      bitmap = await createImageBitmap(file);
+      picked = await createImageBitmap(file);
     } catch {
       message.textContent = jfText("photo_unreadable");
       return;
     }
+    const size = fitSize(picked.width, picked.height, MAX_DECODED);
+    bitmap = document.createElement("canvas");
+    bitmap.width = size.width;
+    bitmap.height = size.height;
+    bitmap.getContext("2d").drawImage(picked, 0, 0, size.width, size.height);
+    picked.close();
     scale = 1;
     offset = { x: 0, y: 0 };
     dialog.showModal();

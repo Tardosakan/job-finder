@@ -65,3 +65,31 @@ def test_cancel_keeps_no_photo(phone: Page, tmp_path: Path) -> None:
     expect(phone.locator("dialog.photo-crop")).to_be_hidden()
     expect(phone.locator(".me-photo--empty")).to_be_visible()
     assert posts == []
+
+
+def test_cancel_is_off_while_the_photo_is_sent(phone: Page, tmp_path: Path) -> None:
+    held = []
+    phone.route("**/api/me/photo", lambda route: held.append(route))
+    _pick(phone, tmp_path)
+
+    phone.get_by_role("button", name="Use photo").click()
+
+    expect(phone.get_by_role("button", name="Cancel")).to_be_disabled()
+    phone.keyboard.press("Escape")
+    expect(phone.locator("dialog.photo-crop")).to_be_visible()
+    for _ in range(100):  # the held POST reaches the handler as Playwright pumps events
+        if held:
+            break
+        phone.wait_for_timeout(50)
+    held[0].fulfill(status=204)
+
+
+def test_a_big_picture_is_worked_on_at_most_2048_px(phone: Page) -> None:
+    phone.goto("/me")
+    assert phone.evaluate("fitSize(4000, 1000, 2048)") == {"width": 2048, "height": 512}
+    assert phone.evaluate("fitSize(800, 600, 2048)") == {"width": 800, "height": 600}
+    assert phone.evaluate("cropRect(1200, 600, 300, 1, {x: 1000, y: 0})") == {
+        "x": 0,
+        "y": 0,
+        "side": 600,
+    }
