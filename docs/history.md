@@ -4,6 +4,19 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-17 — The web's CV in one language (built)
+
+- Part 3 step 4 of the iPhone design, on branch `feat/web-cv-one-language`, merged to
+  `main`. The Master CV page shows one language with an EN | HU switch (`?language=`, a
+  cookie remembers it), sections fold one at a time ("2 jobs", a ⚠ when something needs a
+  look), each item has a visible Edit opening `/cv/{id}/edit` (Save sends only changed
+  fields; nothing changed sends nothing), + Add, Remove on the edit page, the mirror's
+  Retry and notes; Back goes to Me and upload moved last, as Android. The tailored CV
+  page folds the same way (⛔/⚠ per section) and a draft's field opens one editor dialog.
+  No migration, no API change. Final review: a self-review (no reviewer agent this time);
+  one guard added (the dialog's answer reset on each opening, for Safari). Plan
+  `docs/superpowers/plans/2026-11-17-web-cv-one-language.md`.
+
 ## 2026-11-17 — Three fixes from the phone check deployed
 
 - **Deployed:** server `a19332f` on the Asus (rollback `0e55b28`; no schema change; only

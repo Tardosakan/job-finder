@@ -98,7 +98,7 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
 - Strings: `cv.count.{experience,education,skills,languages,projects,portfolio,qualifications}`
   (plurals), `cv.edit`, `cv.add`, `cv.mirror_retry`, `cv.flagged`.
 
-- [ ] **Step 1: Failing tests** (`tests/test_cv_web.py`, with the file's EN+HU approved
+- [x] **Step 1: Failing tests** (`tests/test_cv_web.py`, with the file's EN+HU approved
   setup):
   - `test_cv_page_shows_one_language_with_a_switch`: `/cv` has one `[data-cv]`, a
     `.jf-switch` with links `?language=en` and `?language=hu`, the first `aria-current`.
@@ -116,14 +116,14 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
     button; `state.notes` text shown.
   - `test_cv_page_speaks_hungarian` (Review Focus 5): a `hu` account → "3 munkahely"-style
     count from `hu.toml` and the HU Edit word.
-- [ ] **Step 2: Run** `uv run pytest tests/test_cv_web.py -k "cv_page or cv_sections or
+- [x] **Step 2: Run** `uv run pytest tests/test_cv_web.py -k "cv_page or cv_sections or
   cv_item_rows" -v`: FAIL.
-- [ ] **Step 3: Implement** the three functions, the route, the template (keep upload,
+- [x] **Step 3: Implement** the three functions, the route, the template (keep upload,
   approve, request banners), `cv.js` (drop the inline field inputs and `/field` saving;
   add Retry; remove stays only on the edit page), the cookie on a switch tap, CSS for the
   rows (title/subtitle/flag left, Edit right) and the `<details>` chevron. Strings in both
   catalogues.
-- [ ] **Step 4: Run** the five checks. **Commit:** `feat: the web's CV in one language, short sections`.
+- [x] **Step 4: Run** the five checks. **Commit:** `feat: the web's CV in one language, short sections`.
 
 ### Task 2: an item on its own page
 
@@ -142,7 +142,7 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
   `data-section` for Add), `data-kind` = `list` | `record` | `add`, `data-back`.
 - Strings: `cv.save`, `cv.cancel`, `cv.lines_hint`.
 
-- [ ] **Step 1: Failing tests** (`tests/test_cv_web.py`):
+- [x] **Step 1: Failing tests** (`tests/test_cv_web.py`):
   - `test_edit_page_shows_every_field_of_the_item`: `?item=experience[0]` → inputs for
     title, employer, start, end, a checkbox for `current`, a textarea for tasks (one per
     line), Save, Cancel and Remove; Cancel's href is `/cv?language=en&open=experience`.
@@ -151,18 +151,18 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
   - `test_edit_page_contact_has_no_remove`: `?item=contact` → contact fields, no Remove.
   - `test_edit_page_404s` (Review Focus 2): another account's CV; `experience[9]`;
     `item=skills`; `section=contact`; `section=nope`; no `item` nor `section` → 404 each.
-- [ ] **Step 2: Run them:** FAIL.
-- [ ] **Step 3: Implement** `edit_target`, the route, the template (the old `field_input`
+- [x] **Step 2: Run them:** FAIL.
+- [x] **Step 3: Implement** `edit_target`, the route, the template (the old `field_input`
   macro moves here, inputs ≥ 16 px), `cv_item.js` (Claude's call 4: compare each input
   with its rendered value, send only changed; 422 → `.cv-error`; Remove).
-- [ ] **Step 4: E2E** `tests/e2e/test_cv.py` (marker `e2e`, the existing e2e fixtures):
+- [x] **Step 4: E2E** `tests/e2e/test_cv.py` (marker `e2e`, the existing e2e fixtures):
   `test_edit_a_job_title_goes_back_with_the_section_open`: open Experience, Edit, change
   the title, Save → back on `/cv` with Experience open and the new title, one `cv_mirror`
   row in the DB; `test_save_with_nothing_changed_sends_nothing` (Review Focus 3): Save →
   back, no `cv_mirror` row; `test_refused_save_keeps_the_typed_values` (Review Focus 4):
   clear a required field, Save → the error under the form, the URL unchanged, the other
   typed text still there; `test_add_a_skill`: + Add in Skills, fill, Save → its row shows.
-- [ ] **Step 5: Run** the five checks and `uv run pytest tests/e2e/test_cv.py -m e2e`.
+- [x] **Step 5: Run** the five checks and `uv run pytest tests/e2e/test_cv.py -m e2e`.
   **Commit:** `feat: edit a CV item on its own web page`.
 
 ### Task 3: the tailored CV folded
@@ -180,7 +180,7 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
 - Strings: `cv.tailored.count` (plural), `cv.tailored.blocked`, `cv.tailored.to_confirm`,
   `cv.tailored.edit` (the dialog's aria label) — reuse `cv.save`, `cv.cancel`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `test_tailored_sections_fold_with_marks`: a draft with a red mark in experience →
     every section closed, Experience's summary has the blocked icon/label and "2 jobs".
   - `test_tailored_draft_fields_open_an_editor`: a draft → each field is a
@@ -188,16 +188,16 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
   - `test_tailored_approved_is_plain_text`: approved → no `[data-edit]`, no `<dialog>`.
   - `test_tailored_opens_the_asked_section`: `?open=skills` → that `details` open.
   - `test_tailored_speaks_hungarian`: a `hu` account → the HU count word.
-- [ ] **Step 2: Run them:** FAIL.
-- [ ] **Step 3: Implement** (Claude's call 6); `tailored.js` fills the dialog from the
+- [x] **Step 2: Run them:** FAIL.
+- [x] **Step 3: Implement** (Claude's call 6); `tailored.js` fills the dialog from the
   button's data (path, kind, value as JSON), saves with `/field`, reloads to
   `?open=<section>`; Confirm/Remove/Approve reload the same way.
-- [ ] **Step 4: Run** the five checks and the e2e tests. **Commit:** `feat: the tailored CV page folds like the master CV`.
+- [x] **Step 4: Run** the five checks and the e2e tests. **Commit:** `feat: the tailored CV page folds like the master CV`.
 
 ### Task 4: docs, then the Asus and the phone
 
-- [ ] Final whole-branch review; fixes; merge into `main`, push.
-- [ ] `docs/history.md` entry (rollback targets: server `a19332f`, schema 20, unchanged),
+- [x] Final whole-branch review; fixes; merge into `main`, push.
+- [x] `docs/history.md` entry (rollback targets: server `a19332f`, schema 20, unchanged),
   `docs/architecture.md` (`cv_item.html`, `cv_item.js`), the design's Part 3 line, the
   "Where we are" note.
 - [ ] The author: deploy (`docs/plan-deploy-asus.md`; no migration), then on the phone:
@@ -205,3 +205,13 @@ Android reference: `docs/plan-android-step-15.md` (Tasks 6–7 and the Log), the
   a skill, a tailored draft's field edit.
 
 ## Log
+
+- Task 1: the language cookie is set by the server on `?language=` (works without JS);
+  the switch has its own label `cv.language_switch`; upload moved to the bottom.
+- Task 2: an empty Add sends nothing, like an unchanged Save; the CV page's Back goes to
+  Me; Save leaves the edit page with `location.replace` (Back doesn't reopen it).
+- Task 3: the closed tailored sections reuse `cv.count.*`; two e2e tests for the dialog.
+- Final review (self): `dialog.returnValue` reset on each opening (Escape keeps the last
+  one in some browsers). Deferred minors: contact/summary save field by field (a refused
+  second field leaves the first saved); "nothing changed" compares with the page as
+  loaded (both as Android).

@@ -201,8 +201,11 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   models `FeedOut`/`FeedRowOut`, `Sort` = `display.SORTS`). `display.list_rows()` is the
   sort-then-cap (`FEED_LIST`) that the List page and the API share.
   `cv.py` (9b): the Master CV page `/cv` (Me → Master CV; `cv.js`) and `/api/cv*`:
-  upload (base64 PDF inside JSON, ≤ 5 MB, `%PDF-`; 409 while one is being read), every
-  field editable, highlights (the AI's unsure paths + `cv_flags()`), remove an item,
+  upload (base64 PDF inside JSON, ≤ 5 MB, `%PDF-`; 409 while one is being read), one
+  language at a time (`?language=`, the `jf_cv_language` cookie) in `<details>` sections
+  that fold (`section_line()`: "3 jobs"), each item edited on its own page
+  `/cv/{id}/edit?item=…|section=…` (`edit_target()`, `cv_item.html`, `cv_item.js`: only
+  changed fields go to `/item`, `/add` or `/field`), the mirror's Retry, highlights (the AI's unsure paths + `cv_flags()`), remove an item,
   approve (an approved import queues the other language when there is none; tapping
   approve again retries a failed translation). It never reads a PDF or calls the AI.
   For the Android app (step 12): `GET /api/cv/view` and `GET /api/tailored/{id}/view`
