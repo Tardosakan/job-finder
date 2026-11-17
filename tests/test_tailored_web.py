@@ -280,7 +280,10 @@ def test_saved_shows_stages(client, db_path):
     assert "CV to check" in text
     assert "CV ready" in text
     assert soup.select_one(f'a[href="/cv/tailored/{_tid(db_path, draft)}"]')
-    assert soup.select_one(f'a[href="/cv/tailored/{_tid(db_path, approved)}/pdf"]')
+    for done in (approved, sent):
+        view = soup.select_one(f'a[href="/cv/tailored/{_tid(db_path, done)}"]')
+        assert view is not None and view.get_text(strip=True) == "View CV"
+    assert not soup.select('a[href$="/pdf"]')
     # only a CV that is being written makes the page poll
     assert soup.select_one("[data-cv-poll]") is not None
 

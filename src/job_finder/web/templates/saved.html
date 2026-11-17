@@ -54,9 +54,10 @@
     <button type="button" class="jf-btn jf-btn--text saved-cv" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
     {% elif cv.stage in ("draft", "rendering") %}
     <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.cv_check") }}</a>
-    {% elif cv.stage == "approved" %}
+    {% elif cv.stage in ("approved", "sent") %}
+    {# As Android: the CV's own page, which has Open PDF. #}
     <p class="saved-stage saved-cv">{{ icon("description") }}{{ t("saved.cv_ready") }}</p>
-    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}/pdf" target="_blank" rel="noopener">{{ t("saved.open_pdf") }}</a>
+    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>
     {% endif %}
     {% if job.added %}
     <div class="saved-added__actions">
