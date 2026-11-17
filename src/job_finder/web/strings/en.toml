@@ -71,6 +71,9 @@ language_en = "English"
 
 [photo]
 none = "No photo yet."
+crop_hint = "Drag and pinch: what is inside the circle goes on your CV."
+use = "Use photo"
+cancel = "Cancel"
 
 [photo.error]
 type = "Pick a JPEG or PNG picture."

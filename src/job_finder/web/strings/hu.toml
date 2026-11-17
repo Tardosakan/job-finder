@@ -73,6 +73,9 @@ language_en = "English"
 
 [photo]
 none = "Még nincs fénykép."
+crop_hint = "Húzd és csippentsd: ami a körön belül van, az kerül az önéletrajzodra."
+use = "Fénykép használata"
+cancel = "Mégse"
 
 [photo.error]
 type = "Válassz JPEG vagy PNG képet."

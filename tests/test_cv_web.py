@@ -945,3 +945,14 @@ def test_save_item_level_back_to_none(client, db_path):
     response = client.post(f"/api/cv/{hu}/item", json=body, headers=A)
     assert response.status_code == 200, response.text
     assert response.json()["cv"]["skills"][0]["level"] in (None, "")
+
+
+def test_me_has_the_crop_dialog(client):
+    page = BeautifulSoup(client.get("/me", headers=A).text, "html.parser")
+    dialog = page.select_one("dialog.photo-crop")
+    assert dialog is not None
+    assert dialog.select_one("canvas") is not None
+    assert "Drag and pinch" in dialog.text
+    buttons = [b.get_text(strip=True) for b in dialog.select("button")]
+    assert "Use photo" in buttons
+    assert "Cancel" in buttons
