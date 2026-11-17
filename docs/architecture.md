@@ -193,7 +193,12 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   Settings page `/settings` (`settings.html`, linked from Me: Pay, Language, CV after a
   like) and the phone's Settings, `GET`/`POST /api/settings`), marked ≈ when worked out; the hours
   rule and the conversion are `job_finder/pay.py` (`weekly_hours_of()`, `convert_pay()`,
-  web-safe; `docs/plan-pay-period.md`). `detail.js`
+  web-safe; `docs/plan-pay-period.md`). My searches `/searches` (`searches.html`,
+  `searches.js`, linked from Me and the empty Feed; `GET`/`POST /api/searches`, `POST
+  /api/searches/{id}/remove`): each account's own profession.hu keywords, at most 5,
+  1–2 pages (`db/searches.py` caps); the collector runs them at the next morning run,
+  a keyword two accounts share once (`docs/superpowers/plans/2026-11-17-web-my-searches.md`).
+  `detail.js`
   decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
   `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
   `api.py`: the JSON API for the Android app under `/api/` (same login and CSRF checks;
