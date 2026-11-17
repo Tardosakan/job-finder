@@ -33,6 +33,15 @@
   </div>
   <p class="jf-item__sub" role="status" data-photo-message></p>
 </section>
+{# The crop step, as Android's: drag and pinch the picked picture in a round frame. #}
+<dialog class="photo-crop" aria-labelledby="photo-crop-hint">
+  <p class="jf-item__sub" id="photo-crop-hint">{{ t("photo.crop_hint") }}</p>
+  <canvas class="photo-crop__canvas" data-crop-canvas></canvas>
+  <div class="cv-edit__actions">
+    <button type="button" class="jf-btn jf-btn--outlined" data-crop-cancel>{{ t("photo.cancel") }}</button>
+    <button type="button" class="jf-btn jf-btn--filled" data-crop-use>{{ t("photo.use") }}</button>
+  </div>
+</dialog>
 <section class="me-card">
   <h2>{{ t("me.appearance") }}</h2>
   {# The choice is a cookie prefs.js sets; the server reads it on the next page. #}

@@ -357,6 +357,9 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   color: var(--ink-muted);
 }
 .me-photo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.photo-crop { width: min(28rem, calc(100vw - 2 * var(--space-4))); padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); }
+.photo-crop::backdrop { background: rgb(0 0 0 / 0.4); }
+.photo-crop__canvas { display: block; width: 100%; aspect-ratio: 1; margin: var(--space-3) 0; border-radius: var(--radius-sm); touch-action: none; cursor: grab; }
 
 /* ---- Score: signed, blue up, orange down, never placed absolutely ------- */
 .jf-score {
@@ -685,6 +688,7 @@ p.saved-cv { margin-left: 0; }
 .added-form__count { margin: 0 var(--space-2); font-size: 13px; color: var(--ink-muted); }
 .added-form__short { display: block; color: var(--on-warning-container); background: var(--warning-container); border-radius: var(--radius-sm); padding: 2px 8px; margin-top: 4px; }
 .added-form__short[hidden] { display: none; }
+.added-form__short--error { color: var(--on-error-container); background: var(--error-container); }
 .added-form__buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .cv-field input[type="url"] { width: 100%; box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 1px solid var(--outline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 400 16px/22px var(--font-sans); }
 

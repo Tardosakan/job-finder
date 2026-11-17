@@ -6,21 +6,48 @@
   const count = form.querySelector("[data-count]");
   const short = form.querySelector("[data-short]");
   const errorLine = form.querySelector(".cv-error");
+  const tooLong = form.querySelector("[data-too-long]");
+  const paste = form.querySelector("[data-paste]");
+  const save = form.querySelector("button[type=submit]");
   const min = Number(form.dataset.min);
+  const max = Number(form.dataset.max);
 
-  // The CV maker counts characters without spaces; so does the warning.
+  // The CV maker counts characters without spaces; so does the warning. The server's
+  // limit counts the trimmed text (spaces inside count), as Android's PasteHint does.
+  // Save is off while the box is blank or too long.
   const update = () => {
     const chars = text.value.replace(/\s/g, "").length;
+    const over = text.value.trim().length > max;
     count.textContent = jfText("added_chars", { n: chars });
-    short.hidden = chars === 0 || chars >= min;
+    count.hidden = over;
+    short.hidden = over || chars === 0 || chars >= min;
+    tooLong.hidden = !over;
+    save.disabled = over || chars === 0;
   };
   text.addEventListener("input", update);
   update();
 
+  // Reads the clipboard only when tapped; a refused read changes nothing. The paste
+  // replaces the box's contents, as on Android.
+  if (navigator.clipboard?.readText) {
+    paste.hidden = false;
+    paste.addEventListener("click", async () => {
+      let pasted;
+      try {
+        pasted = await navigator.clipboard.readText();
+      } catch {
+        return;
+      }
+      if (!pasted) return;
+      text.value = pasted;
+      update();
+      text.focus();
+    });
+  }
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = form.querySelector("button[type=submit]");
-    button.disabled = true;
+    save.disabled = true;
     errorLine.hidden = true;
     try {
       const response = await fetch("/api/added", {
@@ -34,7 +61,7 @@
       }
       location.href = "/saved";
     } catch (error) {
-      button.disabled = false;
+      update();
       errorLine.textContent = error.message || jfText("offline");
       errorLine.hidden = false;
     }

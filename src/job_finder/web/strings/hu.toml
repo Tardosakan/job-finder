@@ -73,6 +73,9 @@ language_en = "English"
 
 [photo]
 none = "Még nincs fénykép."
+crop_hint = "Húzd és csippentsd: ami a körön belül van, az kerül az önéletrajzodra."
+use = "Fénykép használata"
+cancel = "Mégse"
 
 [photo.error]
 type = "Válassz JPEG vagy PNG képet."
@@ -311,7 +314,7 @@ try_again = "Újra"
 cv_working = "Írom az önéletrajzodat…"
 cv_check = "Ellenőrizendő önéletrajz"
 cv_ready = "Kész az önéletrajz"
-open_pdf = "PDF megnyitása"
+view_cv = "Önéletrajz megnézése"
 empty_title = "Még nincs mentett állás"
 empty = "Az Érdekel-nek jelölt állások itt jelennek meg."
 added_job = "Hozzáadott állás"
@@ -327,6 +330,7 @@ group_applied = "Jelentkeztél"
 
 [added]
 title = "Állás hozzáadása"
+paste = "Beillesztés"
 intro = "Másold ki bárhonnan a teljes hirdetést, és illeszd be ide. A címet, a céget és a részleteket kiolvassa belőle; a címet később javíthatod."
 text_label = "A hirdetés"
 link_label = "Link (nem kötelező)"

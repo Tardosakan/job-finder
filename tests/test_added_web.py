@@ -404,3 +404,16 @@ def test_a_found_job_has_no_saved_detail(client):
     posting_id = client.get("/api/feed", headers=JSON).json()["jobs"][0]["posting_id"]
 
     assert _detail(client, posting_id).status_code == 404
+
+
+def test_add_page_has_paste_and_limits(client):
+    page = BeautifulSoup(client.get("/saved/add", headers=JSON).text, "html.parser")
+    form = page.select_one("form[data-added]")
+    assert form is not None
+    assert form["data-max"] == "30000"
+    paste = form.select_one("button[data-paste]")
+    assert paste is not None and paste.has_attr("hidden")
+    assert paste.get_text(strip=True) == "Paste"
+    too_long = form.select_one("[data-too-long]")
+    assert too_long is not None and too_long.has_attr("hidden")
+    assert "too long" in too_long.text
