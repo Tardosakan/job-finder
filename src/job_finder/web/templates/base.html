@@ -17,6 +17,10 @@
   <script>
     // Only for the "Can't reach the Asus" page, see sw.js.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+    // A reload shows the same page again: app.css skips the rows' ease-in then.
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+      document.documentElement.classList.add("is-reload");
+    }
   </script>
   {# The scripts' words, from the same catalogue (strings.js_strings()). #}
   <script type="application/json" id="jf-strings">{{ js_strings() | tojson }}</script>

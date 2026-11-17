@@ -234,3 +234,30 @@ def test_reduced_motion_has_no_grow(phone: Page) -> None:
     phone.emulate_media(reduced_motion="reduce")
     phone.reload()
     assert _names(phone) == ["none", "none"]
+
+
+def test_card_behind_never_shrinks_on_a_decision(phone: Page) -> None:
+    # Past the line the card behind is full size; it must stay so while the top card
+    # flies out (no shrink back to 0.94, then a second grow).
+    box = phone.locator(TOP_CARD).first.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    behind = phone.locator(BEHIND)
+    behind.evaluate("card => card.dataset.watch = '1'")
+    phone.mouse.move(x, y)
+    phone.mouse.down()
+    for step in range(1, 11):
+        phone.mouse.move(x + box["width"] * 0.06 * step, y)
+    phone.wait_for_timeout(100)
+    phone.mouse.up()
+    phone.wait_for_timeout(100)
+    watched = phone.locator("[data-watch]")
+    assert watched.evaluate(SCALE) >= 0.99
+
+
+def test_rows_do_not_ease_in_again_on_a_reload(phone: Page) -> None:
+    phone.goto("/?view=list")
+    row = phone.locator(".jf-list > .jf-row").first
+    assert row.evaluate("r => getComputedStyle(r).animationName") == "row-in"
+    phone.reload()
+    assert row.evaluate("r => getComputedStyle(r).animationName") == "none"

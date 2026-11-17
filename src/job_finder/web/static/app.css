@@ -722,8 +722,12 @@ p.saved-cv { margin-left: 0; }
     animation-duration: 0.45s;
     animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
+  /* While the top card flies out, the one behind stays full size (no shrink, regrow). */
+  .jf-stack > .jf-card[data-leave] + .jf-card { --grow: 1; }
   /* List rows ease in, the first eight one after another. */
   .jf-list > .jf-row { animation: row-in 0.24s ease-out both; }
+  /* Not on a reload (Saved reloads when a CV is done): the rows would blink. */
+  .is-reload .jf-list > .jf-row { animation: none; }
   .jf-list > .jf-row:nth-child(-n + 8) { animation-delay: calc(var(--row, 0) * 40ms); }
   .jf-list > .jf-row:nth-child(2) { --row: 1; }
   .jf-list > .jf-row:nth-child(3) { --row: 2; }
