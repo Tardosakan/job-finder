@@ -821,6 +821,16 @@ def create_app(settings: Settings) -> FastAPI:
             max_pages=MAX_ACCOUNT_PAGES,
         )
 
+    @app.get("/searches", response_class=HTMLResponse)
+    def searches_page(request: Request) -> Response:
+        with reading() as conn:
+            return page(
+                request,
+                "searches.html",
+                conn,
+                searches=searches_of(conn, profile_of(request)),
+            )
+
     @app.get("/api/searches")
     def api_searches(request: Request) -> SearchesOut:
         with reading() as conn:

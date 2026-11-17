@@ -559,6 +559,17 @@ stretch = "Claims more than your CV does"
 doubled = "The same word twice: reword it"
 
 # What the scripts show; base.html hands them over as #jf-strings (strings.js_strings()).
+[searches]
+title = "My searches"
+sub = "Keywords looked up on profession.hu each morning"
+intro = "Each morning these are looked up on profession.hu. Your filters then decide which jobs you see."
+keyword = "Keyword"
+pages = "Pages"
+add = "Add"
+remove = "Remove {keyword}"
+empty = "No searches yet. Add a job title or a skill, e.g. \"rendszergazda\"."
+next_run = "New searches bring their first jobs after the next morning run."
+
 [searches.error]
 blank = "Type a keyword first."
 too_long = "At most 60 characters."

@@ -796,3 +796,7 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
 .tfield--red .tfield__edit .tfield__text { text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
 .tedit { width: min(36rem, calc(100vw - 2 * var(--space-4))); max-height: calc(100dvh - 2 * var(--space-6)); padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); }
 .tedit::backdrop { background: rgb(0 0 0 / 0.4); }
+
+/* ---- My searches: Filters' chips and add box, plus the pages switch ------------ */
+.searches > .jf-item__sub { margin: 0 0 var(--space-3); }
+.searches__pages { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }

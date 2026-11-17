@@ -3,8 +3,9 @@
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
-from test_web import ANNA_JSON, JSON, ME, add_anna, make_db, web_settings
+from test_web import ANNA, ANNA_JSON, JSON, ME, add_anna, make_db, web_settings
 
 from job_finder.db import open_db
 from job_finder.db.searches import planned_searches
@@ -119,3 +120,40 @@ def test_post_needs_json(client):
     response = client.post("/api/searches", content="keyword=x&pages=2", headers=form)
     assert response.status_code == 415
     assert "x" not in _keywords(client)
+
+
+def _soup(client: TestClient, url: str, headers=ME) -> BeautifulSoup:
+    return BeautifulSoup(client.get(url, headers=headers).text, "html.parser")
+
+
+def test_searches_page_lists_mine(client):
+    _add(client, "rendszergazda", headers=ANNA_JSON)
+    page = _soup(client, "/searches", ANNA)
+    assert page.select_one('button[aria-label="Remove rendszergazda"]') is not None
+    field = page.select_one('form[data-search-add] input[name="keyword"]')
+    assert field is not None and field["maxlength"] == "60"
+    pages = page.select("[data-pages-choice]")
+    assert [b.get_text(strip=True) for b in pages] == ["1", "2"]
+    assert [b["aria-pressed"] for b in pages] == ["false", "true"]
+    assert "Each morning these are looked up" in page.text
+    assert page.select_one('a[href="/me"]') is not None  # Back
+
+
+def test_searches_page_empty(client):
+    page = _soup(client, "/searches", ANNA)
+    assert "No searches yet." in page.text
+    assert not page.select("[data-searches-list] [data-remove-search]")
+
+
+def test_me_links_searches(client):
+    link = _soup(client, "/me").select_one('a[href="/searches"]')
+    assert link is not None and "My searches" in link.text
+
+
+def test_empty_feed_links_searches(client):
+    # Anna hides nothing: she passes the one job, and the Feed is empty.
+    client.post(
+        "/api/decisions", json={"posting_id": 1, "swipe": "pass"}, headers=ANNA_JSON
+    )
+    page = _soup(client, "/?view=cards", ANNA)
+    assert page.select_one('.jf-empty a[href="/searches"]') is not None

@@ -71,6 +71,7 @@
   {% if result.hidden %}<p>{{ tn("feed.empty.hidden", result.hidden | length) }}</p>{% endif %}
   <p>{% if next_run.today %}{{ t("feed.empty.next_today", time=next_run.time) }}{% else %}{{ t("feed.empty.next_tomorrow", time=next_run.time) }}{% endif %}</p>
   <a class="jf-btn jf-btn--tonal" href="/filters">{{ icon("tune") }}{{ t("feed.empty.check") }}</a>
+  <a class="jf-btn jf-btn--text" href="/searches">{{ icon("public") }}{{ t("searches.title") }}</a>
 </div>
 {% endif %}
 {% endblock %}
