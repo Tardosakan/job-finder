@@ -376,6 +376,43 @@ remove = "Törlés"
 language_hu = "Magyar"
 language_en = "Angol"
 now = "most"
+edit = "Szerkesztés"
+add = "Hozzáadás"
+mirror_retry = "Újra"
+language_switch = "Az önéletrajz nyelve"
+save = "Mentés"
+cancel = "Mégse"
+lines_hint = "Soronként egy"
+flagged = "Van mit átnézni"
+
+
+[cv.count.experience]
+one = "{n} munkahely"
+other = "{n} munkahely"
+
+[cv.count.education]
+one = "{n} iskola"
+other = "{n} iskola"
+
+[cv.count.skills]
+one = "{n} készség"
+other = "{n} készség"
+
+[cv.count.languages]
+one = "{n} nyelv"
+other = "{n} nyelv"
+
+[cv.count.projects]
+one = "{n} projekt"
+other = "{n} projekt"
+
+[cv.count.qualifications]
+one = "{n} képesítés"
+other = "{n} képesítés"
+
+[cv.count.portfolio]
+one = "{n} link"
+other = "{n} link"
 
 [cv.working]
 import = "Az önéletrajzod beolvasása…"
@@ -464,6 +501,7 @@ restarted = "A worker beolvasás közben újraindult. Próbáld újra."
 source_gone = "A fordítandó önéletrajz már nincs meg. Hagyj jóvá újra egy önéletrajzot."
 contact_in_body = "A neved, e-mail-címed, telefonszámod vagy egy link az önéletrajz szövegében van. Töröld a kiemelt mezőkből, aztán koppints a Jóváhagyásra a másik nyelvhez."
 unexpected = "Valami elromlott a beolvasás közben. Próbáld újra; ha megint előfordul, nézd meg a worker naplóját az Asuson."
+no_item = "Nincs ilyen tétel ebben az önéletrajzban"
 no_cv = "Nincs ilyen önéletrajz"
 ad_gone = "A hirdetés lezárult, vagy egy hete nem látszott, ezért nem készült önéletrajz."
 ad_short = "A hirdetés túl rövid ahhoz, hogy önéletrajzot írjon belőle."
@@ -480,6 +518,8 @@ bad_value = "{field}: {reason}"
 bad_field = "Ez a mező nem módosítható."
 
 [cv.tailored]
+blocked = "Akadályozza a jóváhagyást"
+to_confirm = "Megerősítendő"
 title = "Önéletrajz ehhez az álláshoz"
 gone = "Ez az önéletrajz már nincs meg (a kedvelést visszavontad, vagy a hirdetés lezárult)."
 open_ad = "Hirdetés megnyitása"

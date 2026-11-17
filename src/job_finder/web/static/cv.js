@@ -1,5 +1,6 @@
-// The Master CV page: upload a PDF, save each field as it changes, remove an item,
-// approve. Reading and translating happen in the worker; while a request is open the
+// The Master CV page, one language at a time: upload a PDF, approve, send a failed
+// update of the other language again (Retry). Items are edited on their own page
+// (cv_item.js). Reading and translating happen in the worker; while a request is open the
 // page asks /api/cv every few seconds and reloads when it is done.
 "use strict";
 
@@ -53,33 +54,15 @@
     });
   }
 
-  function valueOf(input) {
-    if (input.type === "checkbox") return input.checked ? "true" : "false";
-    if (input.hasAttribute("data-lines")) {
-      return input.value.split("\n").map((line) => line.trim()).filter(Boolean);
-    }
-    return input.value.trim();
-  }
-
-  for (const input of document.querySelectorAll("[data-path]")) {
-    input.addEventListener("change", () => {
-      const cv = input.closest("[data-cv]").dataset.cv;
+  const retry = document.querySelector("[data-mirror-retry]");
+  if (retry) {
+    retry.addEventListener("click", () => {
+      retry.disabled = true;
       run(async () => {
-        await post(`/api/cv/${cv}/field`, { path: input.dataset.path, value: valueOf(input) });
-        const field = input.closest(".cv-field");
-        field.classList.remove("cv-field--flag");
-        field.querySelector(".cv-field__flag")?.remove();
-      });
-    });
-  }
-
-  for (const button of document.querySelectorAll("[data-remove]")) {
-    button.addEventListener("click", () => {
-      if (!confirm(jfText("confirm_remove"))) return;
-      const cv = button.closest("[data-cv]").dataset.cv;
-      run(async () => {
-        await post(`/api/cv/${cv}/remove`, { path: button.dataset.remove });
-        location.reload(); // later items move up: their paths change
+        await post("/api/cv/mirror/retry", {});
+        location.reload();
+      }).finally(() => {
+        retry.disabled = false;
       });
     });
   }

@@ -740,6 +740,36 @@ p.saved-cv { margin-left: 0; }
 .cv-remove { justify-self: start; }
 .cv-approve { width: 100%; }
 
+/* One language at a time (iPhone design, Part 3 step 4): fold-out cards, one open. */
+.cv-languages { display: flex; justify-content: center; margin: 0 0 var(--space-4); }
+.cv-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0; color: var(--on-warning-container); font-size: 14px; }
+.cv-note .jf-icon { font-size: 18px; }
+details.cv-section { margin: 0 0 var(--space-2); padding: 0; }
+details.cv-section > summary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); list-style: none; cursor: pointer; border-radius: var(--radius-md); }
+details.cv-section > summary::-webkit-details-marker { display: none; }
+details.cv-section > summary:focus-visible { outline-offset: -4px; }
+details.cv-section > summary > .jf-icon:last-child { transition: transform 150ms ease; }
+details.cv-section[open] > summary > .jf-icon:last-child { transform: rotate(90deg); }
+.cv-section__head { display: grid; flex: 1; min-width: 0; }
+.cv-section__title { font: 600 16px/22px var(--font-sans); }
+.cv-section__line { overflow: hidden; color: var(--ink-muted); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+details[open] .cv-section__line { display: none; }
+.cv-section__flag { display: flex; color: var(--on-warning-container); }
+details.cv-section > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+details.cv-section > :last-child { margin-bottom: var(--space-4); }
+.cv-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.cv-row + .cv-row { border-top: 1px solid var(--hairline); }
+.cv-row__text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cv-row__sub { color: var(--ink-muted); font-size: 14px; }
+.cv-row__flag { color: var(--on-warning-container); font-size: 14px; font-weight: 600; }
+.cv-add { justify-self: start; margin-top: var(--space-1); }
+.cv-edit { display: grid; gap: var(--space-2); }
+.cv-field__hint { color: var(--ink-muted); font-size: 14px; }
+.cv-edit__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.cv-edit__remove { margin-right: auto; color: var(--error); }
+.jf .cv-edit__remove { color: var(--error); }
+@media (prefers-reduced-motion: reduce) { details.cv-section > summary > .jf-icon:last-child { transition: none; } }
+
 /* ---- Tailored CV check screen ------------------------------------------- */
 .tmark { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); font-size: 14px; }
 .tmark--red { background: var(--error-container); color: var(--on-error-container); }
@@ -754,3 +784,11 @@ p.saved-cv { margin-left: 0; }
 .titem__head { margin: 0; }
 .titem__head span { color: var(--ink-muted); }
 .cv-approve[disabled] { opacity: 0.5; cursor: not-allowed; }
+.cv-section__flag--blocked { color: var(--error); }
+.tfield__edit { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tfield__edit .cv-field__label { grid-column: 1; }
+.tfield__edit .tfield__text { grid-column: 1; }
+.tfield__edit > .jf-icon { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-muted); font-size: 20px; }
+.tfield--red .tfield__edit .tfield__text { text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
+.tedit { width: min(36rem, calc(100vw - 2 * var(--space-4))); max-height: calc(100dvh - 2 * var(--space-6)); padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-card); color: var(--ink); }
+.tedit::backdrop { background: rgb(0 0 0 / 0.4); }

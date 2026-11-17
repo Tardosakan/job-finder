@@ -145,6 +145,7 @@ from job_finder.web.api import (
     saved_out,
 )
 from job_finder.web.cv import (
+    CV_LANGUAGE_COOKIE,
     LANGUAGES,
     MAX_PDF_BYTES,
     AddIn,
@@ -161,8 +162,12 @@ from job_finder.web.cv import (
     cv_sections,
     cv_shown,
     cv_state,
+    edit_target,
     me_line,
     request_out,
+    section_flagged,
+    section_line,
+    shown_cv,
     unsent_mirrors,
 )
 from job_finder.web.display import (
@@ -203,6 +208,12 @@ from job_finder.web.tailored import (
     tailored_sections,
     tailored_stage,
     tailored_view,
+)
+from job_finder.web.tailored import (
+    section_alert as tailored_alert,
+)
+from job_finder.web.tailored import (
+    section_line as tailored_line,
 )
 
 FEED_CARDS = 30
@@ -828,17 +839,70 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/cv", response_class=HTMLResponse)
     def cv_page(request: Request) -> Response:
+        # One language at a time, as Android: ?language= wins over the cookie (the
+        # switch works without JS); a language with no CV shows the first one.
         profile_id = profile_of(request)
+        wanted = request.query_params.get("language") or request.cookies.get(
+            CV_LANGUAGE_COOKIE
+        )
         with reading() as conn:
             state = cv_state_now(conn, profile_id)
-            shown = []
-            for out in state.cvs:
-                stored = get_cv(conn, profile_id, out.id)
+            cv = shown_cv(state.cvs, wanted)
+            sections = []
+            if cv is not None:
+                stored = get_cv(conn, profile_id, cv.id)
                 assert stored is not None
-                shown.append((out, cv_sections(stored, out)))
+                sections = cv_sections(stored, cv)
             languages = {code: t(key) for code, key in LANGUAGES.items()}
+            response = page(
+                request,
+                "cv.html",
+                conn,
+                state=state,
+                cv=cv,
+                sections=sections,
+                languages=languages,
+                open=request.query_params.get("open"),
+                section_line=section_line,
+                section_flagged=section_flagged,
+            )
+        if cv is not None and request.query_params.get("language") == cv.language:
+            response.set_cookie(
+                CV_LANGUAGE_COOKIE,
+                cv.language,
+                max_age=60 * 60 * 24 * 365,
+                samesite="strict",
+            )
+        return response
+
+    @app.get("/cv/{cv_id}/edit", response_class=HTMLResponse)
+    def cv_item_page(
+        request: Request,
+        cv_id: int,
+        item: str | None = None,
+        section: str | None = None,
+    ) -> Response:
+        # One item on its own page, as Android's edit page; Add when only a section.
+        profile_id = profile_of(request)
+        with reading() as conn:
+            stored = get_cv(conn, profile_id, cv_id)
+            if stored is None:
+                raise HTTPException(404, t("cv.error.no_cv"))
+            out = cv_out(stored, today=today())
+            target = edit_target(cv_sections(stored, out), item, section)
+            if target is None:
+                raise HTTPException(404, t("cv.error.no_item"))
+            view, shown, new = target
+            back = f"/cv?language={out.language}&open={view.name}"
             return page(
-                request, "cv.html", conn, state=state, shown=shown, languages=languages
+                request,
+                "cv_item.html",
+                conn,
+                cv=out,
+                section=view,
+                item=shown,
+                new=new,
+                back=back,
             )
 
     @app.get("/api/cv")
@@ -1133,6 +1197,9 @@ def create_app(settings: Settings) -> FastAPI:
                 out=checked.out,
                 sections=sections,
                 other=other,
+                open=request.query_params.get("open"),
+                section_alert=tailored_alert,
+                section_line=tailored_line,
             )
 
     @app.get("/api/tailored/{tailored_id}")

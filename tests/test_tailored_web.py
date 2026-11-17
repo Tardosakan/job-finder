@@ -12,7 +12,7 @@ from test_web import JSON, ME, make_db, web_settings
 
 from job_finder.cv.photo import MAX_PHOTO_BYTES
 from job_finder.db import open_db
-from job_finder.db.accounts import add_account, set_photo
+from job_finder.db.accounts import add_account, set_language, set_photo
 from job_finder.db.cv import approve, save_draft
 from job_finder.db.requests import (
     AiRequest,
@@ -446,8 +446,8 @@ def test_page_renders_marks(client, db_path):
     assert "Confirm" in soup.get_text(" ")
     approve = soup.select_one("[data-approve]")
     assert approve is not None and approve.has_attr("disabled")
-    assert soup.select_one("textarea[data-path='summary']")
-    assert soup.select_one("[data-path='experience[0].bullets']")
+    assert soup.select_one("button[data-edit='summary']")
+    assert soup.select_one("button[data-edit='experience[0].bullets']")
     assert "Rendszergazda 1" in soup.get_text(" ")  # the job's title
 
 
@@ -768,7 +768,7 @@ def test_red_and_yellow_on_one_field_both_shown(client, db_path):
     soup = BeautifulSoup(
         client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
     )
-    box = soup.select_one(f"[data-path='{path}']")
+    box = soup.select_one(f"[data-edit='{path}']")
     assert box is not None
     field = box.find_parent(class_="tfield")
     assert field is not None
@@ -1068,3 +1068,59 @@ def test_check_screen_lists_picked_portfolio(client, db_path):
     portfolio = next(s for s in view["sections"] if s["name"] == "portfolio")
     [item] = portfolio["items"]
     assert (item["head"], item["sub"]) == ("Saját weboldal", "example.hu/minta")
+
+
+# ---- Folded like the master CV (iPhone design, Part 3 step 4) ----------------------
+
+
+def _soup(client: TestClient, url: str) -> BeautifulSoup:
+    response = client.get(url, headers=ME)
+    assert response.status_code == 200
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def test_tailored_sections_fold_with_marks(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    soup = _soup(client, f"/cv/tailored/{tid}")
+    sections = {d["data-section"]: d for d in soup.select("details.cv-section")}
+    assert sections and not any(d.has_attr("open") for d in sections.values())
+    skills = sections["skills"]
+    assert skills.select_one(".cv-section__flag--blocked") is not None
+    line = skills.select_one(".cv-section__line")
+    assert line is not None and line.text.strip().endswith("skills")
+    summary = sections["summary"].select_one(".cv-section__line")
+    assert summary is not None and summary.text.strip()
+
+
+def test_tailored_draft_fields_open_an_editor(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    soup = _soup(client, f"/cv/tailored/{tid}")
+    button = soup.select_one("button[data-edit='summary']")
+    assert button is not None and button["data-kind"] == "area"
+    assert len(soup.select("dialog.tedit")) == 1
+
+
+def test_tailored_approved_is_plain_text(client, db_path):
+    _, tid = _check_setup(db_path, client, "approved")
+    soup = _soup(client, f"/cv/tailored/{tid}")
+    assert soup.select_one("[data-edit]") is None
+    assert soup.select_one("dialog") is None
+    assert soup.select_one(".tfield__text")
+
+
+def test_tailored_opens_the_asked_section(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    soup = _soup(client, f"/cv/tailored/{tid}?open=skills")
+    opened = [d["data-section"] for d in soup.select("details.cv-section[open]")]
+    assert opened == ["skills"]
+
+
+def test_tailored_speaks_hungarian(client, db_path):
+    _, tid = _check_setup(db_path, client)
+    conn = _db(db_path)
+    set_language(conn, 1, "hu")
+    conn.commit()
+    conn.close()
+    soup = _soup(client, f"/cv/tailored/{tid}")
+    line = soup.select_one("details[data-section=skills] .cv-section__line")
+    assert line is not None and line.text.strip().endswith("készség")

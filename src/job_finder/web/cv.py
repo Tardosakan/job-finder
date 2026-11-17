@@ -7,6 +7,7 @@ call happen in the worker.
 import re
 import sqlite3
 import types
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Literal, Union, get_args, get_origin
@@ -28,7 +29,7 @@ from job_finder.db.requests import (
     unsent_mirrors as failed_mirrors,
 )
 from job_finder.web.display import dollars
-from job_finder.web.strings import t
+from job_finder.web.strings import t, tn
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
 KINDS: tuple[Kind, ...] = ("cv_import", "cv_translate", "cv_mirror")
@@ -354,6 +355,77 @@ def cv_sections(stored: StoredCv, out: CvOut) -> list[SectionView]:
             SectionView(name, t(_SECTIONS[name]), items, True, flags.get(name), blank)
         )
     return sections
+
+
+# ---- The page's one-language view (iPhone design, Part 3 step 4) -----------------
+
+CV_LANGUAGE_COOKIE = "jf_cv_language"  # the CV page's EN | HU, like the Feed's view
+SUMMARY_LENGTH = 40  # a closed one-record section's line, as Android's
+# Every key spelled out, so the strings tests see each one in use.
+COUNTS = {
+    "experience": "cv.count.experience",
+    "education": "cv.count.education",
+    "skills": "cv.count.skills",
+    "languages": "cv.count.languages",
+    "projects": "cv.count.projects",
+    "qualifications": "cv.count.qualifications",
+    "portfolio": "cv.count.portfolio",
+}
+
+
+def shown_cv(cvs: list[CvOut], wanted: str | None) -> CvOut | None:
+    """The CV in the wanted language, else the first one; None with no CV."""
+    return next((c for c in cvs if c.language == wanted), cvs[0] if cvs else None)
+
+
+def first_text(values: Iterable[object], limit: int = SUMMARY_LENGTH) -> str:
+    """A one-record section's line: its first filled text (a list gives its first
+    entry), cut to `limit` with "…"."""
+    text = ""
+    for value in values:
+        if isinstance(value, str):
+            text = value.strip()
+        elif isinstance(value, list) and value:
+            text = str(value[0]).strip()
+        if text:
+            break
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def section_line(section: SectionView) -> str:
+    """A closed section's line: "3 jobs", or a one-record section's own text."""
+    if not section.removable and len(section.items) == 1:
+        return first_text(f.value for f in section.items[0].fields)
+    return tn(COUNTS[section.name], len(section.items))
+
+
+def section_flagged(section: SectionView) -> bool:
+    """Whether something in the section needs a look (an unsure or odd field)."""
+    return section.flag is not None or any(
+        f.flag for item in section.items for f in item.fields
+    )
+
+
+def edit_target(
+    sections: list[SectionView], item: str | None, section: str | None
+) -> tuple[SectionView, ItemView, bool] | None:
+    """What the edit page shows: the section, the item to fill in and whether it is a
+    new one. `item` is a list item's path (experience[0]) or a one-record section's
+    name (contact, goal); `section` alone is Add (the section's blank). Anything else,
+    or both, is None (404)."""
+    if (item is None) == (section is None):
+        return None
+    for view in sections:
+        if section is not None and view.name == section and view.blank is not None:
+            return view, view.blank, True
+        if item is None:
+            continue
+        if not view.removable and view.name == item:
+            return view, view.items[0], False
+        found = next((i for i in view.items if view.removable and i.path == item), None)
+        if found is not None:
+            return view, found, False
+    return None
 
 
 def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
