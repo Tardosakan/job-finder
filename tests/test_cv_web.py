@@ -936,3 +936,12 @@ def test_edit_page_404s_for_another_account(client, db_path):
     response = client.get(f"/cv/{hu}/edit?item=contact", headers=B)
     assert response.status_code == 404
     assert "Teszt Elek" not in response.text
+
+
+def test_save_item_level_back_to_none(client, db_path):
+    # The edit page sends "" when a level goes back to "—".
+    hu, _ = _approved_pair(db_path)
+    body = {"item": "skills[0]", "values": {"level": ""}}
+    response = client.post(f"/api/cv/{hu}/item", json=body, headers=A)
+    assert response.status_code == 200, response.text
+    assert response.json()["cv"]["skills"][0]["level"] in (None, "")

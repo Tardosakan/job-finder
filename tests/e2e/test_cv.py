@@ -166,3 +166,21 @@ def test_tailored_dialog_cancel_sends_nothing(phone: Page, tmp_path: Path) -> No
     expect(phone.locator("dialog.tedit")).to_be_hidden()
     expect(phone.locator("button[data-edit=summary]")).not_to_contain_text("nem mentem")
     assert "open=" not in phone.url
+
+
+def test_tailored_escape_after_a_save_sends_nothing(
+    phone: Page, tmp_path: Path
+) -> None:
+    # Escape keeps the dialog's last returnValue: an earlier "save" must not save this.
+    tid = tailored_draft(phone, tmp_path)
+    phone.goto(f"/cv/tailored/{tid}")
+    phone.locator("details[data-section=summary] > summary").click()
+    phone.locator("button[data-edit=summary]").click()
+    phone.locator("[data-dialog-save]").click()  # nothing changed: no request
+    expect(phone.locator("dialog.tedit")).to_be_hidden()
+    phone.locator("button[data-edit=summary]").click()
+    phone.locator("dialog.tedit textarea").fill("Ezt nem mentem.")
+    phone.keyboard.press("Escape")
+    expect(phone.locator("dialog.tedit")).to_be_hidden()
+    phone.reload()
+    expect(phone.locator("button[data-edit=summary]")).not_to_contain_text("nem mentem")

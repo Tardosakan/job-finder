@@ -81,6 +81,7 @@
         const input = kind === "text" ? line : area;
         input.value = Array.isArray(value) ? value.join("\n") : value;
         dialogError.hidden = true;
+        dialog.returnValue = ""; // Escape keeps the last value in some browsers
         dialog.showModal();
         input.focus();
       });
