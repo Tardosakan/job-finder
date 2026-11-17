@@ -57,7 +57,7 @@ def test_tap_opens_the_detail(phone: Page) -> None:
 
 
 def test_pay_switch_shows_at_once_and_is_kept(phone: Page) -> None:
-    phone.goto("/me")
+    phone.goto("/settings")
     year = phone.locator('[data-pay-choice="year"]')
     with phone.expect_response("**/api/settings") as response:
         year.click()
@@ -83,7 +83,7 @@ def test_pay_two_quick_taps_end_on_the_last(phone: Page) -> None:
         else:
             route.continue_()
 
-    phone.goto("/me")
+    phone.goto("/settings")
     phone.route("**/api/settings", answer)
     phone.locator('[data-pay-choice="week"]').click()
     phone.locator('[data-pay-choice="year"]').click()
