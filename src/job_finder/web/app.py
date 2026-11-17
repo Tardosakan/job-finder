@@ -176,6 +176,7 @@ from job_finder.web.display import (
     list_rows,
     row_info,
     salary_summary,
+    saved_groups,
     saved_row,
     with_distances,
 )
@@ -505,6 +506,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "saved.html",
                 conn,
                 jobs=jobs,
+                groups=saved_groups(jobs),
                 cvs=saved_cvs(conn, profile_id, jobs),
                 readings=reading_states(conn, profile_id),
             )

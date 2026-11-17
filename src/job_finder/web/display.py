@@ -750,6 +750,36 @@ def saved_row(row: sqlite3.Row) -> SavedRow:
     return SavedRow(signed(row["score"]), sign_of(row["score"]), meta, stage, applied)
 
 
+@dataclass(frozen=True)
+class SavedGroup:
+    """One headed part of the Saved page: "saved" (not applied yet) or "applied"."""
+
+    name: Literal["saved", "applied"]
+    rows: list[sqlite3.Row]  # rows of db.decisions.saved_jobs()
+
+
+def saved_groups(rows: Sequence[sqlite3.Row]) -> list[SavedGroup]:
+    """Saved's two groups: the rows not applied, in the given order, then the applied
+    ones, newest applied first; an empty group is left out.
+
+    rows: db.decisions.saved_jobs() (newest decision first). Each row's "applied_at"
+    is None or an ISO timestamp; timestamps from one place compare correctly as
+    strings, so sorting by them needs no date parsing.
+    """
+    waiting = [row for row in rows if row["applied_at"] is None]
+    applied = sorted(
+        (row for row in rows if row["applied_at"] is not None),
+        key=lambda row: row["applied_at"],
+        reverse=True,
+    )
+    groups = []
+    if waiting:
+        groups.append(SavedGroup("saved", waiting))
+    if applied:
+        groups.append(SavedGroup("applied", applied))
+    return groups
+
+
 def short_date(iso: str) -> str:
     """ "21 Oct" from an ISO date or timestamp; month names from the catalogue."""
     day = date.fromisoformat(iso[:10])

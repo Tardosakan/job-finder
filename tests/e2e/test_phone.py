@@ -99,3 +99,15 @@ def test_pay_two_quick_taps_end_on_the_last(phone: Page) -> None:
     expect(phone.locator('[data-pay-choice="year"]')).to_have_attribute(
         "aria-pressed", "true"
     )
+
+
+def test_mark_applied_moves_the_row_to_applied(phone: Page) -> None:
+    swipe(phone, phone.locator(TOP_CARD).first, +1)
+    phone.goto("/saved")
+    phone.get_by_role("button", name="Mark applied").click()
+    # The only group left is headed Applied, with the row in it (not "Saved 1" with
+    # an "Applied today" line).
+    expect(phone.locator("h2.saved-group__title")).to_have_text(["Applied 1"])
+    expect(phone.locator(".saved-group .jf-row__title")).to_contain_text(
+        ["Linux rendszergazda"]
+    )

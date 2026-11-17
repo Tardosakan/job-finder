@@ -1,4 +1,5 @@
 import re
+import sqlite3
 from dataclasses import replace
 from datetime import date
 from typing import Any
@@ -1045,3 +1046,42 @@ def test_card_hours_tag_without_employment_shows_only_the_hours(db):
     # No employment items: "Hours not stated · 30 h/wk" would contradict itself.
     job = feed_job(db, ai_facts(weekly_hours=30), employment=())
     assert card_info(job).facts[-1] == Fact("schedule", "30 h/wk")
+
+
+# ---- Saved's two groups (docs/superpowers/plans/2026-11-17-web-saved-applied.md) ----
+
+
+def _rows(*pairs: tuple[int, str | None]) -> list[sqlite3.Row]:
+    """Real sqlite3.Rows with a decision_id and an applied_at, in the given order."""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    union = " UNION ALL ".join(
+        "SELECT ? AS decision_id, ? AS applied_at" for _ in pairs
+    )
+    return conn.execute(union, [v for pair in pairs for v in pair]).fetchall()
+
+
+def _ids(groups: list[display.SavedGroup]) -> list[tuple[str, list[int]]]:
+    return [(g.name, [r["decision_id"] for r in g.rows]) for g in groups]
+
+
+def test_saved_groups_keep_the_servers_order_for_saved():
+    groups = display.saved_groups(_rows((3, None), (2, None), (1, None)))
+    assert _ids(groups) == [("saved", [3, 2, 1])]
+
+
+def test_saved_groups_applied_newest_first_after_saved():
+    groups = display.saved_groups(
+        _rows(
+            (4, "2026-10-20T09:00:00+02:00"),
+            (3, None),
+            (2, "2026-10-22T09:00:00+02:00"),
+        )
+    )
+    assert _ids(groups) == [("saved", [3]), ("applied", [2, 4])]
+
+
+def test_saved_groups_leave_out_an_empty_group():
+    applied = _rows((1, "2026-10-20T09:00:00+02:00"))
+    assert [g.name for g in display.saved_groups(applied)] == ["applied"]
+    assert display.saved_groups([]) == []

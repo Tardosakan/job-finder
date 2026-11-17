@@ -890,13 +890,18 @@ def test_saved_stage_lines(tmp_path):
     conn = sqlite3.connect(db_path)
     conn.execute(
         "UPDATE decisions SET applied_at = '2026-10-21T10:00:00+02:00'"
-        " WHERE posting_id IN (3, 4)"
+        " WHERE posting_id = 3"
+    )
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-21T11:00:00+02:00'"
+        " WHERE posting_id = 4"
     )
     # Applied, then closed: the application is what counts.
     conn.execute("UPDATE postings SET closed_at = '2026-10-22' WHERE id IN (2, 4)")
     conn.commit()
     conn.close()
-    applied_closed, applied, closed, open_ = saved_rows(
+    # Saved first (newest decision first), then Applied (newest applied first).
+    closed, open_, applied_closed, applied = saved_rows(
         client.get("/saved", headers=ME).text
     )
     for row in (applied, applied_closed):
@@ -915,8 +920,59 @@ def test_saved_empty_state(client):
     assert '<ul class="jf-list">' not in page
 
 
-def test_saved_js_knows_applied_today(client):
-    assert '"applied_today": "Applied today"' in client.get("/saved", headers=ME).text
+def saved_sections(client: TestClient) -> list[tuple[str, list[str]]]:
+    """Saved's groups: each heading's text and its rows' titles, top to bottom."""
+    soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
+    sections = []
+    for section in soup.select("section.saved-group"):
+        heading = section.select_one("h2.saved-group__title")
+        assert heading is not None
+        titles = [a.get_text(strip=True) for a in section.select(".jf-row__title a")]
+        sections.append((heading.get_text(" ", strip=True), titles))
+    return sections
+
+
+def test_saved_has_two_headed_groups(tmp_path):
+    db_path = tmp_path / "three.db"
+    make_db(db_path, "Open", "Applied early", "Applied late")
+    client = TestClient(create_app(web_settings(db_path)))
+    for posting_id in (1, 2, 3):
+        swipe(client, posting_id)
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-20T10:00:00+02:00'"
+        " WHERE posting_id = 2"
+    )
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-22T10:00:00+02:00'"
+        " WHERE posting_id = 3"
+    )
+    conn.commit()
+    conn.close()
+    assert saved_sections(client) == [
+        ("Saved 1", ["Open"]),
+        ("Applied 2", ["Applied late", "Applied early"]),
+    ]
+
+
+def test_saved_leaves_out_an_empty_group(client):
+    swipe(client, 1)
+    assert [heading for heading, _ in saved_sections(client)] == ["Saved 1"]
+
+
+def test_saved_groups_speak_hungarian(client, db_path):
+    swipe(client, 1)
+    swipe(client, 2)
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "UPDATE decisions SET applied_at = '2026-10-20T10:00:00+02:00'"
+        " WHERE posting_id = 2"
+    )
+    conn.commit()
+    conn.close()
+    client.post("/api/settings", json={"language": "hu"}, headers=JSON)
+    headings = [heading for heading, _ in saved_sections(client)]
+    assert headings == ["Mentve 1", "Jelentkeztél 1"]
 
 
 def test_mark_applied_sets_date(client, db_path):

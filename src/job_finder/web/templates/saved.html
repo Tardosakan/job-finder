@@ -7,8 +7,14 @@
    hand (docs/plan-add-job.md) may have no link, and has Edit and Remove. #}
 <a class="jf-btn jf-btn--tonal saved-add" href="/saved/add">{{ icon("add") }}{{ t("saved.add") }}</a>
 {% if jobs %}
-<ul class="jf-list"{% if cvs.values() | selectattr("stage", "in", ["queued", "working"]) | list %} data-cv-poll{% endif %}{% if readings.values() | select("in", ["queued", "working"]) | list %} data-read-poll{% endif %}>
-{% for job in jobs %}
+{# Two headed groups, as on Android: not applied yet (newest saved first), then
+   Applied (newest applied first); an empty one is left out (display.saved_groups). #}
+<div class="saved-groups"{% if cvs.values() | selectattr("stage", "in", ["queued", "working"]) | list %} data-cv-poll{% endif %}{% if readings.values() | select("in", ["queued", "working"]) | list %} data-read-poll{% endif %}>
+{% for group in groups %}
+<section class="saved-group">
+<h2 class="saved-group__title">{% if group.name == "applied" %}{{ t("saved.group_applied") }}{% else %}{{ t("saved.group_saved") }}{% endif %} <span class="saved-group__count">{{ group.rows | length }}</span></h2>
+<ul class="jf-list">
+{% for job in group.rows %}
 {% set s = saved_row(job) %}
 {% set cv = cvs[job.decision_id] %}
 {% set reading = readings.get(job.decision_id) %}
@@ -68,6 +74,9 @@
 </li>
 {% endfor %}
 </ul>
+</section>
+{% endfor %}
+</div>
 {% else %}
 <div class="jf-empty">
   {{ icon("bookmark") }}
