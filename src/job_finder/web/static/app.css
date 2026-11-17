@@ -254,7 +254,9 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf .jf-switch a[aria-current] { background: var(--primary-container); color: var(--on-primary-container); }
 .jf-switch .jf-icon { font-size: 18px; }
 .jf-switch > :focus-visible { outline-offset: -4px; }
-.feed-view { padding: 0 var(--space-4) var(--space-2); max-width: 40rem; margin: 0 auto; }
+/* Centred in both views: in Cards the page is a flex column (the item shrinks and
+   centres), in List a block (it would sit on the left). */
+.feed-view { display: flex; justify-content: center; padding: 0 var(--space-4) var(--space-2); max-width: 40rem; margin: 0 auto; }
 
 /* ---- Empty state -------------------------------------------------------- */
 .jf-empty {

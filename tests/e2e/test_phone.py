@@ -111,3 +111,15 @@ def test_mark_applied_moves_the_row_to_applied(phone: Page) -> None:
     expect(phone.locator(".saved-group .jf-row__title")).to_contain_text(
         ["Linux rendszergazda"]
     )
+
+
+def test_the_view_switch_stays_put_in_list(phone: Page) -> None:
+    # The author, 2026-11-17: in List the Cards | List switch jumped to the left.
+    def switch_x() -> float:
+        box = phone.locator(".feed-view .jf-switch").bounding_box()
+        assert box is not None
+        return box["x"]
+
+    in_cards = switch_x()
+    phone.goto("/?view=list")
+    assert abs(switch_x() - in_cards) < 1

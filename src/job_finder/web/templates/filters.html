@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block head %}<script src="{{ static_url("filters.js") }}" defer></script>{% endblock %}
+{# Opened from Me (the Feed no longer links it), so Back goes there, as Settings'. #}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/me" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
 {% block title %}{{ t("filters.title") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}

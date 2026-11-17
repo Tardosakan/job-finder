@@ -18,9 +18,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Just done, deployed:** Part 3 step 3: Saved split into Saved and Applied, List's 4 s
   "Liked · Undo" message, an added job's own detail page
   (`docs/superpowers/plans/2026-11-17-web-saved-applied.md`); checked on the phone.
-- **Fixing now (the author's phone check):** the Cards | List switch jumps to the left in
-  List; the Filters icon still on the Feed's top bar (Android has it only in Me);
-  Settings' "Master CV" heading looks like a second master CV.
+- **Fixed, pushed, not deployed yet (the author's phone check):** the Cards | List switch
+  stays centred in List; Filters only from Me (Back goes to Me); Settings' card is
+  "CVs for jobs", not "Master CV". Deploy: the short update, no migration.
 - **Next:** a plan for Part 3 step 4: the master CV one language at a time.
 - **To check:** top up the API credit; then `job-finder usage --days 1` on the Asus shows
   `extract_batch` rows and a Sonnet `cv_tailor` row; the 07:00 cost message in Discord;

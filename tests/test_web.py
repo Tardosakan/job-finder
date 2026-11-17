@@ -299,10 +299,11 @@ def test_no_tab_bar_the_feed_is_home(client):
     feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
     assert feed.select_one("nav") is None
     actions = feed.select("body > header.jf-topbar > a")
-    assert [a["href"] for a in actions] == ["/saved", "/filters", "/me"]
+    # Filters lives in Me, as on Android (the author, 2026-11-17).
+    assert [a["href"] for a in actions] == ["/saved", "/me"]
     assert actions[0]["aria-label"] == "Saved"
     assert client.get("/hidden", headers=ME).status_code == 404
-    for path in ("/saved", "/filters", "/me"):
+    for path in ("/saved", "/me"):
         soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
         back = soup.select_one("header.jf-topbar > a:first-child")
         assert back is not None and back["href"] == "/", path
@@ -473,6 +474,21 @@ def test_me_links_settings_and_keeps_only_the_theme(client):
     for hook in ("data-cv-after-like", "data-pay-choice", "data-language-choice"):
         assert soup.select_one(f"[{hook}]") is None
     assert soup.select("[data-theme-choice]")
+
+
+def test_filters_back_goes_to_me(client):
+    # Opened from Me (the Feed no longer links it), so Back goes there, as Settings'.
+    soup = BeautifulSoup(client.get("/filters", headers=ME).text, "html.parser")
+    back = soup.select_one("header.jf-topbar > a:first-child")
+    assert back is not None and back["href"] == "/me"
+
+
+def test_settings_cv_card_is_not_called_master_cv(client):
+    # "Master CV" is the CV page's name (Me); this card is about the CVs for jobs.
+    soup = BeautifulSoup(client.get("/settings", headers=ME).text, "html.parser")
+    headings = [h.get_text(strip=True) for h in soup.select("main h2")]
+    assert "Master CV" not in headings
+    assert "CVs for jobs" in headings
 
 
 def test_settings_back_goes_to_me(client):
@@ -1219,10 +1235,12 @@ def test_filters_hidden_count_leaves_out_running_run_and_decided_jobs(tmp_path):
     assert "0 jobs hidden right now" in filters_soup(client).get_text()
 
 
-def test_filters_reached_from_feed_and_me(client):
-    for path in ("/", "/me"):
-        soup = BeautifulSoup(client.get(path, headers=ME).text, "html.parser")
-        assert soup.select_one('main a[href="/filters"], header a[href="/filters"]')
+def test_filters_reached_from_me_not_the_feeds_top_bar(client):
+    # As on Android (the author, 2026-11-17); an empty Feed still offers "Check filters".
+    me = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
+    assert me.select_one('main a[href="/filters"]') is not None
+    feed = BeautifulSoup(client.get("/", headers=ME).text, "html.parser")
+    assert feed.select_one('header a[href="/filters"]') is None
     assert client.get("/filters").status_code == 403
 
 

@@ -4,8 +4,8 @@
 <script src="{{ static_url("prefs.js") }}" defer></script>
 {% if view == "cards" %}<script src="{{ static_url("swipe.js") }}" defer></script>{% else %}<script src="{{ static_url("list.js") }}" defer></script>{% endif %}{% endblock %}
 {% block title %}{{ t("nav.feed") }}{% if result %}<span class="jf-topbar__sub" data-to-decide="{{ result.visible | length }}">{{ tn("feed.to_decide", result.visible | length) }}</span>{% endif %}{% endblock %}
-{% block actions %}<a class="jf-btn jf-btn--icon" href="/saved" aria-label="{{ t("nav.saved") }}">{{ icon("bookmark") }}</a>
-<a class="jf-btn jf-btn--icon" href="/filters" aria-label="{{ t("filters.title") }}">{{ icon("tune") }}</a>{% endblock %}
+{# Filters lives in Me, as on Android. #}
+{% block actions %}<a class="jf-btn jf-btn--icon" href="/saved" aria-label="{{ t("nav.saved") }}">{{ icon("bookmark") }}</a>{% endblock %}
 {# Cards | List on its own row: the top bar is full (docs/design/README.md). #}
 {% block above_status %}{% if result and result.visible %}
 <div class="feed-view">
