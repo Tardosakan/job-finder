@@ -69,13 +69,14 @@ from job_finder.db.searches import (
 )
 from job_finder.enrich import EnrichReport, run_enrich
 from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
+from job_finder.health import Problem
 from job_finder.http import PoliteFetcher, make_client
 from job_finder.job_moves import apply_move, plan_moves, unlisted_job_types
 from job_finder.jobs import JOBS_TOML, load_jobs
 from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
-from job_finder.pacing import night_interval, pace
+from job_finder.pacing import night_interval, night_late_s, pace
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
@@ -542,6 +543,22 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 else settings.request_interval
             )
             log.info("%d search pages, %.1f s apart", requests, interval)
+            notes = []
+            late = (
+                night_late_s(requests, _now(), floor=settings.request_interval)
+                if args.night
+                else 0.0
+            )
+            if late > 0:
+                # The searches still run (politely) but crowd the ad pages and the AI
+                # before 07:00: fewer pages per job, or a longer night.
+                notes.append(
+                    Problem(
+                        "warning",
+                        f"The night's {requests} search pages end after 05:30, about"
+                        f" {max(1, round(late / 60))} min late: fewer jobs or pages would fit.",
+                    )
+                )
             pace(sources, interval)
             try:
                 report = run_collect(
@@ -552,6 +569,7 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                     terms=terms,
                     rules=rules,
                     owners=owners,
+                    notes=notes,
                 )
             finally:
                 pace(sources, None)

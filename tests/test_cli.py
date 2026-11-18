@@ -1227,6 +1227,25 @@ def test_collect_spreads_the_night_and_reads_at_the_floor(tmp_path, monkeypatch)
     assert source._fetcher.slowed is None  # back to the floor for the ad pages
 
 
+def test_a_night_that_does_not_fit_warns(tmp_path, monkeypatch, capsys):
+    # 05:29: two pages at the 5 s floor still fit; at 05:30 they end late, a warning
+    # (it reaches Discord and `job-finder runs`).
+    from datetime import datetime, timedelta, timezone
+
+    late = datetime(2026, 11, 19, 5, 30, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: late)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    capsys.readouterr()
+    cli.main(
+        ["collect", "--no-enrich", "--night"],
+        settings=s,
+        sources={"profession": PacedSource(1)},
+    )
+    out = capsys.readouterr().out
+    assert "[warning] The night's 2 search pages end after 05:30" in out
+
+
 def test_collect_by_hand_never_waits(tmp_path, monkeypatch):
     from datetime import datetime, timedelta, timezone
 

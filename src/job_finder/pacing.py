@@ -25,6 +25,17 @@ def night_interval(
     return max(floor, left / requests)
 
 
+def night_late_s(
+    requests: int, now: datetime, *, until: time = SEARCHES_END, floor: float = FLOOR_S
+) -> float:
+    """How many seconds after `until` the `requests` end at the floor; 0 when they fit
+    (night_interval then spreads them)."""
+    if requests <= 0:
+        return 0.0
+    end = datetime.combine(now.date(), until, tzinfo=now.tzinfo)
+    return max(0.0, requests * floor - (end - now).total_seconds())
+
+
 def pace(sources: Mapping[str, Any], interval: float | None) -> None:
     """Spaces PACED_HOST's requests `interval` apart on every fetcher the sources share
     (each source keeps its PoliteFetcher as `_fetcher`; a source without one is left
