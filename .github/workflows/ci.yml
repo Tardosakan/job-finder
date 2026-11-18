@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build -t job-finder:ci .
       # The image starts as compose.yaml runs it (read-only, no capabilities), creates
@@ -88,7 +88,7 @@ jobs:
         # webkit runs as an iPhone (tests/e2e/conftest.py): the testers' phones.
         browser: [chromium, webkit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
