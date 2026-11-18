@@ -11,36 +11,25 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-18 evening, the job list merged; three branches waiting)
+## Where we are (2026-11-18 night, the job list deployed; the app still to install)
 
-- **Live:** unchanged, server `88d33c7` (schema 20) on the Asus (rollback `a19332f`).
-  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: `docs/history.md`.
-- **Merged, NOT deployed:** one job list in My searches (server `main` `0eda7a5`, schema
-  21; Android `main` `a3fecf7`; design `docs/superpowers/specs/2026-11-18-job-list-design.md`,
-  plan `docs/superpowers/plans/2026-11-18-job-list.md`). Fresh review done, its 4
-  important findings fixed (feed speed with 15 jobs, loose names, found-by spares −8
-  only, backup at 00:30).
-- **Deploy it (the author):** server and app the same day; reinstall the units (backup
-  00:30, `collect --night` 01:00); `job-finder jobs migrate` (read the dry run: disabled
-  searches, any hand-written `role_families` file), then `--apply`. Expect one re-read of
-  the open ads (the family hash leaves the prompt version).
-- **Branches waiting for my merge** (each reviewed by a fresh reviewer, fixes in, pushed):
-  server `feat/engineering-notes` (worktree `../job-finder-eng`: pip-audit + Dependabot,
-  4 vulnerable packages upgraded incl. pypdf 6→7, nosniff + Referrer-Policy, JSON logs,
-  `job-finder restore-drill` + monthly timer + `docs/restore.md`); server
-  `feat/prompt-caching` (worktree `../job-finder-cache`: 1 h cache mark on the ad
-  reader's system prompt, migration 0022, cache tokens priced everywhere; after a live
-  run `job-finder usage --days 1` should show reads > writes); Android
-  `feat/motion-shimmer` (shimmer placeholders, the title flying Feed → detail; check a
-  long title on the phone). Both server branches touch `cli.py`: merge one, rebase the other.
-- **Next (the author):** the iPhone check (Add to Home Screen, notch, no zoom on a field,
-  Open PDF → Done, the photo picker); top up the API credit, then the 3c fact checks
+- **Live:** server `6d2b599` (schema 22) on the Asus (rollback `88d33c7` + the backup
+  `job-finder-2026-11-18.db`): the job list, prompt caching (checked: reads > writes, about
+  $0.00023 per ad), the engineering notes (restore drill OK). `jobs migrate --apply` done.
+  New Anthropic key in `.env` (the old one gave 401). App on the phone: still `f7a551d`.
+  Details: `docs/history.md`.
+- **Pushed, not on the Asus:** `b249119` ("operations" alone is no job; no schema change,
+  `git pull` + restart web is enough).
+- **Next (the author):** install Android `main` `d4d8193` on the phone (the job list +
+  shimmer + the title flying Feed → detail; check a long title); the morning after,
+  `job-finder runs` should show the night run `ok`; the iPhone check (Add to Home Screen,
+  notch, no zoom on a field, Open PDF → Done, the photo picker); the 3c fact checks
   (`job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, checks for two
   non-IT ads); raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15).
 - **Then:** testers (IT after the iPhone check, others after the 3c checks).
 - **Cost ideas left:** trimming the ad text (needs the fact checks).
-- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
-  now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch, about
+  $0.00023 with the batch and caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
   swiping is free.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
   Also mine, no code: results in the master CV.

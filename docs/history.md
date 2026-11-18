@@ -4,6 +4,85 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — The job list, prompt caching and the engineering notes deployed
+
+- **Merged:** server `feat/engineering-notes` and `feat/prompt-caching` into `main`
+  (`6d2b599`; no conflicts, 2554 tests, e2e 49, performance 2); Android
+  `feat/motion-shimmer` into `main` (`d4d8193`, checks clean).
+- **Deployed:** server `6d2b599` (schema 20 → 22) on the Asus (rollback `88d33c7` with
+  the backup `job-finder-2026-11-18.db` taken first). Units reinstalled (backup 00:30,
+  `collect --night` 01:02, the new restore-drill timer, 1st of the month 00:45). The
+  restore drill by hand: OK, every count equal to the live DB.
+- **`jobs migrate --apply`:** the default account's keywords and job types became 8
+  picked jobs; the old Filters groups "software development", "data / data analysis",
+  "network" matched nothing and were dropped; "IT operations" also picked "operations
+  manager" (fixed in `b249119`: "operations" alone is a generic word). The author fixed
+  the list on the phone.
+- **API key:** runs #37 (low credit) and #38 (HTTP 401) failed in the AI step; a new key
+  in `.env`, then `enrich` runs #40 and #41 ok. Caching checked live: cache reads 18,110
+  vs writes 3,622; about $0.00023 per ad read.
+
+## 2026-11-18 — Where we are (the job list merged; three branches waiting)
+
+- **Live:** unchanged, server `88d33c7` (schema 20) on the Asus (rollback `a19332f`).
+  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: `docs/history.md`.
+- **Merged, NOT deployed:** one job list in My searches (server `main` `0eda7a5`, schema
+  21; Android `main` `a3fecf7`; design `docs/superpowers/specs/2026-11-18-job-list-design.md`,
+  plan `docs/superpowers/plans/2026-11-18-job-list.md`). Fresh review done, its 4
+  important findings fixed (feed speed with 15 jobs, loose names, found-by spares −8
+  only, backup at 00:30).
+- **Deploy it (the author):** server and app the same day; reinstall the units (backup
+  00:30, `collect --night` 01:00); `job-finder jobs migrate` (read the dry run: disabled
+  searches, any hand-written `role_families` file), then `--apply`. Expect one re-read of
+  the open ads (the family hash leaves the prompt version).
+- **Branches waiting for my merge** (each reviewed by a fresh reviewer, fixes in, pushed):
+  server `feat/engineering-notes` (worktree `../job-finder-eng`: pip-audit + Dependabot,
+  4 vulnerable packages upgraded incl. pypdf 6→7, nosniff + Referrer-Policy, JSON logs,
+  `job-finder restore-drill` + monthly timer + `docs/restore.md`); server
+  `feat/prompt-caching` (worktree `../job-finder-cache`: 1 h cache mark on the ad
+  reader's system prompt, migration 0022, cache tokens priced everywhere; after a live
+  run `job-finder usage --days 1` should show reads > writes); Android
+  `feat/motion-shimmer` (shimmer placeholders, the title flying Feed → detail; check a
+  long title on the phone). Both server branches touch `cli.py`: merge one, rebase the other.
+- **Next (the author):** the iPhone check (Add to Home Screen, notch, no zoom on a field,
+  Open PDF → Done, the photo picker); top up the API credit, then the 3c fact checks
+  (`job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, checks for two
+  non-IT ads); raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15).
+- **Then:** testers (IT after the iPhone check, others after the 3c checks).
+- **Cost ideas left:** trimming the ad text (needs the fact checks).
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
+  now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
+  swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile (needs the phone); 13's (5)–(9)
+  and the README checklist; the CI audit on a weekly schedule.
+- Deferred minors from the job list: `job-finder show` ranks without `found_by`; no
+  warning when the night's pages don't fit by 05:30; `pace()` slows every source on the
+  shared fetcher; `jobs migrate` takes disabled searches and doesn't warn about a
+  `role_families` file; no test of two accounts sharing a keyword; the double +3/−8
+  until migrate runs.
+- Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
+  "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
+  a field loses focus after a refused save (the iPhone keyboard closes), "more than one
+  rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
+  every field allows 60 characters (server: 80 for a place, 40 for a language); from
+  Saved/Applied: a failed List save hides the earlier decision's message, the per-account
+  detail test checks only the fallback title, Saved's group and row headings are both
+  `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
+  side padding; from the CV: contact/summary save field by field (a refused second field
+  leaves the first saved), "nothing changed" compares with the page as loaded. From the
+  iPhone design: My searches (web and app) keeps a chip after a 404 remove, its cap
+  check isn't under `BEGIN IMMEDIATE`, disabled CLI searches count toward the 5; a block
+  on one keyword still stops the whole source; Discord alerts don't set
+  `allowed_mentions`; the photo JPEG loop steps once below 0.3, no redraw when the crop
+  dialog resizes, a failed encode says "offline"; "too long" on Add counts UTF-16
+  units; a tap in the card's left 24 px doesn't open it; the zoom test misses the CV
+  edit, tailored CV and Saved heading pages; `ai.py`'s version comment stops at v5,
+  `docs/usage.md` doesn't list `qualifications_*`; on Android 8–12 notifications use
+  the phone's language; Android's "added" line stays after a later refusal; the AppCompat
+  DayNight theme makes the paste toolbar follow the phone's dark mode.
+
 ## 2026-11-18 — Where we are (the iPhone design built and deployed)
 
 - **Live:** server `88d33c7` (schema 20) on the Asus (rollback `a19332f`, same schema).
