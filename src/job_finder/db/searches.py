@@ -8,10 +8,8 @@ from datetime import datetime
 DEFAULT_PROFILE = "default"
 MAX_PAGES_LIMIT = 5
 
-# My searches on the web (the iPhone design, Part 3b): profession.hu forbids scraping
-# (ÁSZF VI.1), so what testers can add stays small. The CLI keeps 1-5 pages.
-MAX_ACCOUNT_SEARCHES = 5
-MAX_ACCOUNT_PAGES = 2
+# A job list name becomes a profession.hu keyword: it must fit this (tests/test_jobs.py).
+# What an account may pick is the job list's cap (db/jobs.py MAX_ACCOUNT_JOBS).
 MAX_KEYWORD_CHARS = 60
 # What a job title needs ("C# fejlesztő", "UX/UI", "R&D", ".NET") and nothing a site's
 # firewall reads as an attack: a blocked keyword stops the source for the whole run.
