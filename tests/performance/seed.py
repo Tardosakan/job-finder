@@ -11,9 +11,11 @@ from pathlib import Path
 
 from job_finder.db import open_db
 from job_finder.db.accounts import set_login
+from job_finder.db.jobs import MAX_ACCOUNT_JOBS, set_jobs
 from job_finder.db.postings import upsert_cards
 from job_finder.db.preferences import replace_preferences
 from job_finder.db.searches import ensure_default_profile
+from job_finder.jobs import load_jobs
 from job_finder.rank.prefs import Keywords, Preference
 from job_finder.sources.base import JobCard
 
@@ -60,6 +62,8 @@ def seed_jobs(path: Path, count: int) -> None:
         profile_id = ensure_default_profile(conn)
         set_login(conn, "default", LOGIN)
         replace_preferences(conn, profile_id, PREFS)
+        # The most an account may pick: the +3 / -8 job rules run for every job.
+        set_jobs(conn, profile_id, list(load_jobs())[:MAX_ACCOUNT_JOBS])
         upsert_cards(
             conn,
             (_job(n) for n in range(1, count + 1)),

@@ -682,9 +682,13 @@ def test_my_job_by_the_ais_job_title():
     assert rank(job(title="Kolléga", ai=ai), SYSADMIN).score == 3
 
 
-def test_my_job_by_the_keyword_that_found_it():
+def test_found_by_my_jobs_keyword_only_spares_the_push_down():
+    # Spec call 5a: an ad your own search found never gets the -8; it isn't +3 either,
+    # since profession.hu's search is full text (a broad name finds much).
     view = replace(job(title="Kolléga"), found_by=frozenset({"sysadmin"}))
-    assert rank(view, SYSADMIN).score == 3
+    ranking = rank(view, SYSADMIN)
+    assert ranking.score == 0
+    assert reasons(ranking) == []
 
 
 def test_not_my_job_is_pushed_down_eight():

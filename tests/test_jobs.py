@@ -3,11 +3,14 @@
 import re
 from collections import Counter
 
+import pytest
+
 from job_finder.db.searches import MAX_KEYWORD_CHARS, plain_keyword
 from job_finder.geo import fold
 from job_finder.jobs import (
     GENERIC_WORDS,
     job_name,
+    jobs_in,
     load_jobs,
     match_text,
     matches,
@@ -90,3 +93,46 @@ def test_short_words_do_not_catch_other_jobs():
         e.id for e in match_text("Leányvállalat vezető")
     ]
     assert "paramedic" not in [e.id for e in match_text("Mentor program")]
+
+
+def test_jobs_in_agrees_with_matches():
+    # The feed's fast path gives what matches() gives, for every list job.
+    ids = list(load_jobs())
+    titles = [
+        "Rendszergazdát keresünk",
+        "RENDSZERGAZDA (Linux)",
+        "Senior IT support munkatárs",
+        "Könyvelő / bérszámfejtő",
+        "Munkatárs",
+        "rendszer üzemeltetés",
+        "Hálózati rendszergazda",
+        "Pék",
+        "Péksütemény eladó",
+    ]
+    for title in titles:
+        fast = [e.id for e in jobs_in(ids, title)]
+        slow = [e.id for e in load_jobs().values() if matches(e, title)]
+        assert fast == slow, title
+
+
+@pytest.mark.parametrize(
+    ("title", "not_this"),
+    [
+        # Common words in Hungarian titles that once matched a job by a loose name.
+        ("Pénztáros (6 órás)", "goldsmith"),
+        ("Takarító 4 órás munkaidőben", "goldsmith"),
+        ("Windows Server üzemeltető", "waiter"),
+        ("Salesforce fejlesztő", "sales-representative"),
+        ("Szabolcs megyei raktáros", "seamstress"),
+        ("Remote Java developer", "home-office-job"),
+        ("Pilot projekt vezető", "pilot"),
+        ("JavaScript fejlesztő", "java-developer"),
+    ],
+)
+def test_loose_words_match_no_job(title, not_this):
+    assert not_this not in [e.id for e in match_text(title)]
+
+
+def test_java_still_matches_java():
+    assert "java-developer" in [e.id for e in match_text("Senior Java fejlesztő")]
+    assert "pilot" in [e.id for e in match_text("Airline pilot (B737)")]

@@ -1,9 +1,9 @@
 [Unit]
-Description=Back up the job-finder database every morning, before the 07:00 collect
+Description=Back up the job-finder database every night, before the 01:00 collect
 
 [Timer]
-OnCalendar=*-*-* 06:30:00
-# If the laptop was off at 06:30, back up as soon as it is back on.
+OnCalendar=*-*-* 00:30:00
+# If the machine was off at 00:30, back up as soon as it is back on.
 Persistent=true
 
 [Install]

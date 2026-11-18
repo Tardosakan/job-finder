@@ -83,7 +83,7 @@ job = [
 { id = "cashier-finance", field = "finance", hu = "pénztáros", en = "cashier", also = ["pénztárkezelő"] },
 
 # --- Sales ----------------------------------------------------------------------------
-{ id = "sales-representative", field = "sales", hu = "értékesítő", en = "sales representative", also = ["üzletkötő", "sales", "értékesítési munkatárs"] },
+{ id = "sales-representative", field = "sales", hu = "értékesítő", en = "sales representative", also = ["üzletkötő", "értékesítési munkatárs"] },
 { id = "key-account-manager", field = "sales", hu = "kulcsügyfél menedzser", en = "key account manager", also = ["KAM", "account manager", "ügyfélkapcsolati menedzser"] },
 { id = "sales-manager", field = "sales", hu = "értékesítési vezető", en = "sales manager", also = ["kereskedelmi vezető", "sales director"] },
 { id = "area-sales-manager", field = "sales", hu = "területi képviselő", en = "area sales manager", also = ["területi értékesítő", "kereskedelmi képviselő", "regional sales"] },
@@ -187,7 +187,7 @@ job = [
 { id = "train-driver", field = "driving", hu = "mozdonyvezető", en = "train driver", also = ["vasúti", "villamosvezető", "tram driver"] },
 { id = "machine-operator-heavy", field = "driving", hu = "munkagépkezelő", en = "heavy equipment operator", also = ["gépkezelő", "darukezelő", "crane operator", "kotrógépkezelő"] },
 { id = "postal-worker", field = "driving", hu = "postai kézbesítő", en = "postal worker", also = ["postás", "levélkézbesítő"] },
-{ id = "pilot", field = "driving", hu = "pilóta", en = "pilot", also = ["légiutas-kísérő", "flight attendant", "repülőgép"] },
+{ id = "pilot", field = "driving", hu = "pilóta", en = "airline pilot", also = ["légiutas-kísérő", "flight attendant"] },
 
 # --- Manufacturing --------------------------------------------------------------------
 { id = "production-worker", field = "manufacturing", hu = "betanított munkás", en = "production worker", also = ["összeszerelő", "gyártósori", "operátor gyártás", "assembler"] },
@@ -202,7 +202,7 @@ job = [
 { id = "maintenance-technician", field = "manufacturing", hu = "karbantartó", en = "maintenance technician", also = ["karbantartó szerelő", "karbantartó villanyszerelő", "maintenance"] },
 { id = "process-engineer", field = "manufacturing", hu = "folyamatmérnök", en = "process engineer", also = ["technológus", "gyártástechnológus", "manufacturing engineer"] },
 { id = "food-production", field = "manufacturing", hu = "élelmiszeripari dolgozó", en = "food production worker", also = ["húsipari", "élelmiszer-ipari", "konzervgyári"] },
-{ id = "seamstress", field = "manufacturing", hu = "varrónő", en = "seamstress", also = ["varró", "szabó", "tailor", "textilipari"] },
+{ id = "seamstress", field = "manufacturing", hu = "varrónő", en = "seamstress", also = ["varró", "tailor"] },
 { id = "printer", field = "manufacturing", hu = "nyomdász", en = "printer", also = ["nyomdai gépmester", "print operator"] },
 { id = "lab-technician-industry", field = "manufacturing", hu = "vegyész technikus", en = "chemical technician", also = ["vegyipari", "laboratory analyst"] },
 
@@ -248,7 +248,7 @@ job = [
 { id = "gardener", field = "trades", hu = "kertész", en = "gardener", also = ["parkgondozó", "kertépítő", "landscaper"] },
 { id = "elevator-technician", field = "trades", hu = "liftszerelő", en = "elevator technician", also = ["felvonószerelő"] },
 { id = "appliance-repairer", field = "trades", hu = "műszerész", en = "service technician", also = ["háztartási gépszerelő", "elektroműszerész"] },
-{ id = "goldsmith", field = "trades", hu = "ötvös", en = "goldsmith", also = ["ékszerész", "órás"] },
+{ id = "goldsmith", field = "trades", hu = "ötvös", en = "goldsmith", also = ["ékszerész"] },
 { id = "upholsterer", field = "trades", hu = "kárpitos", en = "upholsterer" },
 { id = "blacksmith", field = "trades", hu = "kovács", en = "blacksmith" },
 { id = "cleaner-industrial", field = "trades", hu = "ipari alpinista", en = "rope access technician" },
@@ -256,7 +256,7 @@ job = [
 # --- Hospitality and food -------------------------------------------------------------
 { id = "chef", field = "hospitality", hu = "szakács", en = "chef", also = ["séf", "cook", "főszakács"] },
 { id = "kitchen-assistant", field = "hospitality", hu = "konyhai kisegítő", en = "kitchen assistant", also = ["konyhai dolgozó", "mosogató", "dishwasher"] },
-{ id = "waiter", field = "hospitality", hu = "pincér", en = "waiter", also = ["felszolgáló", "waitress", "server"] },
+{ id = "waiter", field = "hospitality", hu = "pincér", en = "waiter", also = ["felszolgáló", "waitress"] },
 { id = "bartender", field = "hospitality", hu = "pultos", en = "bartender", also = ["mixer", "barista", "csapos"] },
 { id = "baker", field = "hospitality", hu = "pék", en = "baker", also = ["sütőipari", "péksegéd"] },
 { id = "pastry-chef", field = "hospitality", hu = "cukrász", en = "pastry chef", also = ["cukrászsegéd", "confectioner"] },
@@ -355,7 +355,6 @@ job = [
 { id = "student-job", field = "general", hu = "diákmunka", en = "student job", also = ["diák", "student", "nyári munka"] },
 { id = "internship", field = "general", hu = "gyakornoki program", en = "internship", also = ["szakmai gyakorlat", "gyakornoki", "graduate program", "pályakezdő program"] },
 { id = "part-time-job", field = "general", hu = "részmunkaidős állás", en = "part time job", also = ["részmunkaidő", "part time", "mellékállás"] },
-{ id = "home-office-job", field = "general", hu = "otthoni munka", en = "remote job", also = ["home office", "távmunka", "remote"] },
 { id = "unskilled-worker", field = "general", hu = "segédmunka", en = "unskilled worker", also = ["betanított", "fizikai munka", "kisegítő munka"] },
 { id = "promoter", field = "general", hu = "promóter", en = "promoter", also = ["hostess", "szórólapozó", "kóstoltató"] },
 { id = "mystery-shopper", field = "general", hu = "próbavásárló", en = "mystery shopper" },

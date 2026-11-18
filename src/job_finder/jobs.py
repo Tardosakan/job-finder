@@ -52,6 +52,10 @@ GENERIC_WORDS = frozenset(
     }
 )
 
+# Name words that match only whole, never with an ending: "java" must not match
+# "javascript".
+WHOLE_WORDS = frozenset({"java"})
+
 _WORD = re.compile(r"[0-9a-z+#]+")
 
 
@@ -87,9 +91,14 @@ def job_name(entry: JobEntry, language: str) -> str:
     return entry.hu if language == "hu" else entry.en
 
 
+@cache
+def _keywords(entry: JobEntry) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(normalise_keyword(n) for n in entry.names))
+
+
 def search_keywords(entry: JobEntry) -> list[str]:
     """What profession.hu is searched for: every name, tidied, each once."""
-    return list(dict.fromkeys(normalise_keyword(n) for n in entry.names))
+    return list(_keywords(entry))
 
 
 def _words(text: str) -> list[str]:
@@ -102,7 +111,7 @@ def _name_words(name: str) -> tuple[str, ...]:
 
 
 def _word_in(word: str, text_words: list[str]) -> bool:
-    if len(word) >= MIN_PREFIX:
+    if len(word) >= MIN_PREFIX and word not in WHOLE_WORDS:
         return any(w.startswith(word) for w in text_words)
     return word in text_words
 
@@ -123,6 +132,64 @@ def matches(entry: JobEntry, *texts: str) -> bool:
         if any(_name_matches(n, text_words) for n in entry.names):
             return True
     return False
+
+
+def _keys(text: str) -> tuple[frozenset[str], frozenset[str]]:
+    """A text's words, and every start of its words at least MIN_PREFIX long: a name
+    word is in the text when it is one of the words (short) or of the starts (long)."""
+    words = _words(text)
+    starts = {w[:n] for w in words for n in range(MIN_PREFIX, len(w) + 1)}
+    return frozenset(words), frozenset(starts)
+
+
+def _name_in(name: str, keys: tuple[frozenset[str], frozenset[str]]) -> bool:
+    words, starts = keys
+    name_words = _name_words(name)
+    return bool(name_words) and all(
+        (w in starts) if len(w) >= MIN_PREFIX and w not in WHOLE_WORDS else (w in words)
+        for w in name_words
+    )
+
+
+@cache
+def _first_word_index(ids: tuple[str, ...]) -> dict[str, tuple[tuple[int, str], ...]]:
+    """The names of the jobs among `ids`, by their first word: (position in `ids`,
+    name). A text can only hold a name whose first word it holds."""
+    known = load_jobs()
+    index: dict[str, list[tuple[int, str]]] = {}
+    for position, job_id in enumerate(ids):
+        entry = known.get(job_id)
+        for name in entry.names if entry else ():
+            words = _name_words(name)
+            if words:
+                index.setdefault(words[0], []).append((position, name))
+    return {k: tuple(v) for k, v in index.items()}
+
+
+def jobs_in(ids: Iterable[str], *texts: str) -> list[JobEntry]:
+    """The jobs among `ids` (unknown ones left out) that any of `texts` holds, as
+    matches(); fast, since the feed asks this for every ad: only names whose first
+    word the text holds are checked."""
+    picked = tuple(ids)
+    index = _first_word_index(picked)
+    found: set[int] = set()
+    for text in texts:
+        if not text:
+            continue
+        keys = _keys(text)
+        words, starts = keys
+        for first in index.keys() & (words | starts):
+            for position, name in index[first]:
+                if position not in found and _name_in(name, keys):
+                    found.add(position)
+    known = load_jobs()
+    return [known[picked[p]] for p in sorted(found)]
+
+
+def keyword_jobs(ids: Iterable[str], keywords: frozenset[str]) -> bool:
+    """True when one of the jobs among `ids` has a search keyword in `keywords`."""
+    known = load_jobs()
+    return any(not keywords.isdisjoint(_keywords(known[i])) for i in ids if i in known)
 
 
 def match_text(text: str) -> list[JobEntry]:

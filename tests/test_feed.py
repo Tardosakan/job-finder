@@ -195,7 +195,7 @@ def test_current_rankings_as_of_the_given_day(db):
     assert (swiped[1].score, later[1].score) == (0, -1)
 
 
-def test_an_ad_found_by_my_jobs_keyword_is_my_job(db):
+def test_an_ad_found_by_my_jobs_keyword_is_not_pushed_down(db):
     from job_finder.db.jobs import record_keywords
     from job_finder.rank.feed import active_job
     from job_finder.rank.form import job_preferences
@@ -206,8 +206,8 @@ def test_an_ad_found_by_my_jobs_keyword_is_my_job(db):
     prefs = job_preferences(("system-administrator",))
     feed = ranked_jobs(db, profile, prefs, now=NOW)
     assert [(j.view.title, j.ranking.score) for j in feed.visible] == [
-        ("Kolléga", 3),
+        ("Kolléga", 0),
         ("Könyvelő", -8),
     ]
     one = active_job(db, 1, prefs, now=NOW)
-    assert one is not None and one.ranking.score == 3
+    assert one is not None and one.ranking.score == 0

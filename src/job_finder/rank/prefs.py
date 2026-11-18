@@ -107,15 +107,16 @@ class AdAge:
 @dataclass(frozen=True)
 class MyJobs:
     """Matches an ad that is one of these list jobs (`job_finder.jobs` ids): its title or
-    the AI's job title holds one of a job's names, or one of a job's search keywords
-    found it. Built live from the account's picked jobs, never stored."""
+    the AI's job title holds one of a job's names. Built live from the account's picked
+    jobs, never stored."""
 
     jobs: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class NotMyJobs:
-    """Matches an ad that is none of these list jobs (MyJobs' opposite)."""
+    """Matches an ad that is none of these list jobs and that none of their search
+    keywords found (spec call 5a: your own search's ads are never pushed down)."""
 
     jobs: tuple[str, ...]
 

@@ -51,6 +51,13 @@ def test_collect_at_matches_the_timer():
     assert SEARCHES_END.strftime("%H:%M") < COLLECT_AT
 
 
+def test_backup_runs_before_the_night_run():
+    # Each backup is the state from before that night's collect (01:00): a clean
+    # restore point, never a run half done.
+    on_calendar = unit("job-finder-backup.timer")["Timer"]["OnCalendar"]
+    assert on_calendar == "*-*-* 00:30:00"
+
+
 def test_worker_unit_is_hardened():
     parsed = unit("job-finder-worker.service")
     service = parsed["Service"]

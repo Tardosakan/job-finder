@@ -232,7 +232,7 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
   rotated; default folder `~/job-finder-backups`.
 - `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
-  06:30, `collect --night` at 01:00 (`pacing.py` spaces the profession.hu searches to end by
+  00:30, `collect --night` at 01:00 (`pacing.py` spaces the profession.hu searches to end by
   05:30, never closer than 5 s), `web` (always on, `127.0.0.1:8765`, one worker, no outbound
   network, writes only to `/srv/job-finder/data/`, which holds the DB) and `worker` (9b,
   always on, outbound only to Anthropic's published API addresses, writes only to
