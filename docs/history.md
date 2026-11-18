@@ -4,6 +4,64 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — Where we are (the iPhone design built and deployed)
+
+- **Live:** server `88d33c7` (schema 20) on the Asus (rollback `a19332f`, same schema).
+  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: the top of `docs/history.md`.
+- **Just done, deployed:** every part of the iPhone design
+  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`): 3 step 5 (photo crop,
+  Paste, View CV), 3b My searches (web + Android; at most 5 keywords, 1–2 pages, plain
+  job-title characters only), 3c ads read in any field (prompt `extract-v7`,
+  qualifications), 4 iOS Safari (WebKit as iPhone in CI, Home Screen meta, edge drags,
+  motion), 5 `docs/testers.md`, 6 Android in Hungarian + Language in Settings. Plans in
+  `docs/superpowers/plans/2026-11-17-*` and `2026-11-18-android-hu-en-searches.md`.
+  Checked on the phone: Language both ways (app, Feed, web), My searches, the web's crop.
+- **In progress (2026-11-18 night): one job list in My searches** (design
+  `docs/superpowers/specs/2026-11-18-job-list-design.md`, approved; plan
+  `docs/superpowers/plans/2026-11-18-job-list.md`, its "Progress" section says exactly
+  where to continue). Branch `feat/job-list`, pushed, not merged: Tasks 1–3 done, Task 4
+  committed unchecked. Continue there; don't deploy it before it is finished.
+- **Next (the author, 2026-11-18):** the iPhone check (Add to Home Screen, notch, no
+  zoom on a field, Open PDF → Done, the photo picker); top up the API credit, then the 3c
+  fact checks: `könyvelő` is already in My searches, so after a run with credit:
+  `job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, add checks for
+  two non-IT ads. If a hand-written preferences file is used on the Asus: add
+  `qualifications_required`/`_preferred` to its "my skills" `in` list and re-import.
+- **To check:** `job-finder usage --days 1` shows `extract_batch` rows and a Sonnet
+  `cv_tailor` row; the 07:00 cost message in Discord; raise the monthly cap
+  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come. Optional: WebKit tests
+  locally need `sudo uv run playwright install-deps webkit` once.
+- **Then:** testers can start (IT after the iPhone check, others after the 3c checks).
+- **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
+  not started.
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
+  now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
+  swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
+  flying into the detail, shimmer); 13 the engineering notes.
+- Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
+  "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
+  a field loses focus after a refused save (the iPhone keyboard closes), "more than one
+  rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
+  every field allows 60 characters (server: 80 for a place, 40 for a language); from
+  Saved/Applied: a failed List save hides the earlier decision's message, the per-account
+  detail test checks only the fallback title, Saved's group and row headings are both
+  `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
+  side padding; from the CV: contact/summary save field by field (a refused second field
+  leaves the first saved), "nothing changed" compares with the page as loaded. From the
+  iPhone design: My searches (web and app) keeps a chip after a 404 remove, its cap
+  check isn't under `BEGIN IMMEDIATE`, disabled CLI searches count toward the 5; a block
+  on one keyword still stops the whole source; Discord alerts don't set
+  `allowed_mentions`; the photo JPEG loop steps once below 0.3, no redraw when the crop
+  dialog resizes, a failed encode says "offline"; "too long" on Add counts UTF-16
+  units; a tap in the card's left 24 px doesn't open it; the zoom test misses the CV
+  edit, tailored CV and Saved heading pages; `ai.py`'s version comment stops at v5,
+  `docs/usage.md` doesn't list `qualifications_*`; on Android 8–12 notifications use
+  the phone's language; Android's "added" line stays after a later refusal; the AppCompat
+  DayNight theme makes the paste toolbar follow the phone's dark mode.
+
 ## 2026-11-17 — Where we are (Part 3 step 4 built)
 
 - **Live:** server `a19332f` (schema 20) on the Asus (rollback `0e55b28`, same schema).

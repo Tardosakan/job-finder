@@ -11,43 +11,46 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-18, the iPhone design built and deployed)
+## Where we are (2026-11-18 evening, the job list merged; three branches waiting)
 
-- **Live:** server `88d33c7` (schema 20) on the Asus (rollback `a19332f`, same schema).
-  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: the top of `docs/history.md`.
-- **Just done, deployed:** every part of the iPhone design
-  (`docs/superpowers/specs/2026-11-17-web-ios-parity-design.md`): 3 step 5 (photo crop,
-  Paste, View CV), 3b My searches (web + Android; at most 5 keywords, 1–2 pages, plain
-  job-title characters only), 3c ads read in any field (prompt `extract-v7`,
-  qualifications), 4 iOS Safari (WebKit as iPhone in CI, Home Screen meta, edge drags,
-  motion), 5 `docs/testers.md`, 6 Android in Hungarian + Language in Settings. Plans in
-  `docs/superpowers/plans/2026-11-17-*` and `2026-11-18-android-hu-en-searches.md`.
-  Checked on the phone: Language both ways (app, Feed, web), My searches, the web's crop.
-- **In progress (2026-11-18 night): one job list in My searches** (design
-  `docs/superpowers/specs/2026-11-18-job-list-design.md`, approved; plan
-  `docs/superpowers/plans/2026-11-18-job-list.md`, its "Progress" section says exactly
-  where to continue). Branch `feat/job-list`, pushed, not merged: Tasks 1–3 done, Task 4
-  committed unchecked. Continue there; don't deploy it before it is finished.
-- **Next (the author, 2026-11-18):** the iPhone check (Add to Home Screen, notch, no
-  zoom on a field, Open PDF → Done, the photo picker); top up the API credit, then the 3c
-  fact checks: `könyvelő` is already in My searches, so after a run with credit:
-  `job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, add checks for
-  two non-IT ads. If a hand-written preferences file is used on the Asus: add
-  `qualifications_required`/`_preferred` to its "my skills" `in` list and re-import.
-- **To check:** `job-finder usage --days 1` shows `extract_batch` rows and a Sonnet
-  `cv_tailor` row; the 07:00 cost message in Discord; raise the monthly cap
-  (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15) before testers come. Optional: WebKit tests
-  locally need `sudo uv run playwright install-deps webkit` once.
-- **Then:** testers can start (IT after the iPhone check, others after the 3c checks).
-- **Cost ideas left** (from the 6 cost cuts): prompt caching and trimming the ad text;
-  not started.
+- **Live:** unchanged, server `88d33c7` (schema 20) on the Asus (rollback `a19332f`).
+  App `main` `f7a551d` on the phone (rollback `4e8720e`). Details: `docs/history.md`.
+- **Merged, NOT deployed:** one job list in My searches (server `main` `0eda7a5`, schema
+  21; Android `main` `a3fecf7`; design `docs/superpowers/specs/2026-11-18-job-list-design.md`,
+  plan `docs/superpowers/plans/2026-11-18-job-list.md`). Fresh review done, its 4
+  important findings fixed (feed speed with 15 jobs, loose names, found-by spares −8
+  only, backup at 00:30).
+- **Deploy it (the author):** server and app the same day; reinstall the units (backup
+  00:30, `collect --night` 01:00); `job-finder jobs migrate` (read the dry run: disabled
+  searches, any hand-written `role_families` file), then `--apply`. Expect one re-read of
+  the open ads (the family hash leaves the prompt version).
+- **Branches waiting for my merge** (each reviewed by a fresh reviewer, fixes in, pushed):
+  server `feat/engineering-notes` (worktree `../job-finder-eng`: pip-audit + Dependabot,
+  4 vulnerable packages upgraded incl. pypdf 6→7, nosniff + Referrer-Policy, JSON logs,
+  `job-finder restore-drill` + monthly timer + `docs/restore.md`); server
+  `feat/prompt-caching` (worktree `../job-finder-cache`: 1 h cache mark on the ad
+  reader's system prompt, migration 0022, cache tokens priced everywhere; after a live
+  run `job-finder usage --days 1` should show reads > writes); Android
+  `feat/motion-shimmer` (shimmer placeholders, the title flying Feed → detail; check a
+  long title on the phone). Both server branches touch `cli.py`: merge one, rebase the other.
+- **Next (the author):** the iPhone check (Add to Home Screen, notch, no zoom on a field,
+  Open PDF → Done, the photo picker); top up the API credit, then the 3c fact checks
+  (`job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, checks for two
+  non-IT ads); raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15).
+- **Then:** testers (IT after the iPhone check, others after the 3c checks).
+- **Cost ideas left:** trimming the ad text (needs the fact checks).
 - **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch (about half
   now), a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
   swiping is free.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
   Also mine, no code: results in the master CV.
-- **Later (`docs/roadmap.md` §8):** the baseline profile, 12's other leftovers (the title
-  flying into the detail, shimmer); 13 the engineering notes.
+- **Later (`docs/roadmap.md` §8):** the baseline profile (needs the phone); 13's (5)–(9)
+  and the README checklist; the CI audit on a weekly schedule.
+- Deferred minors from the job list: `job-finder show` ranks without `found_by`; no
+  warning when the night's pages don't fit by 05:30; `pace()` slows every source on the
+  shared fetcher; `jobs migrate` takes disabled searches and doesn't warn about a
+  `role_families` file; no test of two accounts sharing a keyword; the double +3/−8
+  until migrate runs.
 - Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
   "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
   a field loses focus after a refused save (the iPhone keyboard closes), "more than one
