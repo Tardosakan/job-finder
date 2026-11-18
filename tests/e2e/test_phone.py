@@ -4,6 +4,8 @@ Each test starts the real server (conftest.py), opens Chromium at phone size, an
 what a person does: looks at the feed, swipes a card, opens Saved, taps a card.
 """
 
+import itertools
+
 from playwright.sync_api import Locator, Page, expect
 
 TOP_CARD = ".jf-stack .jf-card"  # the card on top of the stack (detail.js, top())
@@ -259,10 +261,30 @@ def test_card_behind_never_shrinks_on_a_decision(phone: Page) -> None:
     for step in range(1, 11):
         phone.mouse.move(x + box["width"] * 0.06 * step, y)
     phone.wait_for_timeout(100)
-    phone.mouse.up()
-    phone.wait_for_timeout(100)
+    # Read the scale every frame while the top card flies out: a slow browser may
+    # still be growing the card behind, but it must never shrink.
     watched = phone.locator("[data-watch]")
-    assert watched.evaluate(SCALE) >= 0.99
+    watched.evaluate(
+        """card => {
+            const scales = (window.__scales = []);
+            const t0 = performance.now();
+            const tick = () => {
+                scales.push(new DOMMatrix(getComputedStyle(card).transform).a);
+                if (performance.now() - t0 < 600) requestAnimationFrame(tick);
+            };
+            tick();
+        }"""
+    )
+    phone.mouse.up()
+    phone.wait_for_timeout(700)
+    scales = phone.evaluate("window.__scales")
+    assert len(scales) > 1
+    assert all(b >= a - 0.002 for a, b in itertools.pairwise(scales)), scales
+    phone.wait_for_function(
+        "() => new DOMMatrix(getComputedStyle("
+        "document.querySelector('[data-watch]')).transform).a >= 0.99",
+        timeout=2000,
+    )
 
 
 def test_rows_do_not_ease_in_again_on_a_reload(phone: Page) -> None:
