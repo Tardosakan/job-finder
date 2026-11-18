@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
           enable-cache: true
@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
       # Exactly the packages uv.lock pins (not the project itself, not pip-audit's own),
@@ -89,7 +89,7 @@ jobs:
         browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
           enable-cache: true
@@ -114,7 +114,7 @@ jobs:
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
           enable-cache: true
