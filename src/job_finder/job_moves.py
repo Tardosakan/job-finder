@@ -11,9 +11,10 @@ from datetime import datetime
 
 from job_finder.db.accounts import list_accounts
 from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs, set_jobs
-from job_finder.db.preferences import get_form, save_form
+from job_finder.db.preferences import get_form, list_preferences, save_form
 from job_finder.db.searches import list_searches
 from job_finder.jobs import jobs_for
+from job_finder.rank.prefs import RoleFamilies
 
 # Only profession.hu keywords become jobs (My searches' one site); a search on another
 # source is left as it is.
@@ -31,14 +32,20 @@ class AccountMove:
     jobs: tuple[str, ...]  # the account's jobs afterwards (those picked first)
     search_ids: tuple[int, ...]  # the saved searches removed
     clears_form: bool  # the form has job types to clear
+    # Enabled role_families rules (an imported preferences file): their +3/-8 stays
+    # next to the picked jobs' own, so the author removes them by hand.
+    family_rules: tuple[str, ...] = ()
 
 
 def plan_moves(conn: sqlite3.Connection) -> list[AccountMove]:
     """Every account with something to move; changes nothing."""
     moves = []
     for account in list_accounts(conn):
+        # A search switched off is not a job the account wants: left as it is.
         searches = [
-            s for s in list_searches(conn, account.id) if s.source == MOVED_SOURCE
+            s
+            for s in list_searches(conn, account.id)
+            if s.source == MOVED_SOURCE and s.enabled
         ]
         form, _ = get_form(conn, account.id)
         form_types = form.job_types if form else ()
@@ -66,6 +73,11 @@ def plan_moves(conn: sqlite3.Connection) -> list[AccountMove]:
                 tuple(jobs),
                 tuple(s.id for s in searches),
                 bool(form_types),
+                tuple(
+                    p.label
+                    for p in list_preferences(conn, account.id, enabled_only=True)
+                    if isinstance(p.match, RoleFamilies)
+                ),
             )
         )
     return moves

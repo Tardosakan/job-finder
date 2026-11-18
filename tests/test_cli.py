@@ -1307,6 +1307,35 @@ def test_jobs_migrate_apply_moves_everything(tmp_path, capsys):
     assert _state(s, "anna")[0] == ["accountant", "helpdesk"]
 
 
+def test_jobs_migrate_leaves_a_disabled_search_alone(tmp_path, capsys):
+    # A search switched off by hand is not a job the account wants: not moved, kept.
+    from job_finder.db import open_db
+
+    s = _migrate_db(tmp_path, capsys)
+    conn = open_db(s.db_path)
+    conn.execute(
+        "UPDATE saved_searches SET enabled = 0 WHERE keyword = 'rendszergazda'"
+    )
+    conn.commit()
+    conn.close()
+    assert cli.main(["jobs", "migrate"], settings=s) == 0
+    assert "rendszergazda" not in capsys.readouterr().out
+    assert cli.main(["jobs", "migrate", "--apply"], settings=s) == 0
+    assert _state(s, "default")[:2] == ([], ["rendszergazda"])
+
+
+def test_jobs_migrate_warns_about_a_job_type_rule(tmp_path, capsys):
+    # An imported role_families rule keeps its +3/-8 next to the picked jobs' own.
+    s = _migrate_db(tmp_path, capsys)
+    prefs = tmp_path / "families.toml"
+    prefs.write_text(FAMILIES_TOML, encoding="utf-8")
+    cli.main(["prefs", "import", str(prefs)], settings=s)
+    capsys.readouterr()
+    assert cli.main(["jobs", "migrate"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert 'default: still has the job type rule "my job type"' in out
+
+
 def test_jobs_with_only_limit_still_lists_recent_jobs(tmp_path, capsys):
     s = collected(tmp_path, capsys)
     assert cli.main(["jobs", "--limit", "5"], settings=s) == 0

@@ -774,6 +774,11 @@ def _jobs_migrate(args, conn: sqlite3.Connection, settings: Settings, sources) -
         if move.removed:
             print(f"  removed: {', '.join(move.removed)}")
         print(f"  jobs afterwards: {', '.join(known[i].en for i in move.jobs) or '-'}")
+        for label in move.family_rules:
+            print(
+                f'{move.name}: still has the job type rule "{label}": its +3/-8 adds to'
+                " the picked jobs'; turn it off with `job-finder prefs disable`"
+            )
     if not args.apply:
         print("Dry run: nothing changed. Add --apply to move them.")
         return 0
