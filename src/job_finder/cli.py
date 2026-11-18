@@ -496,7 +496,9 @@ def _search_remove(args, conn: sqlite3.Connection, settings: Settings, sources) 
 
 
 def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    configure_logging(settings.log_dir, verbose=args.verbose)
+    configure_logging(
+        settings.log_dir, verbose=args.verbose, log_format=settings.log_format
+    )
     client = make_client()
     try:
         off: set[str] = set()
@@ -578,7 +580,9 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
 
 
 def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
-    configure_logging(settings.log_dir, verbose=args.verbose)
+    configure_logging(
+        settings.log_dir, verbose=args.verbose, log_format=settings.log_format
+    )
     client = make_client()
     try:
         if sources is None:
