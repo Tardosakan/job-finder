@@ -557,6 +557,7 @@ def create_app(settings: Settings) -> FastAPI:
                 request,
                 "saved_job.html",
                 conn,
+                posting_id=posting_id,
                 c=card_info(job, pay_period(conn, profile_id)),
                 d=detail_info(job),
             )

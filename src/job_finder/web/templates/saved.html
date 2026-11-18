@@ -18,7 +18,7 @@
 {% set s = saved_row(job) %}
 {% set cv = cvs[job.decision_id] %}
 {% set reading = readings.get(job.decision_id) %}
-<li class="jf-row saved-row" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
+<li class="jf-row saved-row" id="saved-{{ job.posting_id }}" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
   <span class="jf-score jf-score--sm" data-sign="{{ s.sign }}">{{ s.score }}</span>
   <div class="jf-row__body">
     {% if job.added %}

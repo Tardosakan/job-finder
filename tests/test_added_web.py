@@ -370,7 +370,10 @@ def test_added_job_detail_page(client):
     soup = BeautifulSoup(response.text, "html.parser")
     title = soup.select_one("h2.jf-detail__title")
     assert title is not None and title.get_text(strip=True) == "Added job"
-    assert soup.select_one('header a[href="/saved"]') is not None
+    # Back lands on the job's own row in Saved, not at the top of the page.
+    back = f'header a[href="/saved#saved-{posting_id}"]'
+    assert soup.select_one(back) is not None
+    assert _saved_html(client).select_one(f"#saved-{posting_id}") is not None
     assert soup.select_one("[data-decide]") is None  # no decision bar from Saved
     open_ad = soup.select_one("a.detail-link")
     assert open_ad is not None and open_ad["href"] == "https://example.com/job"

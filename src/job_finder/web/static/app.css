@@ -616,6 +616,8 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
 .jf-topbar--nav { padding-left: var(--space-1); }
 .jf-topbar--nav .jf-topbar__title { font-size: 18px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jf-detail__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-4) var(--space-5); }
+/* An added job's detail is a page: <main> already gives the side padding. */
+.saved-job .jf-detail__body { padding-inline: 0; }
 .jf-detail__head { display: flex; flex-direction: column; gap: var(--space-4); padding-bottom: var(--space-5); }
 .jf-detail__scoreline { display: flex; align-items: flex-end; gap: var(--space-3); }
 .jf-detail__scorelabel { padding-bottom: 4px; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
@@ -832,3 +834,5 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
 .searches__suggestions li + li { border-top: 1px solid var(--hairline); }
 .searches__suggestions li:hover, .searches__suggestions li[aria-selected="true"] { background: var(--surface-high); }
 .searches__suggestions small { color: var(--ink-muted); }
+/* Back from an added job lands on its row (#saved-<id>), clear of the sticky header. */
+.saved-row { scroll-margin-top: 80px; }
