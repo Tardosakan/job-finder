@@ -17,7 +17,7 @@
 >   - ~~(c) An `OnFailure=` unit that sends a Discord alert when either service fails, which also covers failures before Python starts (e.g. uv can't run).~~ **Done:** `job-finder-alert@.service` (plain curl); install and test in B10.
 >   - (d) Extra low-risk hardening (`ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictRealtime`, etc.), tested on the dev PC first and then with one manual run of each service on the Asus.
 
-**Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user `tardos`. A daily collect runs at 07:00, a daily database backup runs before it, and the Asus becomes the only copy that collects.
+**Goal:** job-finder runs unattended on the Asus (Linux Mint, also runs Pi-hole) as the normal user `tardos`. A daily collect runs at 07:00, a daily database backup runs before it (since 2026-11-18: backup 00:30, `collect --night` 01:00; the times below are the original ones), and the Asus becomes the only copy that collects.
 
 **Two parts:**
 - **Part A (dev PC, Claude builds, tested):** a `job-finder backup` command and its own systemd timer. Copying a live SQLite file in WAL mode can give a broken copy, so the backup uses SQLite's online backup API, as the manual backups so far did.
@@ -67,7 +67,7 @@ Nothing else reads `~`, `$HOME` or `XDG_*` (checked with grep over `src/`). The 
 | Database | `/srv/job-finder/data/job-finder.db` (git-ignored), absolute path in `.env`. Until phase 7 it was `/srv/job-finder/job-finder.db`; it moved into its own folder so the web unit can write the DB and nothing else |
 | Logs | `/srv/job-finder/logs/job-finder.log` (rotated at 1 MB, 5 kept) plus the systemd journal: `journalctl -u job-finder` |
 | Backups | `/srv/job-finder-backups/job-finder-YYYY-MM-DD.db`, 14 days kept, outside the repo so a `git clean` can never touch them |
-| Backup time | 06:30, before the 07:00 collect: each backup holds the state from before that morning's run |
+| Backup time | 06:30 (00:30 since 2026-11-18), before the collect (07:00, now 01:00): each backup holds the state from before that morning's run |
 | Units | System units in `/etc/systemd/system` with `User=tardos`, hardened: `NoNewPrivileges`, `ProtectHome`, `ProtectSystem=strict` with `ReadWritePaths` for the project, backup and uv folders, `PrivateTmp`. The web unit (phase 7) is stricter: it writes only to `/srv/job-finder/data` and has no outbound network (`IPAddressDeny=any`, `IPAddressAllow=localhost`). |
 | Phone access | Tailscale on the Asus (`--accept-dns=false`, so Pi-hole keeps its resolver) and the phone. `tailscale serve` publishes the loopback app with HTTPS on the tailnet only. Never a router port, never `tailscale funnel`. |
 | Secrets | `.env` typed on the Asus (`chmod 600`), never copied over the network. Not encrypted on disk (accepted risk, see above). |
@@ -96,7 +96,7 @@ def backup_database(conn: sqlite3.Connection, backup_dir: Path, *, today: date, 
 - Checks the copy with `PRAGMA quick_check`; anything other than `ok` raises `BackupError`.
 - Rotation keeps the `keep` newest files that match `job-finder-YYYY-MM-DD.db` and never touches other files in the folder.
 - CLI `job-finder backup [--dir PATH] [--keep N]` prints `Backup: <path> (<size>); removed <n> old`. On failure it exits 1 and, when `DISCORD_WEBHOOK_URL` is set, sends a Discord alert, because a failed backup must not be silent (design anti-goal).
-- Units: `job-finder-backup.service` (oneshot, `Nice=10`) and `job-finder-backup.timer` (`OnCalendar=*-*-* 06:30:00`, `Persistent=true`). Part A built them as user units; after B0 they became system units (see "Why not ~").
+- Units: `job-finder-backup.service` (oneshot, `Nice=10`) and `job-finder-backup.timer` (`OnCalendar=*-*-* 06:30:00`, `Persistent=true`; 00:30 since 2026-11-18). Part A built them as user units; after B0 they became system units (see "Why not ~").
 
 **Tests:**
 - `test_backup_creates_dated_copy_with_the_data`
@@ -248,7 +248,7 @@ $ sudo systemctl enable --now job-finder-restore-drill.timer        # monthly, d
 $ systemctl list-timers 'job-finder*'
 $ systemd-analyze security job-finder.service | tail -1            # hardening score, lower is better
 ```
-Expect no output from `verify`, two timers with their next runs at 06:30 and 07:00–07:10, and an exposure score of about 8.3 (a plain unit with only `User=` scores 9.0; measured with systemd 259 on the dev PC). The score counts many settings this plan doesn't use. The ones it does use are the ones that matter here: no `~`, a read-only system, no privilege gain. No linger: system timers run whether or not anyone is logged in.
+Expect no output from `verify`, three timers with their next runs at 00:30 (backup), 01:00–01:10 (collect) and the 1st of the month at 00:45 (restore drill), and an exposure score of about 8.3 (a plain unit with only `User=` scores 9.0; measured with systemd 259 on the dev PC). The score counts many settings this plan doesn't use. The ones it does use are the ones that matter here: no `~`, a read-only system, no privilege gain. No linger: system timers run whether or not anyone is logged in.
 
 ### B8. First runs by hand
 ```bash
@@ -362,7 +362,7 @@ Updating uv itself: rerun the B3 install line with the new version number (`uv s
 
 ## Review Focus
 
-1. **Laptop sleep:** if the lid or idle settings suspend the Asus, the 07:00 run waits until it wakes (`Persistent=true`). Pi-hole already needs it awake, but check the lid setting if runs come late.
+1. **Laptop sleep:** if the lid or idle settings suspend the Asus, the night run (01:00) waits until it wakes (`Persistent=true`). Pi-hole already needs it awake, but check the lid setting if runs come late.
 2. **Backups are on the same disk.** That protects against a bad run or a broken file, not a dead disk. Later: copy `/srv/job-finder-backups` to another machine now and then.
 3. **Pi-hole blocking an API domain** would make every morning fail with a network error. B0 checks this.
 4. **A second database:** any `job-finder` command run before B6 creates an empty `job-finder.db`. B6 checks for this before moving the real one in.

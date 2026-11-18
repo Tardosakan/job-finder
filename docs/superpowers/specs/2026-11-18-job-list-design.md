@@ -1,7 +1,13 @@
 # One job list: My searches is where you say what work you want — Design
 
-Date: 2026-11-18. Status: approved by the author (2026-11-18); built on `feat/job-list`
-(server and Android), not yet merged or deployed.
+Date: 2026-11-18. Status: approved by the author (2026-11-18); built, merged and
+deployed on 2026-11-18 (server `6d2b599`, Android `d4d8193`).
+
+**Built differently from this design** (the plan, `docs/superpowers/plans/2026-11-18-job-list.md`,
+is what runs): no `PROMPT_VERSION` bump (once `jobs migrate --apply` empties the forms'
+job types, the prompt sends no families and its version drops the family hash: one
+re-read); no new `job-finder-collect` timer: `job-finder.timer` moved to 01:00 and runs
+`collect --night`, whose searches end by 05:30, not 06:30.
 Changes the iPhone design's Part 3b (My searches) and the Filters form's Job types.
 
 ## Intent and the why
