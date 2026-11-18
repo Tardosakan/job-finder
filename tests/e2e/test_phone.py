@@ -56,6 +56,16 @@ def test_tap_opens_the_detail(phone: Page) -> None:
     expect(dialog).to_contain_text("Linux rendszergazda")
 
 
+def test_a_tap_at_the_left_edge_opens_it_too(phone: Page) -> None:
+    # A drag from the screen's left edge is left to iOS's back swipe; a tap there
+    # still opens the job.
+    card = phone.locator(TOP_CARD).first
+    box = card.bounding_box()
+    assert box is not None and box["x"] < 24
+    card.click(position={"x": 2, "y": box["height"] / 2})
+    expect(phone.get_by_role("dialog")).to_be_visible()
+
+
 def test_pay_switch_shows_at_once_and_is_kept(phone: Page) -> None:
     phone.goto("/settings")
     year = phone.locator('[data-pay-choice="year"]')
