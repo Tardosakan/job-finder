@@ -344,7 +344,7 @@ job = [
 
 # --- Management and consulting --------------------------------------------------------
 { id = "management-consultant", field = "management", hu = "tanácsadó", en = "management consultant", also = ["üzleti tanácsadó", "business consultant", "consultant"] },
-{ id = "operations-manager", field = "management", hu = "operatív vezető", en = "operations manager", also = ["operations", "működési vezető", "COO"] },
+{ id = "operations-manager", field = "management", hu = "operatív vezető", en = "operations manager", also = ["működési vezető", "COO"] },
 { id = "general-manager", field = "management", hu = "ügyvezető", en = "general manager", also = ["ügyvezető igazgató", "managing director", "CEO"] },
 { id = "team-leader", field = "management", hu = "csoportvezető", en = "team leader", also = ["team lead", "részlegvezető"] },
 { id = "branch-manager", field = "management", hu = "fiókvezető", en = "branch manager", also = ["telephelyvezető", "site leader"] },

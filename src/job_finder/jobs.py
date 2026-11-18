@@ -40,6 +40,7 @@ GENERIC_WORDS = frozenset(
         "kollega",
         "operator",
         "manager",
+        "operations",
         "menedzser",
         "vezeto",
         "koordinator",

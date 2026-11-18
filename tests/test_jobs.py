@@ -62,6 +62,14 @@ def test_multi_word_names_need_every_word():
 def test_generic_word_alone_matches_nothing():
     assert match_text("Munkatárs") == []
     assert match_text("Assistant") == []
+    assert match_text("Operations") == []
+
+
+def test_it_operations_is_a_sysadmin_not_a_manager():
+    # The live job list move matched "IT operations" to "operations manager" too.
+    ids = [e.id for e in match_text("system administration / IT operations")]
+    assert "system-administrator" in ids
+    assert "operations-manager" not in ids
 
 
 def test_suggest_prefix_any_language_and_accents():
