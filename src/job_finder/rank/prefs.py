@@ -104,8 +104,32 @@ class AdAge:
     steps: tuple[int, ...]
 
 
+@dataclass(frozen=True)
+class MyJobs:
+    """Matches an ad that is one of these list jobs (`job_finder.jobs` ids): its title or
+    the AI's job title holds one of a job's names, or one of a job's search keywords
+    found it. Built live from the account's picked jobs, never stored."""
+
+    jobs: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class NotMyJobs:
+    """Matches an ad that is none of these list jobs (MyJobs' opposite)."""
+
+    jobs: tuple[str, ...]
+
+
 Match = (
-    Keywords | FieldCheck | Languages | Area | RoleFamilies | RoleFamilyOther | AdAge
+    Keywords
+    | FieldCheck
+    | Languages
+    | Area
+    | RoleFamilies
+    | RoleFamilyOther
+    | AdAge
+    | MyJobs
+    | NotMyJobs
 )
 
 
@@ -420,6 +444,8 @@ def match_to_json(match: Match) -> str:
         RoleFamilies: "role_families",
         RoleFamilyOther: "role_family_other",
         AdAge: "ad_age",
+        MyJobs: "my_jobs",
+        NotMyJobs: "not_my_jobs",
     }
     fields = {
         name: list(value) if isinstance(value, tuple) else value
@@ -440,5 +466,7 @@ def match_from_json(text: str) -> Match:
         "role_families": RoleFamilies,
         "role_family_other": RoleFamilyOther,
         "ad_age": AdAge,
+        "my_jobs": MyJobs,
+        "not_my_jobs": NotMyJobs,
     }
     return cls[kind](**data)

@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from job_finder.db.decisions import decided_posting_ids
 from job_finder.db.extractions import latest_facts
+from job_finder.db.jobs import posting_keywords
 from job_finder.db.postings import active_postings, postings_with_ad
 from job_finder.db.preferences import enabled_preference_sets
 from job_finder.db.runs import running_runs
@@ -48,11 +49,21 @@ def ranked_jobs(
         conn, seen_since=now.date() - timedelta(days=seen_days), today=now.date()
     )
     read = families_read(conn)
+    found = posting_keywords(conn, (row["id"] for row in rows))
     for row in rows:  # newest first; the stable sort below keeps that within a score
         # A card-only score that changes minutes later would be a wrong swipe snapshot.
         if row["id"] in decided or row["first_run_id"] in in_progress:
             continue
-        jobs.append(_feed_job(conn, row, prefs, today=now.date(), families=read))
+        jobs.append(
+            _feed_job(
+                conn,
+                row,
+                prefs,
+                today=now.date(),
+                families=read,
+                found_by=found.get(row["id"], frozenset()),
+            )
+        )
     jobs.sort(key=lambda j: -j.ranking.score)
     return FeedResult(
         visible=[j for j in jobs if not j.ranking.hidden],
@@ -146,7 +157,12 @@ def _feed_job(
     *,
     today: date,
     families: Sequence[str],
+    found_by: frozenset[str] | None = None,
 ) -> FeedJob:
+    """found_by: the keywords that found the posting, when the caller read them for
+    many at once; otherwise read here."""
+    if found_by is None:
+        found_by = posting_keywords(conn, [row["id"]]).get(row["id"], frozenset())
     address = json.loads(row["detail_structured"] or "{}")
     view = job_view(
         row,
@@ -156,5 +172,6 @@ def _feed_job(
         today=today,
         page_posted_on=row["detail_posted_on"],
         families_read=families,
+        found_by=found_by,
     )
     return FeedJob(row, view, rank(view, prefs))

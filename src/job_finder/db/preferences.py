@@ -6,6 +6,7 @@ from datetime import datetime
 from importlib.resources import files
 
 from job_finder.cv.model import MasterCV, load_master
+from job_finder.db.jobs import picked_jobs
 from job_finder.rank.form import (
     FilterForm,
     FilterState,
@@ -13,6 +14,7 @@ from job_finder.rank.form import (
     form_from_json,
     form_preferences,
     form_to_json,
+    job_preferences,
 )
 from job_finder.rank.prefs import (
     Preference,
@@ -144,6 +146,7 @@ def account_preferences(conn: sqlite3.Connection, profile_id: int) -> list[Prefe
     """The enabled rows, and with a form and an approved CV also the CV's skill and
     education rules, worked out now (the CV may change after the form is saved)."""
     prefs = list_preferences(conn, profile_id, enabled_only=True)
+    prefs += job_preferences(picked_jobs(conn, profile_id))
     form, _ = get_form(conn, profile_id)
     if form is None:
         return prefs

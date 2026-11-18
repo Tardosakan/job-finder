@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any, Literal
 
 from job_finder.extract.facts import Facts, address_places, card_facts
+from job_finder.jobs import load_jobs, matches, search_keywords
 from job_finder.rank.match import find_terms, unglue
 from job_finder.rank.prefs import (
     Action,
@@ -18,6 +19,8 @@ from job_finder.rank.prefs import (
     Keywords,
     Languages,
     Match,
+    MyJobs,
+    NotMyJobs,
     Preference,
     RoleFamilies,
     RoleFamilyOther,
@@ -52,6 +55,9 @@ class JobView:
     # Straight-line km from the account's home (web only, never ranked on):
     # docs/plan-distance-sort.md. None: no home, remote, or no town found.
     distance_km: int | None = None
+    # The search keywords that found this posting (posting_keywords): one of a picked
+    # job's keywords makes it that job (MyJobs).
+    found_by: frozenset[str] = frozenset()
 
 
 def job_view(
@@ -63,6 +69,7 @@ def job_view(
     today: date | None = None,
     page_posted_on: str | None = None,
     families_read: Sequence[str] = (),
+    found_by: frozenset[str] = frozenset(),
 ) -> JobView:
     """posting is a postings row: its list columns are JSON text.
 
@@ -93,6 +100,7 @@ def job_view(
         first_seen=_day(_column(posting, "first_seen")),
         today=today,
         families_read=tuple(families_read),
+        found_by=found_by,
     )
 
 
@@ -242,6 +250,11 @@ def _evaluate(
         if not wanted:
             return (None, ())
         return _role_family(match, _seen_by(job, wanted), wanted)
+    if isinstance(match, MyJobs):
+        names = _my_jobs(job, match.jobs)
+        return bool(names), names
+    if isinstance(match, NotMyJobs):
+        return not _my_jobs(job, match.jobs), ()
     if isinstance(match, AdAge):
         age = _age(job)
         if age is None:
@@ -427,3 +440,18 @@ def _in_area(area: Area, job: JobView) -> bool | None:
         county_unknown = county_unknown or place.county is None
     # "Budaörs" with no county could well be in Pest: unknown, not outside.
     return None if county_unknown else False
+
+
+def _my_jobs(job: JobView, ids: Sequence[str]) -> tuple[str, ...]:
+    """The Hungarian names of the jobs among `ids` that `job` is (MyJobs)."""
+    jobs = load_jobs()
+    names: list[str] = []
+    for job_id in ids:
+        entry = jobs.get(job_id)
+        if entry is None:
+            continue
+        if matches(entry, job.title, job.facts.job_type) or (
+            job.found_by and not job.found_by.isdisjoint(search_keywords(entry))
+        ):
+            names.append(entry.hu)
+    return tuple(names)
