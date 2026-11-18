@@ -58,6 +58,25 @@ jobs:
       - name: pip-audit
         run: uvx pip-audit@2.10.1 -r audit-requirements.txt --no-deps --disable-pip
 
+  docker:
+    name: Docker image
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t job-finder:ci .
+      # The image starts as compose.yaml runs it (read-only, no capabilities), creates
+      # a database in its volume and lists the default account.
+      - name: Smoke test
+        run: |
+          flags="--rm --read-only --tmpfs /tmp --cap-drop ALL -v jf-data:/data"
+          docker run $flags job-finder:ci init
+          docker run $flags job-finder:ci account list | grep default
+      - name: Compose file is valid
+        run: TS_AUTHKEY=unused docker compose config --quiet
+
   e2e:
     name: End-to-end (${{ matrix.browser }})
     needs: checks

@@ -1,0 +1,7 @@
+# Only what the image needs goes to the build: never secrets, databases or local data.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+**/__pycache__
