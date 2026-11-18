@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Literal, Union, get_args, get_origin
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from job_finder.cv.checks import cv_flags
 from job_finder.cv.links import display_url
@@ -124,6 +124,12 @@ class ImportIn(BaseModel):
 class FieldIn(BaseModel):
     path: str
     value: str | list[str] | None
+
+
+class FieldsIn(BaseModel):
+    """Several fields of one CV (contact, summary), saved together or not at all."""
+
+    values: dict[str, str | list[str] | None] = Field(min_length=1)
 
 
 class PathIn(BaseModel):

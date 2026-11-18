@@ -162,6 +162,7 @@ from job_finder.web.cv import (
     CvStateOut,
     CvViewOut,
     FieldIn,
+    FieldsIn,
     ImportIn,
     ItemIn,
     PathIn,
@@ -1020,6 +1021,25 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(422, bad_value_text(exc)) from None
             if stored is None:
                 raise HTTPException(404, t("cv.error.no_cv"))
+            return cv_out(stored, today=today())
+
+    @app.post("/api/cv/{cv_id}/fields")
+    def cv_fields(request: Request, cv_id: int, change: FieldsIn) -> CvOut:
+        # The web's contact and summary pages: every changed field in one transaction,
+        # so a refused one (the HTTPException rolls back) leaves none of them saved.
+        now = datetime.now().astimezone()
+        with writing() as conn:
+            stored = None
+            for path, value in change.values.items():
+                try:
+                    stored = edit_field(
+                        conn, profile_of(request), cv_id, path, value, at=now
+                    )
+                except BadPath as exc:
+                    raise HTTPException(422, bad_value_text(exc)) from None
+                if stored is None:
+                    raise HTTPException(404, t("cv.error.no_cv"))
+            assert stored is not None  # FieldsIn has at least one field
             return cv_out(stored, today=today())
 
     @app.post("/api/cv/{cv_id}/item")
