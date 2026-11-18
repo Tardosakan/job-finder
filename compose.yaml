@@ -27,7 +27,14 @@ services:
       TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env (docs/docker.md)}
       TS_STATE_DIR: /var/lib/tailscale
       TS_SERVE_CONFIG: /serve/serve.json
-      TS_USERSPACE: "true"
+      # Kernel mode, not userspace: in userspace mode tailscaled forwards a tailnet
+      # connection to <node>:8765 on to 127.0.0.1:8765, past `tailscale serve`, and
+      # anyone in the tailnet could send their own Tailscale-User-Login. With a real
+      # tun device a socket bound to 127.0.0.1 can't be reached from the tailnet.
+      TS_USERSPACE: "false"
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
     volumes:
       - tailscale:/var/lib/tailscale
       - ./deploy/docker/serve.json:/serve/serve.json:ro

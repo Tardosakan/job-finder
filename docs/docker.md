@@ -6,7 +6,7 @@ containers copy the units' rules instead of loosening them:
 
 | Rule on the server | In `compose.yaml` |
 |---|---|
-| The web app listens on `127.0.0.1` only; `tailscale serve` is its one way in and adds the login header | `web` shares the `tailscale` container's network (`network_mode: service:tailscale`); no port is published to the host |
+| The web app listens on `127.0.0.1` only; `tailscale serve` is its one way in and adds the login header | `web` shares the `tailscale` container's network (`network_mode: service:tailscale`); no port is published to the host; Tailscale runs in kernel mode (`TS_USERSPACE: "false"`), because in userspace mode it would forward a tailnet connection to port 8765 on to the loopback, past `tailscale serve` |
 | `User=tardos`, `NoNewPrivileges=yes` | the image's `jobfinder` user (uid 10001), `no-new-privileges`, every Linux capability dropped |
 | `ProtectSystem=strict`, `ReadWritePaths=/srv/job-finder/data` | `read_only: true`; only the `data` volume and a `/tmp` in memory are writable |
 | Only the CLI migrates the database | the one-shot `init` service runs `job-finder init` before `web` and `worker` start |
@@ -14,7 +14,7 @@ containers copy the units' rules instead of loosening them:
 
 ## What you need
 
-- Docker with Compose v2.
+- Docker with Compose v2, on Linux (the Tailscale container needs `/dev/net/tun`).
 - A Tailscale account with [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https)
   turned on, and an [auth key](https://tailscale.com/kb/1085/auth-keys).
 - An Anthropic API key, for reading ads and making CVs (swiping works without it).
