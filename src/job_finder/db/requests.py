@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, cast
 
-from job_finder.config import price_of
+from job_finder.config import call_usd
 
 Kind = Literal[
     "cv_import",
@@ -219,7 +219,8 @@ def worker_spend_usd(conn: sqlite3.Connection, *, now: datetime) -> float:
     """What the worker's AI calls (purpose cv_*, filters_draft, job_read) cost this
     calendar month, estimated."""
     rows = conn.execute(
-        "SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_calls"
+        "SELECT model, sum(input_tokens), sum(output_tokens), sum(cache_write_tokens),"
+        " sum(cache_read_tokens) FROM ai_calls"
         " WHERE (purpose LIKE 'cv\\_%' ESCAPE '\\'"
         " OR purpose IN ('filters_draft', 'job_read'))"
         " AND substr(at, 1, 7) = ?"
@@ -234,7 +235,8 @@ def account_spend_usd(
 ) -> float:
     """What the account's AI calls cost on `now`'s local calendar day, estimated."""
     rows = conn.execute(
-        "SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_calls"
+        "SELECT model, sum(input_tokens), sum(output_tokens), sum(cache_write_tokens),"
+        " sum(cache_read_tokens) FROM ai_calls"
         " WHERE profile_id = ? AND substr(at, 1, 10) = ? GROUP BY model",
         (profile_id, now.date().isoformat()),
     ).fetchall()
@@ -242,12 +244,8 @@ def account_spend_usd(
 
 
 def _priced(rows: list[sqlite3.Row]) -> float:
-    """US dollars for (model, input tokens, output tokens) rows."""
-    total = 0.0
-    for model, input_tokens, output_tokens in rows:
-        per_in, per_out = price_of(model)
-        total += (input_tokens * per_in + output_tokens * per_out) / 1e6
-    return total
+    """US dollars for (model, input, output, cache write, cache read) token rows."""
+    return sum(call_usd(*row) for row in rows)
 
 
 def _request(row: sqlite3.Row) -> AiRequest:

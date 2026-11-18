@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -10,6 +10,37 @@ from job_finder.extract.ai import Usage
 def test_usd_haiku():
     # 3000 in × $0.10/M + 1000 out × $0.50/M
     assert usd("claude-haiku-5-5", 3000, 1000) == pytest.approx(0.0008)
+
+
+def test_usd_counts_cache_writes_and_reads():
+    # Haiku 5.5: a 1 h cache write is 2x input ($0.20/M), a read 0.1x ($0.01/M).
+    assert usd(
+        "claude-haiku-5-5", 0, 0, cache_write=1_000_000, cache_read=1_000_000
+    ) == pytest.approx(0.21)
+    # Opus 5.5 / Sonnet 5.5 read at 0.05x.
+    assert usd("claude-opus-5-5", 0, 0, cache_read=1_000_000) == pytest.approx(0.20)
+    # The batch discount halves the cache prices too.
+    assert usd(
+        "claude-haiku-5-5", 0, 0, cache_read=1_000_000, purpose="extract_batch"
+    ) == pytest.approx(0.005)
+
+
+def test_cache_tokens_reach_the_usage_rows_and_the_cost(db):
+    from job_finder.db.extractions import usage_rows
+
+    log_ai_call(
+        db,
+        run_id=None,
+        posting_id=None,
+        purpose="extract",
+        model="claude-haiku-5-5",
+        prompt_version="v",
+        outcome="ok",
+        usage=Usage(1000, 100, cache_write_tokens=700, cache_read_tokens=7000),
+        at=datetime(2026, 11, 18, 3, 0, tzinfo=UTC),
+    )
+    [row] = usage_rows(db, since="2026-11-18")
+    assert (row["cache_write_tokens"], row["cache_read_tokens"]) == (700, 7000)
 
 
 def test_unknown_model_counts_at_highest_price():
@@ -40,6 +71,8 @@ def test_csv_header():
         "failed",
         "input_tokens",
         "output_tokens",
+        "cache_write_tokens",
+        "cache_read_tokens",
         "usd",
     )
 

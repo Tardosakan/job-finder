@@ -273,3 +273,34 @@ def test_params_are_what_extract_sends():
     extractor = extractor_for(recorded("api_ok.json"), captured)
     extractor.extract(AD)
     assert captured[0] == json.loads(json.dumps(extractor.params(AD)))
+
+
+# ---- prompt caching: the system prompt is the same for every ad
+
+
+def test_the_system_prompt_is_cached_for_an_hour():
+    captured: list[dict[str, Any]] = []
+    extractor_for(recorded("api_ok.json"), captured).extract(AD)
+    [block] = captured[0]["system"]
+    assert block["text"] == SYSTEM_PROMPT
+    # 1 h: a batch's requests run in any order over up to an hour (5 min would miss).
+    assert block["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    # The ad itself is after the breakpoint: never written to the cache.
+    assert "cache_control" not in json.dumps(captured[0]["messages"])
+
+
+def test_cache_tokens_are_read_from_the_answer():
+    answer = recorded("api_ok.json")
+    answer["usage"] = {
+        "input_tokens": 1100,
+        "output_tokens": 350,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 700,
+    }
+    _, usage = extractor_for(answer).extract(AD)
+    assert usage == Usage(1100, 350, cache_write_tokens=0, cache_read_tokens=700)
+
+
+def test_an_answer_without_cache_fields_counts_zero():
+    _, usage = extractor_for(recorded("api_ok.json")).extract(AD)
+    assert (usage.cache_write_tokens, usage.cache_read_tokens) == (0, 0)

@@ -87,8 +87,8 @@ def log_ai_call(
 ) -> None:
     conn.execute(
         "INSERT INTO ai_calls (run_id, posting_id, purpose, model, prompt_version, outcome,"
-        " input_tokens, output_tokens, at, error, profile_id)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, at, error,"
+        " profile_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             run_id,
             posting_id,
@@ -98,6 +98,8 @@ def log_ai_call(
             outcome,
             usage.input_tokens,
             usage.output_tokens,
+            usage.cache_write_tokens,
+            usage.cache_read_tokens,
             at.isoformat(timespec="seconds"),
             error,
             profile_id,
@@ -115,7 +117,9 @@ def usage_rows(
     return conn.execute(
         "SELECT substr(at, 1, 10) AS day, purpose, model, count(*) AS calls,"
         " sum(outcome = 'error') AS failed,"
-        " sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens"
+        " sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens,"
+        " sum(cache_write_tokens) AS cache_write_tokens,"
+        " sum(cache_read_tokens) AS cache_read_tokens"
         " FROM ai_calls WHERE substr(at, 1, 10) >= ?"
         " AND (? IS NULL OR substr(at, 1, 10) < ?)"
         " GROUP BY day, purpose, model ORDER BY day DESC, purpose, model",

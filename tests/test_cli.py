@@ -6,6 +6,7 @@ from factories import card
 
 from job_finder import cli
 from job_finder.config import Settings
+from job_finder.costs import CSV_HEADER
 from job_finder.sources.base import AdDetail, SearchOutcome
 
 
@@ -334,14 +335,14 @@ def test_usage_sums_tokens(tmp_path, capsys):
     # 3000 in × $0.10/M + 1000 out × $0.50/M = $0.0008
     assert (
         "extract  claude-haiku-5-5  calls 2  failed 0  in 3,000  out 1,000"
-        "  ≈ $0.0008 (estimate)"
+        "  cache w/r 0/0  ≈ $0.0008 (estimate)"
     ) in out
     assert cli.main(["usage", "--csv"], settings=s) == 0
     lines = capsys.readouterr().out.splitlines()
     today = datetime.now().astimezone().date().isoformat()
     assert lines == [
-        "day,purpose,model,calls,failed,input_tokens,output_tokens,usd",
-        f"{today},extract,claude-haiku-5-5,2,0,3000,1000,0.0008",
+        ",".join(CSV_HEADER),
+        f"{today},extract,claude-haiku-5-5,2,0,3000,1000,0,0,0.0008",
     ]
 
 

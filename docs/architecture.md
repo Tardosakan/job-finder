@@ -145,7 +145,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses
   an alert email's text as the ad text (`origin = 'alert'`) for postings whose source
   fetches no pages (a page fetched later replaces it and its facts), extracts facts
-  (`db/extractions.py`, token use in `ai_calls`; from `collect` and `enrich` in one
+  (`db/extractions.py`, token use in `ai_calls`, cache writes and reads apart (schema
+  22; the system prompt carries a 1 h cache mark, `config.call_usd()` prices them);
+  from `collect` and `enrich` in one
   Message Batch at half price, `ClaudeExtractor.extract_batch()`, purpose
   `extract_batch`, waiting at most 30 min; an unusable batch answer gets one live retry;
   `enrich --live` reads one at a time) and adds its problems to the run

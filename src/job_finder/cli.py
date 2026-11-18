@@ -15,7 +15,7 @@ import httpx
 
 from job_finder.backup import BackupError, backup_database
 from job_finder.config import Settings, load_settings
-from job_finder.costs import CSV_HEADER, cost_message, usd
+from job_finder.costs import CSV_HEADER, cost_message, row_usd
 from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
@@ -1167,27 +1167,19 @@ def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(CSV_HEADER)
         for row in rows:
-            cost = usd(
-                row["model"],
-                row["input_tokens"],
-                row["output_tokens"],
-                purpose=row["purpose"],
-            )
+            cost = row_usd(row)
             writer.writerow([*(row[name] for name in CSV_HEADER[:-1]), f"{cost:.4f}"])
         return 0
     total = 0.0
     for row in rows:
-        cost = usd(
-            row["model"],
-            row["input_tokens"],
-            row["output_tokens"],
-            purpose=row["purpose"],
-        )
+        cost = row_usd(row)
         total += cost
         print(
             f"{row['day']}  {row['purpose']}  {row['model']}  calls {row['calls']}"
             f"  failed {row['failed']}  in {row['input_tokens']:,}"
-            f"  out {row['output_tokens']:,}  ≈ ${cost:.4f} (estimate)"
+            f"  out {row['output_tokens']:,}"
+            f"  cache w/r {row['cache_write_tokens']:,}/{row['cache_read_tokens']:,}"
+            f"  ≈ ${cost:.4f} (estimate)"
         )
     print(f"Total for the last {args.days} days ≈ ${total:.4f} (estimate)")
     return 0
