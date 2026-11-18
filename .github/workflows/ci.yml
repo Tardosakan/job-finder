@@ -36,6 +36,23 @@ jobs:
       - name: JavaScript syntax
         run: sh -c 'for f in src/job_finder/web/static/*.js; do node --check "$f" || exit 1; done'
 
+  audit:
+    name: Known vulnerabilities (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      # Exactly the packages uv.lock pins (not the project itself, not pip-audit's own),
+      # checked against the PyPI/OSV advisories. A hit fails the run: upgrade with
+      # `uv lock --upgrade-package <name>` and run the five checks.
+      - name: Export the locked packages
+        run: uv export --frozen --no-hashes --no-emit-project -o audit-requirements.txt
+      - name: pip-audit
+        run: uvx pip-audit@2.10.1 -r audit-requirements.txt --no-deps --disable-pip
+
   e2e:
     name: End-to-end (${{ matrix.browser }})
     needs: checks

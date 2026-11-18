@@ -230,9 +230,13 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   backup | web | worker`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old
   schema and a non-loopback `--host`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
-  rotated; default folder `~/job-finder-backups`.
+  rotated; default folder `~/job-finder-backups`. `restore_drill()` (`job-finder
+  restore-drill`, monthly timer): restores the newest backup into a temporary copy, full
+  integrity check, opens it with `open_db()`, counts rows (`docs/restore.md`).
+- `logging_setup.py` — the rotated file log; `JOB_FINDER_LOG_FORMAT=json` writes one JSON
+  object a line (`extra=` fields kept), stderr stays text.
 - `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
-  00:30, `collect --night` at 01:00 (`pacing.py` spaces the profession.hu searches to end by
+  00:30, `restore-drill` monthly (the 1st, 00:45), `collect --night` at 01:00 (`pacing.py` spaces the profession.hu searches to end by
   05:30, never closer than 5 s), `web` (always on, `127.0.0.1:8765`, one worker, no outbound
   network, writes only to `/srv/job-finder/data/`, which holds the DB) and `worker` (9b,
   always on, outbound only to Anthropic's published API addresses, writes only to

@@ -344,6 +344,10 @@ def create_app(settings: Settings) -> FastAPI:
         # a cross-site GET harmless, since GETs never write.
         response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
         response.headers["X-Frame-Options"] = "DENY"
+        # A file is read only as the type it is sent as (no guessing a script out of
+        # text), and a link out (an ad's page) doesn't tell the other site our path.
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
         return response
 
     async def _checked(request: Request, call_next: RequestResponseEndpoint):

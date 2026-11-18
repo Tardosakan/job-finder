@@ -110,3 +110,52 @@ def test_backup_is_readable_by_the_owner_only(db, tmp_path):
     # The DB holds personal data: 600, whatever the umask (the default makes 644).
     result = backup_database(db, tmp_path / "backups", today=TODAY, keep=14)
     assert result.path.stat().st_mode & 0o777 == 0o600
+
+
+# ---- the restore drill: a backup really opens as the app's database
+
+
+def test_drill_restores_the_newest_backup_and_counts_its_rows(db, tmp_path):
+    from job_finder.backup import newest_backup, restore_drill
+    from job_finder.db.migrate import LATEST_VERSION
+
+    upsert_cards(db, [card(1), card(2)], seen_on=TODAY, run_id=None)
+    db.commit()
+    backups = tmp_path / "backups"
+    backup_database(db, backups, today=TODAY - timedelta(days=1), keep=5)
+    newest = backup_database(db, backups, today=TODAY, keep=5).path
+    assert newest_backup(backups) == newest
+
+    result = restore_drill(newest, tmp_path / "drill")
+
+    assert result.ok
+    assert result.integrity == "ok"
+    assert result.schema == LATEST_VERSION
+    assert result.counts["postings"] == postings_in(newest) > 0
+    assert set(result.counts) >= {"profiles", "postings", "decisions"}
+    # The drill works on a copy and leaves nothing behind.
+    assert not any((tmp_path / "drill").iterdir())
+    assert newest.read_bytes()  # the backup itself is untouched
+
+
+def test_drill_of_a_damaged_backup_is_not_ok(db, tmp_path):
+    from job_finder.backup import restore_drill
+
+    path = backup_database(db, tmp_path / "backups", today=TODAY, keep=5).path
+    data = bytearray(path.read_bytes())
+    data[100:4000] = b"\x00" * 3900  # wipe the schema pages
+    path.write_bytes(bytes(data))
+
+    result = restore_drill(path, tmp_path / "drill")
+
+    assert not result.ok
+    assert result.problem
+
+
+def test_no_backup_yet(tmp_path):
+    from job_finder.backup import newest_backup
+
+    assert newest_backup(tmp_path / "none") is None
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "notes.txt").write_text("x")
+    assert newest_backup(tmp_path / "b") is None

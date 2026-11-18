@@ -7,6 +7,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from job_finder.logging_setup import LogFormat
+
 # Here, not in extract.ai: loading settings must not import the AI client (web app).
 EXTRACT_MODEL = "claude-haiku-5-5"
 # The worker reads the CV once and translates it once; every later check rests on it.
@@ -54,6 +56,9 @@ class Settings:
     worker_poll_seconds: float = 3.0
     # The morning AI cost message's own channel; unset: discord_webhook_url's channel.
     discord_cost_webhook_url: str | None = None
+    log_format: LogFormat = (
+        "text"  # the log file: "text", or "json" (one object a line)
+    )
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -87,4 +92,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         ai_monthly_cap_usd=float(env.get("JOB_FINDER_AI_MONTHLY_CAP_USD") or 5.0),
         ai_daily_limit_usd=float(env.get("JOB_FINDER_AI_DAILY_LIMIT_USD") or 0.50),
         discord_cost_webhook_url=env.get("DISCORD_COST_WEBHOOK_URL") or None,
+        log_format=_log_format(env.get("JOB_FINDER_LOG_FORMAT") or "text"),
     )
+
+
+def _log_format(raw: str) -> LogFormat:
+    value = raw.strip().lower()
+    if value == "text" or value == "json":
+        return value
+    raise ValueError("JOB_FINDER_LOG_FORMAT must be text or json")

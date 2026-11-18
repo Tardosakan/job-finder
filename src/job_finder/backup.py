@@ -2,6 +2,7 @@
 
 import os
 import re
+import shutil
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
@@ -69,3 +70,84 @@ def _rotate(backup_dir: Path, keep: int) -> list[Path]:
     for path in old:
         path.unlink()
     return old
+
+
+# The tables the drill counts: the ones a person would miss after a restore.
+DRILL_TABLES = (
+    "profiles",
+    "postings",
+    "decisions",
+    "preferences",
+    "master_cvs",
+    "tailored_cvs",
+    "account_jobs",
+)
+
+
+@dataclass(frozen=True)
+class DrillResult:
+    """What a restore drill found. `ok`: the copy passed SQLite's full check and opens
+    as the app's database (migrated to this code's schema)."""
+
+    backup: Path
+    integrity: str  # "ok", or SQLite's first complaint
+    schema: int | None  # the schema after opening; None when it didn't open
+    counts: dict[str, int]  # rows per DRILL_TABLES table that exists
+    problem: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.problem is None and self.integrity == "ok"
+
+
+def newest_backup(backup_dir: Path) -> Path | None:
+    """The newest dated backup in `backup_dir`, or None."""
+    if not backup_dir.is_dir():
+        return None
+    backups = sorted(p for p in backup_dir.iterdir() if _NAME.match(p.name))
+    return backups[-1] if backups else None
+
+
+def restore_drill(backup: Path, work_dir: Path) -> DrillResult:
+    """Restore `backup` as a real restore would (a copy opened by the app's open_db,
+    which migrates it), check it in full and count its rows; the copy is deleted after.
+    The backup itself is only read."""
+    from job_finder.db import open_db  # the CLI's own path; keeps backup.py light
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    copy = work_dir / backup.name
+    integrity, schema, counts, problem = "not checked", None, {}, None
+    try:
+        shutil.copyfile(backup, copy)
+        os.chmod(copy, 0o600)
+        try:
+            check = sqlite3.connect(copy)
+            try:
+                integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
+            finally:
+                check.close()
+            if integrity != "ok":
+                problem = f"integrity check: {integrity}"
+            else:
+                conn = open_db(copy)
+                try:
+                    schema = conn.execute("PRAGMA user_version").fetchone()[0]
+                    names = {
+                        r[0]
+                        for r in conn.execute(
+                            "SELECT name FROM sqlite_master WHERE type = 'table'"
+                        )
+                    }
+                    counts = {
+                        t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+                        for t in DRILL_TABLES
+                        if t in names
+                    }
+                finally:
+                    conn.close()
+        except sqlite3.DatabaseError as exc:
+            problem = f"{type(exc).__name__}: {exc}"
+    finally:
+        for leftover in work_dir.glob(copy.name + "*"):  # the copy and its -wal/-shm
+            leftover.unlink(missing_ok=True)
+    return DrillResult(backup, integrity, schema, counts, problem)
