@@ -74,13 +74,14 @@ from job_finder.db.decisions import (
     saved_jobs,
     undo_last,
 )
+from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs, remove_job
+from job_finder.db.jobs import add_job as pick_job
 from job_finder.db.preferences import (
     account_preferences,
     get_form,
     list_preferences,
     save_form,
     set_filter_state,
-    set_role_families,
 )
 from job_finder.db.requests import (
     checkpoint_wal,
@@ -93,16 +94,6 @@ from job_finder.db.requests import (
     request_input,
 )
 from job_finder.db.runs import recent_runs
-from job_finder.db.searches import (
-    MAX_ACCOUNT_PAGES,
-    MAX_ACCOUNT_SEARCHES,
-    MAX_KEYWORD_CHARS,
-    add_search,
-    list_searches,
-    normalise_keyword,
-    plain_keyword,
-    remove_search,
-)
 from job_finder.db.tailored import (
     StoredTailored,
     account_tailored,
@@ -116,6 +107,7 @@ from job_finder.db.tailored import (
     tailored_pdf,
 )
 from job_finder.geo import Town, home_town
+from job_finder.jobs import job_name, load_jobs
 from job_finder.pay import PAY_PERIODS, PayPeriod
 from job_finder.rank.feed import (
     RUN_GUARD,
@@ -128,25 +120,21 @@ from job_finder.rank.feed import (
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
 from job_finder.rank.form import FormError, clean_form, form_with, language_label
-from job_finder.rank.prefs import (
-    MAX_FAMILIES,
-    MAX_FAMILY_LENGTH,
-    Preference,
-    PreferenceError,
-    clean_families,
-)
+from job_finder.rank.prefs import Preference, PreferenceError
 from job_finder.web.api import (
     AppliedOut,
     DecisionOut,
     FeedOut,
     FiltersOut,
+    JobListItem,
+    JobListOut,
     JobOut,
+    JobPickIn,
+    MyJobsOut,
     NextRunOut,
+    PickedJobOut,
     RunOut,
     SavedOut,
-    SearchesOut,
-    SearchIn,
-    SearchOut,
     Sort,
     StatusOut,
     UndoneOut,
@@ -242,7 +230,6 @@ FORM_ERRORS = {
     "place": "filters.error.place",
     "language": "filters.error.language",
     "years": "filters.error.years",
-    "job_types": "filters.error.job_types",
     "title_words": "filters.error.title_words",
     "too_long": "filters.error.too_long",
 }
@@ -257,8 +244,6 @@ PAY_LABELS: dict[PayPeriod, str] = {
 }
 # Me → Language: each button, in LANGUAGES' order (each language by its own name).
 LANGUAGE_LABELS: dict[Language, str] = {"hu": "me.language_hu", "en": "me.language_en"}
-# The one site My searches runs keywords on (the author's choice, 2026-11-17).
-SEARCH_SOURCE = "profession"
 _HERE = Path(__file__).parent
 
 
@@ -276,18 +261,11 @@ class SettingsOut(BaseModel):
     language: Language
 
 
-class FamiliesIn(BaseModel):
-    """The account's job types, the whole list (the app's Filters screen)."""
-
-    families: list[str]
-
-
 class FormIn(BaseModel):
     """The whole filter form (the app's Filters screen); places are one list of chips."""
 
     places: list[str]
     remote_ok: bool
-    job_types: list[str]
     level: str | None
     max_years: int | None
     languages: list[str]
@@ -507,6 +485,20 @@ def create_app(settings: Settings) -> FastAPI:
             result, prefs, _ = feed_now(conn, profile_of(request))
             return feed_out(result, prefs, sort, pay_period(conn, profile_of(request)))
 
+    # The whole job list (Android's My searches suggests from it); registered before
+    # /api/jobs/{posting_id}, which would take "list" for an id.
+    def job_list() -> JobListOut:
+        return JobListOut(
+            jobs=[
+                JobListItem(id=e.id, hu=e.hu, en=e.en, also=list(e.also), field=e.field)
+                for e in load_jobs().values()
+            ]
+        )
+
+    @app.get("/api/jobs/list")
+    def api_job_list() -> JobListOut:
+        return job_list()
+
     @app.get("/api/jobs/{posting_id}")
     def api_job(request: Request, posting_id: int) -> JobOut:
         # One feed job's detail, ranked now as the feed would rank it; a job already
@@ -652,10 +644,12 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/filters/form")
     def api_filters_form(request: Request, change: FormIn) -> FiltersOut:
         try:
+            # Job types left Filters (My searches): a save keeps the stored ones
+            # until `job-finder jobs migrate` moves them.
             form = clean_form(
                 change.places,
                 change.remote_ok,
-                change.job_types,
+                (),
                 change.level,
                 change.max_years,
                 change.languages,
@@ -681,6 +675,8 @@ def create_app(settings: Settings) -> FastAPI:
                         command="job-finder filters convert",
                     ),
                 )
+            if old_form is not None and old_form.job_types:
+                form = form_with(form, job_types=old_form.job_types)
             # A save by hand settles an empty form; a filled one waits for its check.
             save_form(
                 conn, profile_id, form, "confirmed" if state == "empty" else state
@@ -696,39 +692,6 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(409, t("filters.error.no_form"))
             if state != "confirmed":
                 set_filter_state(conn, profile_id, "confirmed")
-            return filters_reply(conn, profile_id)
-
-    @app.post("/api/filters/families")
-    def api_families(request: Request, change: FamiliesIn) -> FiltersOut:
-        # Read again at the next enrich: a new list is a new prompt version.
-        try:
-            families = clean_families(change.families)
-        except PreferenceError:
-            raise HTTPException(
-                422,
-                t(
-                    "filters.error.families",
-                    most=MAX_FAMILIES,
-                    length=MAX_FAMILY_LENGTH,
-                ),
-            ) from None
-        with writing() as conn:
-            profile_id = profile_of(request)
-            form, state = get_form(conn, profile_id)
-            if form is not None:
-                # An account with a form changes only its job types, state unchanged.
-                try:
-                    changed = form_with(form, job_types=families)
-                except PreferenceError as error:
-                    raise HTTPException(
-                        422, t("filters.error.form", problem=error)
-                    ) from None
-                save_form(conn, profile_id, changed, state)
-            elif not set_role_families(conn, profile_id, families):
-                raise HTTPException(
-                    409,
-                    t("filters.error.no_job_types", command="job-finder prefs import"),
-                )
             return filters_reply(conn, profile_id)
 
     @app.get("/api/status")
@@ -808,18 +771,22 @@ def create_app(settings: Settings) -> FastAPI:
                 set_language(conn, profile_id, change.language)
             return settings_of(conn, profile_id)
 
-    # ---- My searches: the account's own profession.hu keywords (Part 3b). The
-    # collector runs them at the next morning run; the web never fetches.
+    # ---- My searches: the jobs the account picked from the built-in list. The
+    # collector searches all their names at the next night run; the web never fetches.
 
-    def searches_of(conn: sqlite3.Connection, profile_id: int) -> SearchesOut:
-        return SearchesOut(
-            searches=[
-                SearchOut(id=s.id, keyword=s.keyword, pages=s.max_pages)
-                for s in list_searches(conn, profile_id)
-                if s.source == SEARCH_SOURCE
+    def my_jobs(conn: sqlite3.Connection, profile_id: int) -> MyJobsOut:
+        known = load_jobs()
+        language = current_language()
+        return MyJobsOut(
+            jobs=[
+                PickedJobOut(
+                    id=job_id,
+                    name=job_name(known[job_id], language),
+                    field=known[job_id].field,
+                )
+                for job_id in picked_jobs(conn, profile_id)
             ],
-            max_searches=MAX_ACCOUNT_SEARCHES,
-            max_pages=MAX_ACCOUNT_PAGES,
+            max_jobs=MAX_ACCOUNT_JOBS,
         )
 
     @app.get("/searches", response_class=HTMLResponse)
@@ -829,44 +796,37 @@ def create_app(settings: Settings) -> FastAPI:
                 request,
                 "searches.html",
                 conn,
-                searches=searches_of(conn, profile_of(request)),
+                mine=my_jobs(conn, profile_of(request)),
+                job_list=[j.model_dump() for j in job_list().jobs],
             )
 
     @app.get("/api/searches")
-    def api_searches(request: Request) -> SearchesOut:
+    def api_searches(request: Request) -> MyJobsOut:
         with reading() as conn:
-            return searches_of(conn, profile_of(request))
+            return my_jobs(conn, profile_of(request))
 
     @app.post("/api/searches")
-    def api_search_add(request: Request, search: SearchIn) -> SearchesOut:
-        keyword = normalise_keyword(search.keyword)
-        if not keyword:
-            raise HTTPException(422, t("searches.error.blank"))
-        if len(keyword) > MAX_KEYWORD_CHARS:
-            raise HTTPException(422, t("searches.error.too_long"))
-        if not plain_keyword(keyword):
-            raise HTTPException(422, t("searches.error.characters"))
-        if not 1 <= search.pages <= MAX_ACCOUNT_PAGES:
-            raise HTTPException(422, t("searches.error.pages"))
+    def api_job_add(request: Request, pick: JobPickIn) -> MyJobsOut:
         profile_id = profile_of(request)
         with writing() as conn:
-            mine = searches_of(conn, profile_id).searches
-            if any(s.keyword == keyword for s in mine):
-                raise HTTPException(409, t("searches.error.duplicate"))
-            if len(mine) >= MAX_ACCOUNT_SEARCHES:
-                raise HTTPException(422, t("searches.error.too_many"))
-            add_search(
-                conn, profile_id, keyword, source=SEARCH_SOURCE, max_pages=search.pages
-            )
-            return searches_of(conn, profile_id)
+            try:
+                pick_job(conn, profile_id, pick.job)
+            except ValueError as error:
+                reason = str(error)
+                if reason == "duplicate":
+                    raise HTTPException(409, t("searches.error.duplicate")) from None
+                if reason == "full":
+                    raise HTTPException(422, t("searches.error.too_many")) from None
+                raise HTTPException(422, t("searches.error.unknown_job")) from None
+            return my_jobs(conn, profile_id)
 
-    @app.post("/api/searches/{search_id}/remove")
-    def api_search_remove(request: Request, search_id: int) -> SearchesOut:
+    @app.post("/api/searches/{job_id}/remove")
+    def api_job_remove(request: Request, job_id: str) -> MyJobsOut:
         profile_id = profile_of(request)
         with writing() as conn:
-            if not remove_search(conn, profile_id, search_id):
+            if not remove_job(conn, profile_id, job_id):
                 raise HTTPException(404, t("searches.error.unknown"))
-            return searches_of(conn, profile_id)
+            return my_jobs(conn, profile_id)
 
     # ---- The CV photo: stored here, put into the PDF by the worker.
 

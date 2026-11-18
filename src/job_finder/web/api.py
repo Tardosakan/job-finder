@@ -289,7 +289,6 @@ class FormOut(BaseModel):
 
     places: list[str]  # towns, then counties as "<name> megye", one list of chips
     remote_ok: bool
-    job_types: list[str]
     level: str | None  # entry, junior, medior, senior
     max_years: int | None
     languages: list[str]  # English, lowercase
@@ -301,7 +300,6 @@ def form_out(form: FilterForm | None) -> FormOut:
         return FormOut(
             places=[],
             remote_ok=False,
-            job_types=[],
             level=None,
             max_years=None,
             languages=[],
@@ -310,7 +308,6 @@ def form_out(form: FilterForm | None) -> FormOut:
     return FormOut(
         places=form_places(form),
         remote_ok=form.remote_ok,
-        job_types=list(form.job_types),
         level=form.level,
         max_years=form.max_years,
         languages=list(form.languages),
@@ -322,8 +319,6 @@ class FiltersOut(BaseModel):
     """The Filters screen: the rules read-only, and the form with its state."""
 
     hidden_now: int
-    families: list[str]
-    job_types: list[FilterLineOut]
     rules: list[FilterLineOut]
     off: list[FilterLineOut]
     state: FilterState  # empty, filled (from the CV, not yet checked), confirmed
@@ -339,8 +334,6 @@ def filters_out(
     if view is None:
         return FiltersOut(
             hidden_now=0,
-            families=[],
-            job_types=[],
             rules=[],
             off=[],
             state=state,
@@ -350,8 +343,6 @@ def filters_out(
         state=state,
         form=form_out(form),
         hidden_now=view.hidden_now,
-        families=list(view.families),
-        job_types=_lines_out(view.job_types),
         rules=_lines_out(view.rules),
         off=_lines_out(view.off),
     )
@@ -361,20 +352,32 @@ def _lines_out(lines: Sequence[FilterLine]) -> list[FilterLineOut]:
     return [FilterLineOut(label=x.label, effect=x.effect, hides=x.hides) for x in lines]
 
 
-class SearchOut(BaseModel):
-    """One of the account's own profession.hu keywords (My searches)."""
+class PickedJobOut(BaseModel):
+    """One of the account's jobs in My searches (`JobOut` is the feed's job)."""
 
-    id: int
-    keyword: str  # normalised: "rendszer gazda"
-    pages: int  # result pages fetched each morning, 1 or 2
-
-
-class SearchesOut(BaseModel):
-    searches: list[SearchOut]
-    max_searches: int  # 5: the page says when the list is full
-    max_pages: int  # 2
+    id: str  # the list's id: "system-administrator"
+    name: str  # in the account's language
+    field: str  # "it", "finance", ...
 
 
-class SearchIn(BaseModel):
-    keyword: str
-    pages: int = 2
+class MyJobsOut(BaseModel):
+    jobs: list[PickedJobOut]
+    max_jobs: int  # 15: the page says when the list is full
+
+
+class JobPickIn(BaseModel):
+    job: str  # a list id
+
+
+class JobListItem(BaseModel):
+    """One job of the built-in list, both names and the close ones (suggestions)."""
+
+    id: str
+    hu: str
+    en: str
+    also: list[str]
+    field: str
+
+
+class JobListOut(BaseModel):
+    jobs: list[JobListItem]

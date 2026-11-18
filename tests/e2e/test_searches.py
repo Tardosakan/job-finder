@@ -1,37 +1,35 @@
-"""My searches in a phone-sized browser (the iPhone design, Part 3b)."""
+"""My searches in a phone-sized browser: jobs are picked from the built-in list."""
 
 from playwright.sync_api import Page, expect
 
 
-def _add(phone: Page, keyword: str) -> None:
-    phone.get_by_role("textbox", name="Keyword").fill(keyword)
-    phone.get_by_role("button", name="Add", exact=True).click()
-
-
-def test_add_and_remove_a_search(phone: Page) -> None:
+def test_type_tap_a_suggestion_then_remove_it(phone: Page) -> None:
     phone.goto("/me")
     phone.get_by_role("link", name="My searches").click()
     phone.wait_for_url("**/searches")
 
-    _add(phone, "Tesztelő")
+    phone.get_by_role("combobox", name="Start typing a job").fill("rendsz")
+    phone.get_by_role("option", name="system administrator").click()
 
-    expect(phone.get_by_role("button", name="Remove tesztelő")).to_be_visible()
+    chip = phone.get_by_role("button", name="Remove system administrator")
+    expect(chip).to_be_visible()
     expect(phone.get_by_text("after the next morning run")).to_be_visible()
-    expect(phone.get_by_role("textbox", name="Keyword")).to_have_value("")
-    phone.get_by_role("button", name="Remove tesztelő").click()
-    expect(phone.get_by_role("button", name="Remove tesztelő")).to_have_count(0)
+    expect(phone.get_by_role("combobox", name="Start typing a job")).to_have_value("")
+    chip.click()
+    expect(chip).to_have_count(0)
 
 
-def test_a_sixth_search_is_refused(phone: Page) -> None:
+def test_accents_and_case_do_not_matter(phone: Page) -> None:
     phone.goto("/searches")
-    have = phone.locator("[data-searches-list] [data-remove-search]").count()
-    for n in range(5 - have):
-        _add(phone, f"kulcsszó {n}")
-        expect(
-            phone.locator("[data-searches-list] [data-remove-search]")
-        ).to_have_count(have + n + 1)
+    phone.get_by_role("combobox", name="Start typing a job").fill("HALOZATI")
+    expect(phone.get_by_role("option", name="network engineer")).to_be_visible()
 
-    _add(phone, "hatodik")
 
-    expect(phone.get_by_text("At most 5 searches: remove one first.")).to_be_visible()
-    expect(phone.locator("[data-searches-list] [data-remove-search]")).to_have_count(5)
+def test_free_text_cannot_be_added(phone: Page) -> None:
+    phone.goto("/searches")
+    have = phone.locator("[data-searches-list] [data-remove-job]").count()
+    field = phone.get_by_role("combobox", name="Start typing a job")
+    field.fill("xyzzy")
+    expect(phone.get_by_text("No job in the list starts like that.")).to_be_visible()
+    field.press("Enter")
+    expect(phone.locator("[data-searches-list] [data-remove-job]")).to_have_count(have)

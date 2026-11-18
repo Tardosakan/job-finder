@@ -1,5 +1,7 @@
-"""My searches: each account's own profession.hu keywords (the iPhone design, Part 3b)."""
+"""My searches: each account picks its jobs from the built-in list
+(docs/superpowers/specs/2026-11-18-job-list-design.md)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +10,9 @@ from fastapi.testclient import TestClient
 from test_web import ANNA, ANNA_JSON, JSON, ME, add_anna, make_db, web_settings
 
 from job_finder.db import open_db
-from job_finder.db.searches import planned_searches
+from job_finder.db.accounts import account_by_name
+from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs
+from job_finder.jobs import load_jobs
 from job_finder.web.app import create_app
 
 
@@ -25,128 +29,134 @@ def client(db_path: Path) -> TestClient:
     return TestClient(create_app(web_settings(db_path)))
 
 
-def _add(client: TestClient, keyword: str, pages: int = 2, headers=JSON):
-    return client.post(
-        "/api/searches", json={"keyword": keyword, "pages": pages}, headers=headers
-    )
+def _add(client: TestClient, job: str, headers=JSON):
+    return client.post("/api/searches", json={"job": job}, headers=headers)
 
 
-def _keywords(client: TestClient, headers=JSON) -> list[str]:
+def _ids(client: TestClient, headers=JSON) -> list[str]:
     return [
-        s["keyword"]
-        for s in client.get("/api/searches", headers=headers).json()["searches"]
+        j["id"] for j in client.get("/api/searches", headers=headers).json()["jobs"]
     ]
 
 
 def test_list_is_only_mine(client):
-    before = _keywords(client)
-    _add(client, "anna keresése", headers=ANNA_JSON)
-    assert _keywords(client) == before
-    assert _keywords(client, ANNA_JSON) == ["anna keresése"]
+    before = _ids(client)
+    _add(client, "helpdesk", headers=ANNA_JSON)
+    assert _ids(client) == before
+    assert _ids(client, ANNA_JSON) == ["helpdesk"]
 
 
-def test_add_normalises_and_lists(client):
-    response = _add(client, "  Rendszer  Gazda ", headers=ANNA_JSON)
+def test_pick_by_id(client, db_path):
+    response = _add(client, "system-administrator", headers=ANNA_JSON)
     assert response.status_code == 200
     body = response.json()
-    assert body["max_searches"] == 5
-    assert body["max_pages"] == 2
-    [search] = body["searches"]
-    assert search["keyword"] == "rendszer gazda"
-    assert search["pages"] == 2
+    assert body["max_jobs"] == MAX_ACCOUNT_JOBS == 15
+    assert body["jobs"] == [
+        {"id": "system-administrator", "name": "system administrator", "field": "it"}
+    ]
+    conn = open_db(db_path)
+    anna = account_by_name(conn, "anna")
+    assert anna is not None
+    assert picked_jobs(conn, anna.id) == ["system-administrator"]
+    conn.close()
 
 
-def test_add_keeps_accents(client):
-    _add(client, "hálózatüzemeltető", pages=1, headers=ANNA_JSON)
-    [search] = client.get("/api/searches", headers=ANNA_JSON).json()["searches"]
-    assert search == {"id": search["id"], "keyword": "hálózatüzemeltető", "pages": 1}
+def test_names_in_the_accounts_language(client):
+    client.post("/api/settings", json={"language": "hu"}, headers=ANNA_JSON)
+    body = _add(client, "system-administrator", headers=ANNA_JSON).json()
+    assert body["jobs"][0]["name"] == "rendszergazda"
+    page = BeautifulSoup(client.get("/searches", headers=ANNA).text, "html.parser")
+    chip = page.select_one(
+        '[data-searches-list] button[data-remove-job="system-administrator"]'
+    )
+    assert chip is not None and "rendszergazda" in chip.text
 
 
-@pytest.mark.parametrize(
-    ("keyword", "pages", "text"),
-    [
-        ("   ", 2, "Type a keyword first."),
-        ("x" * 61, 2, "At most 60 characters."),
-        ("tesztelő", 0, "1 or 2 pages."),
-        ("tesztelő", 3, "1 or 2 pages."),
-        *(
-            (bad, 2, "Use letters, digits, spaces and + # . - / & only.")
-            for bad in ("<script>", "' or 1=1 --", "../../etc", "@everyone", "a$&b")
-        ),
-    ],
-)
-def test_add_refuses(client, keyword, pages, text):
-    response = _add(client, keyword, pages, headers=ANNA_JSON)
+@pytest.mark.parametrize("job", ["rendszergazda", "no-such-job", "", "<script>"])
+def test_unknown_job_is_422(client, job):
+    response = _add(client, job, headers=ANNA_JSON)
     assert response.status_code == 422
-    assert response.json()["detail"] == text
-    assert _keywords(client, ANNA_JSON) == []
+    assert response.json()["detail"] == "Pick a job from the list."
+    assert _ids(client, ANNA_JSON) == []
 
 
-def test_sixth_is_refused(client):
-    for n in range(5):
-        assert _add(client, f"kulcsszó {n}", headers=ANNA_JSON).status_code == 200
-    response = _add(client, "hatodik", headers=ANNA_JSON)
+def test_sixteenth_is_refused(client):
+    ids = list(load_jobs())[:16]
+    for job in ids[:15]:
+        assert _add(client, job, headers=ANNA_JSON).status_code == 200
+    response = _add(client, ids[15], headers=ANNA_JSON)
     assert response.status_code == 422
-    assert response.json()["detail"] == "At most 5 searches: remove one first."
-    assert len(_keywords(client, ANNA_JSON)) == 5
+    assert response.json()["detail"] == "At most 15 jobs: remove one first."
+    assert len(_ids(client, ANNA_JSON)) == 15
 
 
 def test_duplicate_is_409(client):
-    _add(client, "tesztelő", headers=ANNA_JSON)
-    response = _add(client, "TESZTELŐ ", headers=ANNA_JSON)
+    _add(client, "helpdesk", headers=ANNA_JSON)
+    response = _add(client, "helpdesk", headers=ANNA_JSON)
     assert response.status_code == 409
-    assert response.json()["detail"] == "You already have this search."
+    assert response.json()["detail"] == "You already have this job."
 
 
-def test_remove_only_mine(client, db_path):
-    mine = _add(client, "tesztelő").json()["searches"]
-    my_id = next(s["id"] for s in mine if s["keyword"] == "tesztelő")
-    response = client.post(f"/api/searches/{my_id}/remove", json={}, headers=ANNA_JSON)
-    assert response.status_code == 404
-    assert response.json()["detail"] == "This search is gone."
-    assert "tesztelő" in _keywords(client)
-
-    # Both have it; Anna removes hers: mine stays and the keyword still runs.
-    anna_id = _add(client, "tesztelő", headers=ANNA_JSON).json()["searches"][0]["id"]
-    response = client.post(
-        f"/api/searches/{anna_id}/remove", json={}, headers=ANNA_JSON
-    )
+def test_remove(client):
+    _add(client, "helpdesk", headers=ANNA_JSON)
+    _add(client, "it-support", headers=ANNA_JSON)
+    response = client.post("/api/searches/helpdesk/remove", json={}, headers=ANNA_JSON)
     assert response.status_code == 200
-    assert response.json()["searches"] == []
-    assert "tesztelő" in _keywords(client)
-    conn = open_db(db_path)
-    assert ("profession", "tesztelő", 2) in planned_searches(conn)
-    conn.close()
+    assert [j["id"] for j in response.json()["jobs"]] == ["it-support"]
+
+
+def test_remove_only_mine(client):
+    _add(client, "helpdesk")
+    response = client.post("/api/searches/helpdesk/remove", json={}, headers=ANNA_JSON)
+    assert response.status_code == 404
+    assert response.json()["detail"] == "This job is no longer in your list."
+    assert "helpdesk" in _ids(client)
 
 
 def test_post_needs_json(client):
     form = {**ME, "Content-Type": "application/x-www-form-urlencoded"}
-    response = client.post("/api/searches", content="keyword=x&pages=2", headers=form)
+    response = client.post("/api/searches", content="job=helpdesk", headers=form)
     assert response.status_code == 415
-    assert "x" not in _keywords(client)
+    assert "helpdesk" not in _ids(client)
+
+
+def test_job_list_api_returns_the_whole_list(client):
+    response = client.get("/api/jobs/list", headers=ME)
+    assert response.status_code == 200
+    jobs = response.json()["jobs"]
+    assert len(jobs) == len(load_jobs())
+    first = jobs[0]
+    entry = load_jobs()[first["id"]]
+    assert first == {
+        "id": entry.id,
+        "hu": entry.hu,
+        "en": entry.en,
+        "also": list(entry.also),
+        "field": entry.field,
+    }
 
 
 def _soup(client: TestClient, url: str, headers=ME) -> BeautifulSoup:
     return BeautifulSoup(client.get(url, headers=headers).text, "html.parser")
 
 
-def test_searches_page_lists_mine(client):
-    _add(client, "rendszergazda", headers=ANNA_JSON)
+def test_searches_page_lists_mine_and_embeds_the_list(client):
+    _add(client, "helpdesk", headers=ANNA_JSON)
     page = _soup(client, "/searches", ANNA)
-    assert page.select_one('button[aria-label="Remove rendszergazda"]') is not None
-    field = page.select_one('form[data-search-add] input[name="keyword"]')
-    assert field is not None and field["maxlength"] == "60"
-    pages = page.select("[data-pages-choice]")
-    assert [b.get_text(strip=True) for b in pages] == ["1", "2"]
-    assert [b["aria-pressed"] for b in pages] == ["false", "true"]
-    assert "Each morning these are looked up" in page.text
+    assert page.select_one('button[aria-label="Remove helpdesk"]') is not None
+    assert page.select_one('input[name="job"]') is not None
+    assert not page.select("[data-pages-choice]")  # no pages setting any more
+    embedded = page.select_one("script#jf-job-list")
+    assert embedded is not None
+    assert len(json.loads(embedded.text)) == len(load_jobs())
+    assert "Pick the jobs you want." in page.text
     assert page.select_one('a[href="/me"]') is not None  # Back
 
 
 def test_searches_page_empty(client):
     page = _soup(client, "/searches", ANNA)
-    assert "No searches yet." in page.text
-    assert not page.select("[data-searches-list] [data-remove-search]")
+    assert "No jobs yet." in page.text
+    assert not page.select("[data-searches-list] [data-remove-job]")
 
 
 def test_me_links_searches(client):
@@ -161,18 +171,3 @@ def test_empty_feed_links_searches(client):
     )
     page = _soup(client, "/?view=cards", ANNA)
     assert page.select_one('.jf-empty a[href="/searches"]') is not None
-
-
-@pytest.mark.parametrize(
-    "keyword", ["C# fejlesztő", "UX/UI", "R&D", ".NET", "B2B sales"]
-)
-def test_job_title_characters_are_fine(client, keyword):
-    assert _add(client, keyword, headers=ANNA_JSON).status_code == 200
-
-
-def test_decomposed_accents_are_the_same_search(client):
-    decomposed = "ha\u0301lo\u0301zat"  # "hálózat" as pasted from a PDF or a Mac
-    response = _add(client, decomposed, headers=ANNA_JSON)
-    assert response.status_code == 200
-    assert response.json()["searches"][0]["keyword"] == "hálózat"
-    assert _add(client, "hálózat", headers=ANNA_JSON).status_code == 409

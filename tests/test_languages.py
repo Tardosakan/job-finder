@@ -147,7 +147,6 @@ def test_form_refusals_speak_hungarian(client, change, key, values):
     empty = {
         "places": [],
         "remote_ok": False,
-        "job_types": [],
         "level": None,
         "max_years": None,
         "languages": [],
