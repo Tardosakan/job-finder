@@ -285,6 +285,8 @@ class CvReader:
             used = Usage(
                 used.input_tokens + usage.input_tokens,
                 used.output_tokens + usage.output_tokens,
+                used.cache_write_tokens + usage.cache_write_tokens,
+                used.cache_read_tokens + usage.cache_read_tokens,
             )
             try:
                 out = MasterCV.model_validate_json(answer)
@@ -406,7 +408,7 @@ def _ask(
     except anthropic.APIError as exc:
         raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 
-    usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
+    usage = Usage.of(response.usage)
     if response.stop_reason in ("refusal", "max_tokens"):
         raise CvInvalid(f"stop_reason {response.stop_reason}", usage)
     text = next((b.text for b in response.content if b.type == "text"), "")

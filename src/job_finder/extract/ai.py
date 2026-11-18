@@ -103,8 +103,20 @@ def prompt_version_for(families: Sequence[str]) -> str:
 
 @dataclass(frozen=True)
 class Usage:
-    input_tokens: int
+    input_tokens: int  # plain input: not written to or read from the cache
     output_tokens: int
+    cache_write_tokens: int = 0
+    cache_read_tokens: int = 0
+
+    @classmethod
+    def of(cls, usage: Any) -> "Usage":
+        """From an API answer's `usage` (the cache fields may be missing or None)."""
+        return cls(
+            usage.input_tokens,
+            usage.output_tokens,
+            getattr(usage, "cache_creation_input_tokens", None) or 0,
+            getattr(usage, "cache_read_input_tokens", None) or 0,
+        )
 
 
 class ExtractionInvalid(Exception):
@@ -242,7 +254,15 @@ class ClaudeExtractor:
         return {
             "model": self.model,
             "max_tokens": 4096,
-            "system": SYSTEM_PROMPT,
+            # The same for every ad: cached. 1 h, since a batch's requests run in any
+            # order over up to an hour; the ad (in messages) comes after the mark.
+            "system": [
+                {
+                    "type": "text",
+                    "text": SYSTEM_PROMPT,
+                    "cache_control": {"type": "ephemeral", "ttl": "1h"},
+                }
+            ],
             # Haiku 5.5 rejects temperature and disabled thinking; low effort keeps it cheap.
             "output_config": {
                 "effort": "low",
@@ -317,7 +337,7 @@ class ClaudeExtractor:
 
     def answer(self, response: anthropic.types.Message) -> tuple[Facts, Usage]:
         """The facts in one answer, live or from a batch; ExtractionInvalid if unusable."""
-        usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
+        usage = Usage.of(response.usage)
         if response.stop_reason in ("refusal", "max_tokens"):
             raise ExtractionInvalid(f"stop_reason {response.stop_reason}", usage)
         text = next((b.text for b in response.content if b.type == "text"), "")

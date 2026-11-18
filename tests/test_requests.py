@@ -100,7 +100,7 @@ def _call(
     purpose: str,
     model: str,
     at: datetime,
-    tokens: tuple[int, int],
+    tokens: tuple[int, ...],
     profile_id: int | None = None,
 ) -> None:
     log_ai_call(
@@ -128,6 +128,17 @@ def test_account_spend_counts_only_today(db):
 
     assert account_spend_usd(db, a, now=day) == pytest.approx(4.00)
     assert account_spend_usd(db, a, now=day + timedelta(minutes=1)) == 0.0
+
+
+def test_the_limits_count_cache_writes_and_reads(db):
+    # The monthly cap and the daily limit must not undercount a cached call:
+    # Opus 5.5, 1M cache reads = $0.20 (0.05x), 1M 1 h writes = $8.00 (2x).
+    a = _account(db, "a")
+    _call(db, "cv_import", "claude-opus-5-5", NOW, (0, 0, 0, 1_000_000), a)
+    _call(db, "cv_tailor", "claude-opus-5-5", NOW, (0, 0, 1_000_000, 0), a)
+
+    assert worker_spend_usd(db, now=NOW) == pytest.approx(8.20)
+    assert account_spend_usd(db, a, now=NOW) == pytest.approx(8.20)
 
 
 def test_worker_spend_counts_cv_calls_this_month(db):

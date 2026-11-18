@@ -95,7 +95,7 @@ class ClaudeHeadingReader:
         except anthropic.APIError as exc:
             raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 
-        usage = Usage(response.usage.input_tokens, response.usage.output_tokens)
+        usage = Usage.of(response.usage)
         if response.stop_reason in ("refusal", "max_tokens"):
             raise ExtractionInvalid(f"stop_reason {response.stop_reason}", usage)
         text_out = next((b.text for b in response.content if b.type == "text"), "")

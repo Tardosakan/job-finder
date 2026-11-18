@@ -30,6 +30,30 @@ def price_of(model: str) -> tuple[float, float]:
     return PRICES_PER_MTOK.get(model) or max(PRICES_PER_MTOK.values())
 
 
+# Prompt caching, as a share of the input price: our cache marks use the 1 h TTL
+# (a write is 2x input); a read is 0.05x on Opus 5.5 / Sonnet 5.5, 0.1x elsewhere.
+CACHE_WRITE_FACTOR = 2.0
+_CACHE_READ_FACTOR = {"claude-opus-5-5": 0.05, "claude-sonnet-5-5": 0.05}
+
+
+def call_usd(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_write_tokens: int = 0,
+    cache_read_tokens: int = 0,
+) -> float:
+    """What a call's tokens cost at the normal (not batch) price, estimated."""
+    per_in, per_out = price_of(model)
+    read = _CACHE_READ_FACTOR.get(model, 0.1)
+    return (
+        input_tokens * per_in
+        + output_tokens * per_out
+        + cache_write_tokens * per_in * CACHE_WRITE_FACTOR
+        + cache_read_tokens * per_in * read
+    ) / 1e6
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path

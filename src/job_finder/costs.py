@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Literal
 
-from job_finder.config import price_of
+from job_finder.config import call_usd
 from job_finder.db.extractions import credit_failures, usage_rows
 from job_finder.db.requests import worker_spend_usd
 
@@ -19,6 +19,8 @@ CSV_HEADER = (
     "failed",
     "input_tokens",
     "output_tokens",
+    "cache_write_tokens",
+    "cache_read_tokens",
     "usd",
 )
 
@@ -28,12 +30,29 @@ BATCH_PURPOSES = frozenset({"extract_batch"})
 
 
 def usd(
-    model: str, input_tokens: int, output_tokens: int, *, purpose: str = ""
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    *,
+    cache_write: int = 0,
+    cache_read: int = 0,
+    purpose: str = "",
 ) -> float:
     """The estimated cost; an unknown model counts at the highest price."""
-    input_price, output_price = price_of(model)
-    cost = (input_tokens * input_price + output_tokens * output_price) / 1e6
+    cost = call_usd(model, input_tokens, output_tokens, cache_write, cache_read)
     return cost / 2 if purpose in BATCH_PURPOSES else cost
+
+
+def row_usd(row: sqlite3.Row) -> float:
+    """The estimated cost of one usage_rows() row."""
+    return usd(
+        row["model"],
+        row["input_tokens"],
+        row["output_tokens"],
+        cache_write=row["cache_write_tokens"],
+        cache_read=row["cache_read_tokens"],
+        purpose=row["purpose"],
+    )
 
 
 def group_of(purpose: str) -> Group:
@@ -63,21 +82,10 @@ def cost_message(
     by_group = dict.fromkeys(GROUPS, 0.0)
     rows = usage_rows(conn, since=yesterday, until=today.isoformat())
     for row in rows:
-        cost = usd(
-            row["model"],
-            row["input_tokens"],
-            row["output_tokens"],
-            purpose=row["purpose"],
-        )
+        cost = row_usd(row)
         by_group[group_of(row["purpose"])] += cost
     month = sum(
-        usd(
-            row["model"],
-            row["input_tokens"],
-            row["output_tokens"],
-            purpose=row["purpose"],
-        )
-        for row in usage_rows(conn, since=today.replace(day=1).isoformat())
+        row_usd(row) for row in usage_rows(conn, since=today.replace(day=1).isoformat())
     )
     failed = credit_failures(
         conn, since=(now - timedelta(hours=24)).isoformat(timespec="seconds")
