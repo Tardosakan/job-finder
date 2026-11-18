@@ -119,7 +119,15 @@ from job_finder.rank.feed import (
 )
 from job_finder.rank.filters import hide_counts
 from job_finder.rank.fingerprint import prefs_fingerprint
-from job_finder.rank.form import FormError, clean_form, form_with, language_label
+from job_finder.rank.form import (
+    MAX_HIDE_LENGTH,
+    MAX_LANGUAGE_LENGTH,
+    MAX_PLACE_LENGTH,
+    FormError,
+    clean_form,
+    form_with,
+    language_label,
+)
 from job_finder.rank.prefs import Preference, PreferenceError
 from job_finder.web.api import (
     AppliedOut,
@@ -634,6 +642,12 @@ def create_app(settings: Settings) -> FastAPI:
                 state=state,
                 hidden_now=view.hidden_now,
                 language_labels={x: language_label(x, ui) for x in shown.languages},
+                # Each field stops where the server's check would refuse.
+                limits={
+                    "places": MAX_PLACE_LENGTH,
+                    "languages": MAX_LANGUAGE_LENGTH,
+                    "hide_titles": MAX_HIDE_LENGTH,
+                },
             )
 
     def filters_reply(conn: sqlite3.Connection, profile_id: int) -> FiltersOut:

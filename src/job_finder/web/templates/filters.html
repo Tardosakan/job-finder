@@ -8,7 +8,7 @@
 {# The form as Android's Filters screen. filters.js sends the whole form for each change
    (POST /api/filters/form) and reloads; a refusal shows under its section. #}
 {% macro message() %}<p class="filter-message" role="status" data-filters-message></p>{% endmacro %}
-{% macro chip_list(name, words, field, show=none) %}
+{% macro chip_list(name, words, field, limit, show=none) %}
 {% if words %}
 <ul class="filter-chips">
   {% for word in words %}
@@ -18,7 +18,7 @@
 </ul>
 {% endif %}
 <form class="filter-add" data-add="{{ name }}">
-  <input type="text" name="word" maxlength="60" autocomplete="off" aria-label="{{ field }}" placeholder="{{ field }}">
+  <input type="text" name="word" maxlength="{{ limit }}" autocomplete="off" aria-label="{{ field }}" placeholder="{{ field }}">
   <button type="submit" class="jf-btn jf-btn--outlined">{{ t("filters.add") }}</button>
 </form>
 {% endmacro %}
@@ -36,7 +36,7 @@
 <div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{{ t("filters.several") }}</p></div>
 <section class="filter-block" data-section="where">
   <h2>{{ t("filters.where") }}</h2>
-  {{ chip_list("places", form.places, t("filters.new_place")) }}
+  {{ chip_list("places", form.places, t("filters.new_place"), limits.places) }}
   <div class="jf-switch">
     <button type="button" data-remote-ok aria-pressed="{{ "true" if form.remote_ok else "false" }}">{{ icon("home_work") }}{{ t("filters.remote_ok") }}</button>
   </div>
@@ -59,12 +59,12 @@
 </section>
 <section class="filter-block" data-section="languages">
   <h2>{{ t("filters.languages") }}</h2>
-  {{ chip_list("languages", form.languages, t("filters.new_language"), language_labels) }}
+  {{ chip_list("languages", form.languages, t("filters.new_language"), limits.languages, language_labels) }}
   {{ message() }}
 </section>
 <section class="filter-block" data-section="hide_titles">
   <h2>{{ t("filters.hide_titles") }}</h2>
-  {{ chip_list("hide_titles", form.hide_titles, t("filters.new_title_word")) }}
+  {{ chip_list("hide_titles", form.hide_titles, t("filters.new_title_word"), limits.hide_titles) }}
   {{ message() }}
 </section>
 <p class="filter-note">{{ t("filters.next_run") }}</p>

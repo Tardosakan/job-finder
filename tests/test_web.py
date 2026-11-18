@@ -2013,3 +2013,25 @@ def test_photo_picker_accepts_jpeg_png(client):
     page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
     picker = page.select_one("[data-photo-input]")
     assert picker is not None and picker["accept"] == "image/jpeg,image/png"
+
+
+def test_filters_fields_allow_what_the_server_allows(tmp_path):
+    # A place up to 80 characters, a language up to 40, a title word up to 60: the
+    # field stops typing where the server would refuse, no earlier, no later.
+    from job_finder.rank.form import (
+        MAX_HIDE_LENGTH,
+        MAX_LANGUAGE_LENGTH,
+        MAX_PLACE_LENGTH,
+    )
+
+    soup = filters_soup(form_db(tmp_path / "x.db", FilterForm()))
+    limits = {
+        str(f["data-add"]): int(str(f.select_one("input")["maxlength"]))  # type: ignore[index]
+        for f in soup.select("form[data-add]")
+    }
+    assert limits == {
+        "places": MAX_PLACE_LENGTH,
+        "languages": MAX_LANGUAGE_LENGTH,
+        "hide_titles": MAX_HIDE_LENGTH,
+    }
+    assert (MAX_PLACE_LENGTH, MAX_LANGUAGE_LENGTH) == (80, 40)

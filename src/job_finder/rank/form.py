@@ -35,6 +35,8 @@ FilterState = Literal["empty", "filled", "confirmed"]
 
 MAX_HIDE_TITLES = 30
 MAX_HIDE_LENGTH = 60
+MAX_PLACE_LENGTH = 80  # "Budapest XIII. kerület" and longer county names fit
+MAX_LANGUAGE_LENGTH = 40
 MAX_SKILL_LENGTH = 60
 MIN_YEARS, MAX_YEARS = 1, 30
 
@@ -118,7 +120,7 @@ def _county(name: str) -> str | None:
 def _places(raw: Sequence[str]) -> tuple[list[str], list[str]]:
     settlements: list[str] = []
     county_list: list[str] = []
-    for text in _tidy(raw, 80, "a place"):
+    for text in _tidy(raw, MAX_PLACE_LENGTH, "a place"):
         county = _county(text)
         # "Pest megye" is the county; a bare name that is a town is the town.
         is_county_word = text.casefold().endswith(("megye", "vármegye"))
@@ -190,7 +192,7 @@ def clean_form(
         max_years = None
 
     langs: list[str] = []
-    for text in _tidy(languages, 40, "a language"):
+    for text in _tidy(languages, MAX_LANGUAGE_LENGTH, "a language"):
         english = language_name(text)
         if english is None:
             raise FormError(f"unknown language: {text!r}", "language", word=text)
