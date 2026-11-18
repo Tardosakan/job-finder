@@ -4,6 +4,36 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — Where we are (night, the job list deployed on the server and the phone)
+
+- **Live:** server `6d2b599` (schema 22) on the Asus (rollback `88d33c7` + the backup
+  `job-finder-2026-11-18.db`): the job list, prompt caching (checked: reads > writes, about
+  $0.00023 per ad), the engineering notes (restore drill OK). `jobs migrate --apply` done.
+  New Anthropic key in `.env` (the old one gave 401). App `main` `d4d8193` on the phone
+  (rollback `f7a551d`): the job list, shimmer, the title flying Feed → detail; checked.
+  Details: `docs/history.md`.
+- **Also live:** `b249119` ("operations" alone is no job), web and worker restarted.
+- **Next (the author):** the morning after,
+  `job-finder runs` should show the night run `ok`; the iPhone check (Add to Home Screen,
+  notch, no zoom on a field, Open PDF → Done, the photo picker); the 3c fact checks
+  (`job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, checks for two
+  non-IT ads); raise the monthly cap (`JOB_FINDER_AI_MONTHLY_CAP_USD`, ~$10–15).
+- **Then:** testers (IT after the iPhone check, others after the 3c checks).
+- **Cost ideas left:** trimming the ad text (needs the fact checks).
+- **Cost estimate (from `ai_calls`):** an ad read $0.0006 before the batch, about
+  $0.00023 with the batch and caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026 each;
+  swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- **Later (`docs/roadmap.md` §8):** the baseline profile (needs the phone); 13's (5)–(9)
+  and the README checklist; the CI audit on a weekly schedule.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the lists in the history
+  entries "Batch ad reads deployed" and "Where we are (the daily AI limit)" (batch
+  errors, `convert_pay()` rounding, the cost message's window, the daily limit's, the
+  Logs of five plans). The CLAUDE.md list was fixed 2026-11-18 (`feat/eng-notes-2`, app
+  `fix/minors`); the app's night-mode change wants a look on the phone (paste toolbar).
+
 ## 2026-11-18 — Deployed: v1.0.0, the AI cap, the fact checks, the app as a release build
 
 - **Server:** `8362893` deployed on the Asus (rollback `0fcfbbc`; no schema change),
