@@ -180,9 +180,26 @@ BEHIND = ".jf-stack > .jf-card:nth-child(2)"
 SCALE = "card => new DOMMatrix(getComputedStyle(card).transform).a"
 
 
-def _behind_scale_mid_drag(page: Page, share: float) -> tuple[float, float]:
+def _settled(page: Page, selector: str) -> float:
+    """The element's scale once two reads 50 ms apart agree (at most about 1 s)."""
+    last = page.locator(selector).evaluate(SCALE)
+    for _ in range(20):
+        page.wait_for_timeout(50)
+        now = page.locator(selector).evaluate(SCALE)
+        if abs(now - last) < 0.0005:
+            break
+        last = now
+    return last
+
+
+def _behind_scale_mid_drag(
+    page: Page, share: float, *, grows: bool = True
+) -> tuple[float, float]:
     """Drag the top card `share` of its width, read the card behind's scale, release,
-    and read it again once it has settled."""
+    and read it again once it has settled.
+
+    With `grows`, wait for the grow to start before reading: a slow browser (WebKit in
+    CI) may not have started it 100 ms after the drag."""
     box = page.locator(TOP_CARD).first.bounding_box()
     assert box is not None
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -191,7 +208,14 @@ def _behind_scale_mid_drag(page: Page, share: float) -> tuple[float, float]:
     for step in range(1, 6):
         page.mouse.move(x + box["width"] * share * step / 5, y)
     page.wait_for_timeout(100)
-    during = page.locator(BEHIND).evaluate(SCALE)
+    if grows:
+        page.wait_for_function(
+            "sel => new DOMMatrix(getComputedStyle("
+            "document.querySelector(sel)).transform).a > 0.945",
+            arg=BEHIND,
+            timeout=2000,
+        )
+    during = _settled(page, BEHIND)
     page.mouse.up()
     page.wait_for_timeout(600)  # the spring back
     return during, page.locator(BEHIND).evaluate(SCALE)
@@ -206,7 +230,7 @@ def test_card_behind_grows_while_dragging(phone: Page) -> None:
 def test_reduced_motion_keeps_cards_still(phone: Page) -> None:
     phone.emulate_media(reduced_motion="reduce")
     phone.reload()
-    during, _ = _behind_scale_mid_drag(phone, 0.15)
+    during, _ = _behind_scale_mid_drag(phone, 0.15, grows=False)
     assert abs(during - 0.94) < 0.005
 
 

@@ -81,7 +81,7 @@ jobs:
     name: End-to-end (${{ matrix.browser }})
     needs: checks
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
-    timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
+    timeout-minutes: 30  # room for a slow apt mirror; the test step has its own limit
     strategy:
       fail-fast: false  # a WebKit failure must not hide Chromium's result
       matrix:
@@ -98,6 +98,7 @@ jobs:
       - name: Install the browser
         run: uv run playwright install --with-deps ${{ matrix.browser }}
       - name: End-to-end tests
+        timeout-minutes: 10  # a hung test stops here, not after GitHub's 6 hours
         run: uv run pytest tests/e2e -m e2e --browser ${{ matrix.browser }} --tracing retain-on-failure
       - name: Keep the browser traces of a failed test
         if: failure()
