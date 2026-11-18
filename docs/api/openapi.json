@@ -1,0 +1,4317 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "job-finder JSON API",
+    "version": "1.0.0",
+    "description": "The JSON API the Android app (and the PWA's scripts) use. It is reachable only\ninside the owner's tailnet: `tailscale serve` publishes the loopback-only server\nover HTTPS and adds the caller's Tailscale login as a header.\n\n- **Who:** every request needs a `Tailscale-User-Login` that belongs to an account\n  (`job-finder account login`); other logins get 403. Each account sees only its\n  own data.\n- **Writes:** every POST must be `application/json` (415 otherwise) and must not be\n  marked `Sec-Fetch-Site: cross-site` (403): the CSRF protection.\n- **Errors:** a refusal answers `{\"detail\": \"<a sentence in the account's\n  language>\"}`; 422 for a value the server refuses, 409 for a state conflict.\n- **AI work** (CV import, translation, tailoring) is queued here and done by the\n  separate worker; the answers say the request's state, the app polls.\n"
+  },
+  "servers": [
+    {
+      "url": "https://asus.<tailnet>.ts.net"
+    }
+  ],
+  "security": [
+    {
+      "tailscaleLogin": []
+    }
+  ],
+  "paths": {
+    "/api/feed": {
+      "get": {
+        "summary": "Api Feed",
+        "operationId": "api_feed_api_feed_get",
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "score",
+                "salary",
+                "newest",
+                "experience",
+                "distance"
+              ],
+              "type": "string",
+              "default": "score",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/list": {
+      "get": {
+        "summary": "Api Job List",
+        "operationId": "api_job_list_api_jobs_list_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobListOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{posting_id}": {
+      "get": {
+        "summary": "Api Job",
+        "operationId": "api_job_api_jobs__posting_id__get",
+        "parameters": [
+          {
+            "name": "posting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Posting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored": {
+      "get": {
+        "summary": "Api Tailored",
+        "operationId": "api_tailored_api_tailored_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TailoredStateOut"
+                  },
+                  "type": "array",
+                  "title": "Response Api Tailored Api Tailored Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/saved": {
+      "get": {
+        "summary": "Api Saved",
+        "operationId": "api_saved_api_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/filters": {
+      "get": {
+        "summary": "Api Filters",
+        "operationId": "api_filters_api_filters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/filters/form": {
+      "post": {
+        "summary": "Api Filters Form",
+        "operationId": "api_filters_form_api_filters_form_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltersOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/filters/confirm": {
+      "post": {
+        "summary": "Api Filters Confirm",
+        "operationId": "api_filters_confirm_api_filters_confirm_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "summary": "Api Status",
+        "operationId": "api_status_api_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "summary": "Api Settings Now",
+        "operationId": "api_settings_now_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Api Settings",
+        "operationId": "api_settings_api_settings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches": {
+      "get": {
+        "summary": "Api Searches",
+        "operationId": "api_searches_api_searches_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Api Job Add",
+        "operationId": "api_job_add_api_searches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobPickIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches/{job_id}/remove": {
+      "post": {
+        "summary": "Api Job Remove",
+        "operationId": "api_job_remove_api_searches__job_id__remove_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/photo": {
+      "post": {
+        "summary": "Me Photo Set",
+        "operationId": "me_photo_set_api_me_photo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/photo/remove": {
+      "post": {
+        "summary": "Me Photo Remove",
+        "operationId": "me_photo_remove_api_me_photo_remove_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv": {
+      "get": {
+        "summary": "Api Cv",
+        "operationId": "api_cv_api_cv_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStateOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/view": {
+      "get": {
+        "summary": "Api Cv View",
+        "operationId": "api_cv_view_api_cv_view_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvViewOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/import": {
+      "post": {
+        "summary": "Cv Import",
+        "operationId": "cv_import_api_cv_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/{cv_id}/field": {
+      "post": {
+        "summary": "Cv Field",
+        "operationId": "cv_field_api_cv__cv_id__field_post",
+        "parameters": [
+          {
+            "name": "cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cv Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/{cv_id}/item": {
+      "post": {
+        "summary": "Cv Item",
+        "operationId": "cv_item_api_cv__cv_id__item_post",
+        "parameters": [
+          {
+            "name": "cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cv Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/{cv_id}/add": {
+      "post": {
+        "summary": "Cv Add",
+        "operationId": "cv_add_api_cv__cv_id__add_post",
+        "parameters": [
+          {
+            "name": "cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cv Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/mirror/retry": {
+      "post": {
+        "summary": "Cv Mirror Retry",
+        "operationId": "cv_mirror_retry_api_cv_mirror_retry_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/{cv_id}/remove": {
+      "post": {
+        "summary": "Cv Remove",
+        "operationId": "cv_remove_api_cv__cv_id__remove_post",
+        "parameters": [
+          {
+            "name": "cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cv Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cv/{cv_id}/approve": {
+      "post": {
+        "summary": "Cv Approve",
+        "operationId": "cv_approve_api_cv__cv_id__approve_post",
+        "parameters": [
+          {
+            "name": "cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cv Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions": {
+      "post": {
+        "summary": "Decide",
+        "operationId": "decide_api_decisions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwipeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/{decision_id}/cv": {
+      "post": {
+        "summary": "Make Cv",
+        "operationId": "make_cv_api_decisions__decision_id__cv_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}": {
+      "get": {
+        "summary": "Api Tailored One",
+        "operationId": "api_tailored_one_api_tailored__tailored_id__get",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}/view": {
+      "get": {
+        "summary": "Api Tailored View",
+        "operationId": "api_tailored_view_api_tailored__tailored_id__view_get",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredViewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}/field": {
+      "post": {
+        "summary": "Tailored Field",
+        "operationId": "tailored_field_api_tailored__tailored_id__field_post",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}/remove": {
+      "post": {
+        "summary": "Tailored Remove",
+        "operationId": "tailored_remove_api_tailored__tailored_id__remove_post",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}/confirm": {
+      "post": {
+        "summary": "Tailored Confirm",
+        "operationId": "tailored_confirm_api_tailored__tailored_id__confirm_post",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailored/{tailored_id}/approve": {
+      "post": {
+        "summary": "Tailored Approve",
+        "operationId": "tailored_approve_api_tailored__tailored_id__approve_post",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tailored Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/{decision_id}/undo": {
+      "post": {
+        "summary": "Undo",
+        "operationId": "undo_api_decisions__decision_id__undo_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoneOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/{decision_id}/applied": {
+      "post": {
+        "summary": "Applied",
+        "operationId": "applied_api_decisions__decision_id__applied_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/added": {
+      "post": {
+        "summary": "Add By Hand",
+        "operationId": "add_by_hand_api_added_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/added/{decision_id}/heading": {
+      "post": {
+        "summary": "Added Heading",
+        "operationId": "added_heading_api_added__decision_id__heading_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeadingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/added/{decision_id}/read": {
+      "post": {
+        "summary": "Added Read",
+        "operationId": "added_read_api_added__decision_id__read_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/added/{decision_id}/remove": {
+      "post": {
+        "summary": "Added Remove",
+        "operationId": "added_remove_api_added__decision_id__remove_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddIn": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemValue"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "section",
+          "values"
+        ],
+        "title": "AddIn"
+      },
+      "AddedIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AddedIn",
+        "description": "A pasted ad: checked in the route, so each problem gets its own words."
+      },
+      "AddedOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "posting_id": {
+            "type": "integer",
+            "title": "Posting Id"
+          },
+          "short": {
+            "type": "boolean",
+            "title": "Short"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "posting_id",
+          "short"
+        ],
+        "title": "AddedOut"
+      },
+      "AppliedOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "applied_at": {
+            "type": "string",
+            "title": "Applied At"
+          },
+          "applied": {
+            "type": "string",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "applied_at",
+          "applied"
+        ],
+        "title": "AppliedOut"
+      },
+      "Contact": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "Town or city the person lives in."
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Links",
+            "description": "LinkedIn, GitHub, portfolio URLs."
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date",
+            "description": "Birth date as YYYY-MM-DD; empty when the CV gives none."
+          },
+          "driving_licence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Licence",
+            "description": "Driving licence categories as written, e.g. B."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "phone",
+          "place",
+          "links",
+          "birth_date",
+          "driving_licence"
+        ],
+        "title": "Contact"
+      },
+      "CvFieldOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "lines",
+              "check",
+              "choice"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "label",
+          "kind",
+          "value",
+          "choices",
+          "flag"
+        ],
+        "title": "CvFieldOut"
+      },
+      "CvItemOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/CvFieldOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "fields",
+          "title",
+          "subtitle"
+        ],
+        "title": "CvItemOut"
+      },
+      "CvOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "hu",
+              "en"
+            ],
+            "title": "Language"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved"
+            ],
+            "title": "Status"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "import",
+              "translation"
+            ],
+            "title": "Origin"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/MasterCV"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightOut"
+            },
+            "type": "array",
+            "title": "Highlights"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "language",
+          "status",
+          "origin",
+          "cv",
+          "contact",
+          "highlights"
+        ],
+        "title": "CvOut"
+      },
+      "CvSectionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CvItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "removable": {
+            "type": "boolean",
+            "title": "Removable"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          },
+          "blank": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "items",
+          "removable",
+          "flag",
+          "blank"
+        ],
+        "title": "CvSectionOut"
+      },
+      "CvShownOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "hu",
+              "en"
+            ],
+            "title": "Language"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved"
+            ],
+            "title": "Status"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CvSectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "language",
+          "status",
+          "sections"
+        ],
+        "title": "CvShownOut"
+      },
+      "CvStateOut": {
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/RequestOut"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "cvs": {
+            "items": {
+              "$ref": "#/components/schemas/CvOut"
+            },
+            "type": "array",
+            "title": "Cvs"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "cvs"
+        ],
+        "title": "CvStateOut"
+      },
+      "CvViewOut": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/CvStateOut"
+          },
+          "cvs": {
+            "items": {
+              "$ref": "#/components/schemas/CvShownOut"
+            },
+            "type": "array",
+            "title": "Cvs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "cvs"
+        ],
+        "title": "CvViewOut"
+      },
+      "DecisionOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id"
+        ],
+        "title": "DecisionOut"
+      },
+      "FactOut": {
+        "properties": {
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "warn": {
+            "type": "boolean",
+            "title": "Warn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "icon",
+          "text",
+          "warn"
+        ],
+        "title": "FactOut"
+      },
+      "FeedOut": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/FeedRowOut"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "capped": {
+            "type": "boolean",
+            "title": "Capped"
+          },
+          "run_in_progress": {
+            "type": "boolean",
+            "title": "Run In Progress"
+          },
+          "to_decide": {
+            "type": "integer",
+            "title": "To Decide"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "capped",
+          "run_in_progress",
+          "to_decide",
+          "hidden"
+        ],
+        "title": "FeedOut"
+      },
+      "FeedRowOut": {
+        "properties": {
+          "posting_id": {
+            "type": "integer",
+            "title": "Posting Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "posted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "tasks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementOut"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "salary_lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Salary Lines"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "distance_band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near",
+                  "mid",
+                  "far",
+                  "remote"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Band"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posting_id",
+          "title",
+          "meta",
+          "score",
+          "salary",
+          "company",
+          "posted",
+          "facts",
+          "tasks",
+          "requirements",
+          "salary_lines",
+          "distance_km",
+          "distance_band"
+        ],
+        "title": "FeedRowOut",
+        "description": "One row of the app's Feed list."
+      },
+      "FieldIn": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "value"
+        ],
+        "title": "FieldIn"
+      },
+      "FilterLineOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "effect": {
+            "type": "string",
+            "title": "Effect"
+          },
+          "hides": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "effect",
+          "hides"
+        ],
+        "title": "FilterLineOut"
+      },
+      "FiltersOut": {
+        "properties": {
+          "hidden_now": {
+            "type": "integer",
+            "title": "Hidden Now"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/FilterLineOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "off": {
+            "items": {
+              "$ref": "#/components/schemas/FilterLineOut"
+            },
+            "type": "array",
+            "title": "Off"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "filled",
+              "confirmed"
+            ],
+            "title": "State"
+          },
+          "form": {
+            "$ref": "#/components/schemas/FormOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden_now",
+          "rules",
+          "off",
+          "state",
+          "form"
+        ],
+        "title": "FiltersOut",
+        "description": "The Filters screen: the rules read-only, and the form with its state."
+      },
+      "FormIn": {
+        "properties": {
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "remote_ok": {
+            "type": "boolean",
+            "title": "Remote Ok"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "max_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Years"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "hide_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hide Titles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "remote_ok",
+          "level",
+          "max_years",
+          "languages",
+          "hide_titles"
+        ],
+        "title": "FormIn",
+        "description": "The whole filter form (the app's Filters screen); places are one list of chips."
+      },
+      "FormOut": {
+        "properties": {
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "remote_ok": {
+            "type": "boolean",
+            "title": "Remote Ok"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "max_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Years"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "hide_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hide Titles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "remote_ok",
+          "level",
+          "max_years",
+          "languages",
+          "hide_titles"
+        ],
+        "title": "FormOut",
+        "description": "The account's filter form; every field empty for an account without one."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HeadingIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "HeadingIn"
+      },
+      "HighlightOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "reason",
+          "text"
+        ],
+        "title": "HighlightOut"
+      },
+      "ImportIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "pdf_base64": {
+            "type": "string",
+            "title": "Pdf Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "pdf_base64"
+        ],
+        "title": "ImportIn"
+      },
+      "ItemIn": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemValue"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "values"
+        ],
+        "title": "ItemIn"
+      },
+      "ItemValue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "Job": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "employer": {
+            "type": "string",
+            "title": "Employer"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "True for a job held now; then end is empty."
+          },
+          "tasks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "achievements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Achievements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "employer",
+          "place",
+          "start",
+          "end",
+          "current",
+          "tasks",
+          "achievements"
+        ],
+        "title": "Job"
+      },
+      "JobListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "hu": {
+            "type": "string",
+            "title": "Hu"
+          },
+          "en": {
+            "type": "string",
+            "title": "En"
+          },
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hu",
+          "en",
+          "also",
+          "field"
+        ],
+        "title": "JobListItem",
+        "description": "One job of the built-in list, both names and the close ones (suggestions)."
+      },
+      "JobListOut": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobListItem"
+            },
+            "type": "array",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs"
+        ],
+        "title": "JobListOut"
+      },
+      "JobOut": {
+        "properties": {
+          "posting_id": {
+            "type": "integer",
+            "title": "Posting Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "score_label": {
+            "type": "string",
+            "title": "Score Label"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "salary": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Salary"
+          },
+          "key_tasks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Tasks"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementOut"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posting_id",
+          "title",
+          "company",
+          "score",
+          "score_label",
+          "facts",
+          "salary",
+          "key_tasks",
+          "requirements",
+          "reasons",
+          "url",
+          "site"
+        ],
+        "title": "JobOut",
+        "description": "One job's detail, as the web's detail view shows it."
+      },
+      "JobPickIn": {
+        "properties": {
+          "job": {
+            "type": "string",
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "JobPickIn"
+      },
+      "Language": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "As written: C1, felsőfok, native."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language",
+          "level"
+        ],
+        "title": "Language"
+      },
+      "MarkOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "zone": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow"
+            ],
+            "title": "Zone"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "zone",
+          "reason",
+          "text",
+          "detail",
+          "confirmed"
+        ],
+        "title": "MarkOut"
+      },
+      "MarkViewOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "zone",
+          "text",
+          "detail",
+          "kind",
+          "notes",
+          "confirmed"
+        ],
+        "title": "MarkViewOut"
+      },
+      "MasterCV": {
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal",
+            "description": "The CV's summary or objective."
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array",
+            "title": "Experience",
+            "description": "Newest first."
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/School"
+            },
+            "type": "array",
+            "title": "Education",
+            "description": "Newest first."
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/Qualification"
+            },
+            "type": "array",
+            "title": "Qualifications"
+          },
+          "portfolio": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioItem"
+            },
+            "type": "array",
+            "title": "Portfolio",
+            "description": "Links to work the person shows (not profile links)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "experience",
+          "education",
+          "skills",
+          "languages",
+          "projects",
+          "qualifications",
+          "portfolio"
+        ],
+        "title": "MasterCV"
+      },
+      "MyJobsOut": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/PickedJobOut"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "max_jobs": {
+            "type": "integer",
+            "title": "Max Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "max_jobs"
+        ],
+        "title": "MyJobsOut"
+      },
+      "NextRunOut": {
+        "properties": {
+          "today": {
+            "type": "boolean",
+            "title": "Today"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "time"
+        ],
+        "title": "NextRunOut"
+      },
+      "PathIn": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "PathIn"
+      },
+      "PhotoIn": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "maxLength": 1400000,
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PhotoIn",
+        "description": "The photo as base64 (no data: prefix): photo.js sends a 600 x 600 JPEG."
+      },
+      "PhotoOut": {
+        "properties": {
+          "photo_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo_at"
+        ],
+        "title": "PhotoOut"
+      },
+      "PickedJobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "field"
+        ],
+        "title": "PickedJobOut",
+        "description": "One of the account's jobs in My searches (`JobOut` is the feed's job)."
+      },
+      "PortfolioItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "What the link is, as the CV names it."
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "A web address as written, e.g. https://example.com/work."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "What it shows; empty when none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "description"
+        ],
+        "title": "PortfolioItem",
+        "description": "Work the person shows: a portfolio, code, a gallery, a blog, published work."
+      },
+      "Project": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A web address as written, e.g. https://example.com/work."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "The project's own link; empty when none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "tools",
+          "start",
+          "end",
+          "url"
+        ],
+        "title": "Project"
+      },
+      "Qualification": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Certificate or licence (not a driving licence)."
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "issuer",
+          "year"
+        ],
+        "title": "Qualification"
+      },
+      "ReasonOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "weight": {
+            "type": "string",
+            "title": "Weight"
+          },
+          "sign": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "zero"
+            ],
+            "title": "Sign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "weight",
+          "sign"
+        ],
+        "title": "ReasonOut"
+      },
+      "RequestOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cv_import",
+              "cv_translate",
+              "cv_tailor",
+              "cv_render",
+              "cv_mirror",
+              "filters_draft",
+              "job_read"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "retry": {
+            "type": "boolean",
+            "title": "Retry",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "open",
+          "message"
+        ],
+        "title": "RequestOut"
+      },
+      "RequirementOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "RequirementOut"
+      },
+      "RunOut": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "going",
+              "stuck",
+              "warning",
+              "failed"
+            ],
+            "title": "Level"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "started": {
+            "type": "string",
+            "title": "Started"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "time",
+          "new",
+          "problems",
+          "started"
+        ],
+        "title": "RunOut",
+        "description": "The latest run; the app picks its line or banner (app.RunStatus)."
+      },
+      "SavedCv": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "none",
+              "queued",
+              "working",
+              "failed",
+              "refused",
+              "draft",
+              "rendering",
+              "approved",
+              "sent"
+            ],
+            "title": "Stage"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "tailored_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Id"
+          },
+          "pdf_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Name"
+          },
+          "pdf_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Size"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "text",
+          "tailored_id",
+          "pdf_name",
+          "pdf_size",
+          "approved_at"
+        ],
+        "title": "SavedCv",
+        "description": "What the Saved row says about its CV."
+      },
+      "SavedOut": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/SavedRowOut"
+            },
+            "type": "array",
+            "title": "Jobs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs"
+        ],
+        "title": "SavedOut"
+      },
+      "SavedRowOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "posting_id": {
+            "type": "integer",
+            "title": "Posting Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "closed",
+              "open"
+            ],
+            "title": "Stage"
+          },
+          "applied": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied"
+          },
+          "applied_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "hand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied By"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/SavedCv"
+          },
+          "added": {
+            "type": "boolean",
+            "title": "Added"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "working",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "posting_id",
+          "title",
+          "meta",
+          "score",
+          "stage",
+          "applied",
+          "applied_by",
+          "company",
+          "url",
+          "cv",
+          "added",
+          "reading"
+        ],
+        "title": "SavedRowOut",
+        "description": "One row of the app's Saved list, as the web's Saved tab shows it."
+      },
+      "School": {
+        "properties": {
+          "school": {
+            "type": "string",
+            "title": "School"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "school",
+          "degree",
+          "field",
+          "start",
+          "end"
+        ],
+        "title": "School"
+      },
+      "SettingsIn": {
+        "properties": {
+          "cv_after_like": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv After Like"
+          },
+          "pay_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hour",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Period"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hu",
+                  "en"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "title": "SettingsIn",
+        "description": "Only the fields sent change (the web's CV switch sends one, Pay the other)."
+      },
+      "SettingsOut": {
+        "properties": {
+          "cv_after_like": {
+            "type": "boolean",
+            "title": "Cv After Like"
+          },
+          "pay_period": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Pay Period"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "hu",
+              "en"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv_after_like",
+          "pay_period",
+          "language"
+        ],
+        "title": "SettingsOut"
+      },
+      "Skill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "As written in the CV, e.g. Linux, Active Directory."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "intermediate",
+                  "advanced",
+                  "expert"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Only when the CV states or clearly shows it; else empty."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "level"
+        ],
+        "title": "Skill"
+      },
+      "StatusOut": {
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_run": {
+            "$ref": "#/components/schemas/NextRunOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "next_run"
+        ],
+        "title": "StatusOut"
+      },
+      "Stretch": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Path such as experience[0].bullets[1]."
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "description": "The master CV's wording that this one raises."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "before"
+        ],
+        "title": "Stretch"
+      },
+      "SwipeIn": {
+        "properties": {
+          "posting_id": {
+            "type": "integer",
+            "title": "Posting Id"
+          },
+          "swipe": {
+            "type": "string",
+            "enum": [
+              "like",
+              "pass"
+            ],
+            "title": "Swipe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posting_id",
+          "swipe"
+        ],
+        "title": "SwipeIn",
+        "description": "Only what the user chose: the snapshot is computed here, never sent."
+      },
+      "TailoredCV": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredJob"
+            },
+            "type": "array",
+            "title": "Experience"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredProject"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredSkill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/School"
+            },
+            "type": "array",
+            "title": "Education"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/Qualification"
+            },
+            "type": "array",
+            "title": "Qualifications"
+          },
+          "portfolio": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioItem"
+            },
+            "type": "array",
+            "title": "Portfolio"
+          },
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/Stretch"
+            },
+            "type": "array",
+            "title": "Stretches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "experience",
+          "projects",
+          "skills",
+          "education",
+          "languages",
+          "qualifications",
+          "stretches"
+        ],
+        "title": "TailoredCV"
+      },
+      "TailoredFieldOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "area",
+              "lines"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkViewOut"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "label",
+          "kind",
+          "value",
+          "marks"
+        ],
+        "title": "TailoredFieldOut"
+      },
+      "TailoredItemOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredFieldOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkViewOut"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "removable": {
+            "type": "boolean",
+            "title": "Removable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "head",
+          "sub",
+          "fields",
+          "marks",
+          "removable"
+        ],
+        "title": "TailoredItemOut"
+      },
+      "TailoredJob": {
+        "properties": {
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "employer": {
+            "type": "string",
+            "title": "Employer"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          },
+          "bullets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bullets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "title",
+          "employer",
+          "place",
+          "start",
+          "end",
+          "current",
+          "bullets"
+        ],
+        "title": "TailoredJob"
+      },
+      "TailoredOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "hu",
+              "en"
+            ],
+            "title": "Language"
+          },
+          "section_set": {
+            "type": "string",
+            "title": "Section Set"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/TailoredCV"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkOut"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "problem_texts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problem Texts"
+          },
+          "confirmed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed"
+          },
+          "can_approve": {
+            "type": "boolean",
+            "title": "Can Approve"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "max_pages": {
+            "type": "integer",
+            "title": "Max Pages"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "decision_id",
+          "status",
+          "language",
+          "section_set",
+          "cv",
+          "marks",
+          "problems",
+          "problem_texts",
+          "confirmed",
+          "can_approve",
+          "pages",
+          "max_pages",
+          "title",
+          "company",
+          "url"
+        ],
+        "title": "TailoredOut"
+      },
+      "TailoredProject": {
+        "properties": {
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "YYYY or YYYY-MM; empty when the CV gives none."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "tools",
+          "start",
+          "end",
+          "description"
+        ],
+        "title": "TailoredProject"
+      },
+      "TailoredSectionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "items"
+        ],
+        "title": "TailoredSectionOut"
+      },
+      "TailoredSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "intermediate",
+                  "advanced",
+                  "expert"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "level",
+          "sources"
+        ],
+        "title": "TailoredSkill"
+      },
+      "TailoredStateOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "none",
+              "queued",
+              "working",
+              "failed",
+              "refused",
+              "draft",
+              "rendering",
+              "approved",
+              "sent"
+            ],
+            "title": "Stage"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "tailored_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "stage",
+          "error",
+          "tailored_id"
+        ],
+        "title": "TailoredStateOut"
+      },
+      "TailoredViewOut": {
+        "properties": {
+          "out": {
+            "$ref": "#/components/schemas/TailoredOut"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredSectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "other": {
+            "items": {
+              "$ref": "#/components/schemas/MarkViewOut"
+            },
+            "type": "array",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "out",
+          "sections",
+          "other"
+        ],
+        "title": "TailoredViewOut"
+      },
+      "UndoneOut": {
+        "properties": {
+          "undone": {
+            "type": "integer",
+            "title": "Undone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "undone"
+        ],
+        "title": "UndoneOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "tailscaleLogin": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Tailscale-User-Login",
+        "description": "Set by `tailscale serve`, never by the client."
+      }
+    }
+  }
+}
