@@ -1,0 +1,10 @@
+[Unit]
+Description=Restore the newest job-finder backup once a month, to prove it opens
+
+[Timer]
+# The 1st of each month, after that night's 00:30 backup, before the 01:00 collect.
+OnCalendar=*-*-01 00:45:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

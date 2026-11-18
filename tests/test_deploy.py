@@ -70,3 +70,16 @@ def test_worker_unit_is_hardened():
     assert service["IPAddressAllow"].split()[0] == "localhost"
     assert service["Restart"] == "on-failure"
     assert parsed["Unit"]["OnFailure"] == "job-finder-alert@%n.service"
+
+
+def test_restore_drill_runs_monthly_and_only_reads_the_backups():
+    service = unit("job-finder-restore-drill.service")
+    assert service["Unit"]["OnFailure"] == "job-finder-alert@%n.service"
+    assert (
+        "restore-drill --dir /srv/job-finder-backups" in service["Service"]["ExecStart"]
+    )
+    writable = service["Service"]["ReadWritePaths"].split()
+    assert "/srv/job-finder-backups" not in writable  # a drill never changes a backup
+    assert service["Service"]["PrivateTmp"] == "yes"  # the restored copy lives there
+    timer = unit("job-finder-restore-drill.timer")["Timer"]
+    assert timer["OnCalendar"] == "*-*-01 00:45:00"  # after the 00:30 backup

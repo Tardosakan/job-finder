@@ -1,0 +1,22 @@
+[Unit]
+Description=job-finder: monthly restore drill (the newest backup really opens)
+Documentation=https://github.com/Tardosakan/job-finder
+OnFailure=job-finder-alert@%n.service
+
+# As job-finder-backup.service; see docs/restore.md for a real restore.
+[Service]
+Type=oneshot
+User=tardos
+Group=tardos
+WorkingDirectory=/srv/job-finder
+Environment=UV_CACHE_DIR=/srv/uv/cache
+Environment=UV_PYTHON_INSTALL_DIR=/srv/uv/python
+Environment=UV_PYTHON_PREFERENCE=only-managed
+# The copy is restored into PrivateTmp and deleted; the backups are only read.
+ExecStart=/usr/local/bin/uv run --frozen job-finder restore-drill --dir /srv/job-finder-backups
+Nice=10
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/job-finder /srv/uv
+PrivateTmp=yes

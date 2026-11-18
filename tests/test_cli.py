@@ -1354,3 +1354,22 @@ def test_jobs_unlisted_counts_job_types_the_list_misses(tmp_path, capsys):
     assert "3  drónpilóta" in out
     assert "rendszergazda" not in out  # on the list
     assert "kutyakozmetikus" not in out  # older than 30 days
+
+
+def test_restore_drill_opens_the_newest_backup(tmp_path, capsys):
+    s = collected(tmp_path, capsys)
+    backups = tmp_path / "backups"
+    assert cli.main(["backup", "--dir", str(backups)], settings=s) == 0
+    capsys.readouterr()
+    assert cli.main(["restore-drill", "--dir", str(backups)], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "Restore drill: OK" in out
+    assert "postings: 2 (live: 2)" in out
+
+
+def test_restore_drill_without_a_backup_fails(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["init"], settings=s)
+    capsys.readouterr()
+    assert cli.main(["restore-drill", "--dir", str(tmp_path / "none")], settings=s) == 1
+    assert "no backup" in capsys.readouterr().err

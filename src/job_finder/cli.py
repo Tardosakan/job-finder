@@ -6,6 +6,7 @@ import json
 import logging
 import sqlite3
 import sys
+import tempfile
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -13,7 +14,12 @@ from pathlib import Path
 import anthropic
 import httpx
 
-from job_finder.backup import BackupError, backup_database
+from job_finder.backup import (
+    BackupError,
+    backup_database,
+    newest_backup,
+    restore_drill,
+)
 from job_finder.config import Settings, load_settings
 from job_finder.costs import CSV_HEADER, cost_message, usd
 from job_finder.db import open_db
@@ -273,6 +279,14 @@ def _parser() -> argparse.ArgumentParser:
     backup.add_argument("--dir", help="backup folder (default: ~/job-finder-backups)")
     backup.add_argument("--keep", type=int, help="daily backups to keep (default: 14)")
     backup.set_defaults(handler=_backup, migrate=False)
+
+    drill = commands.add_parser(
+        "restore-drill",
+        help="restore the newest backup into a temporary copy and check it opens",
+    )
+    drill.add_argument("--dir", help="backup folder (default: ~/job-finder-backups)")
+    drill.add_argument("--backup", help="this backup file instead of the newest")
+    drill.set_defaults(handler=_restore_drill, migrate=False)
 
     ranked = commands.add_parser("ranked", help="jobs ranked by your preferences")
     ranked.add_argument(
@@ -1162,6 +1176,36 @@ def _backup(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         f"Backup: {result.path} ({size_mb:.1f} MB); removed {len(result.removed)} old"
     )
     return 0
+
+
+def _restore_drill(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    """The backup drill (docs/restore.md): a backup is only as good as a restore."""
+    backup_dir = Path(args.dir).expanduser() if args.dir else settings.backup_dir
+    path = Path(args.backup).expanduser() if args.backup else newest_backup(backup_dir)
+    if path is None or not path.is_file():
+        return _drill_failed(settings, f"no backup to restore in {backup_dir}")
+    with tempfile.TemporaryDirectory(prefix="job-finder-drill-") as work:
+        result = restore_drill(path, Path(work))
+    if not result.ok:
+        return _drill_failed(settings, f"{path.name}: {result.problem}")
+    print(f"Restore drill: OK ({path.name}, schema {result.schema})")
+    for table, count in result.counts.items():
+        live = conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+        print(f"  {table}: {count} (live: {live})")
+    return 0
+
+
+def _drill_failed(settings: Settings, problem: str) -> int:
+    # Unattended (a monthly timer, say), a failed drill must not fail quietly.
+    message = f"job-finder restore drill failed: {problem}"
+    print(message, file=sys.stderr)
+    if settings.discord_webhook_url:
+        client = make_client()
+        try:
+            send_discord(settings.discord_webhook_url, message, client=client)
+        finally:
+            client.close()
+    return 1
 
 
 def _usage(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:

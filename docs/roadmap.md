@@ -446,7 +446,11 @@ names.
    Later maybe: Lottie for empty/done moments. Today: `CardStack.kt` (spring/tween),
    `navigation/Transitions.kt` (200 ms slides), `AnimatedVisibility` in `CvSections.kt`.
 13. **Engineering notes** (the author, 2026-11-14; to come back to): show the
-   engineering in the portfolio. Add, small first: (1) `pip-audit` in CI + Dependabot;
+   engineering in the portfolio. *(1)–(4) built 2026-11-18 on `feat/engineering-notes`:
+   CI's `audit` job + `.github/dependabot.yml` (it found 7 advisories: certifi,
+   opentelemetry-api, pypdf, soupsieve upgraded), `nosniff` + `Referrer-Policy:
+   same-origin`, `JOB_FINDER_LOG_FORMAT=json`, `job-finder restore-drill` + a monthly
+   timer + `docs/restore.md`.* Add, small first: (1) `pip-audit` in CI + Dependabot;
    (2) security headers `nosniff`, `Referrer-Policy`; (3) structured (JSON) logs; (4) a
    tested backup restore drill (disaster recovery). Then maybe: (5) Claude API cost per
    day; (6) OpenAPI docs for the JSON API, version tags + changelog; (7) TalkBack labels in
