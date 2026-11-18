@@ -1598,6 +1598,26 @@ def test_cross_site_get_allowed_but_not_framed(client):
         assert_no_framing(response)
 
 
+SAFE_HEADERS = {
+    # A file is read only as the type it is sent as; links out (an ad's page) don't
+    # tell the other site which page of ours they came from.
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "same-origin",
+}
+
+
+def test_every_answer_has_the_safe_headers(client):
+    for response in (
+        client.get("/", headers=ME),
+        client.get("/static/app.css", headers=ME),
+        client.get("/api/feed", headers=ME),
+        client.get("/"),  # 403, no login
+        client.post("/decisions/1/undo", headers=ME),  # 415
+    ):
+        for name, value in SAFE_HEADERS.items():
+            assert response.headers.get(name) == value, (response.url, name)
+
+
 def test_no_framing_on_refusals_too(client):
     assert_no_framing(client.get("/"))  # 403, no login
     assert_no_framing(client.post("/decisions/1/undo", headers=ME))  # 415
