@@ -4,6 +4,22 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — Deployed: v1.0.0, the AI cap, the fact checks, the app as a release build
+
+- **Server:** `8362893` deployed on the Asus (rollback `0fcfbbc`; no schema change),
+  2576 tests on the Asus, web and worker restarted; tagged `v1.0.0`. `.env` now sets
+  `JOB_FINDER_AI_MONTHLY_CAP_USD=10` (the line was missing: the default $5 applied).
+- **3c fact checks:** `enrich` runs #42 and #43 read the 440 ads waiting for
+  `extract-v7` (0 failed, about $0.10); `local/fact_checks.py`: 14 of 14, with three
+  new checks outside IT (#671 retail: B licence and certificate of good conduct, no
+  language; #613 customs: English required, German an advantage, at least 2 years).
+- **App:** release signing (the key `C:\Users\laube\keys\job-finder-release.jks`,
+  named in the git-ignored `local.properties`; keep a copy of it and its password) and a
+  baseline profile recorded on the phone (`:baselineprofile`, `gradlew.bat
+  :app:generateBaselineProfile`). `main` merged and on the phone as the **release**
+  variant (the debug app uninstalled first: a different key). From now on install the
+  `release` build variant. Checked: smooth; Paste toolbar follows the app's theme.
+
 ## 2026-11-18 — Engineering notes (5)–(9), the README checklist and the deferred minors (built)
 
 - **Server `feat/eng-notes-2`** (merged into `main`, not deployed yet): CI's audit also
