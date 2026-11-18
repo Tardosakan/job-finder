@@ -21,6 +21,9 @@ Dates come from the commits. The live deployment is on the Asus (`docs/plan-depl
 - **API key:** runs #37 (low credit) and #38 (HTTP 401) failed in the AI step; a new key
   in `.env`, then `enrich` runs #40 and #41 ok. Caching checked live: cache reads 18,110
   vs writes 3,622; about $0.00023 per ad read.
+- **Also deployed:** `b249119` (web and worker restarted); the app `main` `d4d8193` on the
+  phone through Android Studio (rollback `f7a551d`), checked: My searches, shimmer, the
+  title flying to the detail with a long title.
 
 ## 2026-11-18 — Where we are (the job list merged; three branches waiting)
 

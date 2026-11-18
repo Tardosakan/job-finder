@@ -11,17 +11,16 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-18 night, the job list deployed; the app still to install)
+## Where we are (2026-11-18 night, the job list deployed on the server and the phone)
 
 - **Live:** server `6d2b599` (schema 22) on the Asus (rollback `88d33c7` + the backup
   `job-finder-2026-11-18.db`): the job list, prompt caching (checked: reads > writes, about
   $0.00023 per ad), the engineering notes (restore drill OK). `jobs migrate --apply` done.
-  New Anthropic key in `.env` (the old one gave 401). App on the phone: still `f7a551d`.
+  New Anthropic key in `.env` (the old one gave 401). App `main` `d4d8193` on the phone
+  (rollback `f7a551d`): the job list, shimmer, the title flying Feed → detail; checked.
   Details: `docs/history.md`.
-- **Pushed, not on the Asus:** `b249119` ("operations" alone is no job; no schema change,
-  `git pull` + restart web is enough).
-- **Next (the author):** install Android `main` `d4d8193` on the phone (the job list +
-  shimmer + the title flying Feed → detail; check a long title); the morning after,
+- **Also live:** `b249119` ("operations" alone is no job), web and worker restarted.
+- **Next (the author):** the morning after,
   `job-finder runs` should show the night run `ok`; the iPhone check (Add to Home Screen,
   notch, no zoom on a field, Open PDF → Done, the photo picker); the 3c fact checks
   (`job-finder enrich --limit 200`, `uv run python local/fact_checks.py`, checks for two
