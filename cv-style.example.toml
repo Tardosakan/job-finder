@@ -12,17 +12,20 @@ banned_phrases = []
 lead_words = []
 
 # A section set: which sections a CV has, in order, and how many pages it may take.
-# A set is picked by the job's role family. A table with a built-in name replaces only
+# A set is picked by the job's role family, else by the job list's field
+# (src/job_finder/data/jobs.toml: "it", "education", ...). A table with a built-in name replaces only
 # the keys it gives; a new name starts from the default set.
 # Sections: summary, experience, projects, portfolio, skills, education, languages,
 # qualifications.
 [section_sets.default]
 families = []
+fields = []
 sections = ["summary", "experience", "projects", "portfolio", "skills", "education", "languages", "qualifications"]
 max_pages = 2
 
-# Gets no families until you add some, e.g. families = ["research"].
+# Gets no families or fields until you add some, e.g. fields = ["education"].
 [section_sets.academic]
 families = []
+fields = []
 sections = ["summary", "education", "experience", "projects", "portfolio", "qualifications", "languages", "skills"]
 max_pages = 3

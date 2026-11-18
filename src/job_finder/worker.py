@@ -53,6 +53,7 @@ from job_finder.db.extractions import (
     log_ai_call,
     save_extraction,
 )
+from job_finder.db.jobs import picked_jobs, set_jobs
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.preferences import get_form, save_form
 from job_finder.db.requests import (
@@ -85,6 +86,7 @@ from job_finder.extract.ai import (
 )
 from job_finder.extract.facts import Facts
 from job_finder.extract.heading import HEADING_VERSION, HeadingReader
+from job_finder.jobs import jobs_for, match_text
 from job_finder.rank.feed import families_read
 from job_finder.rank.form import FilterSuggestion, draft_form
 
@@ -294,6 +296,20 @@ def _translate(
         )
 
 
+# The CV draft proposes at most this many jobs in My searches (the design, call 6).
+MAX_DRAFT_JOBS = 5
+
+
+def _job_field(job_type: str, title: str) -> str | None:
+    """The job list's field for an ad: of the first entry its job type names, else its
+    title (CV section sets key on it)."""
+    for text in (job_type, title):
+        found = match_text(text) if text else []
+        if found:
+            return found[0].field
+    return None
+
+
 def _filters_draft(
     conn: sqlite3.Connection, reader: Reader, request: AiRequest, *, now: datetime
 ) -> None:
@@ -315,10 +331,14 @@ def _filters_draft(
     form = draft_form(
         source.cv, source.contact, suggestion, now.date(), source.language
     )
+    # The AI's job types (already paid for) become picked jobs in My searches.
+    jobs = jobs_for(suggestion.job_types, MAX_DRAFT_JOBS)
     with conn:
         # The call took a while; look again, a save by hand wins.
         if get_form(conn, request.profile_id)[1] == "empty":
             save_form(conn, request.profile_id, form, "filled")
+            if not picked_jobs(conn, request.profile_id):
+                set_jobs(conn, request.profile_id, jobs)
 
 
 class _Texts(BaseModel):
@@ -447,7 +467,9 @@ def _tailor(
     # Only the CV body goes to the AI, so the contact details must not be in it.
     if contact_in_body(master, contact):
         raise _Failed("cv.error.contact_in_body")
-    sections = section_set_for(style, facts.role_family)
+    sections = section_set_for(
+        style, facts.role_family, _job_field(facts.job_type, title)
+    )
 
     def attempt(last: list[str]) -> tuple[TailoredCV, bytes, int, list[str]]:
         return _attempt(

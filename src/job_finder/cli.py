@@ -63,6 +63,8 @@ from job_finder.db.searches import (
 from job_finder.enrich import EnrichReport, run_enrich
 from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
 from job_finder.http import PoliteFetcher, make_client
+from job_finder.job_moves import apply_move, plan_moves, unlisted_job_types
+from job_finder.jobs import JOBS_TOML, load_jobs
 from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
@@ -231,9 +233,28 @@ def _parser() -> argparse.ArgumentParser:
     runs.add_argument("--limit", type=int, default=10)
     runs.set_defaults(handler=_runs)
 
-    jobs = commands.add_parser("jobs", help="show recently found jobs")
+    jobs = commands.add_parser(
+        "jobs", help="show recently found jobs; the job list's upkeep"
+    )
     jobs.add_argument("--limit", type=int, default=20)
     jobs.set_defaults(handler=_jobs)
+    jobs_commands = jobs.add_subparsers(dest="jobs_command", required=False)
+    migrate = jobs_commands.add_parser(
+        "migrate",
+        help="move every account's keywords and Filters job types to picked jobs",
+    )
+    migrate.add_argument(
+        "--apply",
+        action="store_true",
+        help="do it (without it: only show what would change)",
+    )
+    migrate.set_defaults(handler=_jobs_migrate)
+    unlisted = jobs_commands.add_parser(
+        "unlisted", help="job titles the AI read often that the job list lacks"
+    )
+    unlisted.add_argument("--days", type=int, default=30)
+    unlisted.add_argument("--limit", type=int, default=40)
+    unlisted.set_defaults(handler=_jobs_unlisted)
 
     show = commands.add_parser("show", help="show one job: card, ad text, AI facts")
     show.add_argument("id", type=int)
@@ -715,6 +736,41 @@ def _runs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             + f"ads {run['ads_fetched']}, AI {run['facts_extracted']}"
             + (f"  - {problems}" if problems else "")
         )
+    return 0
+
+
+def _jobs_migrate(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    known = load_jobs()
+    moves = plan_moves(conn)
+    if not moves:
+        print("Nothing to move: no account has keywords or Filters job types.")
+        return 0
+    for move in moves:
+        print(f"{move.name}:")
+        for text, ids in move.kept:
+            print(f"  {text} → {', '.join(known[i].en for i in ids)}")
+        if move.removed:
+            print(f"  removed: {', '.join(move.removed)}")
+        print(f"  jobs afterwards: {', '.join(known[i].en for i in move.jobs) or '-'}")
+    if not args.apply:
+        print("Dry run: nothing changed. Add --apply to move them.")
+        return 0
+    for move in moves:
+        apply_move(conn, move)
+    print(f"Moved {len(moves)} account(s).")
+    return 0
+
+
+def _jobs_unlisted(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    since = datetime.now().astimezone() - timedelta(days=args.days)
+    found = unlisted_job_types(conn, since, args.limit)
+    if not found:
+        print(f"Every job type read in the last {args.days} days is on the list.")
+        return 0
+    print(f"Job types read in the last {args.days} days that no list job names:")
+    for job_type, count in found:
+        print(f"{count:>5}  {job_type}")
+    print(f"Add the good ones to {JOBS_TOML.name} (src/job_finder/data/) and deploy.")
     return 0
 
 

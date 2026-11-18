@@ -594,16 +594,13 @@ def draft_form(
     town = home_town(contact.place)
     level = cv_level(cv.experience, today)
     starting = level in ("entry", "junior")
-    types = [
-        t for t in suggestion.job_types if len(" ".join(t.split())) <= MAX_FAMILY_LENGTH
-    ]
     languages = [n for n in suggestion.languages if language_name(n) is not None]
     if own := _CV_LANGUAGE.get(language):
         languages.insert(0, own)
     return clean_form(
         places=[town.name] if town else [],
         remote_ok=True,
-        job_types=tidy_words(types, MAX_FAMILY_LENGTH, "a job type")[:MAX_FAMILIES],
+        job_types=(),  # the job types go to My searches as picked jobs (worker)
         level=level,
         max_years=_STARTING_MAX_YEARS if starting else None,
         languages=languages,

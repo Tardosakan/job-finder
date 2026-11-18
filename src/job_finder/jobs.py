@@ -8,6 +8,7 @@ call (docs/superpowers/specs/2026-11-18-job-list-design.md). Web-safe: plain dat
 
 import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -127,6 +128,16 @@ def matches(entry: JobEntry, *texts: str) -> bool:
 def match_text(text: str) -> list[JobEntry]:
     """Every job whose names `text` holds, in the list's order."""
     return [e for e in load_jobs().values() if matches(e, text)]
+
+
+def jobs_for(texts: Iterable[str], limit: int) -> list[str]:
+    """The list ids the `texts` (keywords, job types) name, in order, each once, at
+    most `limit`; a text that names none adds nothing."""
+    found: dict[str, None] = {}
+    for text in texts:
+        for entry in match_text(text):
+            found.setdefault(entry.id)
+    return list(found)[:limit]
 
 
 def suggest(query: str, limit: int = 8) -> list[JobEntry]:
