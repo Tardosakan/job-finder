@@ -56,6 +56,7 @@ from job_finder.db.searches import (
     add_search,
     ensure_default_profile,
     list_searches,
+    planned_searches,
     profile_names,
     remove_search,
 )
@@ -65,6 +66,7 @@ from job_finder.http import PoliteFetcher, make_client
 from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
+from job_finder.pacing import night_interval, pace
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
@@ -197,6 +199,11 @@ def _parser() -> argparse.ArgumentParser:
     collect.add_argument("-v", "--verbose", action="store_true")
     collect.add_argument(
         "--no-enrich", action="store_true", help="skip reading the new ads"
+    )
+    collect.add_argument(
+        "--night",
+        action="store_true",
+        help="the 01:00 run: spread the searches until 05:30 (the timer's service)",
     )
     collect.set_defaults(handler=_collect)
 
@@ -480,15 +487,33 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 client, settings, conn
             )
         try:
-            report = run_collect(
-                conn,
-                sources,
-                now=_now,
-                off=off,
-                terms=terms,
-                rules=rules,
-                owners=owners,
+            # The night run (01:00, --night) spreads its searches until 05:30; the ad
+            # pages after them go at the usual spacing (pacing.py). A run by hand
+            # never waits.
+            requests = sum(
+                pages
+                for source, _keyword, pages in planned_searches(conn)
+                if source in sources and source not in off
             )
+            interval = (
+                night_interval(requests, _now(), floor=settings.request_interval)
+                if args.night
+                else settings.request_interval
+            )
+            log.info("%d search pages, %.1f s apart", requests, interval)
+            pace(sources, interval)
+            try:
+                report = run_collect(
+                    conn,
+                    sources,
+                    now=_now,
+                    off=off,
+                    terms=terms,
+                    rules=rules,
+                    owners=owners,
+                )
+            finally:
+                pace(sources, settings.request_interval)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.

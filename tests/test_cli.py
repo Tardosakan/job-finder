@@ -1186,3 +1186,49 @@ def test_enrich_reads_in_a_batch_unless_live(tmp_path, capsys, monkeypatch):
     cli.main(["enrich"], settings=s, sources=sources)
     cli.main(["enrich", "--live"], settings=s, sources=sources)
     assert seen == [True, True, False]  # collect, enrich, enrich --live
+
+
+class PacedSource(FakeSource):
+    """A searched source with a fetcher: records the spacing in force at each search."""
+
+    def __init__(self, cards: int) -> None:
+        super().__init__(cards)
+
+        class _Fetcher:
+            min_interval = 5.0
+
+        self._fetcher = _Fetcher()
+        self.paces: list[float] = []
+
+    def search(self, keyword: str, max_pages: int) -> SearchOutcome:
+        self.paces.append(self._fetcher.min_interval)
+        return super().search(keyword, max_pages)
+
+
+def test_collect_spreads_the_night_and_reads_at_the_floor(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    one_am = datetime(2026, 11, 19, 1, 0, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: one_am)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)  # 2 pages: 2 requests
+    source = PacedSource(1)
+    cli.main(
+        ["collect", "--no-enrich", "--night"],
+        settings=s,
+        sources={"profession": source},
+    )
+    assert source.paces == [16200 / 2]
+    assert source._fetcher.min_interval == s.request_interval  # back for the ad pages
+
+
+def test_collect_by_hand_never_waits(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    one_am = datetime(2026, 11, 19, 1, 0, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: one_am)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    source = PacedSource(1)
+    cli.main(["collect", "--no-enrich"], settings=s, sources={"profession": source})
+    assert source.paces == [s.request_interval]

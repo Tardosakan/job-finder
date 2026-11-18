@@ -23,6 +23,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   motion), 5 `docs/testers.md`, 6 Android in Hungarian + Language in Settings. Plans in
   `docs/superpowers/plans/2026-11-17-*` and `2026-11-18-android-hu-en-searches.md`.
   Checked on the phone: Language both ways (app, Feed, web), My searches, the web's crop.
+- **In progress (2026-11-18 night): one job list in My searches** (design
+  `docs/superpowers/specs/2026-11-18-job-list-design.md`, approved; plan
+  `docs/superpowers/plans/2026-11-18-job-list.md`, its "Progress" section says exactly
+  where to continue). Branch `feat/job-list`, pushed, not merged: Tasks 1–3 done, Task 4
+  committed unchecked. Continue there; don't deploy it before it is finished.
 - **Next (the author, 2026-11-18):** the iPhone check (Add to Home Screen, notch, no
   zoom on a field, Open PDF → Done, the photo picker); top up the API credit, then the 3c
   fact checks: `könyvelő` is already in My searches, so after a run with credit:

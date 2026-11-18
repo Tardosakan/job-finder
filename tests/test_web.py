@@ -383,7 +383,7 @@ def test_run_status_going_then_stuck(tmp_path):
     status = run_status(conn, now=NOW)
     assert status is not None and status.level == "going"
     # Past the feed's guard a "running" run has crashed: say so, don't wait forever.
-    status = run_status(conn, now=NOW + timedelta(hours=3))
+    status = run_status(conn, now=NOW + timedelta(hours=9))
     assert status is not None and status.level == "stuck"
 
 

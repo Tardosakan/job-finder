@@ -44,7 +44,7 @@ def test_extract_defaults():
     s = load_settings({})
     assert (s.extract_model, s.max_details, s.detail_days, s.anthropic_api_key) == (
         "claude-haiku-5-5",
-        150,
+        500,
         14,
         None,
     )

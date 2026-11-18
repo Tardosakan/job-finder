@@ -17,7 +17,7 @@ Environment=UV_PYTHON_INSTALL_DIR=/srv/uv/python
 # Only uv's own Python: a system Python (e.g. /usr/bin/python3.12) could vanish in a
 # distro upgrade and silently break the venv.
 Environment=UV_PYTHON_PREFERENCE=only-managed
-ExecStart=/usr/local/bin/uv run --frozen job-finder collect
+ExecStart=/usr/local/bin/uv run --frozen job-finder collect --night
 Nice=10
 NoNewPrivileges=yes
 # /home is hidden: the run fails loudly if anything still reaches for ~.

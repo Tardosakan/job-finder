@@ -119,22 +119,23 @@ def test_feed_keeps_earlier_runs_while_running(db):
     assert feed.run_in_progress
 
 
-def test_feed_ignores_running_run_older_than_2h(db):
+def test_feed_ignores_running_run_older_than_8h(db):
+    # 8 h: the night run (01:00 → about 07:00) is long by design.
     profile = ensure_default_profile(db)
-    crashed = start_run(db, started_at=NOW - timedelta(hours=2, minutes=1))
+    crashed = start_run(db, started_at=NOW - timedelta(hours=8, minutes=1))
     store(db, "Helpdesk", run_id=crashed)
     feed = ranked_jobs(db, profile, PREFS, now=NOW)
     assert titles(feed.visible) == ["Helpdesk"]
     assert not feed.run_in_progress
 
 
-def test_feed_2h_guard_uses_real_time_across_dst(db):
-    # 25 Oct 2026, clocks go back at 03:00 CEST. Started 00:30 UTC, now 02:45 UTC:
-    # 2 h 15 min, although the wall-clock times are only 1 h 15 min apart.
+def test_feed_guard_uses_real_time_across_dst(db):
+    # 25 Oct 2026, clocks go back at 03:00 CEST. Started 00:30 UTC, now 08:45 UTC:
+    # 8 h 15 min, although the wall-clock times are only 7 h 15 min apart.
     profile = ensure_default_profile(db)
     crashed = start_run(db, started_at=datetime(2026, 10, 25, 2, 30, tzinfo=CEST))
     store(db, "Helpdesk", run_id=crashed, seen_on=date(2026, 10, 25))
-    now = datetime(2026, 10, 25, 3, 45, tzinfo=CET)
+    now = datetime(2026, 10, 25, 9, 45, tzinfo=CET)
     feed = ranked_jobs(db, profile, PREFS, now=now)
     assert titles(feed.visible) == ["Helpdesk"]
     assert not feed.run_in_progress

@@ -17,7 +17,8 @@ from job_finder.rank.prefs import Preference, union_role_families
 from job_finder.rank.ranker import JobView, Ranking, job_view, rank
 
 # A run still "running" after this long has crashed: it must not hide jobs forever.
-RUN_GUARD = timedelta(hours=2)
+# The night run (pacing.py) is long by design.
+RUN_GUARD = timedelta(hours=8)  # the night run takes ~6 h (01:00 → ~07:00)
 
 
 class FeedJob(NamedTuple):

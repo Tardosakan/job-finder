@@ -86,3 +86,11 @@ def test_other_request_errors_become_fetch_error(fake_time):
     with pytest.raises(FetchError):
         fetcher.get("https://example.test/")
     assert len(seen) == 2
+
+
+def test_min_interval_can_change_between_requests():
+    from job_finder.http import PoliteFetcher
+
+    fetcher = PoliteFetcher(None, min_interval=5.0, retry_wait=1.0)  # type: ignore[arg-type]
+    fetcher.min_interval = 8.0
+    assert fetcher.min_interval == 8.0
