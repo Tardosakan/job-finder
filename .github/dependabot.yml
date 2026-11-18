@@ -1,0 +1,17 @@
+# Dependabot opens a pull request when a pinned package or a CI action has a newer
+# version (security fixes first). CI runs the five checks and pip-audit on each one;
+# merge only when they are green. uv.lock is the source of the Python pins.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
