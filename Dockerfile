@@ -5,7 +5,7 @@
 #   docker run --rm -v jf-data:/data job-finder init
 
 # Stage 1: install the locked packages into /app/.venv with uv (not in the final image).
-FROM ghcr.io/astral-sh/uv:0.13.1 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
 FROM python:3.12-slim-bookworm AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
