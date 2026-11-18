@@ -65,3 +65,12 @@ def test_paste_fills_the_box(phone: Page, browser_name: str) -> None:
         "Rendszergazda, Budapest"
     )
     expect(phone.get_by_text("22 characters")).to_be_visible()
+
+
+def test_too_long_counts_characters_as_the_server_does(phone: Page) -> None:
+    # The server counts code points: 20,000 emoji are 20,000 characters (under the
+    # 30,000), though JavaScript's length says 40,000.
+    phone.goto("/saved/add")
+    phone.locator("textarea[name=text]").fill("Rendszergazda " + "😀" * 20_000)
+    expect(phone.get_by_text("That's too long")).to_be_hidden()
+    expect(phone.get_by_role("button", name="Save")).to_be_enabled()

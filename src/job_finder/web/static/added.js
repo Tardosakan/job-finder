@@ -16,8 +16,10 @@
   // limit counts the trimmed text (spaces inside count), as Android's PasteHint does.
   // Save is off while the box is blank or too long.
   const update = () => {
-    const chars = text.value.replace(/\s/g, "").length;
-    const over = text.value.trim().length > max;
+    // [...text] counts characters (code points) as Python's len() does; .length would
+    // count an emoji twice.
+    const chars = [...text.value.replace(/\s/g, "")].length;
+    const over = [...text.value.trim()].length > max;
     count.textContent = jfText("added_chars", { n: chars });
     count.hidden = over;
     short.hidden = over || chars === 0 || chars >= min;
