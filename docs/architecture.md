@@ -92,7 +92,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   (`TailorAnswer` is what the AI picks and words; `build_tailored()` copies every fact
   from the master CV), `tailor_checks.py` (`tailor_marks()`: 🔴 new claims (tools, numbers,
   names not in the master), 🟡 changed or broader wording; `rule_problems()`; computed on
-  every read, so an edit is checked at once), `style.py` (section sets per role family,
+  every read, so an edit is checked at once), `style.py` (section sets per role family or
+  job-list field,
   banned phrases, lead words; built-ins plus an optional `cv-style.toml`). Worker only:
   `ai.py`'s `Tailor` (`TAILOR_MODEL` = Opus 5.5, `CV_TAILOR_VERSION`) and `render.py`
   (`render_pdf()` with Typst: `template.typ`, Lato from `cv/fonts/`, an optional round
@@ -195,9 +196,15 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   rule and the conversion are `job_finder/pay.py` (`weekly_hours_of()`, `convert_pay()`,
   web-safe; `docs/plan-pay-period.md`). My searches `/searches` (`searches.html`,
   `searches.js`, linked from Me and the empty Feed; `GET`/`POST /api/searches`, `POST
-  /api/searches/{id}/remove`): each account's own profession.hu keywords, at most 5,
-  1–2 pages (`db/searches.py` caps); the collector runs them at the next morning run,
-  a keyword two accounts share once (`docs/superpowers/plans/2026-11-17-web-my-searches.md`).
+  /api/searches/{job_id}/remove`, `GET /api/jobs/list`): each account picks up to 15 jobs
+  from the built-in job list (`data/jobs.toml`, `jobs.py`: names in Hungarian and English
+  plus close ones, `suggest()`, `match_text()`; `db/jobs.py`: `account_jobs`); the page
+  suggests from the embedded list while typing, free text is never sent. The collector
+  searches every name of every picked job (2 pages, a keyword shared once) and records
+  which keyword found which posting (`posting_keywords`); a posting that is one of your
+  jobs (title or the AI's job title matches, or your keyword found it) gets +3, any other
+  −8 (`rank/form.job_preferences()`, built live). Filters has no Job types
+  (`docs/superpowers/specs/2026-11-18-job-list-design.md`).
   `detail.js`
   decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
   `static_url()`, which adds `?v=<hash>` so the phone never keeps an old script.
@@ -218,14 +225,15 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `/api/saved` row (`SavedRowOut`) carries its CV (`SavedCv`: stage, `tailored_id`,
   `pdf_name` once approved), `applied_by` and `company` (step 17: the app's "Marked
   applied" notification announces email marks).
-- `cli.py` — `job-finder init | account | search add/list/remove | collect | enrich | runs | jobs |
-  show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
+- `cli.py` — `job-finder init | account | search add/list/remove | collect [--night] | enrich |
+  runs | jobs [migrate [--apply] | unlisted] | show | usage | ranked [--all] | swipes [--mismatches] | prefs list/import/enable/disable |
   backup | web | worker`. Only the CLI migrates; `web` and `backup` don't, and `web` refuses an old
   schema and a non-loopback `--host`.
 - `backup.py` — `backup_database()`: SQLite online backup (WAL-safe), checked, dated,
   rotated; default folder `~/job-finder-backups`.
 - `deploy/systemd/` — hardened system units (`User=tardos`, `/srv/job-finder`): `backup` at
-  06:30, `collect` at 07:00, `web` (always on, `127.0.0.1:8765`, one worker, no outbound
+  06:30, `collect --night` at 01:00 (`pacing.py` spaces the profession.hu searches to end by
+  05:30, never closer than 5 s), `web` (always on, `127.0.0.1:8765`, one worker, no outbound
   network, writes only to `/srv/job-finder/data/`, which holds the DB) and `worker` (9b,
   always on, outbound only to Anthropic's published API addresses, writes only to
   `/srv/job-finder/data/`). All four alert on

@@ -1,6 +1,7 @@
 # One job list: My searches is where you say what work you want — Design
 
-Date: 2026-11-18. Status: approved by the author (2026-11-18).
+Date: 2026-11-18. Status: approved by the author (2026-11-18); built on `feat/job-list`
+(server and Android), not yet merged or deployed.
 Changes the iPhone design's Part 3b (My searches) and the Filters form's Job types.
 
 ## Intent and the why
