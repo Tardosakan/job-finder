@@ -2044,3 +2044,12 @@ def test_no_more_than_one_rule_line_when_nothing_is_hidden(tmp_path):
     banner = soup.select_one(".jf-banner strong")
     assert banner is not None and "0" in banner.get_text()
     assert catalogue("en")["filters.several"] not in soup.get_text()
+
+
+def test_saved_rows_are_headings_under_their_group(client):
+    # Group (h2) → its jobs (h3): a screen reader's outline, not a flat list of h2s.
+    swipe(client, 1)
+    soup = BeautifulSoup(text_of(client.get("/saved", headers=ME)), "html.parser")
+    assert soup.select("h2.saved-group__title")
+    assert soup.select("h3.jf-row__title")
+    assert not soup.select("h2.jf-row__title")
