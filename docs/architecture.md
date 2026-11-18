@@ -202,8 +202,8 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   suggests from the embedded list while typing, free text is never sent. The collector
   searches every name of every picked job (2 pages, a keyword shared once) and records
   which keyword found which posting (`posting_keywords`); a posting that is one of your
-  jobs (title or the AI's job title matches, or your keyword found it) gets +3, any other
-  −8 (`rank/form.job_preferences()`, built live). Filters has no Job types
+  jobs (its title or the AI's job title holds a name) gets +3; any other −8, unless one
+  of your jobs' keywords found it (`rank/form.job_preferences()`, built live). Filters has no Job types
   (`docs/superpowers/specs/2026-11-18-job-list-design.md`).
   `detail.js`
   decides, undoes and keeps the count; `swipe.js` is only the drag. CSS/JS links go through
