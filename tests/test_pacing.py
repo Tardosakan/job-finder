@@ -34,7 +34,10 @@ def test_after_half_past_five_or_before_midnight_the_floor():
 
 class FakeFetcher:
     def __init__(self) -> None:
-        self.min_interval = 5.0
+        self.calls: list[tuple[str, float | None]] = []
+
+    def slow_down(self, host: str, seconds: float | None) -> None:
+        self.calls.append((host, seconds))
 
 
 class FakeSource:
@@ -46,4 +49,5 @@ def test_pace_sets_every_shared_fetcher_once():
     fetcher = FakeFetcher()
     sources = {"a": FakeSource(fetcher), "b": FakeSource(fetcher), "c": object()}
     pace(sources, 8.0)
-    assert fetcher.min_interval == 8.0
+    pace(sources, None)
+    assert fetcher.calls == [("www.profession.hu", 8.0), ("www.profession.hu", None)]

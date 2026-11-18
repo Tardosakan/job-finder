@@ -554,7 +554,7 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                     owners=owners,
                 )
             finally:
-                pace(sources, settings.request_interval)
+                pace(sources, None)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.

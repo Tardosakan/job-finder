@@ -1196,13 +1196,17 @@ class PacedSource(FakeSource):
         super().__init__(cards)
 
         class _Fetcher:
-            min_interval = 5.0
+            slowed: float | None = None
+
+            def slow_down(self, host: str, seconds: float | None) -> None:
+                assert host == "www.profession.hu"
+                self.slowed = seconds
 
         self._fetcher = _Fetcher()
-        self.paces: list[float] = []
+        self.paces: list[float | None] = []
 
     def search(self, keyword: str, max_pages: int) -> SearchOutcome:
-        self.paces.append(self._fetcher.min_interval)
+        self.paces.append(self._fetcher.slowed)
         return super().search(keyword, max_pages)
 
 
@@ -1220,7 +1224,7 @@ def test_collect_spreads_the_night_and_reads_at_the_floor(tmp_path, monkeypatch)
         sources={"profession": source},
     )
     assert source.paces == [16200 / 2]
-    assert source._fetcher.min_interval == s.request_interval  # back for the ad pages
+    assert source._fetcher.slowed is None  # back to the floor for the ad pages
 
 
 def test_collect_by_hand_never_waits(tmp_path, monkeypatch):

@@ -8,6 +8,9 @@ from typing import Any
 
 FLOOR_S = 5.0  # PoliteFetcher's spacing: never closer than this
 SEARCHES_END = time(5, 30)
+# The searches spread out are profession.hu's (My searches' one site); the ATS boards
+# and the ad pages keep the floor.
+PACED_HOST = "www.profession.hu"
 
 
 def night_interval(
@@ -22,13 +25,14 @@ def night_interval(
     return max(floor, left / requests)
 
 
-def pace(sources: Mapping[str, Any], interval: float) -> None:
-    """Sets the spacing of every fetcher the sources share (each source keeps its
-    PoliteFetcher as `_fetcher`; a source without one is left alone)."""
+def pace(sources: Mapping[str, Any], interval: float | None) -> None:
+    """Spaces PACED_HOST's requests `interval` apart on every fetcher the sources share
+    (each source keeps its PoliteFetcher as `_fetcher`; a source without one is left
+    alone); None takes it back to the floor."""
     seen: set[int] = set()
     for source in sources.values():
         fetcher = getattr(source, "_fetcher", None)
         if fetcher is None or id(fetcher) in seen:
             continue
         seen.add(id(fetcher))
-        fetcher.min_interval = interval
+        fetcher.slow_down(PACED_HOST, interval)
