@@ -244,6 +244,7 @@ $ sudo cp deploy/systemd/job-finder*.service deploy/systemd/job-finder*.timer /e
 $ sudo systemd-analyze verify /etc/systemd/system/job-finder*.{service,timer}   # silent when fine
 $ sudo systemctl daemon-reload                                     # read the new unit files
 $ sudo systemctl enable --now job-finder.timer job-finder-backup.timer
+$ sudo systemctl enable --now job-finder-restore-drill.timer        # monthly, docs/restore.md
 $ systemctl list-timers 'job-finder*'
 $ systemd-analyze security job-finder.service | tail -1            # hardening score, lower is better
 ```

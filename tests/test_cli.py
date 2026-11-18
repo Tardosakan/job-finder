@@ -1373,3 +1373,20 @@ def test_restore_drill_without_a_backup_fails(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["restore-drill", "--dir", str(tmp_path / "none")], settings=s) == 1
     assert "no backup" in capsys.readouterr().err
+
+
+def test_restore_drill_works_with_the_live_db_moved_aside(tmp_path, capsys):
+    # docs/restore.md: the broken DB is moved aside before a backup is picked; the
+    # drill must still run, and never tell the person to `init` an empty one.
+    s = collected(tmp_path, capsys)
+    backups = tmp_path / "backups"
+    cli.main(["backup", "--dir", str(backups)], settings=s)
+    s.db_path.rename(s.db_path.with_name("broken.db"))
+    capsys.readouterr()
+    [backup] = backups.iterdir()
+    assert cli.main(["restore-drill", "--backup", str(backup)], settings=s) == 0
+    captured = capsys.readouterr()
+    assert "Restore drill: OK" in captured.out
+    assert "postings: 2 (live: none)" in captured.out
+    assert "init" not in captured.err
+    assert not s.db_path.exists()  # the drill made no live database

@@ -83,3 +83,13 @@ def test_restore_drill_runs_monthly_and_only_reads_the_backups():
     assert service["Service"]["PrivateTmp"] == "yes"  # the restored copy lives there
     timer = unit("job-finder-restore-drill.timer")["Timer"]
     assert timer["OnCalendar"] == "*-*-01 00:45:00"  # after the 00:30 backup
+
+
+def test_every_timer_is_enabled_in_the_deploy_runbook():
+    # A timer that is never enabled silently never runs (the restore drill once).
+    runbook = (Path(__file__).parents[1] / "docs" / "plan-deploy-asus.md").read_text()
+    enabled = " ".join(
+        line for line in runbook.splitlines() if "systemctl enable --now" in line
+    )
+    timers = sorted(p.name for p in (UNITS).glob("*.timer"))
+    assert timers and all(t in enabled for t in timers), timers

@@ -118,6 +118,9 @@ def main(
     # back, and a backup "before the migration" must really be the old schema.
     if getattr(args, "migrate", True):
         conn = open_db(settings.db_path)
+    elif not settings.db_path.exists() and getattr(args, "live_db_optional", False):
+        # The restore drill: mid-disaster the live DB may be moved aside on purpose.
+        return args.handler(args, None, settings, sources)
     elif not settings.db_path.exists():
         print(
             f"job-finder: no database at {settings.db_path}: run `job-finder init`",
@@ -286,7 +289,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     drill.add_argument("--dir", help="backup folder (default: ~/job-finder-backups)")
     drill.add_argument("--backup", help="this backup file instead of the newest")
-    drill.set_defaults(handler=_restore_drill, migrate=False)
+    drill.set_defaults(handler=_restore_drill, migrate=False, live_db_optional=True)
 
     ranked = commands.add_parser("ranked", help="jobs ranked by your preferences")
     ranked.add_argument(
@@ -1189,8 +1192,20 @@ def _restore_drill(args, conn: sqlite3.Connection, settings: Settings, sources) 
     if not result.ok:
         return _drill_failed(settings, f"{path.name}: {result.problem}")
     print(f"Restore drill: OK ({path.name}, schema {result.schema})")
+    live_tables = (
+        {
+            r[0]
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        if conn is not None
+        else set()
+    )
     for table, count in result.counts.items():
-        live = conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+        live = (
+            conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            if conn is not None and table in live_tables
+            else "none"
+        )
         print(f"  {table}: {count} (live: {live})")
     return 0
 
