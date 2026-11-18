@@ -181,9 +181,15 @@ const fitSize = (w, h, max) => {
     output
       .getContext("2d")
       .drawImage(bitmap, rect.x, rect.y, rect.side, rect.side, 0, 0, out, out);
-    for (let quality = 0.9; ; quality -= 0.1) {
-      const blob = await new Promise((resolve) => output.toBlob(resolve, "image/jpeg", quality));
-      if (blob.size <= MAX_PHOTO_BYTES || quality <= 0.3) return blob;
+    // Whole tenths (9 → 3): 0.9 - 0.1 * 6 in floats is 0.30000000000000004, which
+    // went one step too far, to 0.2.
+    for (let tenths = 9; ; tenths -= 1) {
+      const blob = await new Promise((resolve) =>
+        output.toBlob(resolve, "image/jpeg", tenths / 10),
+      );
+      // null: the browser couldn't make the JPEG (e.g. out of memory), not the network.
+      if (!blob) throw new Error(jfText("photo_unencodable"));
+      if (blob.size <= MAX_PHOTO_BYTES || tenths <= 3) return blob;
     }
   };
 
@@ -205,6 +211,12 @@ const fitSize = (w, h, max) => {
       cancel.disabled = false;
     }
   });
+
+  // The frame's size follows the screen (a turned phone, a resized window): paint again
+  // at the new size, the picture kept inside the frame.
+  new ResizeObserver(() => {
+    if (bitmap && dialog.open) move(0, 0);
+  }).observe(canvas);
 
   edit.addEventListener("click", () => input.click());
 
