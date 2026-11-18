@@ -1391,3 +1391,28 @@ def test_restore_drill_works_with_the_live_db_moved_aside(tmp_path, capsys):
     assert "postings: 2 (live: none)" in captured.out
     assert "init" not in captured.err
     assert not s.db_path.exists()  # the drill made no live database
+
+
+def test_show_ranks_with_the_keywords_that_found_the_ad(tmp_path, capsys):
+    # The feed spares an ad found by one of my jobs' keywords the "not my job" push-down;
+    # show must rank it the same way.
+    from dataclasses import replace
+    from datetime import date
+
+    from job_finder.db import open_db
+    from job_finder.db.jobs import add_job, record_keywords
+    from job_finder.db.postings import upsert_cards
+    from job_finder.db.searches import ensure_default_profile
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    upsert_cards(
+        conn, [replace(card(1), title="Kolléga")], seen_on=date.today(), run_id=None
+    )
+    record_keywords(conn, "profession", "Sysadmin", ["1"])
+    add_job(conn, ensure_default_profile(conn), "system-administrator")
+    conn.commit()
+    conn.close()
+
+    assert cli.main(["show", "1"], settings=s) == 0
+    assert "ranking: score +0" in capsys.readouterr().out

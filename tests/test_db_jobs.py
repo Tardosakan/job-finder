@@ -71,7 +71,6 @@ def test_a_shared_job_is_searched_once_with_every_name(db, two):
     assert len(planned) == len(set(planned))
 
 
-
 def test_add_counts_under_the_write_lock(db, two, monkeypatch):
     # Two phones adding at once: the count must be read inside the write lock, so the
     # second add waits for the first's commit instead of seeing the same 14 jobs.

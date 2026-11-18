@@ -40,6 +40,7 @@ from job_finder.db.extractions import (
     latest_facts,
     usage_rows,
 )
+from job_finder.db.jobs import posting_keywords
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
@@ -866,6 +867,8 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             today=_now().date(),
             page_posted_on=page_posted_on,
             families_read=families_read(conn),
+            # As the feed: an ad found by one of my jobs' keywords isn't "not my job".
+            found_by=posting_keywords(conn, [args.id]).get(args.id, frozenset()),
         )
         ranking = rank(view, prefs)
         state = "hidden, " if ranking.hidden else ""
