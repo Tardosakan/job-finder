@@ -4,6 +4,33 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — Where we are (late night, v1.0.0 deployed, the app a release build)
+
+- **Live:** server `8362893` = tag `v1.0.0` (schema 22) on the Asus (rollback `0fcfbbc`):
+  OpenAPI (`docs/api/openapi.json`), Docker for trying it (`docs/docker.md`), the
+  security review (`docs/security-review.md`), the README's engineering checklist, the
+  deferred minors. `.env`: monthly AI cap $10. App `main` `a637ed3` on the phone as the
+  **release** variant (own key, named in `local.properties`; baseline profile; TalkBack
+  headings): install with Build Variants → release. Details: `docs/history.md`.
+- **Done 2026-11-18:** the 3c fact checks (14 of 14, two non-IT ads added), the AI cap,
+  13's (1)–(9), the weekly CI audit, the baseline profile.
+- **Next (the author):** the morning after, `job-finder runs` should show the night run
+  `ok` (and no "end after 05:30" warning); the iPhone check (Add to Home Screen, notch,
+  no zoom on a field, Open PDF → Done, the photo picker). Dependabot PRs: merge after CI;
+  not the Docker one to Python 3.15 (the app is on 3.12).
+- **Then:** testers (IT after the iPhone check; others can come, the 3c checks pass).
+- **Cost ideas left:** trimming the ad text (the fact checks now allow it).
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
+  caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
+  each; swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the lists in the history
+  entries "Batch ad reads deployed" and "Where we are (the daily AI limit)" (batch
+  errors, `convert_pay()` rounding, the cost message's window, the daily limit's, the
+  Logs of five plans).
+
 ## 2026-11-18 — Where we are (night, the job list deployed on the server and the phone)
 
 - **Live:** server `6d2b599` (schema 22) on the Asus (rollback `88d33c7` + the backup
