@@ -1,5 +1,7 @@
 # Runs on GitHub's machines for every push: the five checks from CLAUDE.md, then the
 # end-to-end and performance tests. A red run here means: don't deploy to the Asus yet.
+# Once a week it also runs pip-audit alone: a new advisory against a pinned package shows
+# up even in a week with no push.
 name: CI
 
 on:
@@ -7,6 +9,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC: the audit job only (the others skip)
 
 # Read the code, nothing more: the runs never write to the repo.
 permissions:
@@ -15,6 +19,7 @@ permissions:
 jobs:
   checks:
     name: Five checks
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     steps:
