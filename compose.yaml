@@ -21,7 +21,7 @@ x-hardened: &hardened
 
 services:
   tailscale:
-    image: tailscale/tailscale:v1.80.0
+    image: tailscale/tailscale:v1.104.7
     hostname: job-finder
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env (docs/docker.md)}
