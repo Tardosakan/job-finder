@@ -184,3 +184,32 @@ def test_tailored_escape_after_a_save_sends_nothing(
     expect(phone.locator("dialog.tedit")).to_be_hidden()
     phone.reload()
     expect(phone.locator("button[data-edit=summary]")).not_to_contain_text("nem mentem")
+
+
+FIELD_SIZES = """() => [...document.querySelectorAll(
+     "input:not([type=file]):not([type=hidden]):not([type=checkbox]), textarea, select")]
+   .map(e => [e.name || e.dataset.path || e.outerHTML.slice(0, 60),
+              parseFloat(getComputedStyle(e).fontSize)])"""
+
+
+def test_cv_edit_tailored_and_saved_fields_never_zoom(
+    phone: Page, tmp_path: Path
+) -> None:
+    # The pages test_phone.py's zoom test can't reach without data: iOS zooms into a
+    # field under 16 px on focus.
+    tid = tailored_draft(phone, tmp_path)
+    added = phone.request.post(
+        "/api/added",
+        data={"text": "Rendszergazda kerestetik. " * 20},
+        headers={"Content-Type": "application/json"},
+    )
+    assert added.ok, added.text()
+    small = []
+    open_first_job(phone)
+    for path in (None, f"/cv/tailored/{tid}", "/saved"):
+        if path:
+            phone.goto(path)
+        sizes = phone.evaluate(FIELD_SIZES)
+        assert sizes, path  # each page has fields to check
+        small += [(path, name, size) for name, size in sizes if size < 16]
+    assert small == []

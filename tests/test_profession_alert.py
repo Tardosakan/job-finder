@@ -113,6 +113,11 @@ def test_ad_id_and_url(href: str, expected_id: str, expected_url: str) -> None:
         "https://www.profession.hu/allasok/pelda-kft/1,0,0,0,0,0,0,0,0,0,1",
         "https://www.profession.hu/allas/no-id-here",
         "https://example.com/allas/x-3100001",
+        # Only profession.hu itself and its subdomains: a spoofed alert email must not
+        # make the collector fetch a look-alike host.
+        "https://evilprofession.hu/allas/x-3100001",
+        "http://www.profession.hu.example.com/allas/x-3100001",
+        "javascript://profession.hu/allas/x-3100001",
         "https://www.profession.hu/premiumelofizetes?s_login_id=0",
     ],
 )

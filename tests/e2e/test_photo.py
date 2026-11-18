@@ -93,3 +93,15 @@ def test_a_big_picture_is_worked_on_at_most_2048_px(phone: Page) -> None:
         "y": 0,
         "side": 600,
     }
+
+
+def test_a_picture_the_phone_cannot_encode_says_so(phone: Page, tmp_path: Path) -> None:
+    # toBlob gives null when the browser can't make the JPEG (out of memory): that is
+    # the picture's problem, not "can't reach the Asus".
+    phone.add_init_script(
+        "HTMLCanvasElement.prototype.toBlob = function (done) { done(null); };"
+    )
+    _pick(phone, tmp_path)
+    phone.get_by_role("button", name="Use").click()
+    message = phone.locator("[data-photo-message]")
+    expect(message).to_have_text("This picture can't be saved. Try another one.")

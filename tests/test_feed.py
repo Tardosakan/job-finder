@@ -211,3 +211,28 @@ def test_an_ad_found_by_my_jobs_keyword_is_not_pushed_down(db):
     ]
     one = active_job(db, 1, prefs, now=NOW)
     assert one is not None and one.ranking.score == 0
+
+
+def test_a_keyword_two_accounts_share_spares_only_their_feeds(db):
+    # Anna and Béla both picked system administrator; Csaba picked accountant. The ad
+    # their shared keyword found is spared the push-down in their feeds, not in his.
+    from job_finder.db.accounts import add_account
+    from job_finder.db.jobs import add_job, record_keywords
+    from job_finder.rank.form import job_preferences
+
+    ids = {
+        name: add_account(db, name, login=f"{name}@example.com").id
+        for name in ("anna", "bela", "csaba")
+    }
+    add_job(db, ids["anna"], "system-administrator")
+    add_job(db, ids["bela"], "system-administrator")
+    add_job(db, ids["csaba"], "accountant")
+    store(db, "Kolléga")
+    record_keywords(db, "profession", "Sysadmin", ["1"])
+    picked = {"anna": "system-administrator", "bela": "system-administrator"}
+    scores = {}
+    for name, profile in ids.items():
+        prefs = job_preferences((picked.get(name, "accountant"),))
+        feed = ranked_jobs(db, profile, prefs, now=NOW)
+        scores[name] = [j.ranking.score for j in feed.visible]
+    assert scores == {"anna": [0], "bela": [0], "csaba": [-8]}

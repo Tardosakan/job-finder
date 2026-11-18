@@ -1196,13 +1196,17 @@ class PacedSource(FakeSource):
         super().__init__(cards)
 
         class _Fetcher:
-            min_interval = 5.0
+            slowed: float | None = None
+
+            def slow_down(self, host: str, seconds: float | None) -> None:
+                assert host == "www.profession.hu"
+                self.slowed = seconds
 
         self._fetcher = _Fetcher()
-        self.paces: list[float] = []
+        self.paces: list[float | None] = []
 
     def search(self, keyword: str, max_pages: int) -> SearchOutcome:
-        self.paces.append(self._fetcher.min_interval)
+        self.paces.append(self._fetcher.slowed)
         return super().search(keyword, max_pages)
 
 
@@ -1220,7 +1224,26 @@ def test_collect_spreads_the_night_and_reads_at_the_floor(tmp_path, monkeypatch)
         sources={"profession": source},
     )
     assert source.paces == [16200 / 2]
-    assert source._fetcher.min_interval == s.request_interval  # back for the ad pages
+    assert source._fetcher.slowed is None  # back to the floor for the ad pages
+
+
+def test_a_night_that_does_not_fit_warns(tmp_path, monkeypatch, capsys):
+    # 05:29: two pages at the 5 s floor still fit; at 05:30 they end late, a warning
+    # (it reaches Discord and `job-finder runs`).
+    from datetime import datetime, timedelta, timezone
+
+    late = datetime(2026, 11, 19, 5, 30, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: late)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    capsys.readouterr()
+    cli.main(
+        ["collect", "--no-enrich", "--night"],
+        settings=s,
+        sources={"profession": PacedSource(1)},
+    )
+    out = capsys.readouterr().out
+    assert "[warning] The night's 2 search pages end after 05:30" in out
 
 
 def test_collect_by_hand_never_waits(tmp_path, monkeypatch):
@@ -1307,6 +1330,35 @@ def test_jobs_migrate_apply_moves_everything(tmp_path, capsys):
     assert _state(s, "anna")[0] == ["accountant", "helpdesk"]
 
 
+def test_jobs_migrate_leaves_a_disabled_search_alone(tmp_path, capsys):
+    # A search switched off by hand is not a job the account wants: not moved, kept.
+    from job_finder.db import open_db
+
+    s = _migrate_db(tmp_path, capsys)
+    conn = open_db(s.db_path)
+    conn.execute(
+        "UPDATE saved_searches SET enabled = 0 WHERE keyword = 'rendszergazda'"
+    )
+    conn.commit()
+    conn.close()
+    assert cli.main(["jobs", "migrate"], settings=s) == 0
+    assert "rendszergazda" not in capsys.readouterr().out
+    assert cli.main(["jobs", "migrate", "--apply"], settings=s) == 0
+    assert _state(s, "default")[:2] == ([], ["rendszergazda"])
+
+
+def test_jobs_migrate_warns_about_a_job_type_rule(tmp_path, capsys):
+    # An imported role_families rule keeps its +3/-8 next to the picked jobs' own.
+    s = _migrate_db(tmp_path, capsys)
+    prefs = tmp_path / "families.toml"
+    prefs.write_text(FAMILIES_TOML, encoding="utf-8")
+    cli.main(["prefs", "import", str(prefs)], settings=s)
+    capsys.readouterr()
+    assert cli.main(["jobs", "migrate"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert 'default: still has the job type rule "my job type"' in out
+
+
 def test_jobs_with_only_limit_still_lists_recent_jobs(tmp_path, capsys):
     s = collected(tmp_path, capsys)
     assert cli.main(["jobs", "--limit", "5"], settings=s) == 0
@@ -1391,3 +1443,28 @@ def test_restore_drill_works_with_the_live_db_moved_aside(tmp_path, capsys):
     assert "postings: 2 (live: none)" in captured.out
     assert "init" not in captured.err
     assert not s.db_path.exists()  # the drill made no live database
+
+
+def test_show_ranks_with_the_keywords_that_found_the_ad(tmp_path, capsys):
+    # The feed spares an ad found by one of my jobs' keywords the "not my job" push-down;
+    # show must rank it the same way.
+    from dataclasses import replace
+    from datetime import date
+
+    from job_finder.db import open_db
+    from job_finder.db.jobs import add_job, record_keywords
+    from job_finder.db.postings import upsert_cards
+    from job_finder.db.searches import ensure_default_profile
+
+    s = settings(tmp_path)
+    conn = open_db(s.db_path)
+    upsert_cards(
+        conn, [replace(card(1), title="Kolléga")], seen_on=date.today(), run_id=None
+    )
+    record_keywords(conn, "profession", "Sysadmin", ["1"])
+    add_job(conn, ensure_default_profile(conn), "system-administrator")
+    conn.commit()
+    conn.close()
+
+    assert cli.main(["show", "1"], settings=s) == 0
+    assert "ranking: score +0" in capsys.readouterr().out

@@ -2013,3 +2013,43 @@ def test_photo_picker_accepts_jpeg_png(client):
     page = BeautifulSoup(client.get("/me", headers=ME).text, "html.parser")
     picker = page.select_one("[data-photo-input]")
     assert picker is not None and picker["accept"] == "image/jpeg,image/png"
+
+
+def test_filters_fields_allow_what_the_server_allows(tmp_path):
+    # A place up to 80 characters, a language up to 40, a title word up to 60: the
+    # field stops typing where the server would refuse, no earlier, no later.
+    from job_finder.rank.form import (
+        MAX_HIDE_LENGTH,
+        MAX_LANGUAGE_LENGTH,
+        MAX_PLACE_LENGTH,
+    )
+
+    soup = filters_soup(form_db(tmp_path / "x.db", FilterForm()))
+    limits = {
+        str(f["data-add"]): int(str(f.select_one("input")["maxlength"]))  # type: ignore[index]
+        for f in soup.select("form[data-add]")
+    }
+    assert limits == {
+        "places": MAX_PLACE_LENGTH,
+        "languages": MAX_LANGUAGE_LENGTH,
+        "hide_titles": MAX_HIDE_LENGTH,
+    }
+    assert (MAX_PLACE_LENGTH, MAX_LANGUAGE_LENGTH) == (80, 40)
+
+
+def test_no_more_than_one_rule_line_when_nothing_is_hidden(tmp_path):
+    from job_finder.web.strings import catalogue
+
+    soup = filters_soup(form_db(tmp_path / "x.db", FilterForm()))
+    banner = soup.select_one(".jf-banner strong")
+    assert banner is not None and "0" in banner.get_text()
+    assert catalogue("en")["filters.several"] not in soup.get_text()
+
+
+def test_saved_rows_are_headings_under_their_group(client):
+    # Group (h2) → its jobs (h3): a screen reader's outline, not a flat list of h2s.
+    swipe(client, 1)
+    soup = BeautifulSoup(text_of(client.get("/saved", headers=ME)), "html.parser")
+    assert soup.select("h2.saved-group__title")
+    assert soup.select("h3.jf-row__title")
+    assert not soup.select("h2.jf-row__title")

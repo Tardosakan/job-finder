@@ -69,3 +69,20 @@ def test_a_shared_job_is_searched_once_with_every_name(db, two):
     for keyword in keywords:
         assert planned.count(("profession", keyword, 2)) == 1, keyword
     assert len(planned) == len(set(planned))
+
+
+def test_add_counts_under_the_write_lock(db, two, monkeypatch):
+    # Two phones adding at once: the count must be read inside the write lock, so the
+    # second add waits for the first's commit instead of seeing the same 14 jobs.
+    import job_finder.db.jobs as jobs_module
+
+    locked_at_count: list[bool] = []
+    real = jobs_module.picked_jobs
+
+    def counting(conn, profile_id):
+        locked_at_count.append(conn.in_transaction)
+        return real(conn, profile_id)
+
+    monkeypatch.setattr(jobs_module, "picked_jobs", counting)
+    add_job(db, two[0], "accountant")
+    assert locked_at_count == [True]

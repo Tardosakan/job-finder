@@ -163,6 +163,31 @@ def test_edit_field_and_bad_value_422(client, db_path):
     assert bad.status_code == 422
 
 
+def test_edit_fields_all_or_nothing(client, db_path):
+    # Contact or summary: every changed field in one request. A refused one leaves
+    # the others unsaved too, so the page and the CV never half-match.
+    cv_id = _draft(db_path)
+    before = client.get("/api/cv", headers=A)
+    bad = client.post(
+        f"/api/cv/{cv_id}/fields",
+        json={"values": {"goal": "Új cél", "experience[0].start": "05/2021"}},
+        headers=A,
+    )
+    assert bad.status_code == 422
+    assert client.get("/api/cv", headers=A).json() == before.json()
+    ok = client.post(
+        f"/api/cv/{cv_id}/fields",
+        json={"values": {"goal": "Új cél", "contact.name": "Minta Béla"}},
+        headers=A,
+    )
+    assert ok.status_code == 200
+    assert ok.json()["cv"]["goal"] == "Új cél"
+    other = {"values": {"goal": "Hacked"}}
+    assert (
+        client.post(f"/api/cv/{cv_id}/fields", json=other, headers=B).status_code == 404
+    )
+
+
 def test_other_account_404(client, db_path):
     cv_id = _draft(db_path)
     field = {"path": "goal", "value": "Hacked"}

@@ -288,7 +288,7 @@ include_remote = true          # remote jobs count as inside
 Keywords match whole words, ignoring case but not accents (`vezető` does not match
 *vezetői*, `sql` does not match *MSSQL*); a hyphenated suffix is fine (`SQL-t`). Text
 fields for `in`: title, company, categories, tags, card, description, skills_required,
-skills_preferred, key_tasks, job_type. `on_card = true` (hide only, keywords only in title,
+skills_preferred, key_tasks, job_type, qualifications_required, qualifications_preferred. `on_card = true` (hide only, keywords only in title,
 company or categories) hides a job straight from its search card, so its ad is never
 fetched. A job whose place or fact is unknown is never hidden by a rule that needs it.
 

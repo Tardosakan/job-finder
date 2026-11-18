@@ -20,7 +20,8 @@ from job_finder.extract.facts import Facts, facts_schema
 log = logging.getLogger(__name__)
 
 # Bump on every prompt or schema change: postings are then extracted again.
-# v2 page fields, v3 text beyond card, v4 either/or, v5 role family
+# v2 page fields, v3 text beyond card, v4 either/or, v5 role family, v6 weekly hours,
+# v7 any field (qualifications, the job's own words)
 PROMPT_VERSION = "extract-v7"
 
 SYSTEM_PROMPT = """\

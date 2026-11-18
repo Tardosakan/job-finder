@@ -4,6 +4,7 @@ import logging
 import time
 from collections.abc import Callable
 from importlib.metadata import version
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -45,16 +46,22 @@ class PoliteFetcher:
         self._sleep = sleep
         self._clock = clock
         self._last_request: float | None = None
+        # Hosts the night run spreads out (pacing.py): their own, longer spacing.
+        self._slow: dict[str, float] = {}
+        self._last_by_host: dict[str, float] = {}
 
     @property
     def min_interval(self) -> float:
         """The least time between two requests, in seconds."""
         return self._min_interval
 
-    @min_interval.setter
-    def min_interval(self, seconds: float) -> None:
-        # The night run spreads its searches (pacing.py), then reads ad pages at the floor.
-        self._min_interval = seconds
+    def slow_down(self, host: str, seconds: float | None) -> None:
+        """Spaces requests to `host` at least `seconds` apart, the other hosts staying
+        at min_interval; None takes `host` back to min_interval."""
+        if seconds is None:
+            self._slow.pop(host, None)
+        else:
+            self._slow[host] = seconds
 
     def get(self, url: str) -> httpx.Response:
         try:
@@ -75,9 +82,15 @@ class PoliteFetcher:
         return response
 
     def _send(self, url: str) -> httpx.Response:
+        host = urlsplit(url).hostname or ""
+        waits = []
         if self._last_request is not None:
-            wait = self._min_interval - (self._clock() - self._last_request)
-            if wait > 0:
-                self._sleep(wait)
+            waits.append(self._min_interval - (self._clock() - self._last_request))
+        if host in self._slow and host in self._last_by_host:
+            waits.append(self._slow[host] - (self._clock() - self._last_by_host[host]))
+        wait = max(waits, default=0.0)
+        if wait > 0:
+            self._sleep(wait)
         self._last_request = self._clock()
+        self._last_by_host[host] = self._last_request
         return self._client.get(url)

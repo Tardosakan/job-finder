@@ -95,8 +95,17 @@ def test_settings_has_the_language_switch(client):
 
 
 def test_settings_speaks_hungarian(client):
-    page = client.get("/settings", headers=ANNA).text
-    assert catalogue("hu")["me.settings"] in page
+    from bs4 import BeautifulSoup
+
+    page = html.unescape(client.get("/settings", headers=ANNA).text)
+    text = BeautifulSoup(page, "html.parser").get_text(" ", strip=True)
+    hu, en = catalogue("hu"), catalogue("en")
+    # Every heading and label on the page, not one word of it.
+    keys = ("me.settings", "me.pay", "me.pay_sub", "me.language", "me.cv_after_like")
+    for key in keys:
+        assert hu[key] in text, key
+        if en[key] != hu[key]:
+            assert en[key] not in text, key
 
 
 def test_filters_speaks_hungarian(db_path, client):

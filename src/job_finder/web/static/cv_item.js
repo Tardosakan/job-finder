@@ -1,7 +1,7 @@
 // One master CV item on its own page (cv_item.html). Save sends only the fields that
-// changed: a list item through /item, a new one through /add, contact or summary one
-// /field per field. Nothing changed: back without a request (no AI cost). A refusal
-// shows under the form and the typed values stay.
+// changed: a list item through /item, a new one through /add, contact or summary
+// through /fields (all of them or, after a refusal, none). Nothing changed: back without
+// a request (no AI cost). A refusal shows under the form and the typed values stay.
 "use strict";
 
 (() => {
@@ -67,9 +67,7 @@
       } else if (kind === "list") {
         await post(`/api/cv/${cv}/item`, { item, values });
       } else {
-        for (const [path, value] of Object.entries(values)) {
-          await post(`/api/cv/${cv}/field`, { path, value });
-        }
+        await post(`/api/cv/${cv}/fields`, { values });
       }
     });
   });

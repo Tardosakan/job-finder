@@ -45,7 +45,11 @@ def test_send_discord_posts_content():
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
     assert send_discord("https://discord.example/hook", "hello", client=client) is True
-    assert json.loads(seen[0].content) == {"content": "hello"}
+    # No @everyone, role or user ping, whatever an ad title or error text says.
+    assert json.loads(seen[0].content) == {
+        "content": "hello",
+        "allowed_mentions": {"parse": []},
+    }
 
 
 def test_send_discord_failure_does_not_raise():

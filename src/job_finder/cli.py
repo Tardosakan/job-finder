@@ -40,6 +40,7 @@ from job_finder.db.extractions import (
     latest_facts,
     usage_rows,
 )
+from job_finder.db.jobs import posting_keywords
 from job_finder.db.migrate import LATEST_VERSION
 from job_finder.db.postings import get_posting, recent_postings
 from job_finder.db.preferences import (
@@ -68,13 +69,14 @@ from job_finder.db.searches import (
 )
 from job_finder.enrich import EnrichReport, run_enrich
 from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
+from job_finder.health import Problem
 from job_finder.http import PoliteFetcher, make_client
 from job_finder.job_moves import apply_move, plan_moves, unlisted_job_types
 from job_finder.jobs import JOBS_TOML, load_jobs
 from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
-from job_finder.pacing import night_interval, pace
+from job_finder.pacing import night_interval, night_late_s, pace
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
@@ -541,6 +543,22 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 else settings.request_interval
             )
             log.info("%d search pages, %.1f s apart", requests, interval)
+            notes = []
+            late = (
+                night_late_s(requests, _now(), floor=settings.request_interval)
+                if args.night
+                else 0.0
+            )
+            if late > 0:
+                # The searches still run (politely) but crowd the ad pages and the AI
+                # before 07:00: fewer pages per job, or a longer night.
+                notes.append(
+                    Problem(
+                        "warning",
+                        f"The night's {requests} search pages end after 05:30, about"
+                        f" {max(1, round(late / 60))} min late: fewer jobs or pages would fit.",
+                    )
+                )
             pace(sources, interval)
             try:
                 report = run_collect(
@@ -551,9 +569,10 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                     terms=terms,
                     rules=rules,
                     owners=owners,
+                    notes=notes,
                 )
             finally:
-                pace(sources, settings.request_interval)
+                pace(sources, None)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.
@@ -773,6 +792,11 @@ def _jobs_migrate(args, conn: sqlite3.Connection, settings: Settings, sources) -
         if move.removed:
             print(f"  removed: {', '.join(move.removed)}")
         print(f"  jobs afterwards: {', '.join(known[i].en for i in move.jobs) or '-'}")
+        for label in move.family_rules:
+            print(
+                f'{move.name}: still has the job type rule "{label}": its +3/-8 adds to'
+                " the picked jobs'; turn it off with `job-finder prefs disable`"
+            )
     if not args.apply:
         print("Dry run: nothing changed. Add --apply to move them.")
         return 0
@@ -866,6 +890,8 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             today=_now().date(),
             page_posted_on=page_posted_on,
             families_read=families_read(conn),
+            # As the feed: an ad found by one of my jobs' keywords isn't "not my job".
+            found_by=posting_keywords(conn, [args.id]).get(args.id, frozenset()),
         )
         ranking = rank(view, prefs)
         state = "hidden, " if ranking.hidden else ""

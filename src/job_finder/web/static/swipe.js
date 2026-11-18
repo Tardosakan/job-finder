@@ -38,7 +38,21 @@
   stack.addEventListener("pointerdown", (event) => {
     const card = feed.top();
     if (!card || card.dataset.leave || !card.contains(event.target)) return;
-    if (event.clientX < EDGE_PX) return;
+    if (event.clientX < EDGE_PX) {
+      // No drag from the edge (iOS's back swipe), but a tap there still opens the job.
+      const x = event.clientX;
+      const y = event.clientY;
+      const at = event.timeStamp;
+      card.addEventListener(
+        "pointerup",
+        (e) => {
+          const still = Math.abs(e.clientX - x) < TAP_PX && Math.abs(e.clientY - y) < TAP_PX;
+          if (still && e.timeStamp - at < TAP_MS) feed.open(card);
+        },
+        { once: true },
+      );
+      return;
+    }
     const startX = event.clientX;
     const startY = event.clientY;
     const startTime = event.timeStamp;

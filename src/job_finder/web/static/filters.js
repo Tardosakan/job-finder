@@ -8,8 +8,14 @@
   const root = document.querySelector("[data-filters]");
   if (!root) return;
   const form = JSON.parse(document.getElementById("jf-filters-form").textContent);
-  const controls = () => root.querySelectorAll("button, input");
   let saving = false;
+
+  // While a save runs: buttons off, fields read-only. A disabled field would lose its
+  // focus, and on an iPhone the keyboard would close after a refused save.
+  const hold = (held) => {
+    for (const button of root.querySelectorAll("button")) button.disabled = held;
+    for (const input of root.querySelectorAll("input")) input.readOnly = held;
+  };
 
   const message = (section) =>
     root.querySelector(`[data-section="${section}"] [data-filters-message]`);
@@ -17,10 +23,12 @@
   // The section a list or field belongs to (for the message under it).
   const SECTION = { places: "where", languages: "languages", hide_titles: "hide_titles" };
 
-  const save = async (section, url, body) => {
+  // `added`: the add field and its list, when the save adds a word. A word already
+  // there by another name ("angol" beside English) changes nothing: no reload then.
+  const save = async (section, url, body, added) => {
     if (saving) return;
     saving = true;
-    for (const control of controls()) control.disabled = true;
+    hold(true);
     for (const line of root.querySelectorAll("[data-filters-message]")) line.textContent = "";
     try {
       const response = await fetch(url, {
@@ -29,7 +37,15 @@
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (response.ok) {
-        location.reload();
+        const data = added ? await response.json().catch(() => null) : null;
+        const same = data && JSON.stringify(data.form[added.list]) === JSON.stringify(form[added.list]);
+        if (!same) {
+          location.reload();
+          return;
+        }
+        added.field.value = "";
+        hold(false);
+        saving = false;
         return;
       }
       let text = jfText("filters_save_failed");
@@ -41,12 +57,12 @@
     } catch (error) {
       message(section).textContent = jfText("filters_save_failed");
     }
-    for (const control of controls()) control.disabled = false;
+    hold(false);
     saving = false;
   };
 
-  const saveForm = (section, changes) =>
-    save(section, "/api/filters/form", { ...form, ...changes });
+  const saveForm = (section, changes, added) =>
+    save(section, "/api/filters/form", { ...form, ...changes }, added);
 
   // Add: spaces tidied; a blank word or one already there (any case) does nothing.
   for (const adder of root.querySelectorAll("[data-add]")) {
@@ -56,7 +72,7 @@
       const word = adder.elements.word.value.trim().replace(/\s+/g, " ");
       const words = form[list];
       if (!word || words.some((w) => w.toLowerCase() === word.toLowerCase())) return;
-      saveForm(SECTION[list], { [list]: [...words, word] });
+      saveForm(SECTION[list], { [list]: [...words, word] }, { list, field: adder.elements.word });
     });
   }
 

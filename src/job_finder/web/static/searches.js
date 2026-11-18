@@ -53,7 +53,9 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.detail || jfText("save_failed", { status: response.status }));
+      const error = new Error(data.detail || jfText("save_failed", { status: response.status }));
+      error.status = response.status;
+      throw error;
     }
     return data;
   };
@@ -140,6 +142,13 @@
       draw(await post(`/api/searches/${encodeURIComponent(button.dataset.removeJob)}/remove`, {}));
       showSuggestions();
     } catch (error) {
+      // 404: already removed (on another phone); read the list again instead.
+      const fresh = error.status === 404 ? await fetch("/api/searches").catch(() => null) : null;
+      if (fresh && fresh.ok) {
+        draw(await fresh.json());
+        showSuggestions();
+        return;
+      }
       showError(error);
       button.disabled = false;
     }

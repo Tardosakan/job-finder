@@ -27,6 +27,10 @@ def add_job(conn: sqlite3.Connection, profile_id: int, job_id: str) -> None:
     for one already picked, ("full") past MAX_ACCOUNT_JOBS."""
     if job_id not in load_jobs():
         raise ValueError("unknown")
+    # The write lock before the count: two adds at once (two phones) can't both see
+    # MAX_ACCOUNT_JOBS - 1 and both insert. The caller's `with conn:` commits.
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
     mine = picked_jobs(conn, profile_id)
     if job_id in mine:
         raise ValueError("duplicate")

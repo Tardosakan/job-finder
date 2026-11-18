@@ -450,7 +450,14 @@ names.
    CI's `audit` job + `.github/dependabot.yml` (it found 7 advisories: certifi,
    opentelemetry-api, pypdf, soupsieve upgraded), `nosniff` + `Referrer-Policy:
    same-origin`, `JOB_FINDER_LOG_FORMAT=json`, `job-finder restore-drill` + a monthly
-   timer + `docs/restore.md`.* Add, small first: (1) `pip-audit` in CI + Dependabot;
+   timer + `docs/restore.md`. (5)–(9) and the README section done 2026-11-18 on
+   `feat/eng-notes-2`: (5) was already there (`job-finder usage --days`, the morning cost
+   message); (6) `docs/api/openapi.json` (a test keeps it current), version 1.0.0,
+   `CHANGELOG.md`; (7) TalkBack headings and the CV sections' open/closed state (app
+   `feat/talkback`; the card's Like/Pass actions were there); (8)
+   `docs/security-review.md` (found and fixed: Docker's userspace Tailscale, a look-alike
+   alert host); (9) `Dockerfile` + `compose.yaml` (`docs/docker.md`, built in CI); the
+   README's "engineering checklist" section.* Add, small first: (1) `pip-audit` in CI + Dependabot;
    (2) security headers `nosniff`, `Referrer-Policy`; (3) structured (JSON) logs; (4) a
    tested backup restore drill (disaster recovery). Then maybe: (5) Claude API cost per
    day; (6) OpenAPI docs for the JSON API, version tags + changelog; (7) TalkBack labels in

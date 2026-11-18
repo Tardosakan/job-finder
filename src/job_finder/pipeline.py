@@ -50,13 +50,15 @@ def run_collect(
     terms: Mapping[str, tuple[str, Terms]] = {},
     rules: Sequence[PlaceRule] = (DEFAULT_RULE,),
     owners: Mapping[str, str] = {},
+    notes: Sequence[Problem] = (),
 ) -> RunReport:
     """Run every enabled saved search, then every collector without searches (inboxes).
 
     Searches of a source in `off` are left out. `terms`: name -> (display name, terms),
     recorded in run_sources for each source that ran. `rules`: every profile's place
     rule; a card no rule keeps is never stored (counted in run_searches.cards_outside).
-    `owners`: email address -> profile name, for application confirmations.
+    `owners`: email address -> profile name, for application confirmations. `notes`:
+    problems the caller found before the run (the night's pace), stored with the run's.
     """
     run_id = start_run(conn, started_at=now())
     outcomes: list[SearchOutcome] = []
@@ -121,6 +123,7 @@ def run_collect(
         off_problem = off_sources_problem(left_out, planned=planned)
         if off_problem is not None:
             problems.append(off_problem)
+        problems += notes
     except Exception as exc:
         conn.rollback()
         finish_run(

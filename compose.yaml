@@ -1,0 +1,72 @@
+# Try job-finder on any machine with Docker: docs/docker.md. The home server runs the
+# same code from systemd units instead (deploy/systemd/); this file mirrors them.
+#
+# The web app listens on 127.0.0.1 only and trusts the Tailscale-User-Login header,
+# so, as on the server, only `tailscale serve` may reach it: it shares the tailscale
+# container's network, and nothing publishes a port to the host.
+
+x-hardened: &hardened
+  image: job-finder:local
+  build: .  # every service names it, so none tries to pull job-finder:local
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  env_file:
+    - path: .env  # ANTHROPIC_API_KEY and the other settings (docs/usage.md)
+      required: false
+  volumes:
+    - data:/data
+    - ./config:/config:ro  # sources.toml, cv-style.toml (both optional)
+
+services:
+  tailscale:
+    image: tailscale/tailscale:v1.80.0
+    hostname: job-finder
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env (docs/docker.md)}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /serve/serve.json
+      # Kernel mode, not userspace: in userspace mode tailscaled forwards a tailnet
+      # connection to <node>:8765 on to 127.0.0.1:8765, past `tailscale serve`, and
+      # anyone in the tailnet could send their own Tailscale-User-Login. With a real
+      # tun device a socket bound to 127.0.0.1 can't be reached from the tailnet.
+      TS_USERSPACE: "false"
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - ./deploy/docker/serve.json:/serve/serve.json:ro
+    restart: unless-stopped
+
+  # Only the CLI migrates (CLAUDE.md): this one-shot brings the schema up to date first.
+  init:
+    <<: *hardened
+    command: ["init"]
+
+  web:
+    <<: *hardened
+    command: ["web", "--host", "127.0.0.1", "--port", "8765"]
+    network_mode: service:tailscale
+    depends_on:
+      init: { condition: service_completed_successfully }
+      tailscale: { condition: service_started }
+    restart: unless-stopped
+
+  worker:
+    <<: *hardened
+    command: ["worker"]
+    depends_on:
+      init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # The CLI by hand: `docker compose run --rm cli collect`, `... cli account add ...`.
+  cli:
+    <<: *hardened
+    profiles: [cli]
+    command: ["--help"]
+
+volumes:
+  data:
+  tailscale:

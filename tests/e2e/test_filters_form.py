@@ -59,6 +59,25 @@ def test_an_unknown_place_says_why_and_keeps_the_word(
     expect(phone.locator('[data-remove="places"]')).to_have_count(1)
     expect(field).to_have_value("Debrecenn")
     expect(field).to_be_enabled()
+    # The field kept its focus through the save: the iPhone keyboard stays open.
+    expect(field).to_be_focused()
+
+
+def test_a_language_already_there_by_another_name_does_not_reload(
+    phone: Page, tmp_path: Path
+) -> None:
+    # "angol" is English, already a chip: the save changes nothing, so no reload; the
+    # field is emptied as after an add.
+    open_filters(phone, tmp_path, FilterForm(languages=("english",)))
+    phone.evaluate("window.jfStill = true")
+    field = phone.locator('[data-add="languages"] input')
+    field.fill("angol")
+    with phone.expect_response("**/api/filters/form") as response:
+        field.press("Enter")
+    assert response.value.ok
+    expect(field).to_have_value("")
+    expect(field).to_be_enabled()
+    assert phone.evaluate("window.jfStill === true")
 
 
 def test_remove_a_title_word(phone: Page, tmp_path: Path) -> None:

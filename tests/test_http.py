@@ -88,9 +88,22 @@ def test_other_request_errors_become_fetch_error(fake_time):
     assert len(seen) == 2
 
 
-def test_min_interval_can_change_between_requests():
-    from job_finder.http import PoliteFetcher
+def test_a_slowed_host_waits_its_own_spacing_and_others_keep_the_floor(fake_time):
+    # The night run spreads profession.hu's searches; an ATS board in between still
+    # goes at the floor (5 s after the last request of any host).
+    fetcher, _ = fetcher_for([200, 200, 200], fake_time)
+    fetcher.slow_down("www.profession.hu", 60.0)
+    fetcher.get("https://www.profession.hu/allasok/1")
+    fetcher.get("https://boards.example.test/jobs")
+    assert fake_time.sleeps == [5.0]
+    fetcher.get("https://www.profession.hu/allasok/2")
+    assert fake_time.sleeps == [5.0, 55.0]  # 60 s after the last profession.hu request
 
-    fetcher = PoliteFetcher(None, min_interval=5.0, retry_wait=1.0)  # type: ignore[arg-type]
-    fetcher.min_interval = 8.0
-    assert fetcher.min_interval == 8.0
+
+def test_slow_down_none_goes_back_to_the_floor(fake_time):
+    fetcher, _ = fetcher_for([200, 200], fake_time)
+    fetcher.slow_down("www.profession.hu", 60.0)
+    fetcher.slow_down("www.profession.hu", None)
+    fetcher.get("https://www.profession.hu/a")
+    fetcher.get("https://www.profession.hu/b")
+    assert fake_time.sleeps == [5.0]

@@ -34,7 +34,10 @@ def test_after_half_past_five_or_before_midnight_the_floor():
 
 class FakeFetcher:
     def __init__(self) -> None:
-        self.min_interval = 5.0
+        self.calls: list[tuple[str, float | None]] = []
+
+    def slow_down(self, host: str, seconds: float | None) -> None:
+        self.calls.append((host, seconds))
 
 
 class FakeSource:
@@ -46,4 +49,15 @@ def test_pace_sets_every_shared_fetcher_once():
     fetcher = FakeFetcher()
     sources = {"a": FakeSource(fetcher), "b": FakeSource(fetcher), "c": object()}
     pace(sources, 8.0)
-    assert fetcher.min_interval == 8.0
+    pace(sources, None)
+    assert fetcher.calls == [("www.profession.hu", 8.0), ("www.profession.hu", None)]
+
+
+def test_late_says_how_long_past_half_past_five():
+    from job_finder.pacing import night_late_s
+
+    assert night_late_s(1980, at(1)) == 0  # 1,980 pages at 8.2 s fit
+    # 4,000 pages at the 5 s floor take 20,000 s; 01:00 → 05:30 has 16,200.
+    assert night_late_s(4000, at(1)) == pytest.approx(3800)
+    assert night_late_s(0, at(5, 31)) == 0
+    assert night_late_s(10, at(5, 31)) == pytest.approx(10 * 5.0 + 60)

@@ -18,16 +18,16 @@
 {% set s = saved_row(job) %}
 {% set cv = cvs[job.decision_id] %}
 {% set reading = readings.get(job.decision_id) %}
-<li class="jf-row saved-row" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
+<li class="jf-row saved-row" id="saved-{{ job.posting_id }}" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
   <span class="jf-score jf-score--sm" data-sign="{{ s.sign }}">{{ s.score }}</span>
   <div class="jf-row__body">
     {% if job.added %}
     {# Added by hand: its own detail page, as on Android; a found job opens its ad. #}
-    <h2 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ job.title or t("saved.added_job") }}</a></h2>
+    <h3 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ job.title or t("saved.added_job") }}</a></h3>
     {% elif job.url %}
-    <h2 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title or t("saved.added_job") }}</a>{{ icon("open_in_new") }}</h2>
+    <h3 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title or t("saved.added_job") }}</a>{{ icon("open_in_new") }}</h3>
     {% else %}
-    <h2 class="jf-row__title">{{ job.title or t("saved.added_job") }}</h2>
+    <h3 class="jf-row__title">{{ job.title or t("saved.added_job") }}</h3>
     {% endif %}
     <p class="jf-row__meta">{% if job.added %}<span class="saved-added">{{ t("saved.added") }}</span> {% endif %}{{ s.meta }}</p>
     {% if reading in ("queued", "working") %}

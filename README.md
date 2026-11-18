@@ -32,7 +32,7 @@ its match score (right).*
 - A native Android app in Kotlin + Jetpack Compose over the server's JSON API
   ([`job-finder-android`](https://github.com/Tardosakan/job-finder-android)).
 - Deployed in October 2026 and in daily use since.
-- 16,000 lines of Python and 1,700+ tests that never touch the network.
+- 19,000 lines of Python and 2,500+ tests that never touch the network.
 - Lint, format, type-check (pyright) and tests must all be clean before every commit.
 - Each phase was planned in writing before any code: see [`docs/`](docs/).
 
@@ -40,7 +40,7 @@ its match score (right).*
 
 ```
 sources → collect → place filter → dedup → AI reads each ad → rank → phone: swipe
-(daily, 07:00)                                                         like / pass / save
+(nightly, 01:00)                                                       like / pass / save
 ```
 
 1. **Collect.** Each source is an adapter that can be switched on or off in a config
@@ -89,10 +89,10 @@ the server can serve more than one person without any of them seeing the others'
 ```
             ┌──────────────────── home laptop (Linux Mint) ─────────────────────┐
             │                                                                   │
- IMAP  ───▶ │  job-finder.timer 07:00 ─▶ collect ─▶ enrich ─▶ SQLite (WAL)       │
+ IMAP  ───▶ │  job-finder.timer 01:00 ─▶ collect ─▶ enrich ─▶ SQLite (WAL)       │
  ATS APIs ─▶│  (system unit, hardened)    adapters   AI facts   /srv/.../data    │
  job site ─▶│                                                     ▲              │
-            │  job-finder-backup.timer 06:30 ─▶ online backup ────┤              │
+            │  job-finder-backup.timer 00:30 ─▶ online backup ────┤              │
             │                                                     │ read +       │
             │  job-finder-web (127.0.0.1 only, no outbound net) ──┤ swipes       │
             │          ▲                                          │ CV requests  │
@@ -111,7 +111,7 @@ the server can serve more than one person without any of them seeing the others'
 | Ranking | `src/job_finder/rank/` | Computed on read, never stored. Hungarian-aware keyword matching (word stems, accents, suffixes like `SQL-t`). |
 | Web app | `src/job_finder/web/` | The phone PWA and the JSON API the Android app uses. Read-only database connection for GETs; each account sees only its own data; never imports the AI or collection code (a test enforces it). |
 | CV worker | `src/job_finder/worker.py`, `src/job_finder/cv/` | The web app only queues a request row; this separate process reads the CV PDF, calls the AI, checks the answer against the master CV, and renders the PDF. A monthly cost cap refuses requests above it. |
-| Operations | `deploy/systemd/` | Four hardened system units (backup, collect, web, worker), each alerting on failure. |
+| Operations | `deploy/systemd/` | Hardened system units (collect, web, worker, backup, restore drill), each alerting on failure. A `Dockerfile` and `compose.yaml` copy the same rules for trying it elsewhere ([`docs/docker.md`](docs/docker.md)). |
 
 ## Decisions and problems I solved
 
@@ -229,6 +229,45 @@ and wrote these myself where the rule was my own judgement:
   text (`Br. 600e - 700e Ft havi bér`) into numbers, gross or net, per month or hour.
 - In the Android app (Kotlin): `greeting()`, `signOf()`, `signed()` and `baseUrl()`.
 
+## The engineering checklist, mapped to the code
+
+The usual list for a web service, and where each item lives here. What is left out is
+left out on purpose, with the reason. The full security pass is written up in
+[`docs/security-review.md`](docs/security-review.md). Code paths are under `src/job_finder/`.
+
+| Item | Here | Where |
+|---|---|---|
+| Authentication | The Tailscale login, one account per login; no passwords, no sessions | `web/app.py` (`_checked`), `job-finder account login` |
+| Authorization | Each account sees only its own rows; tests ask for another account's ids and get 404 | `db/`, `tests/test_added_web.py` |
+| CSRF, clickjacking | JSON-only POSTs, `Sec-Fetch-Site` check, `frame-ancestors 'none'`, `X-Frame-Options: DENY` | `web/app.py` |
+| Security headers | `nosniff`, `Referrer-Policy: same-origin` | `web/app.py` |
+| Input validation | pydantic models for every request body and every AI answer | `web/`, `extract/facts.py` |
+| Upload limits | CV PDF 5 MB and 10 pages, photo 1 MB | `web/cv.py`, `cv/pdf.py`, `cv/photo.py` |
+| Least privilege | Read-only database connection for GETs; hardened systemd units; the web unit has no outbound network | `web/app.py` (`reading()`), `deploy/systemd/` |
+| Database | SQLite in WAL mode, numbered migrations (only the CLI migrates), indexes for the queue and the per-account lookups | `db/migrations/` |
+| Backups and recovery | Nightly online backup, a monthly restore drill that opens the newest backup and compares counts | `backup.py`, [`docs/restore.md`](docs/restore.md) |
+| Background jobs | The web app only queues AI work in `ai_requests`; a separate worker does it | `worker.py` |
+| Cost control | A monthly cap for the server and a daily limit per account | `worker.py`, `costs.py` |
+| Logging and alerts | JSON log lines (`JOB_FINDER_LOG_FORMAT=json`), `OnFailure=` alerts on every unit, a health check after each run | `logging_setup.py`, `deploy/systemd/` |
+| Polite fetching | An honest User-Agent, at least 5 s between requests | `http.py` (`PoliteFetcher`) |
+| API documentation | OpenAPI 3.1, made from the routes; a test fails when it falls behind | [`docs/api/openapi.json`](docs/api/openapi.json) |
+| Versioning | Semantic versions as git tags, a changelog | [`CHANGELOG.md`](CHANGELOG.md) |
+| CI | Five checks, end-to-end tests in Chromium and WebKit, performance limits, the Docker build on every push; `pip-audit` on every push and every Monday; Dependabot | [`.github/`](.github/) |
+| Containers | A `Dockerfile` and `compose.yaml` with the units' rules (non-root, read-only, no capabilities, reachable only through `tailscale serve`) | [`docs/docker.md`](docs/docker.md) |
+
+**Left out on purpose:**
+
+- **Passwords, sign-up, password reset:** identity is the Tailscale login, already
+  proven by the device's WireGuard key. There is nothing in the app to steal or
+  brute-force.
+- **SSRF protection for user links:** there are no user links to fetch. "Add a job"
+  takes the ad's text; a pasted link is only stored.
+- **Load balancing, replicas, a CDN, an API gateway, distributed tracing:** one server
+  and one SQLite file serve a handful of people. In the load test, 20 phones at
+  once all got their feed within 11 s, far beyond the need.
+- **A public endpoint, TLS certificates of my own:** `tailscale serve` provides HTTPS
+  inside the tailnet; nothing is published to the internet.
+
 ## Testing
 
 Every push runs on GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
@@ -244,7 +283,7 @@ in them is made up.
 | **End-to-end** | The whole app as its user drives it. A real browser at phone size opens the feed, swipes a card right and finds the job in Saved; and a job-alert email goes through the daily collect and comes out ranked. | `uv run pytest tests/e2e -m e2e` |
 | **Performance** | Speed limits on 10,000 made-up jobs: ranking them, and the feed request. | `uv run pytest tests/performance -m performance` |
 
-`uv run pytest` runs the unit and integration tests (about 1,700, in under half a
+`uv run pytest` runs the unit and integration tests (about 2,500, in under a
 minute). Each test is labelled unit or integration automatically
 ([`tests/kinds.py`](tests/kinds.py)): a test that uses a real database, the web app or
 another process is integration. The browser tests use
@@ -264,8 +303,9 @@ at once ([`tests/performance/locustfile.py`](tests/performance/locustfile.py), w
 commands). It runs by hand, not in CI: timings on shared machines vary too much to pass
 or fail on. Its first run found something: one phone gets the feed in under a second,
 but requests at the same time slow each other down far more than they should (four at
-once take 13 s each). That doesn't matter for one person on one phone, so it is on the
-list in [`docs/roadmap.md`](docs/roadmap.md) rather than fixed.
+once took 13 s each). The cause: Python's sqlite3 lets go of the GIL on every row and
+takes it back, so feeds read in threads at once fought over it row by row. The web app
+now ranks one feed at a time, and four phones at once went from 13 s to 1.3 s.
 
 ## Running it yourself
 
@@ -279,7 +319,7 @@ cp sources.example.toml sources.toml           # choose sources (none run withou
 uv run job-finder init --example               # database + an example profile
 uv run job-finder collect                      # collect, read and store new ads
 uv run job-finder ranked                       # best jobs first, with reasons
-uv run pytest                                  # 1,700 tests, no network
+uv run pytest                                  # 2,500 tests, no network
 ```
 
 The full usage guide (preferences, health checks, backups, the systemd timers) is in
@@ -295,8 +335,8 @@ The full usage guide (preferences, health checks, backups, the systemd timers) i
 - Distance is a straight line from the home town, not travel time.
 - A job found elsewhere is added by pasting the whole ad (Saved → "Add a job"); the app
   doesn't fetch shared links, since sites like LinkedIn show an ad only after a login.
-- Next: adding a job and editing the CV's portfolio links in the Android app, and more
-  sources ([`docs/roadmap.md`](docs/roadmap.md) §8).
+- Next: testers on iPhones (the web app), more sources and more notifications
+  ([`docs/roadmap.md`](docs/roadmap.md) §8).
 - The AI prompt and the example profile still lean towards IT; the app is meant to work
   for any field.
 - Cross-source dedup matches titles word for word, so an English and a Hungarian title

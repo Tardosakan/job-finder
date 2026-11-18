@@ -732,3 +732,16 @@ def test_a_too_long_cv_skill_does_not_break_the_rules_or_the_card_checks(db):
         form_preferences(FORM)
     )
     assert len(card_check_sets(db)) == 1
+
+
+def test_usage_lists_every_text_field():
+    # docs/usage.md names the fields a keyword rule's `in` takes; a new one goes there too.
+    from pathlib import Path
+    from typing import get_args
+
+    from job_finder.rank.prefs import TextField
+
+    usage = (Path(__file__).parent.parent / "docs" / "usage.md").read_text("utf-8")
+    sentence = usage.split("fields for `in`:", 1)[1].split(".", 1)[0]
+    listed = {name.strip() for name in sentence.replace("\n", " ").split(",")}
+    assert listed == set(get_args(TextField))

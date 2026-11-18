@@ -121,7 +121,7 @@ window.jfFeed = (() => {
     if (error) {
       parent.insertBefore(item, next);
       count(1);
-      hush();
+      // The earlier decision's message stays: its Undo still takes that one back.
       showError(error.message || jfText("offline"));
     } else {
       last = { item, parent, next, decisionId: data.decision_id };

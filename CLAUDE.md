@@ -34,31 +34,12 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   Also mine, no code: results in the master CV.
 - **Later (`docs/roadmap.md` §8):** the baseline profile (needs the phone); 13's (5)–(9)
   and the README checklist; the CI audit on a weekly schedule.
-- Deferred minors from the job list: `job-finder show` ranks without `found_by`; no
-  warning when the night's pages don't fit by 05:30; `pace()` slows every source on the
-  shared fetcher; `jobs migrate` takes disabled searches and doesn't warn about a
-  `role_families` file; no test of two accounts sharing a keyword; the double +3/−8
-  until migrate runs.
-- Deferred minors: `test_settings_speaks_hungarian` checks one word; the history entries
-  "Batch ad reads deployed" and "Where we are (the daily AI limit)"; from the Filters form:
-  a field loses focus after a refused save (the iPhone keyboard closes), "more than one
-  rule" shows with 0 hidden, "angol" beside "English" saves and reloads for nothing,
-  every field allows 60 characters (server: 80 for a place, 40 for a language); from
-  Saved/Applied: a failed List save hides the earlier decision's message, the per-account
-  detail test checks only the fallback title, Saved's group and row headings are both
-  `<h2>`, Back from an added job's detail reloads Saved at the top, that page's double
-  side padding; from the CV: contact/summary save field by field (a refused second field
-  leaves the first saved), "nothing changed" compares with the page as loaded. From the
-  iPhone design: My searches (web and app) keeps a chip after a 404 remove, its cap
-  check isn't under `BEGIN IMMEDIATE`, disabled CLI searches count toward the 5; a block
-  on one keyword still stops the whole source; Discord alerts don't set
-  `allowed_mentions`; the photo JPEG loop steps once below 0.3, no redraw when the crop
-  dialog resizes, a failed encode says "offline"; "too long" on Add counts UTF-16
-  units; a tap in the card's left 24 px doesn't open it; the zoom test misses the CV
-  edit, tailored CV and Saved heading pages; `ai.py`'s version comment stops at v5,
-  `docs/usage.md` doesn't list `qualifications_*`; on Android 8–12 notifications use
-  the phone's language; Android's "added" line stays after a later refusal; the AppCompat
-  DayNight theme makes the paste toolbar follow the phone's dark mode.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the lists in the history
+  entries "Batch ad reads deployed" and "Where we are (the daily AI limit)" (batch
+  errors, `convert_pay()` rounding, the cost message's window, the daily limit's, the
+  Logs of five plans). The CLAUDE.md list was fixed 2026-11-18 (`feat/eng-notes-2`, app
+  `fix/minors`); the app's night-mode change wants a look on the phone (paste toolbar).
 
 ## Setup and commands
 
