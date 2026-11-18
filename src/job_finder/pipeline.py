@@ -10,6 +10,7 @@ from itertools import groupby
 from operator import itemgetter
 
 from job_finder.applied import record_applications
+from job_finder.db.jobs import record_keywords
 from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import checkpoint_wal
 from job_finder.db.runs import finish_run, record_search, record_sources, start_run
@@ -84,6 +85,14 @@ def run_collect(
                 conn, kept, seen_on=now().date(), run_id=run_id, unclear=unclear
             )
             new, seen = new + result.new, seen + result.seen
+            # Every card the keyword found, also one an earlier keyword already stored:
+            # an ad is "your job" when one of your jobs' keywords found it.
+            record_keywords(
+                conn,
+                outcome.source,
+                outcome.keyword,
+                [c.source_id for c in outcome.cards if c.source == outcome.source],
+            )
             outside = len(fresh) - len(kept)
             record_search(conn, run_id, outcome, cards_outside=outside)
             marked = record_applications(conn, outcome.applications, owners)

@@ -139,12 +139,29 @@ def remove_search(conn: sqlite3.Connection, profile_id: int, search_id: int) -> 
     )
 
 
+# Every keyword of a picked job reads this many result pages (no setting).
+JOB_PAGES = 2
+
+
 def planned_searches(conn: sqlite3.Connection) -> list[tuple[str, str, int]]:
-    rows = conn.execute(
+    """Every search of the run: the enabled CLI searches and every name of every job
+    an account picked (profession.hu), each (source, keyword) once at its most pages."""
+    # Imported here: db.jobs imports this module.
+    from job_finder.db.jobs import all_picked_jobs
+    from job_finder.jobs import load_jobs, search_keywords
+
+    pages: dict[tuple[str, str], int] = {}
+    for r in conn.execute(
         "SELECT source, keyword, max(max_pages) FROM saved_searches WHERE enabled = 1"
-        " GROUP BY source, keyword ORDER BY source, keyword"
-    ).fetchall()
-    return [(r[0], r[1], r[2]) for r in rows]
+        " GROUP BY source, keyword"
+    ):
+        pages[(r[0], r[1])] = r[2]
+    jobs = load_jobs()
+    for job_id in all_picked_jobs(conn):
+        for keyword in search_keywords(jobs[job_id]):
+            key = ("profession", keyword)
+            pages[key] = max(pages.get(key, 0), JOB_PAGES)
+    return [(s, k, p) for (s, k), p in sorted(pages.items())]
 
 
 def _now() -> str:
