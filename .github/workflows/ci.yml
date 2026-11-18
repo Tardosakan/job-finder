@@ -22,6 +22,8 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
+    outputs:
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -30,6 +32,9 @@ jobs:
           enable-cache: true
       - name: Install (exactly from uv.lock)
         run: uv sync --frozen
+      - name: Playwright's version (the e2e job's image follows uv.lock)
+        id: playwright
+        run: echo "version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
       - name: Unit and integration tests
         run: uv run pytest
       - name: Lint
@@ -81,7 +86,13 @@ jobs:
     name: End-to-end (${{ matrix.browser }})
     needs: checks
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
-    timeout-minutes: 30  # room for a slow apt mirror; the test step has its own limit
+    timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
+    # Playwright's own image: the browsers and their system libraries are already in it,
+    # so no apt download (a slow mirror once took over 30 minutes). Its tag is the
+    # Playwright version in uv.lock (the checks job reads it), so a bump moves both.
+    container:
+      image: mcr.microsoft.com/playwright/python:v${{ needs.checks.outputs.playwright }}-noble
+      options: --ipc=host  # Chromium needs more shared memory than Docker's default
     strategy:
       fail-fast: false  # a WebKit failure must not hide Chromium's result
       matrix:
@@ -95,8 +106,6 @@ jobs:
           enable-cache: true
       - name: Install (exactly from uv.lock)
         run: uv sync --frozen
-      - name: Install the browser
-        run: uv run playwright install --with-deps ${{ matrix.browser }}
       - name: End-to-end tests
         timeout-minutes: 10  # a hung test stops here, not after GitHub's 6 hours
         run: uv run pytest tests/e2e -m e2e --browser ${{ matrix.browser }} --tracing retain-on-failure
