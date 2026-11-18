@@ -99,3 +99,21 @@ def test_the_last_row_keeps_the_message(phone: Page) -> None:
     expect(notice).to_be_visible()
     notice.get_by_role("button", name="Undo").click()
     expect(phone.locator(ROWS)).to_have_count(1)
+
+
+def test_a_failed_save_keeps_the_earlier_message(phone: Page, tmp_path: Path) -> None:
+    # The first like saved; the second fails: its row comes back with the error, and
+    # the first one's "Liked" with Undo stays (it is still the one Undo takes back).
+    add_a_third_job(tmp_path)
+    open_list(phone, rows=3)
+    decide(phone, "Interested")
+    phone.route("**/decisions", lambda route: route.fulfill(status=500, body="{}"))
+    phone.locator(ROWS).first.click()
+    with phone.expect_response("**/decisions"):
+        phone.get_by_role("dialog").get_by_role("button", name="Not for me").click()
+    phone.clock.run_for(LEAVE_MS)
+    expect(phone.locator(ROWS)).to_have_count(2)
+    notice = phone.locator(NOTICE)
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text("Liked")
+    expect(notice.get_by_role("button", name="Undo")).to_be_enabled()
