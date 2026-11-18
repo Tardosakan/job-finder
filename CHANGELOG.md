@@ -17,8 +17,23 @@ The first tagged release: everything below has been in daily use on the home ser
 
 - `docs/api/openapi.json`: the JSON API described as OpenAPI 3.1, made from the routes
   and pydantic models themselves (a test fails when it falls behind).
+- `POST /api/cv/{cv_id}/fields`: several fields of one CV saved together, or none.
+- A `Dockerfile` and `compose.yaml` for trying it elsewhere (`docs/docker.md`), built in CI.
 - CI runs `pip-audit` every Monday too, not only on a push.
-- This changelog and version tags.
+- A written security review (`docs/security-review.md`), this changelog and version tags.
+- A warning when the night's search pages can't end by 05:30.
+
+### Fixed
+
+- Alert-email links only for profession.hu itself, not a look-alike host.
+- The night run slows only profession.hu's searches; ATS boards keep the 5 s floor.
+- Discord alerts ping nobody (`allowed_mentions`).
+- The job list's 15-job cap is counted under the write lock.
+- `job-finder show` ranks as the feed does; `jobs migrate` leaves disabled searches alone.
+- The web app: Filters fields keep their focus and allow the server's lengths; a failed
+  List save keeps the earlier Undo; Back from an added job lands on its row; Add counts
+  an emoji as one character; the CV's contact saves all or nothing; the photo's JPEG
+  steps and its encode error; a tap at the card's left edge opens it.
 
 ### In this release (built 2026-10-17 to 2026-11-18)
 

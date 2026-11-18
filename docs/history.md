@@ -4,6 +4,34 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-18 — Engineering notes (5)–(9), the README checklist and the deferred minors (built)
+
+- **Server `feat/eng-notes-2`** (merged into `main`, not deployed yet): CI's audit also
+  runs every Monday; `docs/api/openapi.json` + `job_finder.web.openapi` (a test keeps
+  it equal to the routes); version 1.0.0 and `CHANGELOG.md` (tag `v1.0.0` once it is
+  deployed); `Dockerfile`, `compose.yaml`, `docs/docker.md`, a CI job that builds and
+  starts the image; `docs/security-review.md`; the README's engineering checklist (and
+  its stale numbers: 01:00 timer, 2,500 tests, the load test fixed).
+- **Security review found:** Docker's Tailscale in userspace mode let a tailnet device
+  reach `:8765` past `tailscale serve` and set its own login (fixed: kernel mode; the
+  Asus was never affected); an alert link's host only had to *end* in `profession.hu`
+  (fixed: the host or a subdomain).
+- **Minors fixed (server/web):** `show` ranks with `found_by`; a warning when the night's
+  pages don't fit by 05:30 (stored with the run); the night slows only profession.hu
+  (`PoliteFetcher.slow_down()`); `jobs migrate` skips disabled searches and warns about a
+  job type rule; tests of a shared keyword and of the cap under the write lock (the old
+  `MAX_ACCOUNT_SEARCHES`/`PAGES` gone); Discord `allowed_mentions`; Filters (focus kept,
+  the server's lengths, no "more than one rule" at 0, "angol" beside English no reload);
+  Saved (rows `<h3>`, Back to the row, padding, a failed List save keeps the Undo);
+  CV contact/summary all or nothing (`/api/cv/{id}/fields`); the photo (0.3 floor, encode
+  error, repaint on resize); Add counts code points; the card's left edge opens; the zoom
+  test reaches three more pages; small doc and test gaps.
+- **App `main` `b6aa181`** (pushed, not on the phone yet; rollback `d4d8193`): TalkBack
+  headings and the CV sections' state (`feat/talkback`); My searches after a 404 and the
+  "added" line, Filters at 0 hidden, notifications in the app's language on Android
+  8–12, the night mode follows the app's theme (paste toolbar), Add counts code points
+  (`fix/minors`).
+
 ## 2026-11-18 — The job list, prompt caching and the engineering notes deployed
 
 - **Merged:** server `feat/engineering-notes` and `feat/prompt-caching` into `main`
