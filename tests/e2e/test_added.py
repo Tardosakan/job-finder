@@ -35,7 +35,7 @@ def test_tap_an_added_job_opens_its_detail(phone: Page) -> None:
     phone.wait_for_url("**/saved/job/*")
     expect(phone.locator(".jf-detail__title")).to_have_text("Added job")
     phone.get_by_role("link", name="Back").click()
-    phone.wait_for_url("**/saved")
+    phone.wait_for_url("**/saved#saved-*")  # back on the job's own row
 
 
 def test_too_long_turns_save_off(phone: Page) -> None:
