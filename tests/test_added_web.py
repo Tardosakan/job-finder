@@ -395,12 +395,18 @@ def test_added_job_without_a_link_has_no_open_ad(client):
 
 
 def test_added_job_detail_is_per_account(client):
-    posting_id = _add(client).json()["posting_id"]
+    # A job with its own title and company: neither may show to another account.
+    added = _add(client).json()
+    heading = {"title": "Titkos Rendszergazda", "company": "Minta Kft."}
+    client.post(f"/api/added/{added['decision_id']}/heading", json=heading, headers=JSON)
+    mine = _detail(client, added["posting_id"])
+    assert "Titkos Rendszergazda" in mine.text and "Minta Kft." in mine.text
 
-    response = _detail(client, posting_id, headers=ANNA_JSON)
+    response = _detail(client, added["posting_id"], headers=ANNA_JSON)
 
     assert response.status_code == 404
-    assert "Added job" not in response.text
+    for word in ("Titkos Rendszergazda", "Minta Kft.", "Added job"):
+        assert word not in response.text
 
 
 def test_a_found_job_has_no_saved_detail(client):
