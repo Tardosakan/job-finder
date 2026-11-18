@@ -2035,3 +2035,12 @@ def test_filters_fields_allow_what_the_server_allows(tmp_path):
         "hide_titles": MAX_HIDE_LENGTH,
     }
     assert (MAX_PLACE_LENGTH, MAX_LANGUAGE_LENGTH) == (80, 40)
+
+
+def test_no_more_than_one_rule_line_when_nothing_is_hidden(tmp_path):
+    from job_finder.web.strings import catalogue
+
+    soup = filters_soup(form_db(tmp_path / "x.db", FilterForm()))
+    banner = soup.select_one(".jf-banner strong")
+    assert banner is not None and "0" in banner.get_text()
+    assert catalogue("en")["filters.several"] not in soup.get_text()

@@ -33,7 +33,7 @@
   </div>
 </section>
 {% endif %}
-<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{{ t("filters.several") }}</p></div>
+<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{% if hidden_now %}{{ t("filters.several") }}{% endif %}</p></div>
 <section class="filter-block" data-section="where">
   <h2>{{ t("filters.where") }}</h2>
   {{ chip_list("places", form.places, t("filters.new_place"), limits.places) }}
