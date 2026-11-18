@@ -37,7 +37,12 @@ class BlockLine:
 
 def ad_id(href: str) -> str | None:
     parts = urlsplit(href)
-    if not parts.netloc.endswith("profession.hu"):
+    # The From line of an email is easy to fake: only profession.hu and its
+    # subdomains, over http(s), not a look-alike such as evilprofession.hu.
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or not (
+        host == "profession.hu" or host.endswith(".profession.hu")
+    ):
         return None
     path = _AD_PATH.match(parts.path)
     if path is None:
