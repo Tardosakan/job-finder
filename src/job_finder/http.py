@@ -46,6 +46,16 @@ class PoliteFetcher:
         self._clock = clock
         self._last_request: float | None = None
 
+    @property
+    def min_interval(self) -> float:
+        """The least time between two requests, in seconds."""
+        return self._min_interval
+
+    @min_interval.setter
+    def min_interval(self, seconds: float) -> None:
+        # The night run spreads its searches (pacing.py), then reads ad pages at the floor.
+        self._min_interval = seconds
+
     def get(self, url: str) -> httpx.Response:
         try:
             response = self._send(url)

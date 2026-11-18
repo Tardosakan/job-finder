@@ -1186,3 +1186,171 @@ def test_enrich_reads_in_a_batch_unless_live(tmp_path, capsys, monkeypatch):
     cli.main(["enrich"], settings=s, sources=sources)
     cli.main(["enrich", "--live"], settings=s, sources=sources)
     assert seen == [True, True, False]  # collect, enrich, enrich --live
+
+
+class PacedSource(FakeSource):
+    """A searched source with a fetcher: records the spacing in force at each search."""
+
+    def __init__(self, cards: int) -> None:
+        super().__init__(cards)
+
+        class _Fetcher:
+            min_interval = 5.0
+
+        self._fetcher = _Fetcher()
+        self.paces: list[float] = []
+
+    def search(self, keyword: str, max_pages: int) -> SearchOutcome:
+        self.paces.append(self._fetcher.min_interval)
+        return super().search(keyword, max_pages)
+
+
+def test_collect_spreads_the_night_and_reads_at_the_floor(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    one_am = datetime(2026, 11, 19, 1, 0, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: one_am)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)  # 2 pages: 2 requests
+    source = PacedSource(1)
+    cli.main(
+        ["collect", "--no-enrich", "--night"],
+        settings=s,
+        sources={"profession": source},
+    )
+    assert source.paces == [16200 / 2]
+    assert source._fetcher.min_interval == s.request_interval  # back for the ad pages
+
+
+def test_collect_by_hand_never_waits(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    one_am = datetime(2026, 11, 19, 1, 0, tzinfo=timezone(timedelta(hours=1)))
+    monkeypatch.setattr(cli, "_now", lambda: one_am)
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    source = PacedSource(1)
+    cli.main(["collect", "--no-enrich"], settings=s, sources={"profession": source})
+    assert source.paces == [s.request_interval]
+
+
+# ---- jobs migrate / jobs unlisted (the one job list)
+
+
+def _migrate_db(tmp_path: Path, capsys) -> Settings:
+    from job_finder.db import open_db
+    from job_finder.db.accounts import account_by_name
+    from job_finder.db.preferences import save_form
+    from job_finder.rank.form import FilterForm
+
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    cli.main(["search", "add", "rendszergazda"], settings=s)
+    cli.main(["search", "add", "furcsa kulcsszo"], settings=s)
+    cli.main(["--account", "anna", "search", "add", "könyvelő"], settings=s)
+    conn = open_db(s.db_path)
+    anna = account_by_name(conn, "anna")
+    assert anna is not None
+    form = FilterForm(job_types=("helpdesk", "valami más"), remote_ok=True)
+    save_form(conn, anna.id, form, "confirmed")
+    conn.commit()
+    conn.close()
+    capsys.readouterr()
+    return s
+
+
+def _state(s: Settings, name: str):
+    from job_finder.db import open_db
+    from job_finder.db.accounts import account_by_name
+    from job_finder.db.jobs import picked_jobs
+    from job_finder.db.preferences import get_form
+    from job_finder.db.searches import list_searches
+
+    conn = open_db(s.db_path)
+    account = account_by_name(conn, name)
+    assert account is not None
+    form, _ = get_form(conn, account.id)
+    state = (
+        picked_jobs(conn, account.id),
+        [x.keyword for x in list_searches(conn, account.id)],
+        form.job_types if form else None,
+    )
+    conn.close()
+    return state
+
+
+def test_jobs_migrate_dry_run_prints_and_changes_nothing(tmp_path, capsys):
+    s = _migrate_db(tmp_path, capsys)
+    assert cli.main(["jobs", "migrate"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "rendszergazda → system administrator" in out
+    assert "removed: furcsa kulcsszo" in out
+    assert "könyvelő → accountant" in out
+    assert "helpdesk → helpdesk" in out
+    assert "valami más" in out
+    assert "--apply" in out
+    assert _state(s, "anna") == ([], ["könyvelő"], ("helpdesk", "valami más"))
+
+
+def test_jobs_migrate_apply_moves_everything(tmp_path, capsys):
+    s = _migrate_db(tmp_path, capsys)
+    assert cli.main(["jobs", "migrate", "--apply"], settings=s) == 0
+    capsys.readouterr()
+    assert _state(s, "default") == (["system-administrator"], [], None)
+    picked, searches, job_types = _state(s, "anna")
+    assert picked == ["accountant", "helpdesk"]
+    assert searches == []
+    assert job_types == ()
+    # A second run finds nothing left to move.
+    assert cli.main(["jobs", "migrate", "--apply"], settings=s) == 0
+    assert _state(s, "anna")[0] == ["accountant", "helpdesk"]
+
+
+def test_jobs_with_only_limit_still_lists_recent_jobs(tmp_path, capsys):
+    s = collected(tmp_path, capsys)
+    assert cli.main(["jobs", "--limit", "5"], settings=s) == 0
+    assert "Job 0" in capsys.readouterr().out
+
+
+def test_jobs_unlisted_counts_job_types_the_list_misses(tmp_path, capsys):
+    from datetime import datetime, timedelta
+
+    from factories import ai_facts
+
+    from job_finder.db import open_db
+    from job_finder.db.extractions import save_extraction
+
+    s = settings(tmp_path)
+    cli.main(["search", "add", "helpdesk"], settings=s)
+    cli.main(
+        ["collect", "--no-enrich"], settings=s, sources={"profession": FakeAdSource(5)}
+    )
+    capsys.readouterr()
+    now = datetime.now().astimezone()
+    conn = open_db(s.db_path)
+    ids = [r[0] for r in conn.execute("SELECT id FROM postings ORDER BY id")]
+    types = [
+        "drónpilóta",
+        "drónpilóta",
+        "rendszergazda",
+        "kutyakozmetikus",
+        "drónpilóta",
+    ]
+    for posting_id, job_type in zip(ids, types, strict=True):
+        save_extraction(
+            conn,
+            posting_id,
+            model="m",
+            prompt_version="extract-v7",
+            facts=ai_facts(job_type=job_type),
+            error=None,
+            created_at=now - timedelta(days=40 if job_type == "kutyakozmetikus" else 1),
+        )
+    conn.commit()
+    conn.close()
+
+    assert cli.main(["jobs", "unlisted", "--days", "30"], settings=s) == 0
+    out = capsys.readouterr().out
+    assert "3  drónpilóta" in out
+    assert "rendszergazda" not in out  # on the list
+    assert "kutyakozmetikus" not in out  # older than 30 days

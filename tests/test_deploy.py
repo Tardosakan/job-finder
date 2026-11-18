@@ -2,6 +2,7 @@ import configparser
 from pathlib import Path
 
 from job_finder.config import load_settings
+from job_finder.pacing import SEARCHES_END
 from job_finder.web.app import COLLECT_AT
 
 UNITS = Path(__file__).parent.parent / "deploy" / "systemd"
@@ -41,9 +42,20 @@ def test_web_unit_is_hardened():
 
 
 def test_collect_at_matches_the_timer():
-    # The empty Feed says "Next run tomorrow at 07:00": the timer must agree.
+    # The empty Feed says "Next run tomorrow at 07:00": when the new jobs are in. The
+    # night run starts at 01:00 and spreads its searches until 05:30 (pacing.py),
+    # leaving the ad pages and the AI their time before it.
     on_calendar = unit("job-finder.timer")["Timer"]["OnCalendar"]
-    assert on_calendar == f"*-*-* {COLLECT_AT}:00"
+    assert on_calendar == "*-*-* 01:00:00"
+    assert COLLECT_AT == "07:00"
+    assert SEARCHES_END.strftime("%H:%M") < COLLECT_AT
+
+
+def test_backup_runs_before_the_night_run():
+    # Each backup is the state from before that night's collect (01:00): a clean
+    # restore point, never a run half done.
+    on_calendar = unit("job-finder-backup.timer")["Timer"]["OnCalendar"]
+    assert on_calendar == "*-*-* 00:30:00"
 
 
 def test_worker_unit_is_hardened():

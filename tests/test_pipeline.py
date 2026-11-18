@@ -166,3 +166,23 @@ def test_block_on_later_page_stores_earlier_cards(db):
         2,
         "blocked (HTTP 429)",
     )
+
+
+def test_each_keyword_that_found_an_ad_is_kept(db):
+    add(db, "helpdesk", "it support")
+    run_collect(
+        db,
+        {"profession": returning({"helpdesk": [1, 2], "it support": [1]})},
+        now=NOW,
+    )
+    rows = db.execute(
+        "SELECT p.source_id, k.keyword FROM posting_keywords k"
+        " JOIN postings p ON p.id = k.posting_id ORDER BY 1, 2"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("1", "helpdesk"),
+        ("1", "it support"),
+        ("2", "helpdesk"),
+    ]
+    db.execute("DELETE FROM postings WHERE source_id = '2'")
+    assert db.execute("SELECT count(*) FROM posting_keywords").fetchone()[0] == 2

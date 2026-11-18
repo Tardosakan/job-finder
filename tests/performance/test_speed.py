@@ -15,7 +15,7 @@ from seed import LOGIN
 from test_web import web_settings
 
 from job_finder.db.connection import connect
-from job_finder.db.preferences import list_preferences
+from job_finder.db.preferences import account_preferences
 from job_finder.db.searches import ensure_default_profile
 from job_finder.rank.feed import ranked_jobs
 from job_finder.web.app import create_app
@@ -34,7 +34,8 @@ def test_ranking_10000_jobs(benchmark: BenchmarkFixture, big_db: Path) -> None:
     conn = connect(big_db)
     try:
         profile_id = ensure_default_profile(conn)
-        prefs = list_preferences(conn, profile_id, enabled_only=True)
+        # As the feed: the stored rules plus the picked jobs' +3 / -8, built live.
+        prefs = account_preferences(conn, profile_id)
         now = datetime.now().astimezone()
         result = benchmark(ranked_jobs, conn, profile_id, prefs, now=now)
     finally:

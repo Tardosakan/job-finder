@@ -383,7 +383,7 @@ def test_run_status_going_then_stuck(tmp_path):
     status = run_status(conn, now=NOW)
     assert status is not None and status.level == "going"
     # Past the feed's guard a "running" run has crashed: say so, don't wait forever.
-    status = run_status(conn, now=NOW + timedelta(hours=3))
+    status = run_status(conn, now=NOW + timedelta(hours=9))
     assert status is not None and status.level == "stuck"
 
 
@@ -1168,7 +1168,8 @@ def test_filters_shows_the_saved_form(tmp_path):
     )
     soup = filters_soup(form_db(tmp_path / "x.db", form))
     assert chips(soup, "places") == ["Debrecen", "Pest megye"]
-    assert chips(soup, "job_types") == ["help desk"]
+    assert chips(soup, "job_types") == []  # job types left Filters (My searches)
+    assert soup.select_one('[data-section="job_types"]') is None
     assert chips(soup, "languages") == ["english"]
     assert chips(soup, "hide_titles") == ["senior"]
     remote = soup.select_one("[data-remote-ok]")
@@ -1180,13 +1181,13 @@ def test_filters_shows_the_saved_form(tmp_path):
     assert soup.select_one("[data-looks-right]") is None  # confirmed: no banner
     blob = soup.select_one("#jf-filters-form")
     assert blob is not None and json.loads(blob.get_text())["max_years"] == 3
+    assert "job_types" not in json.loads(blob.get_text())
 
 
 def test_filters_sections_are_in_androids_order(client):
     soup = filters_soup(client)
     assert [s["data-section"] for s in soup.select("section[data-section]")] == [
         "where",
-        "job_types",
         "level",
         "languages",
         "hide_titles",
@@ -1209,7 +1210,7 @@ def test_filters_filled_shows_the_banner_and_looks_right(tmp_path):
 
 def test_filters_of_an_empty_account_shows_empty_sections(tmp_path):
     soup = filters_soup(form_db(tmp_path / "x.db", None))
-    assert len(soup.select("section[data-section]")) == 5
+    assert len(soup.select("section[data-section]")) == 4
     assert soup.select("[data-remove]") == []
     assert soup.select_one("[data-looks-right]") is None
     assert soup.select('[data-level][aria-pressed="true"]') == []

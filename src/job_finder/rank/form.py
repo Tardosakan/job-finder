@@ -21,6 +21,8 @@ from job_finder.rank.prefs import (
     FieldCheck,
     Keywords,
     Languages,
+    MyJobs,
+    NotMyJobs,
     Preference,
     PreferenceError,
     RoleFamilies,
@@ -592,18 +594,28 @@ def draft_form(
     town = home_town(contact.place)
     level = cv_level(cv.experience, today)
     starting = level in ("entry", "junior")
-    types = [
-        t for t in suggestion.job_types if len(" ".join(t.split())) <= MAX_FAMILY_LENGTH
-    ]
     languages = [n for n in suggestion.languages if language_name(n) is not None]
     if own := _CV_LANGUAGE.get(language):
         languages.insert(0, own)
     return clean_form(
         places=[town.name] if town else [],
         remote_ok=True,
-        job_types=tidy_words(types, MAX_FAMILY_LENGTH, "a job type")[:MAX_FAMILIES],
+        job_types=(),  # the job types go to My searches as picked jobs (worker)
         level=level,
         max_years=_STARTING_MAX_YEARS if starting else None,
         languages=languages,
         hide_titles=_STARTING_HIDE if starting else (),
     )
+
+
+def job_preferences(jobs: Sequence[str]) -> list[Preference]:
+    """The account's picked jobs as ranking rows (built live, never stored): an ad that
+    is one of them +3 ("my job type"), any other −8 ("other job type"), the same
+    labels and weights Filters' job types had."""
+    if not jobs:
+        return []
+    ids = tuple(jobs)
+    return [
+        Preference(_LABEL_TYPE, "job_type", MyJobs(ids), "boost", 3),
+        Preference(_LABEL_TYPE_OTHER, "job_type", NotMyJobs(ids), "push_down", 8),
+    ]

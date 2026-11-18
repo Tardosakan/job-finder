@@ -29,6 +29,7 @@ class SectionSet:
     families: tuple[str, ...]  # role families that use this set
     sections: tuple[str, ...]  # in the order they are drawn
     max_pages: int
+    fields: tuple[str, ...] = ()  # the job list's fields that use it ("education")
 
 
 @dataclass(frozen=True)
@@ -119,11 +120,18 @@ def load_style(path: Path) -> Style:
     return Style(tuple(sets.values()), tuple(banned), tuple(lead))
 
 
-def section_set_for(style: Style, role_family: str | None) -> SectionSet:
-    """The first set that lists the family, else the one named default."""
+def section_set_for(
+    style: Style, role_family: str | None, field: str | None = None
+) -> SectionSet:
+    """The first set that lists the family, else the first that lists the job list's
+    field, else the one named default."""
     if role_family is not None:
         for section_set in style.section_sets:
             if role_family in section_set.families:
+                return section_set
+    if field is not None:
+        for section_set in style.section_sets:
+            if field in section_set.fields:
                 return section_set
     return next(s for s in style.section_sets if s.name == "default")
 
@@ -142,10 +150,13 @@ def _section_set(name: str, table: object, base: SectionSet | None) -> SectionSe
     # A set the file names again keeps what it leaves out; a new one starts from default.
     current = base or replace(_DEFAULT, name=name)
     families = current.families
+    fields = current.fields
     sections = current.sections
     max_pages = current.max_pages
     if "families" in table:
         families = tuple(_strings(table, "families", f"{where}.families"))
+    if "fields" in table:
+        fields = tuple(_strings(table, "fields", f"{where}.fields"))
     if "sections" in table:
         sections = tuple(_strings(table, "sections", f"{where}.sections"))
         if not sections or not set(sections) <= SECTIONS:
@@ -160,4 +171,4 @@ def _section_set(name: str, table: object, base: SectionSet | None) -> SectionSe
             or max_pages < 1
         ):
             raise ValueError(f"{where}.max_pages must be a whole number, 1 or more")
-    return SectionSet(name, families, sections, max_pages)
+    return SectionSet(name, families, sections, max_pages, fields)

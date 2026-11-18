@@ -1,0 +1,34 @@
+"""The night run's pace (docs/superpowers/specs/2026-11-18-job-list-design.md): the run
+starts at 01:00 and spreads its profession.hu requests so they end by 05:30, leaving the
+ad pages and the AI their time before 07:00. Never faster than the polite floor."""
+
+from collections.abc import Mapping
+from datetime import datetime, time
+from typing import Any
+
+FLOOR_S = 5.0  # PoliteFetcher's spacing: never closer than this
+SEARCHES_END = time(5, 30)
+
+
+def night_interval(
+    requests: int, now: datetime, *, until: time = SEARCHES_END, floor: float = FLOOR_S
+) -> float:
+    """Seconds between requests so `requests` of them end by `until` today; the floor
+    when there is nothing to spread, when `now` is past `until`, or when they don't fit."""
+    end = datetime.combine(now.date(), until, tzinfo=now.tzinfo)
+    left = (end - now).total_seconds()
+    if requests <= 0 or left <= 0:
+        return floor
+    return max(floor, left / requests)
+
+
+def pace(sources: Mapping[str, Any], interval: float) -> None:
+    """Sets the spacing of every fetcher the sources share (each source keeps its
+    PoliteFetcher as `_fetcher`; a source without one is left alone)."""
+    seen: set[int] = set()
+    for source in sources.values():
+        fetcher = getattr(source, "_fetcher", None)
+        if fetcher is None or id(fetcher) in seen:
+            continue
+        seen.add(id(fetcher))
+        fetcher.min_interval = interval

@@ -15,8 +15,7 @@
     root.querySelector(`[data-section="${section}"] [data-filters-message]`);
 
   // The section a list or field belongs to (for the message under it).
-  const SECTION = { places: "where", job_types: "job_types", languages: "languages",
-    hide_titles: "hide_titles" };
+  const SECTION = { places: "where", languages: "languages", hide_titles: "hide_titles" };
 
   const save = async (section, url, body) => {
     if (saving) return;

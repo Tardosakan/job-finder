@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any, Literal
 
 from job_finder.extract.facts import Facts, address_places, card_facts
+from job_finder.jobs import jobs_in, keyword_jobs
 from job_finder.rank.match import find_terms, unglue
 from job_finder.rank.prefs import (
     Action,
@@ -18,6 +19,8 @@ from job_finder.rank.prefs import (
     Keywords,
     Languages,
     Match,
+    MyJobs,
+    NotMyJobs,
     Preference,
     RoleFamilies,
     RoleFamilyOther,
@@ -52,6 +55,9 @@ class JobView:
     # Straight-line km from the account's home (web only, never ranked on):
     # docs/plan-distance-sort.md. None: no home, remote, or no town found.
     distance_km: int | None = None
+    # The search keywords that found this posting (posting_keywords): one of a picked
+    # job's keywords spares it the "other job type" push-down (NotMyJobs).
+    found_by: frozenset[str] = frozenset()
 
 
 def job_view(
@@ -63,6 +69,7 @@ def job_view(
     today: date | None = None,
     page_posted_on: str | None = None,
     families_read: Sequence[str] = (),
+    found_by: frozenset[str] = frozenset(),
 ) -> JobView:
     """posting is a postings row: its list columns are JSON text.
 
@@ -93,6 +100,7 @@ def job_view(
         first_seen=_day(_column(posting, "first_seen")),
         today=today,
         families_read=tuple(families_read),
+        found_by=found_by,
     )
 
 
@@ -242,6 +250,11 @@ def _evaluate(
         if not wanted:
             return (None, ())
         return _role_family(match, _seen_by(job, wanted), wanted)
+    if isinstance(match, MyJobs):
+        names = _my_jobs(job, match.jobs)
+        return bool(names), names
+    if isinstance(match, NotMyJobs):
+        return _not_my_jobs(job, match.jobs), ()
     if isinstance(match, AdAge):
         age = _age(job)
         if age is None:
@@ -427,3 +440,23 @@ def _in_area(area: Area, job: JobView) -> bool | None:
         county_unknown = county_unknown or place.county is None
     # "Budaörs" with no county could well be in Pest: unknown, not outside.
     return None if county_unknown else False
+
+
+def _my_jobs(job: JobView, ids: Sequence[str]) -> tuple[str, ...]:
+    """The Hungarian names of the jobs among `ids` that `job` is (MyJobs): its title
+    or the AI's job title holds one of their names."""
+    return _job_names(job.title, job.facts.job_type, tuple(ids))
+
+
+def _not_my_jobs(job: JobView, ids: Sequence[str]) -> bool:
+    """NotMyJobs: none of the jobs, and not found by one of their keywords (spec call
+    5a: your own search's ads are spared the push-down, not made +3)."""
+    if _my_jobs(job, ids):
+        return False
+    return not (job.found_by and keyword_jobs(ids, job.found_by))
+
+
+@functools.lru_cache(maxsize=4096)
+def _job_names(title: str, job_type: str, ids: tuple[str, ...]) -> tuple[str, ...]:
+    # MyJobs and NotMyJobs both ask, for every ad of the feed: worked out once.
+    return tuple(e.hu for e in jobs_in(ids, title, job_type))

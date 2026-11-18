@@ -562,8 +562,6 @@ def test_api_filters_has_the_rule_lines(tmp_path):
     body = api_filters(client)
     assert list(body) == [
         "hidden_now",
-        "families",
-        "job_types",
         "rules",
         "off",
         "state",
@@ -571,7 +569,6 @@ def test_api_filters_has_the_rule_lines(tmp_path):
     ]
     assert body["state"] == "empty"
     assert body["hidden_now"] == 1
-    assert (body["families"], body["job_types"]) == ([], [])
     assert body["rules"] == [
         {"label": "senior", "effect": "Hides", "hides": "Hides 1 job"},
         {"label": "linux", "effect": "+2", "hides": None},
@@ -588,7 +585,7 @@ def test_api_filters_without_a_login_403(tmp_path):
     assert client.get("/api/filters", headers=ME).status_code == 403
 
 
-# ---- POST /api/filters/families: the app's job types
+# ---- Imported job-type rules (role_families), kept for hand-written files
 
 JOB_TYPES = [
     Preference(
@@ -598,12 +595,6 @@ JOB_TYPES = [
 ]
 
 
-def save_families(client: TestClient, families: list[str], headers=JSON):
-    return client.post(
-        "/api/filters/families", json={"families": families}, headers=headers
-    )
-
-
 def families_of(path: Path, profile_id: int) -> list[tuple[str, ...]]:
     conn = open_db(path)
     try:
@@ -611,47 +602,6 @@ def families_of(path: Path, profile_id: int) -> list[tuple[str, ...]]:
     finally:
         conn.close()
     return [p.match.families for p in prefs if isinstance(p.match, RoleFamilies)]
-
-
-def test_api_families_saves_the_tidied_list(tmp_path):
-    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
-    response = save_families(client, [" network ", "IT  support", "Network"])
-    assert response.status_code == 200
-    assert response.json()["families"] == ["network", "IT support"]
-    assert api_filters(client)["families"] == ["network", "IT support"]
-    assert families_of(tmp_path / "x.db", 1) == [("network", "IT support")]
-
-
-def test_api_families_refuses_an_empty_list(tmp_path):
-    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
-    response = save_families(client, ["  "])
-    assert response.status_code == 422
-    assert response.json()["detail"] == t("filters.error.families", most=12, length=60)
-    assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
-
-
-def test_api_families_without_a_job_type_rule_409(tmp_path):
-    client = filters_db(tmp_path / "x.db", PREFS, "Rendszergazda")
-    assert save_families(client, ["network"]).status_code == 409
-
-
-def test_api_families_leaves_another_account_alone(tmp_path):
-    path = tmp_path / "x.db"
-    client = filters_db(path, JOB_TYPES, "Rendszergazda")
-    add_anna(path, JOB_TYPES)
-    assert save_families(client, ["network"]).status_code == 200
-    assert families_of(path, 2) == [("help desk", "network")]
-
-
-def test_api_families_needs_json_the_login_and_our_site(tmp_path):
-    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
-    assert save_families(client, ["network"], headers={}).status_code == 403
-    cross = {**JSON, "Sec-Fetch-Site": "cross-site"}
-    assert save_families(client, ["network"], headers=cross).status_code == 403
-    form = {**ME, "Content-Type": "application/x-www-form-urlencoded"}
-    response = client.post("/api/filters/families", content="families=x", headers=form)
-    assert response.status_code == 415
-    assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
 
 
 def test_a_row_carries_its_distance(db):
@@ -667,7 +617,6 @@ def test_a_row_carries_its_distance(db):
 FORM = {
     "places": ["Budapest", "Pest megye"],
     "remote_ok": True,
-    "job_types": ["help desk"],
     "level": "junior",
     "max_years": 3,
     "languages": ["angol"],
@@ -690,7 +639,7 @@ def stored(path: Path, profile_id: int = 1):
 
 
 def give_form(path: Path, state, profile_id: int = 1, **changes) -> FilterForm:
-    form = clean_form(**{**FORM, **changes})
+    form = clean_form(**{"job_types": [], **FORM, **changes})
     conn = open_db(path)
     save_form(conn, profile_id, form, state)
     conn.commit()
@@ -705,7 +654,6 @@ def test_api_filters_without_a_form_is_empty(tmp_path):
     assert body["form"] == {
         "places": [],
         "remote_ok": False,
-        "job_types": [],
         "level": None,
         "max_years": None,
         "languages": [],
@@ -730,9 +678,7 @@ def test_api_form_save_then_get_shows_it(tmp_path):
     assert state == "confirmed"
     assert form is not None and form.settlements == ("Budapest",)
     assert form.counties == ("Pest",)
-    # The rows were made from the form.
-    assert "my job type" in {p.label for p in list_preferences(open_db(path), 1)}
-    assert body["families"] == ["help desk"]
+    assert form.job_types == ()  # job types come from My searches now
 
 
 def test_api_form_bad_place_or_language_is_422_and_saves_nothing(tmp_path):
@@ -791,30 +737,6 @@ def test_api_confirm_empty_is_409_and_changes_nothing(tmp_path):
     assert stored(path) == (None, "empty")
 
 
-def test_api_families_with_a_form_changes_only_job_types(tmp_path):
-    path = tmp_path / "x.db"
-    client = filters_db(path, PREFS, "Rendszergazda")
-    form = give_form(path, "filled")
-    response = save_families(client, [" network ", "data"])
-    assert response.status_code == 200
-    assert response.json()["families"] == ["network", "data"]
-    after, state = stored(path)
-    assert state == "filled"
-    assert after == replace(form, job_types=("network", "data"))
-    assert families_of(path, 1) == [("network", "data")]
-    give_form(path, "confirmed")
-    assert save_families(client, ["data"]).status_code == 200
-    assert stored(path)[1] == "confirmed"
-
-
-def test_api_families_with_a_form_refuses_an_empty_list(tmp_path):
-    path = tmp_path / "x.db"
-    client = filters_db(path, PREFS, "Rendszergazda")
-    form = give_form(path, "filled")
-    assert save_families(client, ["  "]).status_code == 422
-    assert stored(path) == (form, "filled")
-
-
 def test_api_form_leaves_another_account_alone(tmp_path):
     path = tmp_path / "x.db"
     client = filters_db(path, [], "Rendszergazda")
@@ -866,16 +788,6 @@ def test_api_every_county_survives_the_form_round_trip(tmp_path):
     assert stored(path) == (saved, "confirmed")
 
 
-def test_api_families_keeps_counties_that_share_a_town_name(tmp_path):
-    path = tmp_path / "x.db"
-    client = filters_db(path, PREFS, "Rendszergazda")
-    saved = give_form(path, "filled", places=every_county_form()["places"])
-    assert save_families(client, ["data"]).status_code == 200
-    after, state = stored(path)
-    assert state == "filled"
-    assert after == replace(saved, job_types=("data",))
-
-
 def test_api_form_save_over_imported_rules_is_409_and_changes_nothing(tmp_path):
     path = tmp_path / "x.db"
     client = filters_db(path, JOB_TYPES, "Rendszergazda")
@@ -886,9 +798,28 @@ def test_api_form_save_over_imported_rules_is_409_and_changes_nothing(tmp_path):
     assert [p.label for p in list_preferences(open_db(path), 1)] == [
         p.label for p in JOB_TYPES
     ]
-    # The GET is unchanged, and the families route works as it did.
     assert api_filters(client)["state"] != "filled"
-    assert save_families(client, ["network"]).status_code == 200
+
+
+def test_api_families_route_is_gone(tmp_path):
+    # Job types left Filters for My searches' job list.
+    client = filters_db(tmp_path / "x.db", JOB_TYPES, "Rendszergazda")
+    response = client.post(
+        "/api/filters/families", json={"families": ["network"]}, headers=JSON
+    )
+    assert response.status_code in (404, 405)
+    assert families_of(tmp_path / "x.db", 1) == [("help desk", "network")]
+
+
+def test_api_form_save_keeps_the_stored_job_types(tmp_path):
+    # Until `job-finder jobs migrate` moves them to My searches, a Filters save
+    # leaves a form's old job types as they are.
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    give_form(path, "confirmed", job_types=["help desk"])
+    assert post_form(client, {**FORM, "hide_titles": []}).status_code == 200
+    saved, _ = stored(path)
+    assert saved is not None and saved.job_types == ("help desk",)
 
 
 def test_salary_lines_converted_has_the_ad_figure_below():

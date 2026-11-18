@@ -81,3 +81,24 @@ def test_portfolio_comes_right_after_projects():
     for sections in load_style(Path("/nonexistent")).section_sets:
         order = list(sections.sections)
         assert order.index("portfolio") == order.index("projects") + 1
+
+
+def test_section_set_for_field(tmp_path):
+    # The job list's field (the AI no longer sorts ads into families): families first.
+    path = tmp_path / "cv-style.toml"
+    path.write_text(
+        '[section_sets.academic]\nfamilies = ["research"]\nfields = ["education"]\n',
+        "utf-8",
+    )
+    style = load_style(path)
+    assert section_set_for(style, None, "education").name == "academic"
+    assert section_set_for(style, "research", "it").name == "academic"
+    assert section_set_for(style, None, "it").name == "default"
+    assert section_set_for(style, None).name == "default"
+
+
+def test_section_set_fields_must_be_strings(tmp_path):
+    path = tmp_path / "cv-style.toml"
+    path.write_text("[section_sets.academic]\nfields = [1]\n", "utf-8")
+    with pytest.raises(ValueError, match="section_sets.academic.fields"):
+        load_style(path)

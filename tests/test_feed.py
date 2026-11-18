@@ -119,22 +119,23 @@ def test_feed_keeps_earlier_runs_while_running(db):
     assert feed.run_in_progress
 
 
-def test_feed_ignores_running_run_older_than_2h(db):
+def test_feed_ignores_running_run_older_than_8h(db):
+    # 8 h: the night run (01:00 → about 07:00) is long by design.
     profile = ensure_default_profile(db)
-    crashed = start_run(db, started_at=NOW - timedelta(hours=2, minutes=1))
+    crashed = start_run(db, started_at=NOW - timedelta(hours=8, minutes=1))
     store(db, "Helpdesk", run_id=crashed)
     feed = ranked_jobs(db, profile, PREFS, now=NOW)
     assert titles(feed.visible) == ["Helpdesk"]
     assert not feed.run_in_progress
 
 
-def test_feed_2h_guard_uses_real_time_across_dst(db):
-    # 25 Oct 2026, clocks go back at 03:00 CEST. Started 00:30 UTC, now 02:45 UTC:
-    # 2 h 15 min, although the wall-clock times are only 1 h 15 min apart.
+def test_feed_guard_uses_real_time_across_dst(db):
+    # 25 Oct 2026, clocks go back at 03:00 CEST. Started 00:30 UTC, now 08:45 UTC:
+    # 8 h 15 min, although the wall-clock times are only 7 h 15 min apart.
     profile = ensure_default_profile(db)
     crashed = start_run(db, started_at=datetime(2026, 10, 25, 2, 30, tzinfo=CEST))
     store(db, "Helpdesk", run_id=crashed, seen_on=date(2026, 10, 25))
-    now = datetime(2026, 10, 25, 3, 45, tzinfo=CET)
+    now = datetime(2026, 10, 25, 9, 45, tzinfo=CET)
     feed = ranked_jobs(db, profile, PREFS, now=now)
     assert titles(feed.visible) == ["Helpdesk"]
     assert not feed.run_in_progress
@@ -192,3 +193,21 @@ def test_current_rankings_as_of_the_given_day(db):
     swiped = current_rankings(db, {1: TODAY}, [OLD_AD])
     later = current_rankings(db, {1: TODAY + timedelta(days=30)}, [OLD_AD])
     assert (swiped[1].score, later[1].score) == (0, -1)
+
+
+def test_an_ad_found_by_my_jobs_keyword_is_not_pushed_down(db):
+    from job_finder.db.jobs import record_keywords
+    from job_finder.rank.feed import active_job
+    from job_finder.rank.form import job_preferences
+
+    profile = ensure_default_profile(db)
+    store(db, "Kolléga", "Könyvelő")
+    record_keywords(db, "profession", "Sysadmin", ["1"])
+    prefs = job_preferences(("system-administrator",))
+    feed = ranked_jobs(db, profile, prefs, now=NOW)
+    assert [(j.view.title, j.ranking.score) for j in feed.visible] == [
+        ("Kolléga", 0),
+        ("Könyvelő", -8),
+    ]
+    one = active_job(db, 1, prefs, now=NOW)
+    assert one is not None and one.ranking.score == 0

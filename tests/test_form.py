@@ -557,7 +557,7 @@ def test_draft_form_for_an_entry_cv():
     form = draft_form(cv, contact, suggestion, TODAY, "hu")
     assert form.settlements == ("Szeged",) and form.counties == ()
     assert form.remote_ok is True
-    assert form.job_types == ("rendszergazda", "Helpdesk")
+    assert form.job_types == ()  # job types go to My searches (worker)
     assert (form.level, form.max_years) == ("entry", 3)
     assert form.languages == ("hungarian", "english")
     assert form.hide_titles == STARTING_WORDS
@@ -587,13 +587,13 @@ def test_draft_form_without_a_found_place_has_none():
         assert form.remote_ok is True
 
 
-def test_draft_form_drops_unknown_languages_and_bad_job_types():
+def test_draft_form_drops_unknown_languages_and_leaves_job_types_out():
     cv, contact = _cv_with([])
     suggestion = FilterSuggestion(["", "a", "a"] + [f"t{i}" for i in range(20)],
                                   ["klingon", "német", "German"])  # fmt: skip
     form = draft_form(cv, contact, suggestion, TODAY, "en")
     assert form.languages == ("english", "german")
-    assert form.job_types[0] == "a" and len(form.job_types) == 12
+    assert form.job_types == ()
 
 
 def test_draft_form_always_has_the_cvs_own_language():

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -661,3 +662,40 @@ def test_example_skills_also_read_qualifications():
     assert isinstance(skills.match, Keywords)
     assert "qualifications_required" in skills.match.fields
     assert "qualifications_preferred" in skills.match.fields
+
+
+# ---- my jobs from the job list (docs/superpowers/plans/2026-11-18-job-list.md) ------
+
+from job_finder.rank.form import job_preferences
+
+SYSADMIN = job_preferences(("system-administrator",))
+
+
+def test_my_job_by_title_gets_three():
+    ranking = rank(job(title="Rendszergazdát keresünk"), SYSADMIN)
+    assert ranking.score == 3
+    assert reasons(ranking) == ["+3 my job type: rendszergazda"]
+
+
+def test_my_job_by_the_ais_job_title():
+    ai = facts(job_type="rendszergazda")
+    assert rank(job(title="Kolléga", ai=ai), SYSADMIN).score == 3
+
+
+def test_found_by_my_jobs_keyword_only_spares_the_push_down():
+    # Spec call 5a: an ad your own search found never gets the -8; it isn't +3 either,
+    # since profession.hu's search is full text (a broad name finds much).
+    view = replace(job(title="Kolléga"), found_by=frozenset({"sysadmin"}))
+    ranking = rank(view, SYSADMIN)
+    assert ranking.score == 0
+    assert reasons(ranking) == []
+
+
+def test_not_my_job_is_pushed_down_eight():
+    ranking = rank(job(title="Könyvelő"), SYSADMIN)
+    assert ranking.score == -8
+    assert reasons(ranking) == ["-8 other job type"]
+
+
+def test_no_picked_jobs_no_rows():
+    assert job_preferences(()) == []

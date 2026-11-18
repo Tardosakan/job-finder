@@ -56,15 +56,19 @@ from job_finder.db.searches import (
     add_search,
     ensure_default_profile,
     list_searches,
+    planned_searches,
     profile_names,
     remove_search,
 )
 from job_finder.enrich import EnrichReport, run_enrich
 from job_finder.extract.ai import ClaudeExtractor, prompt_version_for
 from job_finder.http import PoliteFetcher, make_client
+from job_finder.job_moves import apply_move, plan_moves, unlisted_job_types
+from job_finder.jobs import JOBS_TOML, load_jobs
 from job_finder.language import LANGUAGES
 from job_finder.logging_setup import configure_logging
 from job_finder.notify import format_alert, send_discord
+from job_finder.pacing import night_interval, pace
 from job_finder.pipeline import run_collect
 from job_finder.rank.feed import current_rankings, families_read, ranked_jobs
 from job_finder.rank.fingerprint import prefs_fingerprint
@@ -198,6 +202,11 @@ def _parser() -> argparse.ArgumentParser:
     collect.add_argument(
         "--no-enrich", action="store_true", help="skip reading the new ads"
     )
+    collect.add_argument(
+        "--night",
+        action="store_true",
+        help="the 01:00 run: spread the searches until 05:30 (the timer's service)",
+    )
     collect.set_defaults(handler=_collect)
 
     enrich = commands.add_parser(
@@ -224,9 +233,28 @@ def _parser() -> argparse.ArgumentParser:
     runs.add_argument("--limit", type=int, default=10)
     runs.set_defaults(handler=_runs)
 
-    jobs = commands.add_parser("jobs", help="show recently found jobs")
+    jobs = commands.add_parser(
+        "jobs", help="show recently found jobs; the job list's upkeep"
+    )
     jobs.add_argument("--limit", type=int, default=20)
     jobs.set_defaults(handler=_jobs)
+    jobs_commands = jobs.add_subparsers(dest="jobs_command", required=False)
+    migrate = jobs_commands.add_parser(
+        "migrate",
+        help="move every account's keywords and Filters job types to picked jobs",
+    )
+    migrate.add_argument(
+        "--apply",
+        action="store_true",
+        help="do it (without it: only show what would change)",
+    )
+    migrate.set_defaults(handler=_jobs_migrate)
+    unlisted = jobs_commands.add_parser(
+        "unlisted", help="job titles the AI read often that the job list lacks"
+    )
+    unlisted.add_argument("--days", type=int, default=30)
+    unlisted.add_argument("--limit", type=int, default=40)
+    unlisted.set_defaults(handler=_jobs_unlisted)
 
     show = commands.add_parser("show", help="show one job: card, ad text, AI facts")
     show.add_argument("id", type=int)
@@ -480,15 +508,33 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                 client, settings, conn
             )
         try:
-            report = run_collect(
-                conn,
-                sources,
-                now=_now,
-                off=off,
-                terms=terms,
-                rules=rules,
-                owners=owners,
+            # The night run (01:00, --night) spreads its searches until 05:30; the ad
+            # pages after them go at the usual spacing (pacing.py). A run by hand
+            # never waits.
+            requests = sum(
+                pages
+                for source, _keyword, pages in planned_searches(conn)
+                if source in sources and source not in off
             )
+            interval = (
+                night_interval(requests, _now(), floor=settings.request_interval)
+                if args.night
+                else settings.request_interval
+            )
+            log.info("%d search pages, %.1f s apart", requests, interval)
+            pace(sources, interval)
+            try:
+                report = run_collect(
+                    conn,
+                    sources,
+                    now=_now,
+                    off=off,
+                    terms=terms,
+                    rules=rules,
+                    owners=owners,
+                )
+            finally:
+                pace(sources, settings.request_interval)
             enriched = None
             if not args.no_enrich:
                 # Never ask a site for ad pages after it refused the searches.
@@ -690,6 +736,41 @@ def _runs(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             + f"ads {run['ads_fetched']}, AI {run['facts_extracted']}"
             + (f"  - {problems}" if problems else "")
         )
+    return 0
+
+
+def _jobs_migrate(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    known = load_jobs()
+    moves = plan_moves(conn)
+    if not moves:
+        print("Nothing to move: no account has keywords or Filters job types.")
+        return 0
+    for move in moves:
+        print(f"{move.name}:")
+        for text, ids in move.kept:
+            print(f"  {text} → {', '.join(known[i].en for i in ids)}")
+        if move.removed:
+            print(f"  removed: {', '.join(move.removed)}")
+        print(f"  jobs afterwards: {', '.join(known[i].en for i in move.jobs) or '-'}")
+    if not args.apply:
+        print("Dry run: nothing changed. Add --apply to move them.")
+        return 0
+    for move in moves:
+        apply_move(conn, move)
+    print(f"Moved {len(moves)} account(s).")
+    return 0
+
+
+def _jobs_unlisted(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
+    since = datetime.now().astimezone() - timedelta(days=args.days)
+    found = unlisted_job_types(conn, since, args.limit)
+    if not found:
+        print(f"Every job type read in the last {args.days} days is on the list.")
+        return 0
+    print(f"Job types read in the last {args.days} days that no list job names:")
+    for job_type, count in found:
+        print(f"{count:>5}  {job_type}")
+    print(f"Add the good ones to {JOBS_TOML.name} (src/job_finder/data/) and deploy.")
     return 0
 
 

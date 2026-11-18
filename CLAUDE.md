@@ -23,6 +23,11 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   motion), 5 `docs/testers.md`, 6 Android in Hungarian + Language in Settings. Plans in
   `docs/superpowers/plans/2026-11-17-*` and `2026-11-18-android-hu-en-searches.md`.
   Checked on the phone: Language both ways (app, Feed, web), My searches, the web's crop.
+- **In progress (2026-11-18 night): one job list in My searches** (design
+  `docs/superpowers/specs/2026-11-18-job-list-design.md`, approved; plan
+  `docs/superpowers/plans/2026-11-18-job-list.md`, its "Progress" section says exactly
+  where to continue). Branch `feat/job-list`, pushed, not merged: Tasks 1–3 done, Task 4
+  committed unchecked. Continue there; don't deploy it before it is finished.
 - **Next (the author, 2026-11-18):** the iPhone check (Add to Home Screen, notch, no
   zoom on a field, Open PDF → Done, the photo picker); top up the API credit, then the 3c
   fact checks: `könyvelő` is already in My searches, so after a run with credit:
@@ -136,7 +141,8 @@ stops at the first error.
   through `static_url()`.
 - Fetching stays polite: honest `USER_AGENT`, `PoliteFetcher` (≥ 5 s spacing).
   profession.hu's ÁSZF VI.1 forbids scraping: a forbidden adapter runs only with
-  `enabled = true`; profession's stays on by my choice, and runs every account's My searches
-  keywords (at most 5 each, 1–2 pages; my choice, 2026-11-17).
+  `enabled = true`; profession's stays on by my choice, and searches every name of every
+  job the accounts picked in My searches (at most 15 jobs each, 2 pages), spread over the
+  night run (timer 01:00, searches end by 05:30, `collect --night`; 2026-11-18).
 - The app stays field-neutral: boards to follow are profile config; the IT bias still in the
   prompt and the example profile is `docs/roadmap.md` §8 ("Not tech-specific").

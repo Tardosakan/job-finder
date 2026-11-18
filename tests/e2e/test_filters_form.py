@@ -113,7 +113,7 @@ def test_a_second_tap_while_saving_sends_nothing(phone: Page, tmp_path: Path) ->
 def test_fields_do_not_zoom_on_the_iphone(phone: Page, tmp_path: Path) -> None:
     open_filters(phone, tmp_path)
     inputs = phone.locator("[data-filters] input")
-    assert inputs.count() >= 5
+    assert inputs.count() >= 4  # places, years, languages, hide titles
     for i in range(inputs.count()):
         size = inputs.nth(i).evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
         assert size >= 16

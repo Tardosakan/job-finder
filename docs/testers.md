@@ -37,11 +37,12 @@ The real address stays out of the repo: it is written `https://asus.<tailnet>.ts
    it runs full screen, like an app.
 4. **Me → Settings → Language** if you'd rather have English.
 5. **Me → Master CV:** upload your CV as a PDF; check each section, then approve.
-6. **Me → Filters** next: where you can work, your job types, your level and languages.
+6. **Me → Filters** next: where you can work, your level and languages.
    After a CV upload the form fills itself in from it; check it and press "Looks right".
-7. **Me → My searches:** add up to 5 job titles or skills to look for on profession.hu
-   (e.g. "könyvelő", "rendszergazda"). New searches bring jobs after the next morning
-   run (07:00).
+7. **Me → My searches:** pick the jobs you want (up to 15): start typing one
+   (e.g. "könyv", "rendszer") and tap it in the list under the box. They are looked up on
+   profession.hu in Hungarian and English, and your Feed puts them first. New jobs bring
+   ads after the next morning run (ready by 07:00).
 8. **Feed:** swipe right for Interested, left for Not for me; tap a card for the details.
    Saved jobs are under the bookmark icon; "Make CV" writes a CV for one job.
 9. Tell the author in person what was confusing, slow or broken.
@@ -58,12 +59,12 @@ The real address stays out of the repo: it is written `https://asus.<tailnet>.ts
 4. **Én → Beállítások → Nyelv**, ha angolul szeretnéd.
 5. **Én → Fő önéletrajz:** töltsd fel az önéletrajzodat PDF-ben; nézd át minden részét,
    aztán hagyd jóvá.
-6. Utána **Én → Szűrők:** hol dolgoznál, milyen munkakörök, milyen szint, milyen
-   nyelvek. Önéletrajz-feltöltés után a szűrők maguktól kitöltődnek belőle; nézd át, és
+6. Utána **Én → Szűrők:** hol dolgoznál, milyen szint, milyen nyelvek. Önéletrajz-feltöltés után a szűrők maguktól kitöltődnek belőle; nézd át, és
    nyomd meg: „Rendben van”.
-7. **Én → Kereséseim:** adj meg legfeljebb 5 munkakört vagy készséget, amit a
-   profession.hu-n keressünk (pl. „könyvelő”, „rendszergazda”). Az új keresések állásai
-   a következő reggeli futás (7:00) után jönnek.
+7. **Én → Kereséseim:** válaszd ki, milyen állást keresel (legfeljebb 15-öt): kezdj el
+   gépelni egyet (pl. „könyv”, „rendszer”), és koppints rá a mező alatti listában. A
+   profession.hu-n magyarul és angolul is keressük őket, és az Ajánlásokban előre
+   kerülnek. Az új állások hirdetései a következő reggeli futás után jönnek (7:00-ra).
 8. **Ajánlások:** jobbra húzva „Érdekel”, balra „Nem nekem való”; a kártyára koppintva látod a
    részleteket. A mentett állások a könyvjelző ikon alatt vannak; az „Önéletrajz készítése” egy
    állásra szabott önéletrajzot ír.

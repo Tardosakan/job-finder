@@ -38,6 +38,7 @@ from job_finder.db.cv import (
 from job_finder.db.decisions import add_decision
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import log_ai_call, save_extraction
+from job_finder.db.jobs import add_job, picked_jobs
 from job_finder.db.postings import upsert_cards
 from job_finder.db.preferences import get_form, list_preferences, save_form
 from job_finder.db.requests import (
@@ -478,6 +479,37 @@ def test_tailor_makes_draft_with_pdf(db, tmp_path):
     )
     assert stored.decision_id == decision
     assert _calls(db) == [("cv_tailor", "ok")]
+
+
+def test_tailor_picks_the_section_set_by_the_job_lists_field(db, tmp_path):
+    a, _ = _liked(db)
+    db.execute(
+        "UPDATE extractions SET facts = ?",
+        (
+            ai_facts(
+                job_type="tanár",
+                role_family=None,
+                skills_required=["Linux"],
+                key_tasks=["support users"],
+            ).model_dump_json(),
+        ),
+    )
+    db.commit()
+    path = tmp_path / "cv-style.toml"
+    path.write_text('[section_sets.academic]\nfields = ["education"]\n', "utf-8")
+
+    process_next(
+        db,
+        FakeReader(),
+        _settings(tmp_path),
+        now=NOW,
+        tailor=FakeTailor(),
+        style=load_style(path),
+    )
+
+    assert _status(db, a) == ("done", None)
+    row = db.execute("SELECT section_set FROM tailored_cvs").fetchone()
+    assert row[0] == "academic"
 
 
 def test_short_ad_fails_without_ai(db, tmp_path):
@@ -1193,12 +1225,50 @@ def test_filters_draft_saves_a_filled_form(db, tmp_path):
     form, state = get_form(db, a)
     assert state == "filled" and form is not None
     assert form.settlements == ("Budapest",)
-    assert form.job_types == ("rendszergazda",)
+    # The AI's job types become picked jobs in My searches, not form job types.
+    assert form.job_types == ()
+    assert picked_jobs(db, a) == ["system-administrator"]
     # "klingon" is dropped; the Hungarian CV's own language comes first
     assert form.languages == ("hungarian", "english")
     assert form.level == "medior"  # 13 months + 43 months
     assert list_preferences(db, a)  # the rows the form makes are saved too
     assert _calls(db) == [("filters_draft", "ok")]
+
+
+class _ManyTypes(FakeReader):
+    def suggest_filters(self, cv: MasterCV) -> tuple[FilterSuggestion, Usage]:
+        self.calls.append("filters")
+        types = [
+            "rendszergazda",
+            "helpdesk",
+            "könyvelő",
+            "ápoló",
+            "pék",
+            "szakács",
+            "nincs ilyen munka",
+            "villanyszerelő",
+        ]
+        return FilterSuggestion(types, []), USAGE
+
+
+def test_filters_draft_picks_at_most_five_jobs(db, tmp_path):
+    a, _ = _approved_account(db)
+
+    process_next(db, _ManyTypes(), _settings(tmp_path), now=NOW)
+
+    picked = picked_jobs(db, a)
+    assert len(picked) == 5
+    assert picked[:2] == ["system-administrator", "helpdesk"]
+
+
+def test_filters_draft_keeps_jobs_already_picked(db, tmp_path):
+    a, _ = _approved_account(db)
+    add_job(db, a, "helpdesk")
+    db.commit()
+
+    process_next(db, FakeReader(), _settings(tmp_path), now=NOW)
+
+    assert picked_jobs(db, a) == ["helpdesk"]
 
 
 def test_filters_draft_reader_error_leaves_the_account_empty(db, tmp_path):
