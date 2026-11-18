@@ -398,7 +398,9 @@ def test_added_job_detail_is_per_account(client):
     # A job with its own title and company: neither may show to another account.
     added = _add(client).json()
     heading = {"title": "Titkos Rendszergazda", "company": "Minta Kft."}
-    client.post(f"/api/added/{added['decision_id']}/heading", json=heading, headers=JSON)
+    client.post(
+        f"/api/added/{added['decision_id']}/heading", json=heading, headers=JSON
+    )
     mine = _detail(client, added["posting_id"])
     assert "Titkos Rendszergazda" in mine.text and "Minta Kft." in mine.text
 
