@@ -218,9 +218,9 @@ preferences with the ones in the file: a preference you delete from the file is 
 the whole file is checked first, so a typo changes nothing in the database.
 `prefs disable <id>` / `prefs enable <id>` switch one preference for a quick try, but the
 next import resets it; to switch one off for good, write `enabled = false` in the file.
-The same goes for the job types edited in the app's Filters screen: an import replaces
-them with the file's `role_families`, so copy the app's list into the file first
-(`prefs list` shows it).
+The jobs picked in the app's My searches are not preferences: an import leaves them as
+they are. They replaced Filters' job types on 2026-11-18; a file's `role_families` rule
+still works, but its +3/-8 adds to the picked jobs' own (`jobs migrate` warns about it).
 
 **An account with a filters form** (the Filters screen in the app) gets its rules from the
 form on every save, so `prefs import`, `prefs enable` and `prefs disable` are refused for
@@ -302,8 +302,10 @@ in Hungarian, so it lets Hungarian keywords (`hardver*`) match English ads ("har
 job-finder runs this way on an old Asus laptop (Linux Mint) at home: since 2026-10-19 the
 Asus is the only copy that collects.
 
-Two system timers, both running as your normal user (`User=` in the units): a database
-backup at 06:30, then the collect at 07:00–07:10. The units expect the project in
+System timers, all running as your normal user (`User=` in the units): a database backup
+at 00:30, then the night collect at 01:00 (`collect --night`: its profession.hu searches
+are spread to end by 05:30, then the ad pages and the AI reads), and a restore drill on
+the 1st of the month at 00:45 (`docs/restore.md`). The units expect the project in
 `/srv/job-finder`, uv in `/usr/local/bin` and backups in `/srv/job-finder-backups`,
 outside the home folder, which may be encrypted and locked until you log in. The
 step-by-step setup is in `docs/plan-deploy-asus.md`. Edit `User=`/`Group=` if your user
