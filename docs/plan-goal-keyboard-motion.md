@@ -72,7 +72,7 @@ away). Picked: two tabs, as LinkedIn's "My jobs".
 - `SavedTab`: To apply · n | Applied · n, To apply first; an empty tab says what goes there.
 - `SavedRow`: one status label, one main button (Check CV, Mark applied once the CV is
   approved, Make CV, Try again), the rest under ⋮ (shown only when it has something).
-- Web: the same two tabs, as links (`/saved`, `/saved?tab=applied`); its rows are not tidied yet.
+- Web: the same two tabs, as links (`/saved`, `/saved?tab=applied`); and the same tidier rows (a `<details>` ⋮ menu; `more_vert` added, `symbols-v3.woff2`).
 
 ## Testing a CV without API cost
 
