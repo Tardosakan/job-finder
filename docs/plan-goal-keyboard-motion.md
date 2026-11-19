@@ -33,6 +33,18 @@ Edge to edge, Android no longer shrinks the window for the keyboard; only Add jo
 room. `ui/Keyboard.kt` `aboveKeyboard(contentPadding)` on the CV item editor, My searches,
 Filters and Add job; the CV field editor dialog's box scrolls inside after 6 lines.
 
+### 3b. The box above the keyboard, its list above it (web and app; 2026-11-19, later)
+
+The author: a tapped box sits on top of the keyboard, the space above shows its list (Hide
+titles' words) as far as it fits; a new word shows right above the box; when they don't
+fit, the oldest go out of view at the top.
+
+- Web: `keyboard.js` (every page) moves the focused box's row (`[data-keyboard-row]`)
+  just above the keyboard (the visual viewport), also while the keyboard slides up.
+  Filters adds a word in place (`showAdded`: the server's page read, its chips, count and
+  form swapped in), no reload, so the keyboard stays open. A removal still reloads.
+- App: Compose already keeps the focused box in view as the words grow; a test guards it.
+
 ## 4. Material motion (app)
 
 - Every screen: Material "shared axis X" (300 ms, a ~35 dp nudge, the old screen fades
@@ -54,5 +66,7 @@ message, model and schema, sent through `claude -p` on the claude.ai subscriptio
   tests, lint, build clean; the tap-guard test was seen failing without the guard.
 - Not done (each needs a phone check): a fading List/Saved row is still tappable; a
   navigation during the grow may drop the clip for one frame.
-- Phone check to do: the keyboard on each of the four screens, the grow and the slides,
+- Later the same day: 3b. Web e2e 58 passed (Chromium; WebKit can't start on this PC: a
+  missing system library, CI runs it). App test guards the Filters box.
+- Phone check to do: the Filters box on the iPhone and Android, the keyboard on each of the four screens, the grow and the slides,
   the Settings switch.
