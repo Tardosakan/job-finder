@@ -16,7 +16,10 @@ def swipe(page: Page, card: Locator, direction: int) -> None:
     box = card.bounding_box()
     assert box is not None
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-    with page.expect_response(lambda r: r.request.method == "POST") as response:
+    with page.expect_response(
+        # The decision's own POST (the page's /decisions), not any other request.
+        lambda r: r.request.method == "POST" and r.url.endswith("/decisions")
+    ) as response:
         page.mouse.move(x, y)
         page.mouse.down()
         for step in range(1, 11):  # several moves, like a finger

@@ -429,3 +429,19 @@ def test_daily_limit_columns(db):
     assert "profile_id" in columns
     columns = {r[1] for r in db.execute("PRAGMA table_info(profiles)")}
     assert "daily_limit_usd" in columns
+
+
+def test_statements_trailing_block_comment():
+    assert _statements("CREATE TABLE a(x);\n/* end */\n") == ["CREATE TABLE a(x)"]
+
+
+def test_statements_trailing_mixed_comments():
+    sql = "CREATE TABLE a(x);\n-- one\n/* two\n   lines */\n"
+    assert _statements(sql) == ["CREATE TABLE a(x)"]
+
+
+def test_statements_keep_a_last_statement_without_semicolon():
+    assert _statements("CREATE TABLE a(x);\nCREATE TABLE b(y)\n") == [
+        "CREATE TABLE a(x)",
+        "CREATE TABLE b(y)",
+    ]

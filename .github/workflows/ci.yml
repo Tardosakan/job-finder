@@ -16,10 +16,14 @@ on:
 permissions:
   contents: read
 
+# A pull request from a branch of this repo already ran on its push: only a fork's
+# pull request runs again (its push ran in the fork). e2e and performance need checks.
 jobs:
   checks:
     name: Five checks
-    if: github.event_name != 'schedule'
+    if: >-
+      github.event_name != 'schedule' && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.fork)
     runs-on: ubuntu-24.04  # pinned: Playwright supports it, and timings stay comparable
     timeout-minutes: 15  # a hung test stops here, not after GitHub's 6 hours
     outputs:
@@ -48,6 +52,7 @@ jobs:
 
   audit:
     name: Known vulnerabilities (pip-audit)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -65,7 +70,9 @@ jobs:
 
   docker:
     name: Docker image
-    if: github.event_name != 'schedule'
+    if: >-
+      github.event_name != 'schedule' && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.fork)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

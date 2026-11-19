@@ -46,6 +46,10 @@ def server(tmp_path: Path) -> Iterator[str]:
     make_db(tmp_path / "jobs.db", *TITLES)
     port = free_port()
     url = f"http://127.0.0.1:{port}"
+    # A file, not a pipe: nobody reads a pipe while the tests run, and a full one
+    # (~800 requests of access log) would block the server.
+    log_path = tmp_path / "server.log"
+    log = log_path.open("wb")
     process = subprocess.Popen(
         [sys.executable, "-c", "import job_finder; job_finder.main()"]
         + ["web", "--port", str(port)],
@@ -54,14 +58,14 @@ def server(tmp_path: Path) -> Iterator[str]:
         # from config.py and find the repo's .env; server_env's empty keys still win.)
         cwd=tmp_path,
         env=server_env(tmp_path),
-        stdout=subprocess.PIPE,
+        stdout=log,
         stderr=subprocess.STDOUT,
     )
     try:
         deadline = time.monotonic() + START_LIMIT_S
         while True:
             if process.poll() is not None:
-                output = process.stdout.read().decode() if process.stdout else ""
+                output = log_path.read_text(errors="replace")
                 pytest.fail(f"the server stopped at start:\n{output}")
             try:
                 if httpx.get(url, headers={"Tailscale-User-Login": LOGIN}).is_success:
@@ -79,6 +83,7 @@ def server(tmp_path: Path) -> Iterator[str]:
         except subprocess.TimeoutExpired:
             process.kill()  # a server stuck on stopping must not outlive the test
             process.wait()
+        log.close()
 
 
 IPHONE = "iPhone 13"

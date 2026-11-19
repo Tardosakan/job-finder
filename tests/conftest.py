@@ -3,20 +3,38 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
-from kinds import kind_of
+from kinds import kind_of, skipped_by_default
 
 PROFESSION_FIXTURES = Path(__file__).parent / "fixtures" / "profession"
 
 
 @pytest.hookimpl(tryfirst=True)  # before pytest's own -m filter reads the marks
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Mark each test unit, integration, e2e or performance (`tests/kinds.py`)."""
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    """Mark each test unit, integration, e2e or performance (`tests/kinds.py`), and
+    leave the slow kinds out unless `-m` or a named path asks for them."""
     sources: dict[Path, str] = {}
+    markexpr = config.getoption("markexpr") or ""
+    named = [
+        (config.invocation_params.dir / arg.split("::")[0]).resolve()
+        for arg in config.args
+    ]
+    kept: list[pytest.Item] = []
+    left_out: list[pytest.Item] = []
     for item in items:
         if item.path not in sources:
             sources[item.path] = item.path.read_text(encoding="utf-8")
         fixtures = getattr(item, "fixturenames", ())
-        item.add_marker(kind_of(item.path, sources[item.path], fixtures))
+        kind = kind_of(item.path, sources[item.path], fixtures)
+        item.add_marker(kind)
+        if skipped_by_default(kind, item.path, markexpr, named):
+            left_out.append(item)
+        else:
+            kept.append(item)
+    if left_out:
+        config.hook.pytest_deselected(items=left_out)
+        items[:] = kept
 
 
 class FakeTime:

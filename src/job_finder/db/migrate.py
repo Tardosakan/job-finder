@@ -54,8 +54,9 @@ def _statements(sql: str) -> list[str]:
             statements.append(current.strip().removesuffix(";").strip())
             current = ""
     rest = current + rest  # after the last `;`: comments, or a statement without one
+    code = re.sub(r"/\*.*?\*/", "", rest, flags=re.DOTALL)
     if any(
-        line.strip() and not line.strip().startswith("--") for line in rest.splitlines()
+        line.strip() and not line.strip().startswith("--") for line in code.splitlines()
     ):
         statements.append(rest.strip())
     return statements

@@ -50,7 +50,8 @@ extend-exclude = ["docs"]
 [tool.pytest.ini_options]
 # The plain `uv run pytest` runs unit and integration tests only; e2e and performance
 # have their own commands (a `-m` on the command line replaces this one).
-addopts = "--strict-markers -m 'not e2e and not performance'"
+# e2e and performance tests are left out unless asked for: tests/conftest.py
+addopts = "--strict-markers"
 markers = [
     "unit: one piece on its own, made-up input",
     "integration: real parts together (a real SQLite file, the real web app, a process)",
