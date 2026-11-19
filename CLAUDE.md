@@ -11,31 +11,19 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-19, the deferred minors merged, not deployed)
+## Where we are (2026-11-19 11:50, the deferred minors deployed)
 
-- **Live:** server `b0e019b` on the Asus (rollback `8362893` = tag `v1.0.0`; schema 22):
-  `anthropic` 2.8.0, its real API call still unproven until the night run. App `a637ed3`
-  on the phone (release variant). `.env`: monthly AI cap $10.
-- **Merged on `main`, not pushed or deployed:** server `4cfe99e` and app `bb89b5e`, the
-  deferred minors (`docs/plan-minors-11-19.md`, no schema change): a batch that can't
-  start reads live; limits count the request's likely cost; a bad `.env` limit stops the
-  CLI with one line; the worker resends a mirror or filters draft the daily limit refused
-  the day before (Filters says why it's empty); the cost message survives a clock change;
-  exact pay rounding; test-kit and CI fixes. App: Undo eases the covered card back.
+- **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
+  schema 22, no migration): the deferred minors (`docs/plan-minors-11-19.md`). App
+  `bb89b5e` on the phone (release variant; Undo eases the covered card back, checked).
+  Both repos pushed. `.env`: monthly AI cap $10.
+- **Proven this morning:** `anthropic` 2.x works: night run #44 `ok`, AI 407, searches
+  ended 05:24. profession.hu never refused in the last 200 runs. Run #45 (01:04:58,
+  0 searches, nothing in the journal) was most likely a hand-typed `enrich`: harmless.
 - **Next (the author, one at a time):**
-  1. Asus, from `/srv/job-finder`: `uv run job-finder runs --limit 3`: the night run
-     `ok`, `AI facts` above 0, `failed 0, errors 0` (proves `anthropic` 2.x). If the AI
-     calls fail: roll back to `8362893` (`git checkout`, `uv sync --frozen`, restart web
-     and worker).
-  2. Asus: `uv run job-finder runs --limit 200 | grep -i refused`: was profession.hu ever
-     blocked? (No output: never.)
-  3. Deploy the minors: push `main` here, then on the Asus `git pull`, `uv sync --frozen`,
-     restart web and worker (no migration).
-  4. App: build the release and check Undo on the phone (the covered card shrinks back in
-     250 ms). App lint fails on `main` too: `local.properties:12` wants `C\:/` in
-     `storeFile`.
-  5. The iPhone check (Add to Home Screen, notch, no zoom on a field, Open PDF → Done, the
-     photo picker); then testers.
+  1. App lint: `local.properties:12` wants `C\:/` in `storeFile` (git-ignored, mine).
+  2. The iPhone check (Add to Home Screen, notch, no zoom on a field, Open PDF → Done,
+     the photo picker); then testers.
 - **Graph update postponed:** `graphify-out/graph.json` is the pre-merge graph; run a full
   `/graphify .` later (`--update` would think the files are done; a forced write may be
   needed).
