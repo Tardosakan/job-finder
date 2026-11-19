@@ -11,19 +11,18 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-19 11:50, the deferred minors deployed)
+## Where we are (2026-11-19, the iPhone check passed)
 
 - **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
-  schema 22, no migration): the deferred minors (`docs/plan-minors-11-19.md`). App
-  `bb89b5e` on the phone (release variant; Undo eases the covered card back, checked).
-  Both repos pushed. `.env`: monthly AI cap $10.
-- **Proven this morning:** `anthropic` 2.x works: night run #44 `ok`, AI 407, searches
-  ended 05:24. profession.hu never refused in the last 200 runs. Run #45 (01:04:58,
-  0 searches, nothing in the journal) was most likely a hand-typed `enrich`: harmless.
-- **Next (the author, one at a time):**
-  1. App lint: `local.properties:12` wants `C\:/` in `storeFile` (git-ignored, mine).
-  2. The iPhone check (Add to Home Screen, notch, no zoom on a field, Open PDF → Done,
-     the photo picker); then testers.
+  schema 22): the deferred minors (`docs/plan-minors-11-19.md`). App `bb89b5e` on the
+  phone (release variant). Both repos pushed. `.env`: monthly AI cap $10.
+- **Done today:** app lint clean (`local.properties:12` now `C\:/`, git-ignored). The
+  iPhone check passed on my own iPhone (same Tailscale login): Add to Home Screen (name,
+  icon, full screen), nothing under the notch or the home line, no zoom on a field, Open
+  PDF → Done returns, the photo picker (HEIC → upright in the circle).
+- **Next (the author):** testers, one at a time (`docs/testers.md`): share the Asus, `account
+  add`, send the address and the tester's steps. Before several: raise
+  `JOB_FINDER_AI_MONTHLY_CAP_USD` (about $10–15) and restart `job-finder-worker`.
 - **Graph update postponed:** `graphify-out/graph.json` is the pre-merge graph; run a full
   `/graphify .` later (`--update` would think the files are done; a forced write may be
   needed).
@@ -34,7 +33,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   Also mine, no code: results in the master CV.
 - Deferred minors left: a block on one keyword still stops the whole profession.hu
   source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
-  the four app items in `docs/plan-minors-11-19.md`'s Log.
+  the four app items (each needs a phone check) in `docs/plan-minors-11-19.md`'s Log.
 
 ## Setup and commands
 

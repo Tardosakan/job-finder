@@ -4,6 +4,31 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19 11:50, the deferred minors deployed)
+
+- **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
+  schema 22, no migration): the deferred minors (`docs/plan-minors-11-19.md`). App
+  `bb89b5e` on the phone (release variant; Undo eases the covered card back, checked).
+  Both repos pushed. `.env`: monthly AI cap $10.
+- **Proven this morning:** `anthropic` 2.x works: night run #44 `ok`, AI 407, searches
+  ended 05:24. profession.hu never refused in the last 200 runs. Run #45 (01:04:58,
+  0 searches, nothing in the journal) was most likely a hand-typed `enrich`: harmless.
+- **Next (the author, one at a time):**
+  1. App lint: `local.properties:12` wants `C\:/` in `storeFile` (git-ignored, mine).
+  2. The iPhone check (Add to Home Screen, notch, no zoom on a field, Open PDF → Done,
+     the photo picker); then testers.
+- **Graph update postponed:** `graphify-out/graph.json` is the pre-merge graph; run a full
+  `/graphify .` later (`--update` would think the files are done; a forced write may be
+  needed).
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
+  caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
+  each; swiping is free. No ad-text trimming (not worth it, decided 2026-11-19).
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
+  the four app items in `docs/plan-minors-11-19.md`'s Log.
+
 ## 2026-11-19 — Where we are (2026-11-19, the deferred minors merged, not deployed)
 
 - **Live:** server `b0e019b` on the Asus (rollback `8362893` = tag `v1.0.0`; schema 22):
