@@ -528,7 +528,9 @@ def create_app(settings: Settings) -> FastAPI:
             return job_out(job, pay_period(conn, profile_of(request)))
 
     @app.get("/saved", response_class=HTMLResponse)
-    def saved(request: Request) -> Response:
+    def saved(request: Request, tab: str = "to_apply") -> Response:
+        # Two tabs, as Android's (2026-11-19): To apply, or ?tab=applied. Anything else
+        # is To apply.
         with reading() as conn:
             profile_id = profile_of(request)
             jobs = saved_jobs(conn, profile_id)
@@ -538,6 +540,7 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 jobs=jobs,
                 groups=saved_groups(jobs),
+                tab="applied" if tab == "applied" else "saved",
                 cvs=saved_cvs(conn, profile_id, jobs),
                 readings=reading_states(conn, profile_id),
             )

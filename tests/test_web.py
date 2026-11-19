@@ -918,9 +918,10 @@ def test_saved_stage_lines(tmp_path):
     conn.execute("UPDATE postings SET closed_at = '2026-10-22' WHERE id IN (2, 4)")
     conn.commit()
     conn.close()
-    # Saved first (newest decision first), then Applied (newest applied first).
-    closed, open_, applied_closed, applied = saved_rows(
-        client.get("/saved", headers=ME).text
+    # To apply (newest decision first); Applied, its own tab (newest applied first).
+    closed, open_ = saved_rows(client.get("/saved", headers=ME).text)
+    applied_closed, applied = saved_rows(
+        client.get("/saved?tab=applied", headers=ME).text
     )
     for row in (applied, applied_closed):
         assert "check_circle" in row and "Applied 21 Oct" in row
@@ -938,59 +939,68 @@ def test_saved_empty_state(client):
     assert '<ul class="jf-list">' not in page
 
 
-def saved_sections(client: TestClient) -> list[tuple[str, list[str]]]:
-    """Saved's groups: each heading's text and its rows' titles, top to bottom."""
-    soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
-    sections = []
-    for section in soup.select("section.saved-group"):
-        heading = section.select_one("h2.saved-group__title")
-        assert heading is not None
-        titles = [a.get_text(strip=True) for a in section.select(".jf-row__title a")]
-        sections.append((heading.get_text(" ", strip=True), titles))
-    return sections
+def saved_tab(
+    client: TestClient, tab: str | None = None
+) -> tuple[list[str], str, list[str]]:
+    """Saved with one tab open: the two tabs' words (with their counts), the open
+    tab's words, and the titles of its rows, top to bottom."""
+    url = "/saved" if tab is None else f"/saved?tab={tab}"
+    soup = BeautifulSoup(client.get(url, headers=ME).text, "html.parser")
+    tabs = [a.get_text(" ", strip=True) for a in soup.select("nav.saved-tabs a")]
+    current = soup.select_one('nav.saved-tabs a[aria-current="page"]')
+    assert current is not None
+    titles = [
+        a.get_text(strip=True) for a in soup.select(".saved-group .jf-row__title a")
+    ]
+    return tabs, current.get_text(" ", strip=True), titles
 
 
-def test_saved_has_two_headed_groups(tmp_path):
+def mark_applied_at(db_path: Path, when: dict[int, str]) -> None:
+    conn = sqlite3.connect(db_path)
+    for posting_id, at in when.items():
+        conn.execute(
+            "UPDATE decisions SET applied_at = ? WHERE posting_id = ?", (at, posting_id)
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_saved_has_two_tabs_to_apply_first(tmp_path):
+    # The author, 2026-11-19: scrolling to the bottom to find what was applied felt
+    # wrong; two tabs, as LinkedIn's "My jobs" (and the Android app).
     db_path = tmp_path / "three.db"
     make_db(db_path, "Open", "Applied early", "Applied late")
     client = TestClient(create_app(web_settings(db_path)))
     for posting_id in (1, 2, 3):
         swipe(client, posting_id)
-    conn = sqlite3.connect(db_path)
-    conn.execute(
-        "UPDATE decisions SET applied_at = '2026-10-20T10:00:00+02:00'"
-        " WHERE posting_id = 2"
+    mark_applied_at(
+        db_path, {2: "2026-10-20T10:00:00+02:00", 3: "2026-10-22T10:00:00+02:00"}
     )
-    conn.execute(
-        "UPDATE decisions SET applied_at = '2026-10-22T10:00:00+02:00'"
-        " WHERE posting_id = 3"
+    assert saved_tab(client) == (["To apply 1", "Applied 2"], "To apply 1", ["Open"])
+    assert saved_tab(client, "applied") == (
+        ["To apply 1", "Applied 2"],
+        "Applied 2",
+        ["Applied late", "Applied early"],
     )
-    conn.commit()
-    conn.close()
-    assert saved_sections(client) == [
-        ("Saved 1", ["Open"]),
-        ("Applied 2", ["Applied late", "Applied early"]),
-    ]
 
 
-def test_saved_leaves_out_an_empty_group(client):
+def test_an_unknown_tab_is_to_apply(client):
     swipe(client, 1)
-    assert [heading for heading, _ in saved_sections(client)] == ["Saved 1"]
+    assert saved_tab(client, "nonsense")[1] == "To apply 1"
 
 
-def test_saved_groups_speak_hungarian(client, db_path):
+def test_an_empty_tab_says_what_goes_there(client):
+    swipe(client, 1)
+    page = client.get("/saved?tab=applied", headers=ME).text
+    assert "No applications yet. A job you mark applied moves here." in page
+
+
+def test_saved_tabs_speak_hungarian(client, db_path):
     swipe(client, 1)
     swipe(client, 2)
-    conn = sqlite3.connect(db_path)
-    conn.execute(
-        "UPDATE decisions SET applied_at = '2026-10-20T10:00:00+02:00'"
-        " WHERE posting_id = 2"
-    )
-    conn.commit()
-    conn.close()
+    mark_applied_at(db_path, {2: "2026-10-20T10:00:00+02:00"})
     client.post("/api/settings", json={"language": "hu"}, headers=JSON)
-    headings = [heading for heading, _ in saved_sections(client)]
-    assert headings == ["Mentve 1", "Jelentkeztél 1"]
+    assert saved_tab(client)[0] == ["Jelentkezésre vár 1", "Jelentkeztél 1"]
 
 
 def test_mark_applied_sets_date(client, db_path):
@@ -1005,7 +1015,7 @@ def test_mark_applied_sets_date(client, db_path):
     }
     assert row["applied_at"].startswith(date.today().isoformat())
     assert row["applied_by"] == "hand"
-    page = client.get("/saved", headers=ME).text
+    page = client.get("/saved?tab=applied", headers=ME).text
     assert f"Applied {short_date(date.today().isoformat())}" in page
     assert "data-applied=" not in page
 
@@ -2049,7 +2059,7 @@ def test_no_more_than_one_rule_line_when_nothing_is_hidden(tmp_path):
 
 
 def test_saved_rows_are_headings_under_their_group(client):
-    # Group (h2) → its jobs (h3): a screen reader's outline, not a flat list of h2s.
+    # Tab (h2, for screen readers) → its jobs (h3): an outline, not a flat list of h2s.
     swipe(client, 1)
     soup = BeautifulSoup(text_of(client.get("/saved", headers=ME)), "html.parser")
     assert soup.select("h2.saved-group__title")

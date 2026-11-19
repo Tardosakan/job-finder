@@ -326,8 +326,11 @@ unread = "Couldn't read the ad"
 edit = "Edit"
 remove = "Remove"
 remove_confirm = "Remove this job? Its text and CV go too."
-group_saved = "Saved"
 group_applied = "Applied"
+tab_to_apply = "To apply"
+tab_to_apply_empty = "Nothing left to apply for: you applied to every saved job."
+tab_applied_empty = "No applications yet. A job you mark applied moves here."
+tabs_label = "Saved jobs"
 
 [added]
 title = "Add a job"
@@ -346,10 +349,6 @@ bad_link = "The link must start with http:// or https://."
 bad_heading = "The title must be 1 to 200 characters, the company at most 200."
 busy = "The ad is being read already."
 applied = "An applied job stays: it can't be removed."
-
-[saved.count]
-one = "{n} job"
-other = "{n} jobs"
 
 [offline]
 title = "Can't reach the Asus"

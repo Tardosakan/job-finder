@@ -253,8 +253,8 @@ def test_my_added_job_has_a_detail(client):
 # ---- Task 5: the Saved page --------------------------------------------------------
 
 
-def _saved_html(client) -> BeautifulSoup:
-    response = client.get("/saved", headers=JSON)
+def _saved_html(client, tab: str = "") -> BeautifulSoup:
+    response = client.get(f"/saved{tab and '?tab=' + tab}", headers=JSON)
     assert response.status_code == 200
     return BeautifulSoup(response.text, "html.parser")
 
@@ -325,7 +325,7 @@ def test_applied_added_row_has_no_remove(client, db_path):
     conn.commit()
     conn.close()
 
-    row = _row(_saved_html(client), decision_id)
+    row = _row(_saved_html(client, "applied"), decision_id)
 
     assert row.select_one("[data-remove]") is None
     assert row.select_one("[data-edit]") is not None

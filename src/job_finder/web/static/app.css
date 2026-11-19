@@ -679,16 +679,23 @@ p.saved-cv { margin-left: 0; }
 .saved-heading { display: grid; gap: var(--space-1); position: relative; z-index: 1; margin-top: var(--space-2); }
 .saved-heading[hidden] { display: none; }
 .saved-heading .jf-btn--filled { justify-self: start; }
-/* Saved and Applied: a small label above each group (display.saved_groups). */
-.saved-group__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: var(--space-4) var(--space-4) var(--space-1);
-  font: 600 14px/20px var(--font-sans);
-  color: var(--ink-muted);
+/* Saved's two tabs (To apply | Applied), as Android's PrimaryTabRow: the open one
+   underlined in primary. Each is a link (?tab=applied). */
+.saved-tabs { display: flex; border-bottom: 1px solid var(--outline); margin-top: var(--space-2); }
+.saved-tabs a {
+  flex: 1; text-align: center; padding: 14px var(--space-2) 11px;
+  font: 600 14px/20px var(--font-sans); color: var(--ink-muted); text-decoration: none;
+  border-bottom: 3px solid transparent;
 }
-.saved-group__count { font-weight: 500; }
+.saved-tabs a[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); }
+.saved-tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.saved-tabs__count { font-weight: 500; }
+.saved-tabs__empty { margin: var(--space-4); color: var(--ink-muted); }
+/* Read by screen readers, not shown (the tab already says it). */
+.jf-sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 .added-form { display: grid; gap: var(--space-2); padding: var(--space-4); }
 .added-form__intro { margin: 0; color: var(--ink-muted); }
 .added-form__count { margin: 0 var(--space-2); font-size: 13px; color: var(--ink-muted); }

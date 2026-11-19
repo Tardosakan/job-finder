@@ -120,9 +120,12 @@ def test_mark_applied_moves_the_row_to_applied(phone: Page) -> None:
     swipe(phone, phone.locator(TOP_CARD).first, +1)
     phone.goto("/saved")
     phone.get_by_role("button", name="Mark applied").click()
-    # The only group left is headed Applied, with the row in it (not "Saved 1" with
-    # an "Applied today" line).
-    expect(phone.locator("h2.saved-group__title")).to_have_text(["Applied 1"])
+    # The row leaves To apply (the page reloads on the same tab) and is under Applied.
+    expect(phone.locator('nav.saved-tabs a[aria-current="page"]')).to_have_text(
+        "To apply 0"
+    )
+    expect(phone.locator(".saved-tabs__empty")).to_be_visible()
+    phone.get_by_role("link", name="Applied 1").click()
     expect(phone.locator(".saved-group .jf-row__title")).to_contain_text(
         ["Linux rendszergazda"]
     )
