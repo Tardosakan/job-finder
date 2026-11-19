@@ -19,7 +19,7 @@ from job_finder.rank.form import FilterSuggestion
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v4"
 CV_TRANSLATE_VERSION = "cv-translate-v4"
-CV_TAILOR_VERSION = "cv-tailor-v12"
+CV_TAILOR_VERSION = "cv-tailor-v13"
 CV_MIRROR_VERSION = "cv-mirror-v3"
 FILTERS_DRAFT_VERSION = "filters-draft-v1"
 
@@ -164,7 +164,7 @@ Never (red):
 master CV does not have.
 - A higher skill level than the master CV gives.
 - Contact details.
-- The hiring company's name.
+- The hiring company's name, except in the goal (see the summary).
 
 The test for every line: could the person defend it in an interview? If not, leave it \
 out.
@@ -187,19 +187,23 @@ never a quality or a trait. Each matches a task the master CV states, in its mea
 never broader. The ad's own words only when they name the same work the master CV \
 states, not similar work in another trade (orders are not rental transactions). A \
 number or result only when the master CV gives it.
-3. "Célom:" (Hungarian) or "Goal:" (English), then one short clause, the way a person \
-would say it in an interview: the person wants to grow and take on more over time, \
-in this ad's industry or field. Where they are heading: growth, named in the ad's \
-industry (the employer's line of business or the field of the work, never a tool, \
-system or process from the ad); when the ad shows no industry, the field of the work \
-is enough; never call a public office, school or hospital a company. The direction is bigger than this \
-job and believable for this background within a few years: deeper or wider work in \
-that field, said plainly and concretely, not a stock phrase; never a job title and never the job applied for. Build it from the \
-person's experience and this ad's industry, not from the master CV's goal: that is \
-old wording, so never take a job title, a career plan or an area of interest from \
-it. About the person's growth, not about the company or its team; nobody's goal is \
-an entry-level job. The goal is the person's wish, \
-not a fact: widening it is not a stretch, so never list it in stretches.
+3. "Célom:" (Hungarian) or "Goal:" (English), then one short clause, the way this \
+person would say it in an interview, said plainly, not a stock phrase: where they \
+want to get to, growing in this ad's field. Name the field broadly, as people say it in conversation ("logistics", \
+"healthcare", "IT operations"), not the ad's narrow niche and never a tool, system or \
+process from the ad; when the ad shows no field, the field of the work is enough. Fit \
+the ambition to the person's level as the master CV shows it: someone early in their \
+working life wants to learn and take on more; someone with long experience or high \
+degrees wants to deepen their expertise, lead, teach or move the field forward. Never \
+lower than their level: nobody's goal is an entry-level job. It may also say what they \
+want to give to the employer or its team and learn there, and it may name the role or \
+the company, when that reads naturally for this person and this ad; leave them out \
+when they would sound forced or copied from the ad. A goal that only restates the job \
+applied for says nothing: it says where the person is heading. Build it from the \
+person's experience and this ad, not from the master CV's goal: that is old wording, \
+so never take a job title, a career plan or an area of interest from it. Never call a \
+public office, school or hospital a company. The goal is the person's wish, not a \
+fact: widening it is not a stretch, so never list it in stretches.
 Never in the summary: "jelentkezem" / "I am applying" (that is a cover letter's), \
 "rendelkezem", a word that makes the person smaller ("pályakezdő", "junior", \
 "entry-level", "early-career"), a list of tools (the skills section shows them), any language or \

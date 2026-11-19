@@ -163,7 +163,7 @@ def _parser() -> argparse.ArgumentParser:
     account_add = account_commands.add_parser(
         "add",
         help="add an account",
-        description="Add an account. It starts with 'Make a CV after a like' off;"
+        description="Add an account. It starts with 'Make a CV automatically for saved jobs' off;"
         " the person can switch it on in the app's Settings.",
     )
     account_add.add_argument("name")

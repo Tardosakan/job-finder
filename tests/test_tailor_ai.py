@@ -117,7 +117,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v12"
+    assert CV_TAILOR_VERSION == "cv-tailor-v13"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -169,16 +169,27 @@ def test_prompt_keeps_it_short_and_unrepeated():
 def test_prompt_makes_the_goal_bigger():
     # The author, 2026-11-11: the goal named one job ("IT projektkoordinátori
     # munkában") and the ad's tools; "no one would say this, too specific"; "no one's
-    # goal is to work an entry level job"; growth, not the company ("version 3"); with a
-    # touch of the ad's industry ("it's pretty plain").
+    # goal is to work an entry level job"; with a touch of the ad's industry.
+    # 2026-11-19: "taken too seriously", it sounded weird for a niche ad: the field said
+    # broadly; general growth plus helping and learning from the company; the role or
+    # the company "could be in it if it sounds reasonable"; and fitted to each person's
+    # level ("someone with 2 doctorates applying as a brain surgeon").
     from job_finder.cv.ai import TAILOR_PROMPT
 
-    assert "never a job title" in TAILOR_PROMPT
-    assert "nobody's goal is an" in TAILOR_PROMPT
-    assert "pályakezdő" in TAILOR_PROMPT  # named as banned
-    assert "Where they are heading: growth" in TAILOR_PROMPT
-    assert "not about the company" in TAILOR_PROMPT
-    assert "this ad's industry or field" in TAILOR_PROMPT
+    goal = TAILOR_PROMPT.split('"Célom:"')[1].split("Never in the summary")[0]
+    assert "Name the field broadly" in goal
+    assert "not the ad's narrow niche" in goal
+    assert "Fit the ambition to the person's level" in goal
+    assert "may name the role or the company" in goal
+    assert "when that reads naturally" in goal
+    assert "nobody's goal is an" in goal
+    assert "this ad's field" in goal
+    # Gone: the bans the author called too strict.
+    assert "not about the company" not in TAILOR_PROMPT
+    assert "never a job title and never the job applied for" not in TAILOR_PROMPT
+    assert "bigger than this job" not in TAILOR_PROMPT
+    # The company's name stays out of the rest of the CV.
+    assert "except in the goal" in TAILOR_PROMPT
 
 
 def test_prompt_rules_do_not_pull_apart():

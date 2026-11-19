@@ -25,12 +25,17 @@
     });
   }
 
-  // Settings → CV: whether a like starts a tailored CV. The button shows the saved choice.
-  const cvSwitch = document.querySelector("[data-cv-after-like]");
-  if (cvSwitch) {
-    cvSwitch.addEventListener("click", async () => {
-      const want = cvSwitch.getAttribute("aria-pressed") !== "true";
-      cvSwitch.disabled = true;
+  // Settings → CV: whether a like starts a tailored CV, as Yes | No. The pressed button
+  // shows the saved choice (what the server answers, not what was tapped).
+  const cvChoices = document.querySelectorAll("[data-cv-after-like]");
+  const showCvChoice = (on) => {
+    cvChoices.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.cvAfterLike === "true") === on)));
+  };
+  cvChoices.forEach((button) => {
+    button.addEventListener("click", async () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      const want = button.dataset.cvAfterLike === "true";
+      cvChoices.forEach((b) => { b.disabled = true; });
       try {
         const response = await fetch("/api/settings", {
           method: "POST",
@@ -39,14 +44,14 @@
         });
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json();
-        cvSwitch.setAttribute("aria-pressed", String(data.cv_after_like));
+        showCvChoice(data.cv_after_like);
       } catch (error) {
-        // Left as it was: the button shows what the server has.
+        // Left as it was: the buttons show what the server has.
       } finally {
-        cvSwitch.disabled = false;
+        cvChoices.forEach((b) => { b.disabled = false; });
       }
     });
-  }
+  });
 
   // Settings → Pay: how salaries are shown, saved on the server. Pressed at once; the saves go
   // one at a time in tap order (so the server ends on the last tap), and only the last

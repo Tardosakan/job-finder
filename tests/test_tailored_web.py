@@ -235,8 +235,9 @@ def test_setting_toggle(client, db_path):
     )
     conn.close()
     me = client.get("/settings", headers=ME)
-    pressed = BeautifulSoup(me.text, "html.parser").select_one("[data-cv-after-like]")
-    assert pressed is not None and pressed["aria-pressed"] == "false"
+    soup = BeautifulSoup(me.text, "html.parser")
+    pressed = soup.select('[data-cv-after-like][aria-pressed="true"]')
+    assert [b["data-cv-after-like"] for b in pressed] == ["false"]
     on = client.post("/api/settings", json={"cv_after_like": True}, headers=JSON)
     assert on.json() == {"cv_after_like": True, "pay_period": "month", "language": "en"}
 

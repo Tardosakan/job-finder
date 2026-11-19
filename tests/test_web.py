@@ -464,8 +464,10 @@ def test_settings_needs_the_login(client):
 def test_settings_has_the_cv_switch_with_the_saved_choice(client):
     client.post("/api/settings", json={"cv_after_like": False}, headers=JSON)
     soup = BeautifulSoup(client.get("/settings", headers=ME).text, "html.parser")
-    switch = soup.select_one("[data-cv-after-like]")
-    assert switch is not None and switch["aria-pressed"] == "false"
+    # A Yes | No pair: the pressed one is the saved choice.
+    pressed = soup.select('[data-cv-after-like][aria-pressed="true"]')
+    assert [b["data-cv-after-like"] for b in pressed] == ["false"]
+    assert len(soup.select("[data-cv-after-like]")) == 2
 
 
 def test_me_links_settings_and_keeps_only_the_theme(client):
