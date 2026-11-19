@@ -168,3 +168,45 @@ def test_cost_message_counts_batch_reads_at_half(db):
         "AI cost yesterday ≈ $0.05 (ads $0.05)\n"
         "This month ≈ $0.05 (CV work ≈ $0.00 of the $5.00 cap)"
     )
+
+
+def _credit_at(db, at: datetime) -> None:
+    _call(db, at, "extract", "claude-haiku-5-5", 0, outcome="error", error=CREDIT)
+
+
+def test_credit_window_across_the_autumn_change(db):
+    from job_finder.db.extractions import credit_failures
+
+    now = datetime(2026, 10, 25, 7, 0, tzinfo=timezone(timedelta(hours=1)))
+    summer = timezone(timedelta(hours=2))
+    _credit_at(db, datetime(2026, 10, 24, 8, 30, tzinfo=summer))  # 23.5 h before
+    _credit_at(db, datetime(2026, 10, 24, 7, 30, tzinfo=summer))  # 24.5 h before
+    assert credit_failures(db, since=now - timedelta(hours=24)) == 1
+
+
+def test_credit_window_across_the_spring_change(db):
+    from job_finder.db.extractions import credit_failures
+
+    now = datetime(2026, 3, 29, 7, 0, tzinfo=timezone(timedelta(hours=2)))
+    winter = timezone(timedelta(hours=1))
+    _credit_at(db, datetime(2026, 3, 28, 6, 30, tzinfo=winter))  # 23.5 h before
+    _credit_at(db, datetime(2026, 3, 28, 5, 30, tzinfo=winter))  # 24.5 h before
+    assert credit_failures(db, since=now - timedelta(hours=24)) == 1
+
+
+def test_cost_message_names_other_failures(db):
+    yesterday = NOW - timedelta(days=1)
+    for _ in range(3):
+        _call(
+            db,
+            yesterday,
+            "extract",
+            "claude-haiku-5-5",
+            0,
+            outcome="error",
+            error="HTTP 529: Overloaded",
+        )
+    message = cost_message(db, now=NOW, cap_usd=5.0)
+    assert message is not None
+    assert "3 AI calls failed yesterday (not for credit)" in message
+    assert "credit empty" not in message

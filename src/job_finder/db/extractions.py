@@ -127,10 +127,23 @@ def usage_rows(
     ).fetchall()
 
 
-def credit_failures(conn: sqlite3.Connection, *, since: str) -> int:
-    """AI calls since that time that failed because the account's credit ran out."""
+def credit_failures(conn: sqlite3.Connection, *, since: datetime) -> int:
+    """AI calls since that moment that failed because the account's credit ran out.
+
+    Compared as moments (julianday), not text: a stamp's UTC offset changes with the
+    clocks, so "+02:00" and "+01:00" stamps don't sort as strings."""
     return conn.execute(
         "SELECT count(*) FROM ai_calls WHERE outcome = 'error'"
-        " AND error LIKE '%credit balance%' AND at >= ?",
-        (since,),
+        " AND error LIKE '%credit balance%' AND julianday(at) >= julianday(?)",
+        (since.isoformat(timespec="seconds"),),
+    ).fetchone()[0]
+
+
+def other_failures(conn: sqlite3.Connection, *, day: str) -> int:
+    """AI calls on that local day (ISO) that failed for a reason other than credit."""
+    return conn.execute(
+        "SELECT count(*) FROM ai_calls WHERE outcome = 'error'"
+        " AND COALESCE(error, '') NOT LIKE '%credit balance%'"
+        " AND substr(at, 1, 10) = ?",
+        (day,),
     ).fetchone()[0]

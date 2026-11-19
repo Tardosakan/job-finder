@@ -68,3 +68,8 @@ def test_weekly_hours_stated_wins_over_full_time():
 )
 def test_weekly_hours_of(employment, hours, expected):
     assert weekly_hours_of(employment, ai_facts(weekly_hours=hours)) == expected
+
+
+def test_convert_pay_rounds_an_exact_half_up():
+    # 32 010 / (3 × 4.4) is exactly 2 425 Ft an hour; float arithmetic made it 2 424.99…
+    assert convert_pay(32_010, 32_010, "month", "hour", 3) == (2_430, 2_430)

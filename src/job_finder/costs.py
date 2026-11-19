@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from job_finder.config import call_usd
-from job_finder.db.extractions import credit_failures, usage_rows
+from job_finder.db.extractions import credit_failures, other_failures, usage_rows
 from job_finder.db.requests import worker_spend_usd
 
 Group = Literal["ads", "CVs", "other"]
@@ -70,6 +70,10 @@ CREDIT_WARNING = (
     "Top up at console.anthropic.com → Billing."
 )
 
+OTHER_FAILURES = (
+    "{n} AI calls failed yesterday (not for credit): see `job-finder usage`."
+)
+
 
 def cost_message(
     conn: sqlite3.Connection, *, now: datetime, cap_usd: float
@@ -87,9 +91,8 @@ def cost_message(
     month = sum(
         row_usd(row) for row in usage_rows(conn, since=today.replace(day=1).isoformat())
     )
-    failed = credit_failures(
-        conn, since=(now - timedelta(hours=24)).isoformat(timespec="seconds")
-    )
+    failed = credit_failures(conn, since=now - timedelta(hours=24))
+    other = other_failures(conn, day=yesterday)
     if not rows and not failed:
         return None
     # The cap limits only the worker's calls (CVs, filters, added jobs).
@@ -100,6 +103,8 @@ def cost_message(
         + (f" ({parts})" if parts else ""),
         f"This month ≈ ${month:.2f} (CV work ≈ ${worker:.2f} of the ${cap_usd:.2f} cap)",
     ]
+    if other:
+        lines.append(OTHER_FAILURES.format(n=other))
     if failed:
         lines.append(CREDIT_WARNING.format(n=failed))
     return "\n".join(lines)

@@ -5,6 +5,7 @@ Web-safe (only the facts model). The rules: docs/superpowers/specs/
 """
 
 from collections.abc import Sequence
+from fractions import Fraction
 from typing import Literal
 
 from job_finder.extract.facts import Facts
@@ -15,7 +16,7 @@ PAY_PERIODS: tuple[PayPeriod, ...] = ("hour", "week", "month", "year")
 FULL_TIME = "Teljes munkaidő"
 PART_TIME = "Részmunkaidő"
 FULL_TIME_WEEKLY_HOURS = 40
-WEEKS_PER_MONTH = 4.4  # 40 h/week × 4.4 = 176 h/month
+WEEKS_PER_MONTH = Fraction(22, 5)  # 4.4: 40 h/week × 4.4 = 176 h/month (exact)
 
 
 def weekly_hours_of(employment: Sequence[str], facts: Facts) -> int | None:
@@ -71,7 +72,8 @@ def convert_pay(
     if weekly_hours is None and "hour" in (source, target):
         return None
     # How many months one of each period is (the hour only when the hours are known).
-    months = {"week": 1 / WEEKS_PER_MONTH, "month": 1, "year": 12}
+    # Fractions, not floats: an exact half must round up, not land on x.4999….
+    months = {"week": 1 / WEEKS_PER_MONTH, "month": Fraction(1), "year": Fraction(12)}
     if weekly_hours is not None:
         months["hour"] = 1 / (weekly_hours * WEEKS_PER_MONTH)
     step = 10 if target == "hour" else 1_000
@@ -80,6 +82,6 @@ def convert_pay(
         if figure is None:
             return None
         converted = figure / months[source] * months[target]
-        return int((converted + step / 2) // step * step)
+        return int((converted + Fraction(step, 2)) // step * step)
 
     return (one(low), one(high))

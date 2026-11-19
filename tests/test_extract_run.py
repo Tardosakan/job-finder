@@ -382,7 +382,7 @@ def test_batch_credit_error_stops_and_is_counted(db):
     )
     stats = run_batch(db, BatchingExtractor(credit))
     assert stats.stopped == "HTTP 400: Your credit balance is too low"
-    assert credit_failures(db, since="2026-10-18") == 1
+    assert credit_failures(db, since=datetime(2026, 10, 18, tzinfo=BUDAPEST)) == 1
     assert purposes(db) == ["extract_batch"]
 
 
