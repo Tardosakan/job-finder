@@ -15,6 +15,9 @@ was "taken too seriously": it sounded weird for a niche ad.
 - May say what they give to the employer or team and learn there, and may name the role
   or the company, *when it reads naturally* (judgment, not a ban; the red list allows
   the company's name in the goal only).
+- Later (2026-11-19, `cv-tailor-v14`): the second half ("…and help users", "…in an
+  international environment") was still too job-specific: dropped. The goal is the field
+  and the growth only; the company's name is now out of the whole CV.
 - Kept: not from the master CV's goal, never an entry-level aim, no stock phrase, never
   in stretches, a public office or hospital is never "a company".
 

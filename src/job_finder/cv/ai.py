@@ -19,7 +19,7 @@ from job_finder.rank.form import FilterSuggestion
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v4"
 CV_TRANSLATE_VERSION = "cv-translate-v4"
-CV_TAILOR_VERSION = "cv-tailor-v13"
+CV_TAILOR_VERSION = "cv-tailor-v14"
 CV_MIRROR_VERSION = "cv-mirror-v3"
 FILTERS_DRAFT_VERSION = "filters-draft-v1"
 
@@ -164,7 +164,7 @@ Never (red):
 master CV does not have.
 - A higher skill level than the master CV gives.
 - Contact details.
-- The hiring company's name, except in the goal (see the summary).
+- The hiring company's name.
 
 The test for every line: could the person defend it in an interview? If not, leave it \
 out.
@@ -195,11 +195,10 @@ process from the ad; when the ad shows no field, the field of the work is enough
 the ambition to the person's level as the master CV shows it: someone early in their \
 working life wants to learn and take on more; someone with long experience or high \
 degrees wants to deepen their expertise, lead, teach or move the field forward. Never \
-lower than their level: nobody's goal is an entry-level job. It may also say what they \
-want to give to the employer or its team and learn there, and it may name the role or \
-the company, when that reads naturally for this person and this ad; leave them out \
-when they would sound forced or copied from the ad. A goal that only restates the job \
-applied for says nothing: it says where the person is heading. Build it from the \
+lower than their level: nobody's goal is an entry-level job. Only the field and the \
+growth: no second half about the ad's tasks, its users or clients, its setting, the \
+role or the company. A goal that only restates the job applied for says nothing: it \
+says where the person is heading. Build it from the \
 person's experience and this ad, not from the master CV's goal: that is old wording, \
 so never take a job title, a career plan or an area of interest from it. Never call a \
 public office, school or hospital a company. The goal is the person's wish, not a \

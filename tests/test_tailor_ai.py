@@ -117,7 +117,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v13"
+    assert CV_TAILOR_VERSION == "cv-tailor-v14"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -174,22 +174,26 @@ def test_prompt_makes_the_goal_bigger():
     # broadly; general growth plus helping and learning from the company; the role or
     # the company "could be in it if it sounds reasonable"; and fitted to each person's
     # level ("someone with 2 doctorates applying as a brain surgeon").
+    # Later that day: the second half ("…and help users solve their issues", "…in an
+    # international environment") was "still too specific for the job": dropped, the
+    # goal is one clause, the field and the growth.
     from job_finder.cv.ai import TAILOR_PROMPT
 
     goal = TAILOR_PROMPT.split('"Célom:"')[1].split("Never in the summary")[0]
     assert "Name the field broadly" in goal
     assert "not the ad's narrow niche" in goal
     assert "Fit the ambition to the person's level" in goal
-    assert "may name the role or the company" in goal
-    assert "when that reads naturally" in goal
+    assert "Only the field and the growth" in goal
+    assert "may name the role or the company" not in goal
+    assert "what they want to give" not in goal
     assert "nobody's goal is an" in goal
     assert "this ad's field" in goal
     # Gone: the bans the author called too strict.
     assert "not about the company" not in TAILOR_PROMPT
     assert "never a job title and never the job applied for" not in TAILOR_PROMPT
     assert "bigger than this job" not in TAILOR_PROMPT
-    # The company's name stays out of the rest of the CV.
-    assert "except in the goal" in TAILOR_PROMPT
+    # The company's name stays out of the whole CV, the goal too.
+    assert "except in the goal" not in TAILOR_PROMPT
 
 
 def test_prompt_rules_do_not_pull_apart():
