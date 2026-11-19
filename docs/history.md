@@ -4,6 +4,29 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19 evening, goal, Saved tabs, motion live)
+
+- **Live:** server `8c35715` on the Asus since 2026-11-19 afternoon (rollback `d59415a`;
+  schema 22, no migration). App `814aef3` on the phone (release). Both repos pushed.
+  `.env`: monthly AI cap $10. All checked on both phones.
+- **Done today** (`docs/plan-goal-keyboard-motion.md`): the CV goal broader and fitted to
+  the person's level (`cv-tailor-v13`); "Make a CV automatically for saved jobs" as
+  Yes | No (web and app); the text box stays above the keyboard (web `keyboard.js`, app
+  `aboveKeyboard`); Saved as two tabs (To apply | Applied) with tidy rows (one status,
+  one button, ⋮); app motion picked from a preview: Saved grows from its icon, a job's
+  name flies, Me is a side menu from the right (no `MeKey`; its items open on the Feed).
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` runs the real prompt
+  through `claude -p` (subscription, no API cost); `JOB_FINDER_TAILOR_MODEL=claude-sonnet-5-5`
+  to match the Asus.
+- **On hold until I say:** testers (`docs/testers.md`) and raising
+  `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
+  (item 11). Also mine, no code: results in the master CV.
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
+  Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
+- Left (each needs a phone check): a fading List/Saved row is still tappable; a navigation
+  during the grow may drop the clip for one frame. Also the "Final: minor" lines in
+  `docs/plan-minors-11-19.md`'s Log.
+
 ## 2026-11-19 — Where we are (2026-11-19, the iPhone check passed)
 
 - **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
