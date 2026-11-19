@@ -114,7 +114,12 @@ def main(
     sources: Mapping[str, Collector | Source] | None = None,
 ) -> int:
     args = _parser().parse_args(argv)
-    settings = settings or load_settings()
+    if settings is None:
+        try:
+            settings = load_settings()
+        except ValueError as error:  # a bad .env value: one line, not a traceback
+            print(f"job-finder: {error}", file=sys.stderr)
+            return 2
     # Only deliberate commands change the schema: never the web app behind the timers'
     # back, and a backup "before the migration" must really be the old schema.
     if getattr(args, "migrate", True):

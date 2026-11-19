@@ -123,7 +123,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
 def _money(env: Mapping[str, str], name: str, default: float) -> float:
     """A dollar amount from the environment: finite and 0 or more, else ValueError."""
-    value = float(env.get(name) or default)
+    try:
+        value = float(env.get(name) or default)
+    except ValueError:
+        value = math.nan  # not a number at all: the same message below
     if not math.isfinite(value) or value < 0:
         raise ValueError(f"{name} must be a number, 0 or more (got {env.get(name)!r})")
     return value

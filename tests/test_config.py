@@ -121,3 +121,8 @@ def test_env_limit_must_be_finite_and_not_negative(name, value):
 def test_env_limit_zero_is_allowed():
     s = load_settings({"JOB_FINDER_AI_DAILY_LIMIT_USD": "0"})
     assert s.ai_daily_limit_usd == 0.0
+
+
+def test_env_limit_that_is_not_a_number_names_the_variable():
+    with pytest.raises(ValueError, match="JOB_FINDER_AI_DAILY_LIMIT_USD"):
+        load_settings({"JOB_FINDER_AI_DAILY_LIMIT_USD": "abc"})

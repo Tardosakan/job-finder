@@ -1480,3 +1480,11 @@ def test_account_list_limit_column(tmp_path, capsys):
     lines = capsys.readouterr().out.splitlines()
     assert any(line.split()[1:2] == ["anna"] and "$2.00 " in line for line in lines)
     assert any(line.split()[1:2] == ["bob"] and "$0.50*" in line for line in lines)
+
+
+def test_bad_settings_print_one_line_and_exit_2(monkeypatch, capsys):
+    monkeypatch.setenv("JOB_FINDER_AI_DAILY_LIMIT_USD", "-1")
+    assert cli.main(["runs"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("job-finder: JOB_FINDER_AI_DAILY_LIMIT_USD")
+    assert "Traceback" not in err
