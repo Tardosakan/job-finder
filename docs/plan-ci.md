@@ -268,3 +268,4 @@ job_finder; job_finder.main()", "web", "--port", port])` with `JOB_FINDER_DB` se
   deselects a lone e2e node id unless `-m e2e` is given, and a user's own `-m` replaces
   the default; the E2E server's stdout pipe could fill after ~800 requests; CI runs twice
   on a same-repo PR.
+- 2026-11-19: deferred minors handled by `docs/plan-minors-11-19.md` (see its Log).

@@ -263,3 +263,4 @@ app 537. Rulings and deferred minors, from the build ledger:
   comments (a trailing `/* */` would run as an empty statement; no migration has one).
 - Final: minor (deferred): `CvSeenStore.setBlockedSince`'s if/else is broken over three
   lines by the formatter.
+- 2026-11-19: deferred minors handled by `docs/plan-minors-11-19.md` (see its Log).

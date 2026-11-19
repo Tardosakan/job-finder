@@ -266,4 +266,19 @@ that turns out bigger than ~20 lines goes back to the author as a question inste
 
 ## Log
 
-- 2026-11-19: planned.
+- 2026-11-19: planned and built inline (native). Server `feat/minors-11-19`, app
+  `feat/minors-11-19` (`bb89b5e`). Server 2631 tests, e2e 56; app 654 unit tests.
+- Final review (fresh reviewer, Opus): 0 Critical, 0 Important, 5 Minor; Minor 2 (a bad
+  `.env` value ended in a traceback) re-graded and fixed.
+- Rulings: Undo eases the old top card from full size to 0.95 (the plan's line had the
+  direction backwards; the step 20 Log is right); the autumn test example corrected
+  (08:30+02:00 is 23.5 h before, 07:30+02:00 is 24.5 h); the Filters note is a template
+  banner (the page is server-rendered); resend picks each account's newest refused
+  request, so it fires once.
+- Not done (the author's, each needs a phone check): a fading List/Saved row is
+  tappable; taps beside the growing shape reach the Feed; a navigation during the grow
+  drops the clip for one frame; the grow starts from the 48 dp touch target.
+- Final: minor (deferred): `BatchNotStarted` may follow a create that did reach the
+  server (timeout/5xx: an orphan batch bills cents); `resend_refused` checks room for one
+  mirror but resends every unsent one; `CardStack`'s `previousTop` is state (one extra
+  recomposition); CI tests a same-repo PR's branch head, not its merge result.

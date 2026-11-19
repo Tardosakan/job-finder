@@ -4,6 +4,23 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — The deferred minors (built, not deployed)
+
+- **Server `feat/minors-11-19`** (not merged; plan `docs/plan-minors-11-19.md`, no schema
+  change): a batch that can't start reads the ads one at a time, unanswered ads are
+  counted in the log; the limits count the request's likely cost (`EXPECTED_USD`); a
+  bad `.env` limit stops the CLI with one line; the worker resends a mirror or filters
+  draft refused for the daily limit the next day, and Filters says why it's empty; the
+  cost message's 24 h survive a clock change and name non-credit failures;
+  `convert_pay()` in exact fractions (a half rounds up); test kinds from the syntax tree,
+  a lone e2e node id runs, e2e server output to a file, CI once per same-repo PR, a
+  trailing `/* */` in a migration.
+- **App `feat/minors-11-19`** (`bb89b5e`, not merged): Undo eases the covered card back
+  to 0.95 (phone check), the catch-up test, honest `holdFor()`/`growClose()` docs.
+- **Decided:** no ad-text trimming (a 3,000-character cut saves ~3% and drops pay at
+  the end of 29 of 100 ads).
+- **App lint fails on `main` too:** `local.properties:12` wants `C\:/` in `storeFile`.
+
 ## 2026-11-18 — Where we are (late night, v1.0.0 deployed, the app a release build)
 
 - **Live:** server `8362893` = tag `v1.0.0` (schema 22) on the Asus (rollback `0fcfbbc`):

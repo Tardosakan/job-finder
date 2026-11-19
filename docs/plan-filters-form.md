@@ -324,3 +324,4 @@ Repo `job-finder-android`. **Files:** `data/network/FeedApi.kt`,
   `ranked` as expected, app `456ffc5` on the phone). Left: the next morning's skipped
   count. The form keeps Budapest as both town and county (the old rules had both); same
   jobs, two chips; the author can drop "Budapest megye" in the app.
+- 2026-11-19: deferred minors handled by `docs/plan-minors-11-19.md` (see its Log).

@@ -205,3 +205,4 @@ for everything else, and when either is unknown (null)."
   the Feed blinked → 600 ms, even pace → an accelerating curve → a stronger one
   (`CubicBezierEasing(0.3f, 0.1f, 0.9f, 0.2f)`, same gentle start) → 450 ms. A stutter on
   the first open after start-up: debug-build first-time work, left for a baseline profile.
+- 2026-11-19: deferred minors handled by `docs/plan-minors-11-19.md` (see its Log).

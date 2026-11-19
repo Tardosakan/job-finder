@@ -198,3 +198,4 @@ given through `CompositionLocalProvider(LocalHapticFeedback provides haptics)` i
   old top card drops from full size to 0.95 in one frame.
 - Added after the phone check (the author): the Filters icon left the Feed bar
   (`67b00d2`, test `barHasNoFilters`); Filters lives on Me.
+- 2026-11-19: deferred minors handled by `docs/plan-minors-11-19.md` (see its Log).

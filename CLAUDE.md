@@ -33,17 +33,14 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   `uv sync --frozen`, restart web and worker). Then the iPhone check (Add to Home Screen,
   notch, no zoom on a field, Open PDF → Done, the photo picker).
 - **Then:** testers (IT after the iPhone check; others can come, the 3c checks pass).
-- **Cost ideas left:** trimming the ad text (the fact checks now allow it).
 - **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
   caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
   each; swiping is free.
 - **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
   Also mine, no code: results in the master CV.
 - Deferred minors left: a block on one keyword still stops the whole profession.hu
-  source (kept: stopping is the polite answer to a block); the lists in the history
-  entries "Batch ad reads deployed" and "Where we are (the daily AI limit)" (batch
-  errors, `convert_pay()` rounding, the cost message's window, the daily limit's, the
-  Logs of five plans).
+  source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
+  the four app items in `docs/plan-minors-11-19.md`'s Log.
 
 ## Setup and commands
 
