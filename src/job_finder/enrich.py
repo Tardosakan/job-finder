@@ -23,6 +23,7 @@ from job_finder.db.runs import record_enrich
 from job_finder.extract.ai import (
     AdInput,
     BatchExtractor,
+    BatchNotStarted,
     ExtractionInvalid,
     ExtractorUnavailable,
     FactExtractor,
@@ -178,13 +179,25 @@ def extract_pending(
 ) -> ExtractStats:
     """Read the pending ads' facts: one call per ad, or (batch) one Message Batch for
     all of them at half price, with a live retry for an unusable batch answer."""
-    stats = ExtractStats()
-    errors_in_row = 0
     pending = pending_extractions(
         conn, prompt_version=extractor.prompt_version, limit=limit
     )
     if batch and isinstance(extractor, BatchExtractor):
         return _extract_batched(conn, extractor, pending, run_id=run_id, now=now)
+    return _extract_live(conn, extractor, pending, run_id=run_id, now=now)
+
+
+def _extract_live(
+    conn: sqlite3.Connection,
+    extractor: FactExtractor,
+    pending: Sequence[sqlite3.Row],
+    *,
+    run_id: int | None,
+    now: Callable[[], datetime],
+) -> ExtractStats:
+    """One call per ad; stops at a fatal error or MAX_ERRORS_IN_ROW in a row."""
+    stats = ExtractStats()
+    errors_in_row = 0
     for row in pending:
         log_call = partial(
             _log_call, conn, extractor, run_id, row["posting_id"], now, "extract"
@@ -227,7 +240,6 @@ def _extract_batched(
             {row["posting_id"]: ad_input(row) for row in pending}
         )
     except ExtractorUnavailable as exc:
-        log.warning("AI batch unavailable: %s", exc.reason)
         _log_call(
             conn,
             extractor,
@@ -239,9 +251,17 @@ def _extract_batched(
             Usage(0, 0),
             exc.reason,
         )
+        if isinstance(exc, BatchNotStarted):
+            # Nothing was sent or paid for: read them one at a time instead.
+            log.warning("AI batch not started (%s): reading one at a time", exc.reason)
+            return _extract_live(conn, extractor, pending, run_id=run_id, now=now)
+        log.warning("AI batch unavailable: %s", exc.reason)
         stats.errors += 1
         stats.stopped = exc.reason
         return stats
+    unanswered = sum(1 for row in pending if row["posting_id"] not in results)
+    if unanswered:
+        log.warning("%d ads without an answer stay pending", unanswered)
     for row in pending:
         pid = row["posting_id"]
         result = results.get(pid)

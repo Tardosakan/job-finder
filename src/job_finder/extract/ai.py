@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -179,6 +180,11 @@ def _api_errors() -> Iterator[None]:
         raise ExtractorUnavailable(type(exc).__name__, fatal=False) from exc
 
 
+class BatchNotStarted(ExtractorUnavailable):
+    """A passing API error while creating the batch: nothing was sent or paid for, so
+    the ads can be read one at a time instead."""
+
+
 BATCH_MAX_WAIT = 1800.0  # seconds a run waits for its batch before cancelling it
 BATCH_CANCEL_WAIT = 120.0  # seconds to wait for a cancelled batch to end
 _CUSTOM_ID = "posting-"
@@ -295,16 +301,24 @@ class ClaudeExtractor:
             return {}
         delay = delay or poll_delay
         batches = self._client.messages.batches
+        try:
+            with _api_errors():
+                batch = batches.create(
+                    requests=[
+                        Request(
+                            custom_id=f"{_CUSTOM_ID}{pid}",
+                            params=cast(
+                                MessageCreateParamsNonStreaming, self.params(ad)
+                            ),
+                        )
+                        for pid, ad in ads.items()
+                    ]
+                )
+        except ExtractorUnavailable as exc:
+            if exc.fatal:
+                raise
+            raise BatchNotStarted(exc.reason, fatal=False) from exc
         with _api_errors():
-            batch = batches.create(
-                requests=[
-                    Request(
-                        custom_id=f"{_CUSTOM_ID}{pid}",
-                        params=cast(MessageCreateParamsNonStreaming, self.params(ad)),
-                    )
-                    for pid, ad in ads.items()
-                ]
-            )
             batch_id = batch.id
             start = clock()
             deadline = start + BATCH_MAX_WAIT
@@ -326,14 +340,24 @@ class ClaudeExtractor:
                     or batch
                 )
             results: dict[int, BatchResult] = {}
+            unanswered: Counter[str] = Counter()
             for item in batches.results(batch.id):
                 pid = _posting_id(item.custom_id)
-                if pid is None or pid not in ads or item.result.type != "succeeded":
+                if pid is None or pid not in ads:
+                    continue
+                if item.result.type != "succeeded":
+                    unanswered[item.result.type] += 1
                     continue
                 try:
                     results[pid] = self.answer(item.result.message)
                 except ExtractionInvalid as exc:
                     results[pid] = exc
+        if unanswered:
+            log.warning(
+                "batch %s: %s",
+                batch_id,
+                ", ".join(f"{n} {kind}" for kind, n in sorted(unanswered.items())),
+            )
         return results
 
     def answer(self, response: anthropic.types.Message) -> tuple[Facts, Usage]:

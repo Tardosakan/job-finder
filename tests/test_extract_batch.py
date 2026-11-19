@@ -12,6 +12,7 @@ from job_finder.extract.ai import (
     BATCH_MAX_WAIT,
     AdInput,
     BatchExtractor,
+    BatchNotStarted,
     ClaudeExtractor,
     ExtractionInvalid,
     ExtractorUnavailable,
@@ -228,3 +229,46 @@ def test_batch_refused_cancel_still_reads_finished(fake_time):
     results = read(extractor_for(fake), fake_time, delay=lambda waited: 60.0)
     assert fake.cancelled == 1
     assert set(results) == {1}
+
+
+def test_batch_logs_unanswered_kinds(fake_time, caplog):
+    fake = FakeBatches(
+        ["ended"],
+        [
+            succeeded("posting-1"),
+            errored("posting-2"),
+            errored("posting-3"),
+            expired("posting-4"),
+        ],
+    )
+    extractor = extractor_for(fake)
+    ads = {n: AdInput("Állás", f"ad {n}") for n in (1, 2, 3, 4)}
+    with caplog.at_level("WARNING"):
+        extractor.extract_batch(ads, clock=fake_time.clock, sleep=fake_time.sleep)
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "2 errored" in warnings[0] and "1 expired" in warnings[0]
+
+
+def test_batch_all_answered_logs_nothing(fake_time, caplog):
+    fake = FakeBatches(["ended"], [succeeded("posting-1"), succeeded("posting-2")])
+    with caplog.at_level("WARNING"):
+        read(extractor_for(fake), fake_time)
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_batch_create_passing_error_raises_not_started(fake_time):
+    fake = FakeBatches(["ended"], [], create_error=(529, "Overloaded"))
+    with pytest.raises(BatchNotStarted) as caught:
+        read(extractor_for(fake), fake_time)
+    assert not caught.value.fatal
+
+
+def test_batch_create_credit_error_stays_fatal(fake_time):
+    fake = FakeBatches(
+        ["ended"], [], create_error=(400, "Your credit balance is too low")
+    )
+    with pytest.raises(ExtractorUnavailable) as caught:
+        read(extractor_for(fake), fake_time)
+    assert not isinstance(caught.value, BatchNotStarted)
+    assert caught.value.fatal

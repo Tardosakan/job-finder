@@ -17,6 +17,7 @@ from job_finder.db.postings import upsert_cards
 from job_finder.enrich import ad_input, extract_pending
 from job_finder.extract.ai import (
     AdInput,
+    BatchNotStarted,
     ExtractionInvalid,
     ExtractorUnavailable,
     Usage,
@@ -392,3 +393,33 @@ def test_live_mode_ignores_extract_batch(db):
     assert extractor.batched == []
     assert len(extractor.calls) == 1
     assert purposes(db) == ["extract"]
+
+
+def test_batched_falls_back_to_live_when_not_started(db):
+    a, b = add_with_details(db, 1, 2)
+    extractor = BatchingExtractor(
+        BatchNotStarted("HTTP 529", fatal=False), FACTS, FACTS
+    )
+    stats = run_batch(db, extractor)
+    assert stats.stopped is None
+    assert stats.extracted == 2
+    assert latest_facts(db, a) == FACTS and latest_facts(db, b) == FACTS
+    assert purposes(db) == ["extract_batch", "extract", "extract"]
+    assert ai_calls(db) == ["error", "ok", "ok"]
+
+
+def test_batched_error_after_create_does_not_go_live(db):
+    add_with_details(db, 1)
+    extractor = BatchingExtractor(ExtractorUnavailable("HTTP 529", fatal=False), FACTS)
+    stats = run_batch(db, extractor)
+    assert extractor.calls == []
+    assert stats.stopped == "HTTP 529"
+
+
+def test_batched_logs_ads_left_pending(db, caplog):
+    a, _b, _c = add_with_details(db, 1, 2, 3)
+    with caplog.at_level("WARNING"):
+        run_batch(db, BatchingExtractor({a: (FACTS, USAGE)}))
+    assert any(
+        "2 ads without an answer stay pending" in r.getMessage() for r in caplog.records
+    )
