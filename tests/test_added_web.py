@@ -268,7 +268,8 @@ def _row(soup: BeautifulSoup, decision_id: int):
 def test_saved_has_add_a_job_even_when_empty(client):
     soup = _saved_html(client)
 
-    link = soup.select_one('a[href="/saved/add"]')
+    # In the top bar, as Android's (2026-11-19): it no longer pushes the tabs down.
+    link = soup.select_one('header.jf-topbar a[href="/saved/add"]')
     assert link is not None and "Add a job" in link.get_text()
 
 

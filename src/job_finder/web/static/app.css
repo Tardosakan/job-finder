@@ -150,6 +150,9 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf .jf-btn--outlined { border-color: var(--outline); color: var(--ink); }
 .jf .jf-btn--icon { width: var(--size-touch); padding: 0; color: var(--ink-muted); }
 .jf-btn--icon .jf-icon { font-size: 24px; }
+/* A smaller pill, for a button in a row or the top bar: 40 px high, still easy to tap. */
+.jf .jf-btn--small { min-height: 40px; padding: 0 var(--space-4); font-size: 14px; gap: var(--space-1); }
+.jf .jf-btn--small .jf-icon { font-size: 18px; }
 .jf .jf-btn--icon.jf-btn--outlined { color: var(--ink); }
 
 /* ---- Top app bar -------------------------------------------------------- */
@@ -644,7 +647,7 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
 .detail-link { align-self: flex-start; margin-top: var(--space-2); }
 
 /* ---- Saved: a list; the title link covers the row, Mark applied sits above it */
-.saved-row { position: relative; grid-template-columns: 44px minmax(0, 1fr) auto; }
+.saved-row { position: relative; grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--space-4); }
 /* The row's one button and its ⋮, above the title link that covers the row. */
 .saved-row__actions { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--space-1); align-self: center; }
 .saved-more { position: relative; }
@@ -672,7 +675,7 @@ main > .jf-decide, .detail-view .jf-decide { padding-bottom: calc(var(--space-3)
 .saved-row__link::after { content: ""; position: absolute; inset: 0; }
 .saved-row__link:focus-visible { outline: none; }
 .saved-row:has(.saved-row__link:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
-.saved-row .jf-row__title .jf-icon { margin-left: 4px; font-size: 16px; vertical-align: -2px; color: var(--ink-muted); }
+.saved-row .jf-row__meta .jf-icon { font-size: 15px; vertical-align: -3px; color: var(--ink-muted); }
 .saved-stage {
   display: inline-flex;
   align-items: center;
@@ -699,7 +702,7 @@ p.saved-cv { margin-left: 0; }
 .saved-cv__error { margin: 6px 0 0; color: var(--error); font: 400 13px/18px var(--font-sans); }
 
 /* ---- Jobs added by hand (docs/plan-add-job.md) --------------------------------- */
-.saved-add { display: inline-flex; align-items: center; gap: var(--space-1); margin: var(--space-2) var(--space-4); }
+.saved-add { flex: 0 0 auto; }
 .saved-added { display: inline-block; padding: 0 6px; border-radius: var(--radius-sm); background: var(--primary-container); color: var(--on-primary-container); font-size: 12px; font-weight: 600; }
 .saved-added__actions { display: flex; gap: var(--space-1); position: relative; z-index: 1; }
 .saved-heading { display: grid; gap: var(--space-1); position: relative; z-index: 1; margin-top: var(--space-2); }

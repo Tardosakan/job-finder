@@ -868,18 +868,13 @@ def test_saved_lists_likes_only_newest_first(client, db_path):
     assert client.get("/static/saved.js", headers=ME).status_code == 200
 
 
-def test_saved_row_shows_the_swipe_score_and_its_sign(client, db_path):
+def test_saved_row_has_no_score(client, db_path):
+    # The author, 2026-11-19: the row looked squeezed; as Android's, no score on Saved,
+    # so the title has the whole left side.
     swipe(client, 1)
-    swipe(client, 3)
-    conn = sqlite3.connect(db_path)
-    # The snapshot, not today's ranking: the list shows what the user swiped on.
-    conn.execute("UPDATE decisions SET score = 7 WHERE posting_id = 1")
-    conn.execute("UPDATE decisions SET score = -4 WHERE posting_id = 3")
-    conn.commit()
-    conn.close()
-    newer, older = saved_rows(client.get("/saved", headers=ME).text)
-    assert 'data-sign="down">−4<' in newer
-    assert 'data-sign="up">+7<' in older
+    soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
+    assert soup.select(".saved-row")
+    assert not soup.select(".saved-row .jf-score")
 
 
 def test_saved_row_meta_and_link(client, db_path):
@@ -892,7 +887,7 @@ def test_saved_row_meta_and_link(client, db_path):
     conn.close()
     no_company, row = saved_rows(client.get("/saved", headers=ME).text)
     assert "Acme Kft. · Saved 21 Oct" in row
-    assert '<p class="jf-row__meta">Saved 21 Oct</p>' in no_company
+    assert '<p class="jf-row__meta">Saved 21 Oct <span class="jf-icon"' in no_company
     # A tap opens the ad on its site: the application screen comes later.
     assert 'href="https://www.profession.hu/allas/x-1"' in row
     assert 'target="_blank" rel="noopener"' in row
