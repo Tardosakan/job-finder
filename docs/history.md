@@ -4,6 +4,29 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19 late, graph rebuilt)
+
+- **Live:** server `8c35715` on the Asus since 2026-11-19 afternoon (rollback `d59415a`;
+  schema 22, no migration). App `814aef3` on the phone (release). Both repos pushed.
+  `.env`: monthly AI cap $10. All checked on both phones. Last plan:
+  `docs/plan-goal-keyboard-motion.md`.
+- **Graph current:** a full `/graphify .` at `3a11214` (6,036 nodes, 319 groups); a few
+  older plan docs came back thinner (old ids dropped). `--update` works again from here.
+  Its top bridge: `create_app()` holds all 59 routes (`web/app.py`, ~1,180 lines); split
+  into `APIRouter`s per area as its own plan some day (no rush, no visible change).
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` runs the real prompt
+  through `claude -p` (subscription, no API cost); `JOB_FINDER_TAILOR_MODEL=claude-sonnet-5-5`
+  to match the Asus.
+- **On hold until I say:** testers (`docs/testers.md`) and raising
+  `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
+  (item 11). Also mine, no code: results in the master CV.
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
+  Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
+- **Left** (`docs/plan-minors-11-19.md` Log), each needs a phone check: a fading List/Saved
+  row is still tappable; taps beside the growing shape reach the Feed; a navigation during
+  the grow may drop the clip for one frame; the grow starts from the 48 dp touch target.
+  Also its four "Final: minor" lines.
+
 ## 2026-11-19 — Where we are (2026-11-19 evening, goal, Saved tabs, motion live)
 
 - **Live:** server `8c35715` on the Asus since 2026-11-19 afternoon (rollback `d59415a`;
