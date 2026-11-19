@@ -28,8 +28,6 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **On hold until I say:** testers (`docs/testers.md`) and raising
   `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
   (item 11). Also mine, no code: results in the master CV.
-- **Graph update postponed:** `graphify-out/graph.json` is two phases behind; run a full
-  `/graphify .` (`--update` would think the files are done).
 - **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
   Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
 - Left (each needs a phone check): a fading List/Saved row is still tappable; a navigation
