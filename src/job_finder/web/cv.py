@@ -19,6 +19,8 @@ from job_finder.cv.links import display_url
 from job_finder.cv.model import Contact, MasterCV
 from job_finder.db.cv import StoredCv, account_cvs, mirror_blocked
 from job_finder.db.requests import (
+    DAILY_LIMIT,
+    NO_RETRY,
     AiRequest,
     Kind,
     latest_request,
@@ -109,10 +111,6 @@ STORED_KEYS = (
     "cv.error.mirror_moved",
     "cv.mirror.draft_waiting",  # db.cv.mirror_blocked()
     "cv.mirror.misaligned",
-)
-# A mirror that failed this way fails the same way again: no Retry.
-NO_RETRY = frozenset(
-    {"cv.error.mirror_contact", "cv.error.mirror_moved", "cv.error.source_gone"}
 )
 
 
@@ -273,6 +271,20 @@ def mirror_line(conn: sqlite3.Connection, profile_id: int) -> AiRequest | None:
 def unsent_mirrors(conn: sqlite3.Connection, profile_id: int) -> list[AiRequest]:
     """Failed or refused mirrors Retry can send, oldest first."""
     return failed_mirrors(conn, profile_id, final=NO_RETRY)
+
+
+def draft_note(conn: sqlite3.Connection, profile_id: int, state: str) -> str | None:
+    """While the filter form is empty: how the fill-in from the CV is going."""
+    if state != "empty":
+        return None
+    draft = latest_request(conn, profile_id, "filters_draft")
+    if draft is None or draft.status == "done":
+        return None
+    if draft.status in ("queued", "running"):
+        return t("filters.draft.working")
+    if draft.error == DAILY_LIMIT:
+        return t("filters.draft.limit")
+    return t("filters.draft.failed")
 
 
 def me_line(state: CvStateOut) -> str:

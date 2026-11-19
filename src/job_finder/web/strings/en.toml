@@ -123,6 +123,11 @@ add = "Add"
 remove = "Remove {word}"
 next_run = "A job that a looser filter lets back in may only show after the next morning run."
 
+[filters.draft]
+working = "Filling in your filters from your CV…"
+limit = "Today's AI limit is used up: your filters will be filled in from your CV tomorrow."
+failed = "Couldn't fill in your filters from your CV. Set them below."
+
 [filters.error]
 place = "I don't know this place: {word}. Give a town or a county."
 language = "I don't know this language: {word}."

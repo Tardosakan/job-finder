@@ -66,7 +66,11 @@ from job_finder.db.requests import (
     drop_pdfs,
     fail_stale,
     finish_request,
+    limit_refusals,
+    open_request,
+    queue_request,
     request_input,
+    resend_mirrors,
     worker_spend_usd,
 )
 from job_finder.db.tailored import (
@@ -934,6 +938,7 @@ def run_worker(
     if stale:
         log.warning("marked %d request(s) left running as failed", stale)
     _expire(conn, now())
+    resend_refused(conn, settings, now=now())
     last_expiry = now()
     while not stopping:
         if process_next(
@@ -951,9 +956,45 @@ def run_worker(
             break
         if now() - last_expiry >= timedelta(hours=1):
             _expire(conn, now())
+            resend_refused(conn, settings, now=now())
             last_expiry = now()
         sleep(settings.worker_poll_seconds)
     return 0
+
+
+def resend_refused(
+    conn: sqlite3.Connection, settings: Settings, *, now: datetime
+) -> int:
+    """Send again what the daily limit refused on an earlier day: the mirrors (with
+    every other unsent one, as Retry does) and a filters draft while the form is still
+    empty. An account whose spend today leaves no room waits. How many were queued."""
+    sent = 0
+    with conn:
+        for refused in limit_refusals(conn, before=now.date()):
+            pid = refused.profile_id
+            limit = daily_limit_of(conn, pid, default=settings.ai_daily_limit_usd)
+            if (
+                account_spend_usd(conn, pid, now=now) + expected_usd(refused.kind)
+                > limit
+            ):
+                continue
+            if refused.kind == "cv_mirror":
+                sent += resend_mirrors(conn, pid, at=now)
+            elif (
+                get_form(conn, pid)[1] == "empty"
+                and open_request(conn, pid, "filters_draft") is None
+            ):
+                queue_request(
+                    conn,
+                    pid,
+                    "filters_draft",
+                    at=now,
+                    source_cv_id=refused.source_cv_id,
+                )
+                sent += 1
+    if sent:
+        log.info("sent %d request(s) refused by the daily limit again", sent)
+    return sent
 
 
 def _expire(conn: sqlite3.Connection, now: datetime) -> None:

@@ -3,7 +3,7 @@
 import sqlite3
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, cast
 
 from job_finder.config import call_usd
@@ -143,6 +143,51 @@ def unsent_mirrors(
         " AND status IN ('failed', 'refused') AND input IS NOT NULL"
         f" AND COALESCE(error, '') NOT IN ({marks}) ORDER BY id",
         (profile_id, *sorted(final)),
+    ).fetchall()
+    return [_request(row) for row in rows]
+
+
+# A mirror that failed this way fails the same way again: no Retry.
+NO_RETRY = frozenset(
+    {"cv.error.mirror_contact", "cv.error.mirror_moved", "cv.error.source_gone"}
+)
+DAILY_LIMIT = "cv.error.daily_limit"
+
+
+def resend_mirrors(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    *,
+    at: datetime,
+    final: Collection[str] = NO_RETRY,
+) -> int:
+    """Queue every unsent mirror again, oldest first (no edit left behind); the old
+    row gives its input to the new one. How many were queued."""
+    unsent = unsent_mirrors(conn, profile_id, final=final)
+    for failed in unsent:
+        queue_request(
+            conn,
+            profile_id,
+            "cv_mirror",
+            at=at,
+            input=request_input(conn, failed.id),
+            source_cv_id=failed.source_cv_id,
+        )
+        conn.execute("UPDATE ai_requests SET input = NULL WHERE id = ?", (failed.id,))
+    return len(unsent)
+
+
+def limit_refusals(conn: sqlite3.Connection, *, before: date) -> list[AiRequest]:
+    """Each account's newest cv_mirror and filters_draft when it was refused for the
+    daily limit on a local day before `before`: what can go again the next day."""
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM ai_requests r"
+        " WHERE kind IN ('cv_mirror', 'filters_draft')"
+        " AND status = 'refused' AND error = ? AND substr(finished_at, 1, 10) < ?"
+        " AND NOT EXISTS (SELECT 1 FROM ai_requests n WHERE n.profile_id = r.profile_id"
+        "  AND n.kind = r.kind AND n.id > r.id)"
+        " ORDER BY id",
+        (DAILY_LIMIT, before.isoformat()),
     ).fetchall()
     return [_request(row) for row in rows]
 

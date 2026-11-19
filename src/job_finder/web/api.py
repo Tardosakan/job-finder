@@ -323,6 +323,8 @@ class FiltersOut(BaseModel):
     off: list[FilterLineOut]
     state: FilterState  # empty, filled (from the CV, not yet checked), confirmed
     form: FormOut
+    # While the form is empty: how the fill-in from the CV is going (None: no news).
+    draft_note: str | None = None
 
 
 def filters_out(

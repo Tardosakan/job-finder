@@ -125,6 +125,11 @@ add = "Hozzáad"
 remove = "{word} törlése"
 next_run = "Egy lazább szűrő által visszaengedett állás lehet, hogy csak a következő reggeli futás után jelenik meg."
 
+[filters.draft]
+working = "A szűrőidet a CV-d alapján töltjük ki…"
+limit = "A mai AI-keret elfogyott: a szűrőidet holnap töltjük ki a CV-d alapján."
+failed = "Nem sikerült kitölteni a szűrőidet a CV-d alapján. Állítsd be őket lent."
+
 [filters.error]
 place = "Ezt a helyet nem ismerem: {word}. Adj meg egy települést vagy megyét."
 language = "Ezt a nyelvet nem ismerem: {word}."

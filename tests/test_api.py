@@ -1,3 +1,4 @@
+import html
 import sqlite3
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -24,6 +25,7 @@ from test_web import (
 
 from job_finder.db import open_db
 from job_finder.db.preferences import get_form, list_preferences, save_form
+from job_finder.db.requests import Status
 from job_finder.geo import counties
 from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
@@ -566,6 +568,7 @@ def test_api_filters_has_the_rule_lines(tmp_path):
         "off",
         "state",
         "form",
+        "draft_note",
     ]
     assert body["state"] == "empty"
     assert body["hidden_now"] == 1
@@ -840,3 +843,64 @@ def test_feed_out_and_job_out_use_the_period(db):
     out = feed_out(result_of([job]), [], "score", "year")
     assert out.jobs[0].salary_lines[0].startswith("≈ 7 200 000 Ft")
     assert job_out(job, "year").salary[0].startswith("≈ 7 200 000 Ft")
+
+
+def _draft(path: Path, status: Status, error: str | None = None) -> None:
+    from job_finder.db.requests import finish_request, queue_request
+
+    conn = open_db(path)
+    profile = conn.execute("SELECT id FROM profiles ORDER BY id LIMIT 1").fetchone()[0]
+    request_id = queue_request(
+        conn, profile, "filters_draft", at=datetime.now().astimezone()
+    )
+    if status != "queued":
+        finish_request(
+            conn,
+            request_id,
+            status,
+            at=datetime.now().astimezone(),
+            error=error,
+        )
+    conn.commit()
+    conn.close()
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "key"),
+    [
+        ("queued", None, "filters.draft.working"),
+        ("refused", "cv.error.daily_limit", "filters.draft.limit"),
+        ("failed", "cv.error.ai", "filters.draft.failed"),
+        ("refused", "cv.error.cap", "filters.draft.failed"),
+    ],
+)
+def test_filters_reply_says_the_draft_note(tmp_path, status, error, key):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    _draft(path, status, error)
+    assert api_filters(client)["draft_note"] == t(key)
+
+
+def test_filters_reply_no_note_without_a_draft(tmp_path):
+    client = filters_db(tmp_path / "x.db", PREFS, "Rendszergazda")
+    assert api_filters(client)["draft_note"] is None
+
+
+def test_filters_reply_no_note_once_filled(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    _draft(path, "refused", "cv.error.daily_limit")
+    conn = open_db(path)
+    profile = conn.execute("SELECT id FROM profiles ORDER BY id LIMIT 1").fetchone()[0]
+    save_form(conn, profile, FilterForm(remote_ok=True), "confirmed")
+    conn.commit()
+    conn.close()
+    assert api_filters(client)["draft_note"] is None
+
+
+def test_filters_page_shows_the_draft_note(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    _draft(path, "refused", "cv.error.daily_limit")
+    page = client.get("/filters", headers=ME)
+    assert t("filters.draft.limit") in html.unescape(page.text)

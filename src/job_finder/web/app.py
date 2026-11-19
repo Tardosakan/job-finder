@@ -91,7 +91,7 @@ from job_finder.db.requests import (
     open_request,
     open_request_for,
     queue_request,
-    request_input,
+    resend_mirrors,
 )
 from job_finder.db.runs import recent_runs
 from job_finder.db.tailored import (
@@ -172,13 +172,13 @@ from job_finder.web.cv import (
     cv_sections,
     cv_shown,
     cv_state,
+    draft_note,
     edit_target,
     me_line,
     request_out,
     section_flagged,
     section_line,
     shown_cv,
-    unsent_mirrors,
 )
 from job_finder.web.display import (
     FEED_LIST,
@@ -642,6 +642,7 @@ def create_app(settings: Settings) -> FastAPI:
                 conn,
                 form=shown,
                 state=state,
+                draft_note=draft_note(conn, profile_id, state),
                 hidden_now=view.hidden_now,
                 language_labels={x: language_label(x, ui) for x in shown.languages},
                 # Each field stops where the server's check would refuse.
@@ -654,7 +655,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     def filters_reply(conn: sqlite3.Connection, profile_id: int) -> FiltersOut:
         form, state = get_form(conn, profile_id)
-        return filters_out(filters_now(conn, profile_id), form, state)
+        out = filters_out(filters_now(conn, profile_id), form, state)
+        out.draft_note = draft_note(conn, profile_id, state)
+        return out
 
     @app.get("/api/filters")
     def api_filters(request: Request) -> FiltersOut:
@@ -1077,21 +1080,8 @@ def create_app(settings: Settings) -> FastAPI:
         profile_id = profile_of(request)
         now = datetime.now().astimezone()
         with writing() as conn:
-            unsent = unsent_mirrors(conn, profile_id)
-            if not unsent:
+            if not resend_mirrors(conn, profile_id, at=now):
                 raise HTTPException(409, t("cv.error.no_retry"))
-            for failed in unsent:  # every one, oldest first: no edit left behind
-                queue_request(
-                    conn,
-                    profile_id,
-                    "cv_mirror",
-                    at=now,
-                    input=request_input(conn, failed.id),
-                    source_cv_id=failed.source_cv_id,
-                )
-                conn.execute(
-                    "UPDATE ai_requests SET input = NULL WHERE id = ?", (failed.id,)
-                )
             queued = latest_request(conn, profile_id, "cv_mirror")
             assert queued is not None
             return request_out(conn, queued, cap=settings.ai_monthly_cap_usd, now=now)

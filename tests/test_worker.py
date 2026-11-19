@@ -1,7 +1,7 @@
 import io
 import json
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -1467,3 +1467,96 @@ def test_expected_usd_has_every_ai_kind():
     from job_finder.worker import AI_KINDS, expected_usd
 
     assert all(expected_usd(kind) > 0 for kind in AI_KINDS)
+
+
+def _refused(
+    db, account: int, kind: Kind, *, at: datetime, error: str = "cv.error.daily_limit"
+) -> int:
+    from job_finder.db.requests import finish_request
+
+    request_id = queue_request(
+        db, account, kind, at=at, input=b"[]" if kind == "cv_mirror" else None
+    )
+    finish_request(db, request_id, "refused", at=at, error=error)
+    db.commit()
+    return request_id
+
+
+def _queued(db, kind: str) -> list[int]:
+    rows = db.execute(
+        "SELECT id FROM ai_requests WHERE kind = ? AND status = 'queued'", (kind,)
+    )
+    return [r[0] for r in rows]
+
+
+def test_mirror_refused_for_the_limit_is_resent_the_next_day(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    old = _refused(db, a, "cv_mirror", at=NOW - timedelta(days=1))
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 1
+    [new] = _queued(db, "cv_mirror")
+    assert request_input(db, new) == b"[]"
+    assert request_input(db, old) is None
+
+
+def test_mirror_refused_today_waits(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "cv_mirror", at=NOW - timedelta(hours=1))
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
+    assert _queued(db, "cv_mirror") == []
+
+
+def test_resend_runs_once(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "cv_mirror", at=NOW - timedelta(days=1))
+    _refused(db, a, "filters_draft", at=NOW - timedelta(days=1))
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 2
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
+    assert len(_queued(db, "cv_mirror")) == 1
+    assert len(_queued(db, "filters_draft")) == 1
+
+
+def test_mirror_failed_for_another_reason_waits_for_retry(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "cv_mirror", at=NOW - timedelta(days=1), error="cv.error.cap")
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
+    assert _queued(db, "cv_mirror") == []
+
+
+def test_filters_draft_refused_is_resent_while_the_form_is_empty(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "filters_draft", at=NOW - timedelta(days=1))
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 1
+    assert len(_queued(db, "filters_draft")) == 1
+
+
+def test_filters_draft_refused_is_not_resent_once_the_form_was_saved(db, tmp_path):
+    from job_finder.db.preferences import save_form
+    from job_finder.rank.form import FilterForm
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "filters_draft", at=NOW - timedelta(days=1))
+    save_form(db, a, FilterForm(remote_ok=True), "confirmed")
+    db.commit()
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
+    assert _queued(db, "filters_draft") == []
+
+
+def test_resend_skips_an_account_still_over_its_limit(db, tmp_path):
+    from job_finder.worker import resend_refused
+
+    a = add_account(db, "anna").id
+    _refused(db, a, "cv_mirror", at=NOW - timedelta(days=1))
+    _spent_today(db, a)  # $0.60 today
+    assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
+    assert _queued(db, "cv_mirror") == []
