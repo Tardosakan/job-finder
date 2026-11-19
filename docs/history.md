@@ -4,6 +4,37 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19 01:10, `main` deployed, `anthropic` 2.x waits for a real call)
+
+- **Live:** server `main` `b0e019b` on the Asus since 2026-11-19 ~01:00 (rollback
+  `8362893` = tag `v1.0.0`; schema 22, no migration): `anthropic` 2.8.0 (API version
+  2026-10-21; no code change needed), the minor-and-patch group. 2576 tests passed on the
+  Asus; web and worker restarted. App `main` `a637ed3` on the phone as the **release**
+  variant. `.env`: monthly AI cap $10.
+- **Not yet proven:** a real API call on `anthropic` 2.x. `uv run job-finder enrich
+  --limit 1` read 0 ads (nothing unread, 78 skipped by card rules), so no call was made.
+  The night run (01:00, started on the new code) is the test.
+- **Done 2026-11-18/19 night:** `main`'s CI was red (one unformatted test); two WebKit
+  e2e tests read an animation too early (now sample every frame / wait for the grow);
+  the e2e job runs in Playwright's image (tag = Playwright in `uv.lock`), so no apt
+  (WebKit ~4 min, was 15–30+); Dependabot #1–#7 merged; #8 (Python 3.15) closed and
+  Dependabot skips new Python minors/majors for the Docker image.
+- **Next (the author, Asus window):** in the morning `uv run job-finder runs --limit 3`:
+  the night run `ok`, `AI facts` above 0 with `failed 0, errors 0` (proves `anthropic`
+  2.x), no "end after 05:30" warning. On the Asus every command is `uv run job-finder …`
+  from `/srv/job-finder`. If the AI calls fail: roll back to `8362893` (`git checkout`,
+  `uv sync --frozen`, restart web and worker). Then the iPhone check (Add to Home Screen,
+  notch, no zoom on a field, Open PDF → Done, the photo picker).
+- **Then:** testers (IT after the iPhone check; others can come, the 3c checks pass).
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
+  caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
+  each; swiping is free.
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
+  the four app items in `docs/plan-minors-11-19.md`'s Log.
+
 ## 2026-11-19 — The deferred minors (built, not deployed)
 
 - **Server `feat/minors-11-19`** (not merged; plan `docs/plan-minors-11-19.md`, no schema
