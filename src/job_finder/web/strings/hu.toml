@@ -316,7 +316,7 @@ make_cv = "Önéletrajz készítése"
 try_again = "Újra"
 cv_working = "Írom az önéletrajzodat…"
 cv_check = "Ellenőrizendő önéletrajz"
-cv_ready = "Kész az önéletrajz"
+cv_ready = "Jóváhagyott önéletrajz"
 view_cv = "Önéletrajz megnézése"
 empty_title = "Még nincs mentett állás"
 empty = "Az Érdekel-nek jelölt állások itt jelennek meg."
@@ -334,6 +334,9 @@ tab_to_apply_empty = "Nincs több teendő: minden mentett állásra jelentkezté
 tab_applied_empty = "Még nem jelentkeztél sehova. A Jelentkeztem gombbal jelölt állás ide kerül."
 tabs_label = "Mentett állások"
 
+cv_none = "Még nincs önéletrajz"
+check_cv = "Önéletrajz átnézése"
+more = "Továbbiak"
 [added]
 title = "Állás hozzáadása"
 paste = "Beillesztés"

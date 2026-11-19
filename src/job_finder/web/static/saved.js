@@ -102,6 +102,16 @@
     });
   }
 
+  // ⋮ menus: one open at a time; a tap elsewhere closes it.
+  const menus = document.querySelectorAll(".saved-more");
+  document.addEventListener("click", (event) => {
+    for (const menu of menus) if (!menu.contains(event.target)) menu.open = false;
+  });
+  // Edit's form shows under the row: the menu closes as it opens.
+  for (const button of document.querySelectorAll(".saved-more__menu [data-edit]")) {
+    button.addEventListener("click", () => { button.closest(".saved-more").open = false; });
+  }
+
   // While an added job is being read, ask every 3 s; reload when its state changed.
   if (document.querySelector("[data-read-poll]")) {
     const readTimer = setInterval(async () => {

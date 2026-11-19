@@ -278,8 +278,10 @@ def test_saved_shows_stages(client, db_path):
     assert "The ad is too short to write a CV from." in text
     assert "AI budget" in text
     assert "Try again" in text
-    assert "CV to check" in text
-    assert "CV ready" in text
+    # One status and one button per row, as Android's (2026-11-19).
+    assert "CV ready to check" in text and "Check CV" in text
+    assert "CV approved" in text
+    assert "No CV yet" in text
     assert soup.select_one(f'a[href="/cv/tailored/{_tid(db_path, draft)}"]')
     for done in (approved, sent):
         view = soup.select_one(f'a[href="/cv/tailored/{_tid(db_path, done)}"]')
@@ -287,6 +289,33 @@ def test_saved_shows_stages(client, db_path):
     assert not soup.select('a[href$="/pdf"]')
     # only a CV that is being written makes the page poll
     assert soup.select_one("[data-cv-poll]") is not None
+
+
+def test_saved_row_has_one_button_and_the_rest_under_more(client, db_path):
+    # The tidier row (2026-11-19, as Android's): the next step is the one button; Mark
+    # applied, View CV, Edit and Remove go under ⋮.
+    none, approved = (_swipe(client, n) for n in (1, 2))
+    _stored(db_path, approved, "approved")
+    soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
+
+    def row(decision: int):
+        found = soup.select_one(f'[data-decision="{decision}"]')
+        assert found is not None
+        return found
+
+    actions = row(none).select_one(".saved-row__actions")
+    assert actions is not None
+    main = actions.find(recursive=False)
+    assert main is not None and main.get("data-make-cv") == str(none)
+    assert row(none).select_one(f'.saved-more__menu [data-applied="{none}"]')
+
+    actions = row(approved).select_one(".saved-row__actions")
+    assert actions is not None
+    main = actions.find(recursive=False)
+    assert main is not None and main.get("data-applied") == str(approved)
+    view = row(approved).select_one(".saved-more__menu a")
+    assert view is not None and view.get_text(strip=True) == "View CV"
+    assert not row(approved).select(".saved-more__menu [data-applied]")
 
 
 def _tid(db_path: Path, decision: int) -> int:

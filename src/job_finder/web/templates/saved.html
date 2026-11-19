@@ -40,42 +40,27 @@
     <h3 class="jf-row__title">{{ job.title or t("saved.added_job") }}</h3>
     {% endif %}
     <p class="jf-row__meta">{% if job.added %}<span class="saved-added">{{ t("saved.added") }}</span> {% endif %}{{ s.meta }}</p>
-    {% if reading in ("queued", "working") %}
-    <p class="saved-stage">{{ icon("schedule") }}{{ t("saved.reading") }}</p>
-    {% elif reading == "failed" %}
-    <p class="saved-cv saved-cv__error">{{ t("saved.unread") }}</p>
-    <button type="button" class="jf-btn jf-btn--text saved-cv" data-read="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
-    {% endif %}
+    {# One status, as Android's tidier row (2026-11-19): where the job stands, or its CV's stage. #}
     {% if s.stage == "applied" %}
     <p class="saved-stage">{{ icon("check_circle") }}{{ s.applied }}</p>
+    {% elif reading in ("queued", "working") %}
+    <p class="saved-stage">{{ icon("schedule") }}{{ t("saved.reading") }}</p>
+    {% elif reading == "failed" %}
+    <p class="saved-stage saved-stage--error">{{ t("saved.unread") }}</p>
     {% elif s.stage == "closed" %}
     <p class="saved-stage saved-stage--closed">{{ t("saved.closed") }}</p>
-    {% else %}
-    <button type="button" class="jf-btn jf-btn--text saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
-    {% endif %}
-    {# The CV line sits above the title link, like Mark applied. #}
-    {% if cv.stage == "none" and s.stage != "open" %}
     {% elif cv.stage == "none" %}
-    <button type="button" class="jf-btn jf-btn--text saved-cv" data-make-cv="{{ job.decision_id }}">{{ t("saved.make_cv") }}</button>
+    <p class="saved-stage saved-stage--quiet">{{ t("saved.cv_none") }}</p>
     {% elif cv.stage in ("queued", "working") %}
-    <p class="saved-stage saved-cv">{{ icon("schedule") }}{{ t("saved.cv_working") }}</p>
+    <p class="saved-stage saved-stage--quiet">{{ icon("schedule") }}{{ t("saved.cv_working") }}</p>
     {% elif cv.stage in ("failed", "refused") %}
-    <p class="saved-cv saved-cv__error">{{ cv.text }}</p>
-    <button type="button" class="jf-btn jf-btn--text saved-cv" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
+    <p class="saved-stage saved-stage--error">{{ cv.text }}</p>
     {% elif cv.stage in ("draft", "rendering") %}
-    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.cv_check") }}</a>
+    <p class="saved-stage saved-stage--act">{{ t("saved.cv_check") }}</p>
     {% elif cv.stage in ("approved", "sent") %}
-    {# As Android: the CV's own page, which has Open PDF. #}
-    <p class="saved-stage saved-cv">{{ icon("description") }}{{ t("saved.cv_ready") }}</p>
-    <a class="jf-btn jf-btn--text saved-cv" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>
+    <p class="saved-stage">{{ icon("check_circle") }}{{ t("saved.cv_ready") }}</p>
     {% endif %}
     {% if job.added %}
-    <div class="saved-added__actions">
-      <button type="button" class="jf-btn jf-btn--text saved-cv" data-edit="{{ job.decision_id }}">{{ t("saved.edit") }}</button>
-      {% if s.stage != "applied" %}
-      <button type="button" class="jf-btn jf-btn--text saved-cv" data-remove="{{ job.decision_id }}" data-confirm="{{ t("saved.remove_confirm") }}">{{ t("saved.remove") }}</button>
-      {% endif %}
-    </div>
     <form class="saved-heading" data-heading="{{ job.decision_id }}" hidden>
       <label class="cv-field"><span class="cv-field__label">{{ t("added.title_label") }}</span>
         <input type="text" name="title" value="{{ job.title }}" maxlength="200" required></label>
@@ -83,6 +68,37 @@
         <input type="text" name="company" value="{{ job.company or "" }}" maxlength="200"></label>
       <button type="submit" class="jf-btn jf-btn--filled">{{ t("added.save") }}</button>
     </form>
+    {% endif %}
+  </div>
+  {# The next step as the one button; the rest under ⋮ (only when it has something). #}
+  {% set open_job = s.stage == "open" %}
+  {% set cv_done = cv.stage in ("approved", "sent") %}
+  {% set mark_is_main = open_job and not reading and cv_done %}
+  <div class="saved-row__actions">
+    {% if reading == "failed" %}
+    <button type="button" class="jf-btn jf-btn--tonal" data-read="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
+    {% elif reading in ("queued", "working") or not open_job %}
+    {% elif cv.stage in ("draft", "rendering") %}
+    <a class="jf-btn jf-btn--filled" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.check_cv") }}</a>
+    {% elif mark_is_main %}
+    <button type="button" class="jf-btn jf-btn--tonal saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
+    {% elif cv.stage == "none" %}
+    <button type="button" class="jf-btn jf-btn--tonal" data-make-cv="{{ job.decision_id }}">{{ t("saved.make_cv") }}</button>
+    {% elif cv.stage in ("failed", "refused") %}
+    <button type="button" class="jf-btn jf-btn--tonal" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
+    {% endif %}
+    {% set menu_mark = open_job and not mark_is_main %}
+    {% if menu_mark or cv_done or job.added %}
+    <details class="saved-more">
+      <summary class="jf-btn jf-btn--icon" aria-label="{{ t("saved.more") }}">{{ icon("more_vert") }}</summary>
+      <div class="saved-more__menu">
+        {% if menu_mark %}<button type="button" class="saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>{% endif %}
+        {# As Android: the CV's own page, which has Open PDF. #}
+        {% if cv_done %}<a href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>{% endif %}
+        {% if job.added %}<button type="button" data-edit="{{ job.decision_id }}">{{ t("saved.edit") }}</button>{% endif %}
+        {% if job.added and s.stage != "applied" %}<button type="button" data-remove="{{ job.decision_id }}" data-confirm="{{ t("saved.remove_confirm") }}">{{ t("saved.remove") }}</button>{% endif %}
+      </div>
+    </details>
     {% endif %}
   </div>
 </li>

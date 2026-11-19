@@ -119,6 +119,8 @@ def test_pay_two_quick_taps_end_on_the_last(phone: Page) -> None:
 def test_mark_applied_moves_the_row_to_applied(phone: Page) -> None:
     swipe(phone, phone.locator(TOP_CARD).first, +1)
     phone.goto("/saved")
+    # No approved CV yet: Mark applied is under ⋮ (the tidier row, 2026-11-19).
+    phone.locator(".saved-more > summary").first.click()
     phone.get_by_role("button", name="Mark applied").click()
     # The row leaves To apply (the page reloads on the same tab) and is under Applied.
     expect(phone.locator('nav.saved-tabs a[aria-current="page"]')).to_have_text(

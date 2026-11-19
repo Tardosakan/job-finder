@@ -1297,7 +1297,7 @@ def test_versioned_static_files_are_kept_for_good(client):
     css = re.search(r'"(/static/app\.css\?v=\w+)"', page)
     assert css is not None
     assert client.get(css[1], headers=ME).headers["cache-control"] == keep
-    font = client.get("/static/fonts/symbols-v2.woff2", headers=ME)
+    font = client.get("/static/fonts/symbols-v3.woff2", headers=ME)
     assert font.headers["cache-control"] == keep
     plain = client.get("/static/app.css", headers=ME)  # no version: may change
     assert "immutable" not in plain.headers.get("cache-control", "")
@@ -1843,7 +1843,7 @@ def test_get_routes_do_not_write(client, db_path):
         "/me",
         "/settings",
         "/static/app.css",
-        "/static/fonts/symbols-v2.woff2",
+        "/static/fonts/symbols-v3.woff2",
         "/sw.js",
         "/manifest.webmanifest",
         "/offline",

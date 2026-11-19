@@ -15,6 +15,7 @@ favorite
 home_work
 light_mode
 location_on
+more_vert
 open_in_new
 person
 public
