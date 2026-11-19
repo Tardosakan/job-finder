@@ -54,6 +54,26 @@ fit, the oldest go out of view at the top.
   starting from the drawn icon (24 dp / 36 dp), not the 48 dp touch target.
 - `TapGuard`: no tap reaches the Feed while Saved or Me grows or shrinks.
 
+### 4b. The author's pick from the motion preview (2026-11-19, later)
+
+Preview: the "Job Finder Motion" artifact (Google, iPhone, Spotify/Instagram, Telegram,
+the author's mix). Picked: "Your mix", menu from the right.
+- Saved: Google's container transform from its icon (corners evenly to square, closing
+  350 ms). A job: the shared axis step, its name still flying to its place.
+- Me: a side menu from the right (`navigation/SideMenu.kt`), the Feed dimmed at the left
+  edge; a tap there or Back closes it. Me is no longer a screen (`MeKey` gone); its items
+  close the menu and open on the Feed (`openFromMe`), so Back from them is the Feed.
+
+## 5. Saved: two tabs and tidier rows (app; 2026-11-19, later)
+
+Why: "scrolling to the bottom to find what you applied feels wrong". Preview: the "Job
+Finder Saved Layouts" artifact (two tabs, by next step, filter chips, applied tucked
+away). Picked: two tabs, as LinkedIn's "My jobs".
+- `SavedTab`: To apply · n | Applied · n, To apply first; an empty tab says what goes there.
+- `SavedRow`: one status label, one main button (Check CV, Mark applied once the CV is
+  approved, Make CV, Try again), the rest under ⋮ (shown only when it has something).
+- The web's Saved is unchanged so far (one list with two headings).
+
 ## Testing a CV without API cost
 
 `uv run python local/preview_cv.py --free [decision ids]`: the worker's own prompt,
