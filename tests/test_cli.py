@@ -1468,3 +1468,15 @@ def test_show_ranks_with_the_keywords_that_found_the_ad(tmp_path, capsys):
 
     assert cli.main(["show", "1"], settings=s) == 0
     assert "ranking: score +0" in capsys.readouterr().out
+
+
+def test_account_list_limit_column(tmp_path, capsys):
+    s = settings(tmp_path)
+    cli.main(["account", "add", "anna"], settings=s)
+    cli.main(["account", "add", "bob"], settings=s)
+    cli.main(["account", "limit", "anna", "2"], settings=s)
+    capsys.readouterr()
+    cli.main(["account", "list"], settings=s)
+    lines = capsys.readouterr().out.splitlines()
+    assert any(line.split()[1:2] == ["anna"] and "$2.00 " in line for line in lines)
+    assert any(line.split()[1:2] == ["bob"] and "$0.50*" in line for line in lines)

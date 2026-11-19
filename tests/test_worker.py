@@ -1421,3 +1421,49 @@ def test_daily_limit_mirror_stays_retryable(db, tmp_path):
     assert request is not None
     assert (request.status, request.error) == ("refused", "cv.error.daily_limit")
     assert [r.id for r in unsent_mirrors(db, a, final=())] == [request.id]
+
+
+def test_daily_limit_refuses_when_the_request_would_cross_it(db, tmp_path):
+    a, _ = _import(db, make_pdf(CV_LINES))
+    _spent_today(db, a, 122_500)  # $0.49: an import (~$0.03) would pass $0.50
+    reader = FakeReader()
+
+    while process_next(db, reader, _settings(tmp_path), now=NOW):
+        pass
+
+    statuses = db.execute("SELECT status, error FROM ai_requests").fetchall()
+    assert [tuple(r) for r in statuses] == [("refused", "cv.error.daily_limit")]
+    assert reader.calls == []
+
+
+def test_daily_limit_lets_a_request_that_fits(db, tmp_path):
+    a, request_id = _import(db, make_pdf(CV_LINES))
+    _spent_today(db, a, 100_000)  # $0.40
+
+    while process_next(db, FakeReader(), _settings(tmp_path), now=NOW):
+        pass
+
+    row = db.execute("SELECT status FROM ai_requests WHERE id = ?", (request_id,))
+    assert row.fetchone()[0] == "done"
+
+
+def test_monthly_cap_counts_the_request_too(db, tmp_path):
+    a, _ = _import(db, make_pdf(CV_LINES))
+    _spent_today(db, a, 122_500)  # $0.49 of a $0.50 cap
+
+    while process_next(
+        db,
+        FakeReader(),
+        _settings(tmp_path, ai_monthly_cap_usd=0.5, ai_daily_limit_usd=5.0),
+        now=NOW,
+    ):
+        pass
+
+    statuses = db.execute("SELECT status, error FROM ai_requests").fetchall()
+    assert [tuple(r) for r in statuses] == [("refused", "cv.error.cap")]
+
+
+def test_expected_usd_has_every_ai_kind():
+    from job_finder.worker import AI_KINDS, expected_usd
+
+    assert all(expected_usd(kind) > 0 for kind in AI_KINDS)

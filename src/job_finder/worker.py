@@ -10,7 +10,7 @@ import logging
 import signal
 import sqlite3
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
@@ -146,6 +146,23 @@ class _AiDown(Exception):
     """The AI can't be reached (or refused the key): a second call would fail too."""
 
 
+# What one request of each AI kind likely costs, in US dollars (from `ai_calls`,
+# rounded up). A limit refuses a request that would pass it, not only one already over.
+EXPECTED_USD: Mapping[str, float] = {
+    "cv_import": 0.03,
+    "cv_translate": 0.03,
+    "cv_mirror": 0.03,
+    "cv_tailor": 0.02,
+    "filters_draft": 0.01,
+    "job_read": 0.001,
+}
+
+
+def expected_usd(kind: str) -> float:
+    """The likely cost of one request of this AI kind."""
+    return EXPECTED_USD[kind]
+
+
 def process_next(
     conn: sqlite3.Connection,
     reader: Reader,
@@ -165,9 +182,10 @@ def process_next(
     log.info(
         "request #%d (%s) for account #%d", request.id, request.kind, request.profile_id
     )
+    expected = expected_usd(request.kind) if request.kind in AI_KINDS else 0.0
     if (
         request.kind in AI_KINDS
-        and worker_spend_usd(conn, now=now) >= settings.ai_monthly_cap_usd
+        and worker_spend_usd(conn, now=now) + expected > settings.ai_monthly_cap_usd
     ):
         if request.kind == "job_read":
             _name_unread(conn, request)
@@ -175,7 +193,9 @@ def process_next(
         return True
     if request.kind in AI_KINDS and account_spend_usd(
         conn, request.profile_id, now=now
-    ) >= daily_limit_of(conn, request.profile_id, default=settings.ai_daily_limit_usd):
+    ) + expected > daily_limit_of(
+        conn, request.profile_id, default=settings.ai_daily_limit_usd
+    ):
         if request.kind == "job_read":
             _name_unread(conn, request)
         _end(conn, request, "refused", "cv.error.daily_limit", now=now)

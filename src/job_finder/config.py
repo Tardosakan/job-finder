@@ -1,5 +1,6 @@
 """Settings read from the environment (and a local .env file)."""
 
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -113,11 +114,19 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         cv_model=env.get("JOB_FINDER_CV_MODEL") or CV_MODEL,
         tailor_model=env.get("JOB_FINDER_TAILOR_MODEL") or TAILOR_MODEL,
         cv_style_path=Path(env.get("JOB_FINDER_CV_STYLE") or "cv-style.toml"),
-        ai_monthly_cap_usd=float(env.get("JOB_FINDER_AI_MONTHLY_CAP_USD") or 5.0),
-        ai_daily_limit_usd=float(env.get("JOB_FINDER_AI_DAILY_LIMIT_USD") or 0.50),
+        ai_monthly_cap_usd=_money(env, "JOB_FINDER_AI_MONTHLY_CAP_USD", 5.0),
+        ai_daily_limit_usd=_money(env, "JOB_FINDER_AI_DAILY_LIMIT_USD", 0.50),
         discord_cost_webhook_url=env.get("DISCORD_COST_WEBHOOK_URL") or None,
         log_format=_log_format(env.get("JOB_FINDER_LOG_FORMAT") or "text"),
     )
+
+
+def _money(env: Mapping[str, str], name: str, default: float) -> float:
+    """A dollar amount from the environment: finite and 0 or more, else ValueError."""
+    value = float(env.get(name) or default)
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{name} must be a number, 0 or more (got {env.get(name)!r})")
+    return value
 
 
 def _log_format(raw: str) -> LogFormat:

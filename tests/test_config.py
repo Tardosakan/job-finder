@@ -107,3 +107,17 @@ def test_ai_daily_limit():
     assert load_settings({}).ai_daily_limit_usd == 0.5
     env = {"JOB_FINDER_AI_DAILY_LIMIT_USD": "1.5"}
     assert load_settings(env).ai_daily_limit_usd == 1.5
+
+
+@pytest.mark.parametrize(
+    "name", ["JOB_FINDER_AI_DAILY_LIMIT_USD", "JOB_FINDER_AI_MONTHLY_CAP_USD"]
+)
+@pytest.mark.parametrize("value", ["-1", "inf", "nan"])
+def test_env_limit_must_be_finite_and_not_negative(name, value):
+    with pytest.raises(ValueError, match=name):
+        load_settings({name: value})
+
+
+def test_env_limit_zero_is_allowed():
+    s = load_settings({"JOB_FINDER_AI_DAILY_LIMIT_USD": "0"})
+    assert s.ai_daily_limit_usd == 0.0

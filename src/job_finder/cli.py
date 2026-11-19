@@ -26,7 +26,6 @@ from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
     add_account,
-    daily_limit_of,
     list_accounts,
     set_daily_limit,
     set_login,
@@ -398,8 +397,7 @@ def _account_list(args, conn: sqlite3.Connection, settings: Settings, sources) -
         own = conn.execute(
             "SELECT daily_limit_usd FROM profiles WHERE id = ?", (a.id,)
         ).fetchone()[0]
-        limit = f"${daily_limit_of(conn, a.id, default=default):.2f}"
-        limit += "*" if own is None else ""
+        limit = f"${default if own is None else own:.2f}" + ("*" if own is None else "")
         today = f"${account_spend_usd(conn, a.id, now=now):.2f}"
         print(
             f"{a.id:>4}  {a.name:<12}  {a.login or '—':<26}  {a.language:<8}"
