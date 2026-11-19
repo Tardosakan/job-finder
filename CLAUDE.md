@@ -11,29 +11,30 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-19, the iPhone check passed)
+## Where we are (2026-11-19 evening, goal, Saved tabs, motion live)
 
-- **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
-  schema 22): the deferred minors (`docs/plan-minors-11-19.md`). App `bb89b5e` on the
-  phone (release variant). Both repos pushed. `.env`: monthly AI cap $10.
-- **Done today:** app lint clean (`local.properties:12` now `C\:/`, git-ignored). The
-  iPhone check passed on my own iPhone (same Tailscale login): Add to Home Screen (name,
-  icon, full screen), nothing under the notch or the home line, no zoom on a field, Open
-  PDF → Done returns, the photo picker (HEIC → upright in the circle).
-- **Next (the author):** testers, one at a time (`docs/testers.md`): share the Asus, `account
-  add`, send the address and the tester's steps. Before several: raise
-  `JOB_FINDER_AI_MONTHLY_CAP_USD` (about $10–15) and restart `job-finder-worker`.
-- **Graph update postponed:** `graphify-out/graph.json` is the pre-merge graph; run a full
-  `/graphify .` later (`--update` would think the files are done; a forced write may be
-  needed).
-- **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
-  caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
-  each; swiping is free. No ad-text trimming (not worth it, decided 2026-11-19).
-- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
-  Also mine, no code: results in the master CV.
-- Deferred minors left: a block on one keyword still stops the whole profession.hu
-  source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
-  the four app items (each needs a phone check) in `docs/plan-minors-11-19.md`'s Log.
+- **Live:** server `8c35715` on the Asus since 2026-11-19 afternoon (rollback `d59415a`;
+  schema 22, no migration). App `814aef3` on the phone (release). Both repos pushed.
+  `.env`: monthly AI cap $10. All checked on both phones.
+- **Done today** (`docs/plan-goal-keyboard-motion.md`): the CV goal broader and fitted to
+  the person's level (`cv-tailor-v13`); "Make a CV automatically for saved jobs" as
+  Yes | No (web and app); the text box stays above the keyboard (web `keyboard.js`, app
+  `aboveKeyboard`); Saved as two tabs (To apply | Applied) with tidy rows (one status,
+  one button, ⋮); app motion picked from a preview: Saved grows from its icon, a job's
+  name flies, Me is a side menu from the right (no `MeKey`; its items open on the Feed).
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` runs the real prompt
+  through `claude -p` (subscription, no API cost); `JOB_FINDER_TAILOR_MODEL=claude-sonnet-5-5`
+  to match the Asus.
+- **On hold until I say:** testers (`docs/testers.md`) and raising
+  `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
+  (item 11). Also mine, no code: results in the master CV.
+- **Graph update postponed:** `graphify-out/graph.json` is two phases behind; run a full
+  `/graphify .` (`--update` would think the files are done).
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
+  Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
+- Left (each needs a phone check): a fading List/Saved row is still tappable; a navigation
+  during the grow may drop the clip for one frame. Also the "Final: minor" lines in
+  `docs/plan-minors-11-19.md`'s Log.
 
 ## Setup and commands
 

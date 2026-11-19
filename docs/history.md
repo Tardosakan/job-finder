@@ -4,6 +4,30 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19, the iPhone check passed)
+
+- **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
+  schema 22): the deferred minors (`docs/plan-minors-11-19.md`). App `bb89b5e` on the
+  phone (release variant). Both repos pushed. `.env`: monthly AI cap $10.
+- **Done today:** app lint clean (`local.properties:12` now `C\:/`, git-ignored). The
+  iPhone check passed on my own iPhone (same Tailscale login): Add to Home Screen (name,
+  icon, full screen), nothing under the notch or the home line, no zoom on a field, Open
+  PDF → Done returns, the photo picker (HEIC → upright in the circle).
+- **Next (the author):** testers, one at a time (`docs/testers.md`): share the Asus, `account
+  add`, send the address and the tester's steps. Before several: raise
+  `JOB_FINDER_AI_MONTHLY_CAP_USD` (about $10–15) and restart `job-finder-worker`.
+- **Graph update postponed:** `graphify-out/graph.json` is the pre-merge graph; run a full
+  `/graphify .` later (`--update` would think the files are done; a forced write may be
+  needed).
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023 with the batch and
+  caching, a tailored CV $0.015 on Opus (less on Sonnet), CV import/translate ~$0.026
+  each; swiping is free. No ad-text trimming (not worth it, decided 2026-11-19).
+- **On hold until I ask:** more notifications (roadmap §8 item 10), more sources (item 11).
+  Also mine, no code: results in the master CV.
+- Deferred minors left: a block on one keyword still stops the whole profession.hu
+  source (kept: stopping is the polite answer to a block); the "Final: minor" lines and
+  the four app items (each needs a phone check) in `docs/plan-minors-11-19.md`'s Log.
+
 ## 2026-11-19 — Where we are (2026-11-19 11:50, the deferred minors deployed)
 
 - **Live:** server `d59415a` on the Asus since 2026-11-19 11:45 (rollback `b0e019b`;
