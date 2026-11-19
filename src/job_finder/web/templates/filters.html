@@ -17,7 +17,7 @@
   {% endfor %}
 </ul>
 {% endif %}
-<form class="filter-add" data-add="{{ name }}">
+<form class="filter-add" data-add="{{ name }}" data-keyboard-row>
   <input type="text" name="word" maxlength="{{ limit }}" autocomplete="off" aria-label="{{ field }}" placeholder="{{ field }}">
   <button type="submit" class="jf-btn jf-btn--outlined">{{ t("filters.add") }}</button>
 </form>
@@ -36,7 +36,7 @@
 {% if draft_note %}
 <div class="jf-banner filter-draft"><p>{{ draft_note }}</p></div>
 {% endif %}
-<div class="jf-banner">{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{% if hidden_now %}{{ t("filters.several") }}{% endif %}</p></div>
+<div class="jf-banner" data-hidden-now>{{ icon("visibility_off") }}<p><strong>{{ tn("filters.hidden_now", hidden_now) }}</strong>{% if hidden_now %}{{ t("filters.several") }}{% endif %}</p></div>
 <section class="filter-block" data-section="where">
   <h2>{{ t("filters.where") }}</h2>
   {{ chip_list("places", form.places, t("filters.new_place"), limits.places) }}

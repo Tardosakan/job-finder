@@ -39,13 +39,16 @@
       if (response.ok) {
         const data = added ? await response.json().catch(() => null) : null;
         const same = data && JSON.stringify(data.form[added.list]) === JSON.stringify(form[added.list]);
-        if (!same) {
+        // A new word comes in place, without a reload: the box keeps its focus, so the
+        // keyboard stays open and the new word shows right above the box.
+        if (!same && !(await showAdded(added))) {
           location.reload();
           return;
         }
         added.field.value = "";
         hold(false);
         saving = false;
+        jfKeepAboveKeyboard(added.field);
         return;
       }
       let text = jfText("filters_save_failed");
@@ -59,6 +62,44 @@
     }
     hold(false);
     saving = false;
+  };
+
+  // After an add: the page as the server now draws it, and from it the list's chips, the
+  // hidden count and the form. False when more changed than that (the check banner went,
+  // say), or the page couldn't be read: the caller reloads then.
+  const showAdded = async (added) => {
+    try {
+      const response = await fetch(location.href, { headers: { Accept: "text/html" } });
+      if (!response.ok) return false;
+      const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
+      const banner = (doc) => doc.querySelector('[data-section="check"]') !== null;
+      if (banner(fresh) !== banner(document)) return false;
+      const chipsBefore = (adder) => {
+        const before = adder.previousElementSibling;
+        return before && before.matches(".filter-chips") ? before : null;
+      };
+      const adder = added.field.form;
+      const freshAdder = fresh.querySelector(`[data-add="${added.list}"]`);
+      if (!freshAdder) return false;
+      const oldChips = chipsBefore(adder);
+      const newChips = chipsBefore(freshAdder);
+      if (newChips) {
+        const chips = document.importNode(newChips, true);
+        if (oldChips) oldChips.replaceWith(chips);
+        else adder.before(chips);
+      } else if (oldChips) {
+        oldChips.remove();
+      }
+      const count = fresh.querySelector("[data-hidden-now]");
+      const shown = root.querySelector("[data-hidden-now]");
+      if (count && shown) shown.replaceWith(document.importNode(count, true));
+      const freshForm = JSON.parse(fresh.getElementById("jf-filters-form").textContent);
+      for (const key of Object.keys(form)) delete form[key];
+      Object.assign(form, freshForm);
+      return true;
+    } catch (error) {
+      return false;
+    }
   };
 
   const saveForm = (section, changes, added) =>
@@ -76,13 +117,14 @@
     });
   }
 
-  // Remove: any chip can go, the last one too.
-  for (const chip of root.querySelectorAll("[data-remove]")) {
-    chip.addEventListener("click", () => {
-      const list = chip.dataset.remove;
-      saveForm(SECTION[list], { [list]: form[list].filter((w) => w !== chip.dataset.word) });
-    });
-  }
+  // Remove: any chip can go, the last one too. One listener on the form, so a chip added
+  // in place (showAdded) works as well.
+  root.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-remove]");
+    if (!chip || chip.disabled) return;
+    const list = chip.dataset.remove;
+    saveForm(SECTION[list], { [list]: form[list].filter((w) => w !== chip.dataset.word) });
+  });
 
   const remote = root.querySelector("[data-remote-ok]");
   remote.addEventListener("click", () => {

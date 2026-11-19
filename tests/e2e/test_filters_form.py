@@ -39,7 +39,7 @@ def test_add_a_place_and_it_stays(phone: Page, tmp_path: Path) -> None:
     open_filters(phone, tmp_path)
     field = phone.locator('[data-add="places"] input')
     field.fill("  szeged ")
-    with phone.expect_navigation():
+    with phone.expect_response("**/api/filters/form"):
         field.press("Enter")
     expect(chip(phone, "places", "Szeged")).to_be_visible()
     expect(chip(phone, "places", "Debrecen")).to_be_visible()
@@ -78,6 +78,55 @@ def test_a_language_already_there_by_another_name_does_not_reload(
     expect(field).to_have_value("")
     expect(field).to_be_enabled()
     assert phone.evaluate("window.jfStill === true")
+
+
+def test_adding_a_word_keeps_the_page_and_the_keyboard(
+    phone: Page, tmp_path: Path
+) -> None:
+    # The author, 2026-11-19: adding a word must not close the keyboard; the new word
+    # shows right above the box. So no reload: the list comes in place, the box keeps
+    # its focus, and the new chip can be removed like the others.
+    open_filters(phone, tmp_path)
+    phone.evaluate("window.jfStill = true")
+    field = phone.locator('[data-add="hide_titles"] input')
+    field.fill("sales")
+    with phone.expect_response("**/api/filters/form"):
+        field.press("Enter")
+    expect(chip(phone, "hide_titles", "sales")).to_be_visible()
+    expect(chip(phone, "hide_titles", "senior")).to_be_visible()
+    expect(field).to_have_value("")
+    expect(field).to_be_focused()
+    assert phone.evaluate("window.jfStill === true")
+    # The newest word is the last one, right above the box.
+    words = phone.locator('[data-remove="hide_titles"]')
+    expect(words.last).to_have_attribute("data-word", "sales")
+    # A first word in an empty list gets its list too.
+    field = phone.locator('[data-add="languages"] input')
+    field.fill("english")
+    with phone.expect_response("**/api/filters/form"):
+        field.press("Enter")
+    expect(phone.locator('[data-remove="languages"]')).to_have_count(1)
+    assert phone.evaluate("window.jfStill === true")
+    # The new chips work: a tap removes the word (and reloads, as a removal does).
+    with phone.expect_navigation():
+        chip(phone, "hide_titles", "sales").click()
+    expect(phone.locator('[data-remove="hide_titles"]')).to_have_count(1)
+
+
+def test_the_box_goes_just_above_the_keyboard(phone: Page, tmp_path: Path) -> None:
+    # jfKeepAboveKeyboard(box, visible): the box's row (field and Add) ends just above
+    # the keyboard's top, so the space above shows the words of its list.
+    open_filters(phone, tmp_path)
+    phone.evaluate("document.body.style.paddingBottom = '2000px'; scrollTo(0, 0)")
+    field = phone.locator('[data-add="hide_titles"] input')
+    keyboard_top = 300
+    phone.evaluate(
+        "([el, top]) => jfKeepAboveKeyboard(el, { top: 0, bottom: top })",
+        [field.element_handle(), keyboard_top],
+    )
+    row = phone.locator('[data-add="hide_titles"]').bounding_box()
+    assert row is not None
+    assert keyboard_top - 16 <= row["y"] + row["height"] <= keyboard_top
 
 
 def test_remove_a_title_word(phone: Page, tmp_path: Path) -> None:

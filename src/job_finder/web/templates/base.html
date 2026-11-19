@@ -25,6 +25,7 @@
   {# The scripts' words, from the same catalogue (strings.js_strings()). #}
   <script type="application/json" id="jf-strings">{{ js_strings() | tojson }}</script>
   <script src="{{ static_url("strings.js") }}" defer></script>
+  <script src="{{ static_url("keyboard.js") }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body class="jf" data-page="{{ tab | replace(".html", "") }}">
