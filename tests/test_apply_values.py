@@ -191,6 +191,11 @@ def test_net_monthly(gross, birth, today, net):
         ("700,000 HUF", 700_000),
         ("megegyezés szerint", None),
         ("", None),
+        ("650000.50", None),  # a decimal is not a thousands group: as typed
+        ("650000,50", None),
+        ("1 2 3", None),
+        ("800", None),  # outside the plausible monthly band: as typed
+        ("99999999999999", None),
     ],
 )
 def test_typed_monthly(text, value):

@@ -124,7 +124,9 @@ SZJA_RATE = 0.15  # személyi jövedelemadó
 # previous July's average gross wage). A new year: one more line.
 YOUNG_LIMITS: dict[int, int] = {2026: 715_765}
 NET_STEP = 10_000  # the net is rounded to the nearest this many Ft
-_TYPED = re.compile(r"\s*(\d[\d\s.,]*)\s*(?:ft|huf)?\s*", re.IGNORECASE)
+# A plain number, or thousands groups split by one space, "." or ",": "800000",
+# "700 000", "700.000". Not a decimal ("650000.50") or loose digits ("1 2 3").
+_TYPED = re.compile(r"\s*(\d{1,3}(?:[ .,]\d{3})+|\d+)\s*(?:ft|huf)?\s*", re.IGNORECASE)
 
 
 def young_limit(year: int) -> int:
@@ -157,12 +159,15 @@ def net_monthly(gross: int, birth: date | None, today: date) -> int:
 
 def typed_monthly(text: str) -> int | None:
     """The Settings figure as a number when it is one ("800000", "700 000 Ft",
-    "700.000", "700,000 HUF"); None for words ("megegyezés szerint") or nothing."""
+    "700.000", "700,000 HUF") and a plausible monthly gross (PLAUSIBLE); None for words
+    ("megegyezés szerint"), decimals, nothing, or a figure outside the band."""
     match = _TYPED.fullmatch(text)
     if match is None:
         return None
-    digits = re.sub(r"\D", "", match.group(1))
-    return int(digits) if digits else None
+    value = int(re.sub(r"\D", "", match.group(1)))
+    # Outside the band the ad figures use, it's not a monthly gross ("800" meaning
+    # 800 thousand): shown as typed, with no net.
+    return value if PLAUSIBLE[0] <= value <= PLAUSIBLE[1] else None
 
 
 # ---- Earliest start --------------------------------------------------------------
