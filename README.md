@@ -27,12 +27,12 @@ its match score (right).*
 **At a glance**
 
 - Python 3.12, SQLite, FastAPI + Jinja2 + plain JavaScript (an installable PWA), the
-  Claude API (Haiku reads the ads, Opus writes the tailored CVs), systemd for scheduling,
+  Claude API (Haiku reads the ads, Opus or Sonnet writes the tailored CVs), systemd for scheduling,
   Tailscale for access.
 - A native Android app in Kotlin + Jetpack Compose over the server's JSON API
   ([`job-finder-android`](https://github.com/Tardosakan/job-finder-android)).
 - Deployed in October 2026 and in daily use since.
-- 19,000 lines of Python and 2,500+ tests that never touch the network.
+- 20,000+ lines of Python and 2,800 tests that never touch the network.
 - Lint, format, type-check (pyright) and tests must all be clean before every commit.
 - Each phase was planned in writing before any code: see [`docs/`](docs/).
 
@@ -283,7 +283,7 @@ in them is made up.
 | **End-to-end** | The whole app as its user drives it. A real browser at phone size opens the feed, swipes a card right and finds the job in Saved; and a job-alert email goes through the daily collect and comes out ranked. | `uv run pytest tests/e2e -m e2e` |
 | **Performance** | Speed limits on 10,000 made-up jobs: ranking them, and the feed request. | `uv run pytest tests/performance -m performance` |
 
-`uv run pytest` runs the unit and integration tests (about 2,500, in under a
+`uv run pytest` runs the unit and integration tests (about 2,800, in under a
 minute). Each test is labelled unit or integration automatically
 ([`tests/kinds.py`](tests/kinds.py)): a test that uses a real database, the web app or
 another process is integration. The browser tests use
@@ -319,7 +319,7 @@ cp sources.example.toml sources.toml           # choose sources (none run withou
 uv run job-finder init --example               # database + an example profile
 uv run job-finder collect                      # collect, read and store new ads
 uv run job-finder ranked                       # best jobs first, with reasons
-uv run pytest                                  # 2,500 tests, no network
+uv run pytest                                  # 2,800 tests, no network
 ```
 
 The full usage guide (preferences, health checks, backups, the systemd timers) is in
