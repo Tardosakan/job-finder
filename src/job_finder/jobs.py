@@ -69,6 +69,7 @@ class JobEntry:
     hu: str
     en: str
     also: tuple[str, ...] = ()
+    feor: str | None = None  # FEOR'08 code, for the KSH pay baseline (ksh.py)
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -81,7 +82,12 @@ def load_jobs() -> dict[str, JobEntry]:
     data = tomllib.loads(JOBS_TOML.read_text(encoding="utf-8"))
     return {
         raw["id"]: JobEntry(
-            raw["id"], raw["field"], raw["hu"], raw["en"], tuple(raw.get("also", ()))
+            raw["id"],
+            raw["field"],
+            raw["hu"],
+            raw["en"],
+            tuple(raw.get("also", ())),
+            raw.get("feor"),
         )
         for raw in data["job"]
     }

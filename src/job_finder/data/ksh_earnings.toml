@@ -1,0 +1,21 @@
+# KSH STADAT 20.1.1.52: "Teljes munkaidőben alkalmazásban állók bruttó átlagkeresete
+# foglalkozások szerint [Ft/fő/hó]", FEOR'08, employers of 5+ (updated 2026-03-13).
+# https://www.ksh.hu/stadat_files/mun/hu/mun0208.html
+# Typed from the table; a new year: change `year` and the figures. `monthly` is the
+# average of all ages ("Együtt"), `under_30` the "30 év alatt" column.
+# Only codes that a job in jobs.toml uses (tests/test_ksh.py checks every one is here).
+year = 2025
+
+[feor]
+"1322" = { name = "Informatikai és telekommunikációs tevékenységet folytató egység vezetője", monthly = 1991839, under_30 = 1268739 }
+"2141" = { name = "Rendszerelemző (informatikai)", monthly = 1355026, under_30 = 1032932 }
+"2142" = { name = "Szoftverfejlesztő", monthly = 1364606, under_30 = 1095037 }
+"2143" = { name = "Hálózat- és multimédia-fejlesztő", monthly = 1102824, under_30 = 803124 }
+"2144" = { name = "Alkalmazásprogramozó", monthly = 1093150, under_30 = 898765 }
+"2151" = { name = "Adatbázis-tervező és -üzemeltető", monthly = 1229809, under_30 = 1001304 }
+"2152" = { name = "Rendszergazda", monthly = 937570, under_30 = 711002 }
+"2153" = { name = "Számítógép-hálózati elemző, üzemeltető", monthly = 1175867, under_30 = 964170 }
+"2513" = { name = "Könyvvizsgáló, könyvelő, könyvszakértő", monthly = 906836, under_30 = 842571 }
+"3141" = { name = "Informatikai és kommunikációs rendszereket kezelő technikus", monthly = 895645, under_30 = 749553 }
+"3142" = { name = "Informatikai és kommunikációs rendszerek felhasználóit támogató technikus", monthly = 951276, under_30 = 798207 }
+"3146" = { name = "Telekommunikációs technikus", monthly = 855180, under_30 = 696217 }
