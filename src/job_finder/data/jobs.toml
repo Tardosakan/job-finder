@@ -16,7 +16,7 @@ job = [
 { id = "linux-engineer", field = "it", hu = "Linux rendszermérnök", en = "Linux engineer", also = ["Linux üzemeltető", "Linux administrator"], feor = "2152" },
 { id = "cloud-engineer", field = "it", hu = "felhő mérnök", en = "cloud engineer", also = ["Azure mérnök", "AWS engineer", "cloud architect"] },
 { id = "devops-engineer", field = "it", hu = "DevOps mérnök", en = "DevOps engineer", also = ["site reliability engineer", "SRE"] },
-{ id = "security-analyst", field = "it", hu = "IT biztonsági elemző", en = "security analyst", also = ["IT security", "IT security specialist", "SOC analyst", "SOC elemző", "kiberbiztonsági elemző", "IT biztonság"] },
+{ id = "security-analyst", field = "it", hu = "IT biztonsági elemző", en = "security analyst", also = ["IT security", "IT security specialist", "SOC analyst", "SOC elemző", "kiberbiztonsági elemző", "IT biztonság"], feor = "2159" },
 { id = "security-engineer", field = "it", hu = "IT biztonsági mérnök", en = "security engineer", also = ["OT biztonsági", "kiberbiztonsági szakértő", "cybersecurity engineer", "penetration tester"] },
 { id = "software-developer", field = "it", hu = "szoftverfejlesztő", en = "software developer", also = ["programozó", "software engineer", "fejlesztő mérnök"], feor = "2142" },
 { id = "backend-developer", field = "it", hu = "backend fejlesztő", en = "backend developer", also = ["backend engineer"], feor = "2142" },
@@ -30,7 +30,7 @@ job = [
 { id = "mobile-developer", field = "it", hu = "mobilfejlesztő", en = "mobile developer", also = ["Android fejlesztő", "iOS fejlesztő", "Flutter fejlesztő"], feor = "2144" },
 { id = "embedded-developer", field = "it", hu = "beágyazott szoftverfejlesztő", en = "embedded software developer", also = ["embedded fejlesztő", "C++ fejlesztő"], feor = "2142" },
 { id = "game-developer", field = "it", hu = "játékfejlesztő", en = "game developer", feor = "2142" },
-{ id = "software-tester", field = "it", hu = "szoftvertesztelő", en = "software tester", also = ["tesztelő", "QA tester", "QA engineer", "tesztmérnök"] },
+{ id = "software-tester", field = "it", hu = "szoftvertesztelő", en = "software tester", also = ["tesztelő", "QA tester", "QA engineer", "tesztmérnök"], feor = "2149" },
 { id = "test-automation-engineer", field = "it", hu = "tesztautomatizálási mérnök", en = "test automation engineer", also = ["automation tester"] },
 { id = "data-analyst", field = "it", hu = "adatelemző", en = "data analyst", also = ["BI elemző", "BI analyst", "riportelemző"] },
 { id = "data-engineer", field = "it", hu = "adatmérnök", en = "data engineer", also = ["ETL fejlesztő"] },
@@ -80,7 +80,7 @@ job = [
 { id = "insurance-advisor", field = "finance", hu = "biztosítási tanácsadó", en = "insurance advisor", also = ["biztosítási ügyintéző", "kárszakértő", "claims handler"] },
 { id = "financial-advisor", field = "finance", hu = "pénzügyi tanácsadó", en = "financial advisor", also = ["befektetési tanácsadó"] },
 { id = "treasury-specialist", field = "finance", hu = "treasury munkatárs", en = "treasury analyst", also = ["cash management"] },
-{ id = "grc-specialist", field = "finance", hu = "compliance szakértő", en = "compliance officer", also = ["IT governance", "ITSM", "IT szolgáltatásmenedzsment", "megfelelőségi szakértő", "kockázatkezelő", "risk analyst", "GRC"] },
+{ id = "grc-specialist", field = "finance", hu = "compliance szakértő", en = "compliance officer", also = ["IT governance", "ITSM", "IT szolgáltatásmenedzsment", "megfelelőségi szakértő", "kockázatkezelő", "risk analyst", "GRC"], feor = "2521" },
 { id = "cashier-finance", field = "finance", hu = "pénztáros", en = "cashier", also = ["pénztárkezelő"] },
 
 # --- Sales ----------------------------------------------------------------------------
@@ -101,7 +101,7 @@ job = [
 { id = "call-center-agent", field = "customer-service", hu = "call center operátor", en = "call center agent", also = ["telefonos ügyfélszolgálat", "contact center"] },
 { id = "client-advisor", field = "customer-service", hu = "ügyféltanácsadó", en = "client advisor", also = ["ügyfélkapcsolati munkatárs", "client relationship"] },
 { id = "customer-service-language", field = "customer-service", hu = "német nyelvű ügyfélszolgálat", en = "German speaking customer service", also = ["német nyelvű", "angol nyelvű ügyfélszolgálat", "nyelvtudással ügyfélszolgálat"] },
-{ id = "technical-support", field = "customer-service", hu = "technikai támogató", en = "technical support", also = ["ügyféltámogatás", "ügyféltámogató", "technikai support", "technikai támogatás", "terméktámogatás", "product support", "műszaki ügyfélszolgálat"] },
+{ id = "technical-support", field = "customer-service", hu = "technikai támogató", en = "technical support", also = ["ügyféltámogatás", "ügyféltámogató", "technikai support", "technikai támogatás", "terméktámogatás", "product support", "műszaki ügyfélszolgálat"], feor = "3142" },
 { id = "customer-service-manager", field = "customer-service", hu = "ügyfélszolgálati vezető", en = "customer service manager", also = ["ügyfélszolgálati csoportvezető", "team leader customer service"] },
 
 # --- Marketing and communication ------------------------------------------------------
@@ -248,7 +248,7 @@ job = [
 { id = "handyman", field = "trades", hu = "ezermester", en = "handyman", also = ["házmester", "gondnok", "karbantartó gondnok"] },
 { id = "gardener", field = "trades", hu = "kertész", en = "gardener", also = ["parkgondozó", "kertépítő", "landscaper"] },
 { id = "elevator-technician", field = "trades", hu = "liftszerelő", en = "elevator technician", also = ["felvonószerelő"] },
-{ id = "appliance-repairer", field = "trades", hu = "műszerész", en = "service technician", also = ["háztartási gépszerelő", "elektroműszerész"] },
+{ id = "appliance-repairer", field = "trades", hu = "műszerész", en = "service technician", also = ["háztartási gépszerelő", "elektroműszerész"], feor = "7341" },
 { id = "goldsmith", field = "trades", hu = "ötvös", en = "goldsmith", also = ["ékszerész"] },
 { id = "upholsterer", field = "trades", hu = "kárpitos", en = "upholsterer" },
 { id = "blacksmith", field = "trades", hu = "kovács", en = "blacksmith" },
@@ -345,7 +345,7 @@ job = [
 
 # --- Management and consulting --------------------------------------------------------
 { id = "management-consultant", field = "management", hu = "tanácsadó", en = "management consultant", also = ["üzleti tanácsadó", "business consultant", "consultant"] },
-{ id = "operations-manager", field = "management", hu = "operatív vezető", en = "operations manager", also = ["működési vezető", "COO"] },
+{ id = "operations-manager", field = "management", hu = "operatív vezető", en = "operations manager", also = ["működési vezető", "COO"], feor = "1329" },
 { id = "general-manager", field = "management", hu = "ügyvezető", en = "general manager", also = ["ügyvezető igazgató", "managing director", "CEO"] },
 { id = "team-leader", field = "management", hu = "csoportvezető", en = "team leader", also = ["team lead", "részlegvezető"] },
 { id = "branch-manager", field = "management", hu = "fiókvezető", en = "branch manager", also = ["telephelyvezető", "site leader"] },

@@ -24,3 +24,17 @@ def test_the_author_s_jobs_have_codes():
     jobs = load_jobs()
     assert jobs["system-administrator"].feor == "2152"
     assert jobs["it-support"].feor == "3142"
+
+
+def test_every_job_the_author_searches_has_a_code():
+    # My searches on the Asus, 2026-12-15 (docs/plan-salary-row.md)
+    jobs = load_jobs()
+    codes = {
+        "security-analyst": "2159",
+        "software-tester": "2149",
+        "grc-specialist": "2521",
+        "technical-support": "3142",
+        "appliance-repairer": "7341",
+        "operations-manager": "1329",
+    }
+    assert {job: jobs[job].feor for job in codes} == codes
