@@ -27,7 +27,14 @@ from job_finder.cv.model import Contact
 from job_finder.db.accounts import ApplyDetails
 from job_finder.db.tailored import StoredTailored
 from job_finder.extract.facts import Facts
-from job_finder.jobs import JobEntry, job_name, jobs_in, load_jobs, matches
+from job_finder.jobs import (
+    JobEntry,
+    job_name,
+    jobs_in,
+    load_jobs,
+    match_words,
+    matches,
+)
 from job_finder.ksh import ksh_figure
 from job_finder.web.strings import current_language, t
 from job_finder.web.tailored import pdf_filename
@@ -94,12 +101,13 @@ class Worked:
 
 
 def list_job_for(picked: Sequence[str], *texts: str) -> JobEntry | None:
-    """The job of the built-in list that an ad is (its title, the AI's job title): the
-    first match among the account's picked jobs, else the first in the list's order."""
+    """The job of the built-in list that an ad is (its title, the AI's job title): among
+    the account's picked jobs, else the whole list, the match with the longest name
+    (match_words); a tie goes to the first in pick or list order."""
     for ids in (picked, tuple(load_jobs())):
         found = jobs_in(ids, *texts)
         if found:
-            return found[0]
+            return max(found, key=lambda entry: match_words(entry, *texts))
     return None
 
 

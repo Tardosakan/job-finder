@@ -141,6 +141,20 @@ def matches(entry: JobEntry, *texts: str) -> bool:
     return False
 
 
+def match_words(entry: JobEntry, *texts: str) -> int:
+    """How many words the longest of the job's names that `texts` hold has (0: none):
+    "CNC programozó" (2) is a closer match for a CNC ad than "programozó" (1)."""
+    best = 0
+    for text in texts:
+        if not text:
+            continue
+        text_words = _words(text)
+        for name in entry.names:
+            if _name_matches(name, text_words):
+                best = max(best, len(_name_words(name)))
+    return best
+
+
 def _keys(text: str) -> tuple[frozenset[str], frozenset[str]]:
     """A text's words, and every start of its words at least MIN_PREFIX long: a name
     word is in the text when it is one of the words (short) or of the starts (long)."""

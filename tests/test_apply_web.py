@@ -295,7 +295,9 @@ def test_list_job_prefers_the_account_s_picks():
     jobs = load_jobs()
     text = "IT support és rendszergazda"
     assert list_job_for(["it-support"], text) == jobs["it-support"]
-    assert list_job_for([], text) == jobs["system-administrator"]  # list order
+    assert list_job_for(["system-administrator"], text) == jobs["system-administrator"]
+    # no pick: the longer name ("IT support", 2 words) beats "rendszergazda"
+    assert list_job_for([], text) == jobs["it-support"]
     assert list_job_for([], "Zzyx munkakör") is None
 
 
@@ -338,3 +340,11 @@ def test_far_found_ads_beat_ksh(client, db_path):
     salary = _fields(client, decision)["salary"]
     assert salary["value"] == "HUF 450,000 gross per month"
     assert "6" in salary["note"]
+
+
+def test_the_most_specific_list_job_wins():
+    # "programozó" (software developer) is one word; "CNC programozó" two
+    jobs = load_jobs()
+    assert list_job_for([], "CNC programozó") == jobs["cnc-machinist"]
+    assert list_job_for([], "PLC programozó") == jobs["automation-engineer"]
+    assert list_job_for([], "Programozó") == jobs["software-developer"]
