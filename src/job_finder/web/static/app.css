@@ -886,6 +886,15 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The salary: the net big, the gross (what Copy copies) small (docs/plan-salary-row.md). */
+.apply-field__headline {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.apply-field__value--small {
+  font-size: 0.875rem;
+}
 .apply-field .jf-btn {
   flex-shrink: 0;
 }

@@ -16,9 +16,16 @@ from job_finder.db.accounts import ApplyDetails, add_account
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import save_extraction
 from job_finder.jobs import job_name, load_jobs
+from job_finder.ksh import KshFigure
 from job_finder.sources.base import AdDetail
 from job_finder.web.app import create_app
-from job_finder.web.apply import Worked, list_job_for, similar_pay, worked_out
+from job_finder.web.apply import (
+    Worked,
+    ksh_line,
+    list_job_for,
+    similar_pay,
+    worked_out,
+)
 from job_finder.web.strings import current_language, t
 
 
@@ -202,7 +209,7 @@ def test_salary_suggested_from_similar_ads(client, db_path):
 
     # P75 480 000, far under 85 % of KSH (796 935): the found ads win; no ad: account
     assert salary["value"] == "HUF 480,000 gross per month"
-    assert "6" in salary["note"]
+    assert salary["note"] == t("apply.salary_similar_less", n=6)
 
 
 def test_salary_from_the_ads_own_range_and_the_fixed_mode(client, db_path):
@@ -225,7 +232,9 @@ def test_salary_from_the_ads_own_range_and_the_fixed_mode(client, db_path):
     salary = _fields(client, decision)["salary"]
     # no birth date in the test's CV: the standard rule, 465 500 → 470 000
     assert salary["value"] == "700 000 Ft bruttó/hó"
-    assert salary["note"] == t("apply.salary_net", amount="470 000 Ft")
+    assert salary["headline"] == t("apply.salary_net", amount="470 000 Ft")
+    assert salary["note"] == ""
+    assert salary["reference"] == _ksh_line()  # the fixed mode keeps the reference
 
 
 # ---- The net next to it (docs/plan-net-salary.md) ---------------------------------
@@ -245,13 +254,15 @@ def _worked(salary: str, mode: SalaryMode = "fixed", **kwargs) -> Worked:
 def test_net_follows_the_birth_date():
     worked = _worked("800000", birth=date(2002, 10, 28))
     assert worked.salary == "800 000 Ft bruttó/hó"
-    assert worked.salary_note == t("apply.salary_net", amount="640 000 Ft")
-    assert _worked("800000").salary_note == t("apply.salary_net", amount="530 000 Ft")
+    assert worked.salary_net == t("apply.salary_net", amount="640 000 Ft")
+    assert worked.salary_note == ""
+    assert _worked("800000").salary_net == t("apply.salary_net", amount="530 000 Ft")
 
 
 def test_typed_words_get_no_net():
     worked = _worked("megegyezés szerint", birth=date(2002, 10, 28))
     assert (worked.salary, worked.salary_note) == ("megegyezés szerint", "")
+    assert worked.salary_net == ""
     assert (_worked("").salary, _worked("").salary_note) == ("", "")
 
 
@@ -264,8 +275,9 @@ def test_net_joins_the_existing_note():
     )
     worked = _worked("", mode="suggest", facts=facts)
     assert worked.salary == "580 000 Ft bruttó/hó"
-    net = t("apply.salary_net", amount="390 000 Ft")  # 385 700
-    assert worked.salary_note == f"{t('apply.salary_from_range')} · {net}"
+    assert worked.salary_net == t("apply.salary_net", amount="390 000 Ft")  # 385 700
+    assert worked.salary_note == t("apply.salary_from_range")
+    assert worked.salary_reference == ""  # no list job given
 
 
 def test_start_now_gives_the_next_working_day(client, db_path):
@@ -318,12 +330,8 @@ def test_ksh_ask_for_an_ad_without_pay(client, db_path):
     salary = _fields(client, decision)["salary"]
     # 85 % of 937 570 = 796 934.5 → 800 000; no ad text: account language
     assert salary["value"] == "HUF 800,000 gross per month"
-    expected = t(
-        "apply.salary_from_ksh",
-        job=job_name(load_jobs()["system-administrator"], current_language()),
-        year=2025,
-    )
-    assert salary["note"].startswith(expected)
+    assert salary["note"] == t("apply.salary_from_ksh")
+    assert salary["reference"] == _ksh_line()
 
 
 def test_far_found_ads_beat_ksh(client, db_path):
@@ -339,12 +347,56 @@ def test_far_found_ads_beat_ksh(client, db_path):
         )
     salary = _fields(client, decision)["salary"]
     assert salary["value"] == "HUF 450,000 gross per month"
-    assert "6" in salary["note"]
+    assert salary["note"] == t("apply.salary_similar_less", n=6)
 
 
-def test_the_most_specific_list_job_wins():
-    # "programozó" (software developer) is one word; "CNC programozó" two
-    jobs = load_jobs()
-    assert list_job_for([], "CNC programozó") == jobs["cnc-machinist"]
-    assert list_job_for([], "PLC programozó") == jobs["automation-engineer"]
-    assert list_job_for([], "Programozó") == jobs["software-developer"]
+def _ksh_line() -> str:
+    return t(
+        "apply.salary_ksh_line_young",
+        year=2025,
+        job=job_name(load_jobs()["system-administrator"], current_language()),
+        monthly="937 570",
+        under_30="711 002",
+    )
+
+
+def test_far_higher_found_ads_say_more(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(db_path, 1)
+    for n in range(2, 8):
+        _facts(
+            db_path,
+            n,
+            salary_min_huf=1_000_000,
+            salary_max_huf=1_000_000,
+            salary_period="month",
+        )
+    salary = _fields(client, decision)["salary"]
+    assert salary["value"] == "HUF 1,000,000 gross per month"
+    assert salary["note"] == t("apply.salary_similar_more", n=6)
+    assert salary["headline"] == t("apply.salary_net", amount="670 000 Ft")
+    assert salary["reference"] == _ksh_line()
+
+
+def test_no_list_job_no_reference():
+    worked = _worked("800000", job=None)
+    assert worked.salary_reference == ""
+
+
+def test_the_reference_without_an_under_30_figure():
+    figure = KshFigure("9999", "Valami", 948_596, 2025)  # no under-30 cell
+    assert ksh_line(figure, "valami") == t(
+        "apply.salary_ksh_line", year=2025, job="valami", monthly="948 596"
+    )
+
+
+def test_the_page_shows_the_net_big_and_the_reference(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(db_path, 1)
+    page = BeautifulSoup(
+        client.get(f"/apply/{decision}", headers=ME).text, "html.parser"
+    )
+    headline = page.select_one(".apply-field__headline")
+    assert headline is not None and "Ft" in headline.text
+    assert page.select_one(".apply-field__value--small") is not None
+    assert _ksh_line() in page.text

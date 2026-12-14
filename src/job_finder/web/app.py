@@ -734,11 +734,13 @@ def create_app(settings: Settings) -> FastAPI:
         today = datetime.now().astimezone().date()
         facts = latest_facts(conn, row["posting_id"])
         similar: list[Pay] = []
-        job = None
+        # The list job, in either mode: the KSH reference shows whatever the source.
+        job = list_job_for(
+            picked_jobs(conn, profile_id),
+            row["title"] or "",
+            facts.job_type if facts is not None else "",
+        )
         if facts is not None and details.salary_mode == "suggest":
-            job = list_job_for(
-                picked_jobs(conn, profile_id), row["title"] or "", facts.job_type
-            )
             recent = pay_facts(conn, since=(today - SIMILAR_WINDOW).isoformat())
             similar = similar_pay(recent, row["posting_id"], facts, job)
         return kit_out(
