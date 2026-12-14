@@ -4,6 +4,34 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-11-19 — Where we are (2026-11-19 evening, goal one clause)
+
+- **Live:** server `4c0b2dd` on the Asus since 2026-11-19 17:51 (rollback `8c35715`;
+  schema 22, no migration; worker restarted). App `814aef3` on the phone (release). Both
+  repos pushed. `.env`: monthly AI cap $10.
+- **Last change:** `cv-tailor-v14`: the CV goal is one clause, the broad field and growth
+  fitted to the person's level, no second half from the ad; the company's name is out of
+  the whole CV (`docs/plan-goal-keyboard-motion.md` §1). Checked on 5 jobs with
+  `local/preview_cv.py --free`; not yet seen on a real CV on the phone.
+- **Graph current:** `/graphify . --update` at `4c0b2dd` (6,059 nodes, 324 groups). Its
+  top bridge is still `create_app()` (see "Some day").
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` runs the real prompt
+  through `claude -p` (subscription, no API cost); `JOB_FINDER_TAILOR_MODEL=claude-sonnet-5-5`
+  to match the Asus.
+- **On hold until I say:** testers (`docs/testers.md`) and raising
+  `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
+  (item 11). Also mine, no code: results in the master CV. Idea asked about (not planned):
+  a new account is a tester with 5 CVs a day: about $1.70/month per tester at most on
+  Sonnet, under $1 in practice; would need a count limit next to the $0.50 daily one.
+- **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
+  Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
+- **Left** (`docs/plan-minors-11-19.md` Log), each needs a phone check: a fading List/Saved
+  row is still tappable; taps beside the growing shape reach the Feed; a navigation during
+  the grow may drop the clip for one frame; the grow starts from the 48 dp touch target.
+  Also its four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`, all 59 routes) into `APIRouter`s per
+  area, its own plan (no visible change).
+
 ## 2026-11-19 — Where we are (2026-11-19 late, graph rebuilt)
 
 - **Live:** server `8c35715` on the Asus since 2026-11-19 afternoon (rollback `d59415a`;

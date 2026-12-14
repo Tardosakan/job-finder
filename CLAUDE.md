@@ -11,33 +11,31 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-11-19 evening, goal one clause)
+## Where we are (2026-12-14 evening, a day of apply features)
 
-- **Live:** server `4c0b2dd` on the Asus since 2026-11-19 17:51 (rollback `8c35715`;
-  schema 22, no migration; worker restarted). App `814aef3` on the phone (release). Both
-  repos pushed. `.env`: monthly AI cap $10.
-- **Last change:** `cv-tailor-v14`: the CV goal is one clause, the broad field and growth
-  fitted to the person's level, no second half from the ad; the company's name is out of
-  the whole CV (`docs/plan-goal-keyboard-motion.md` §1). Checked on 5 jobs with
-  `local/preview_cv.py --free`; not yet seen on a real CV on the phone.
-- **Graph current:** `/graphify . --update` at `4c0b2dd` (6,059 nodes, 324 groups). Its
-  top bridge is still `create_app()` (see "Some day").
-- **Free CV test:** `local/preview_cv.py --free <decision ids>` runs the real prompt
-  through `claude -p` (subscription, no API cost); `JOB_FINDER_TAILOR_MODEL=claude-sonnet-5-5`
-  to match the Asus.
-- **On hold until I say:** testers (`docs/testers.md`) and raising
-  `JOB_FINDER_AI_MONTHLY_CAP_USD`; more notifications (roadmap §8 item 10), more sources
-  (item 11). Also mine, no code: results in the master CV. Idea asked about (not planned):
-  a new account is a tester with 5 CVs a day: about $1.70/month per tester at most on
-  Sonnet, under $1 in practice; would need a count limit next to the $0.50 daily one.
-- **Cost estimate (from `ai_calls`):** an ad read about $0.00023, a tailored CV $0.015 on
-  Opus (less on Sonnet), CV import/translate ~$0.026 each; swiping is free.
-- **Left** (`docs/plan-minors-11-19.md` Log), each needs a phone check: a fading List/Saved
-  row is still tappable; taps beside the growing shape reach the Feed; a navigation during
-  the grow may drop the clip for one frame; the grow starts from the 48 dp touch target.
-  Also its four "Final: minor" lines.
-- **Some day:** split `create_app()` (`web/app.py`, all 59 routes) into `APIRouter`s per
-  area, its own plan (no visible change).
+- **Live:** server `c925109` on the Asus since 2026-12-14 ~17:00 (schema 25; backups
+  before the migrations: `job-finder-2026-12-14.db`, last at 16:46 schema 24). App
+  `6a9c1a7` on the **new Android phone** (release). Both repos pushed. `.env`: AI cap $10.
+- **Built today:** my tailored CVs on the Claude subscription (`docs/plan-subscription-cv.md`;
+  other accounts stay on the API, fallback to the API on failure); one-tap apply
+  (`docs/plan-one-tap-apply.md`); expected salary and earliest start per job
+  (`docs/plan-apply-values.md`); Filters level Entry + Junior together, senior/lead/medior
+  titles pushed down (8); Remove on every saved job not applied (a found one becomes a
+  pass); Settings "Approve CVs automatically" (no red mark, no problem → approved, yellow
+  accepted). An unfinished-degree rule was built and reverted by choice: the degree
+  push-down stays 2.
+- **Checks:** my ATS check on 3 real CVs: the PDFs read cleanly; the ad's skills were mostly
+  missing because the master CV lacked them; I added skills to it. Idea offered, not built:
+  an "ATS match" line per CV (the ad's required skills found/missing).
+- **Not yet checked on the phone:** Feed order with the push-down; salary notes on real
+  jobs; a CV approved by itself.
+- **Graph:** to update with `/graphify . --update` after this note.
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10), more sources (item 11). Mine, no code: results in
+  the master CV.
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
 
 ## Setup and commands
 
