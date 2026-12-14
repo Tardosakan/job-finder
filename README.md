@@ -17,12 +17,13 @@ privilege, checking a site's terms before collecting its data, and making
 failures loud instead of silent.
 
 <p align="center">
-  <img src="docs/img/phone-app.png" width="600"
-       alt="The Android app: a job card in the feed, and the job's detail with its match score">
+  <img src="docs/img/phone-app.png" width="900"
+       alt="The Android app: a job card in the feed, the job's detail with why it ranks high, one-tap apply, and a tailored CV">
 </p>
 
-*The Android app with made-up sample jobs: the feed (left) and a job's detail with
-its match score (right).*
+*Made-up sample data, from left to right: a job card in the feed, the job's detail with
+why it ranks high, one-tap apply (the answers ready to copy), and the CV tailored to the
+job.*
 
 **At a glance**
 
