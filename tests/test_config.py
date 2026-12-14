@@ -126,3 +126,17 @@ def test_env_limit_zero_is_allowed():
 def test_env_limit_that_is_not_a_number_names_the_variable():
     with pytest.raises(ValueError, match="JOB_FINDER_AI_DAILY_LIMIT_USD"):
         load_settings({"JOB_FINDER_AI_DAILY_LIMIT_USD": "abc"})
+
+
+def test_free_cv_settings():
+    assert load_settings({}).free_cv_logins == ()
+    s = load_settings(
+        {
+            "JOB_FINDER_FREE_CV_LOGINS": " Me@Example.com , ,other@x.org",
+            "JOB_FINDER_CLAUDE_BIN": "/usr/local/bin/claude",
+            "JOB_FINDER_CLAUDE_CONFIG_DIR": "/srv/job-finder/claude-code",
+        }
+    )
+    assert s.free_cv_logins == ("me@example.com", "other@x.org")
+    assert s.claude_bin == "/usr/local/bin/claude"
+    assert s.claude_config_dir == Path("/srv/job-finder/claude-code")

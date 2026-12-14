@@ -51,6 +51,13 @@ def account_for_login(conn: sqlite3.Connection, raw_login: str) -> Account | Non
     return Account(row[0], row[1], row[2], row[3]) if row else None
 
 
+def login_of(conn: sqlite3.Connection, profile_id: int) -> str | None:
+    row = conn.execute(
+        "SELECT login FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return row[0] if row else None
+
+
 def add_account(
     conn: sqlite3.Connection,
     name: str,

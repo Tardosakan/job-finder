@@ -26,7 +26,7 @@ from job_finder.cv.ai import CvInvalid
 from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.style import load_style
 from job_finder.cv.tailored import JobPick, TailorAnswer
-from job_finder.db.accounts import add_account, set_photo
+from job_finder.db.accounts import add_account, set_login, set_photo
 from job_finder.db.cv import (
     approve,
     edit_field,
@@ -1560,3 +1560,63 @@ def test_resend_skips_an_account_still_over_its_limit(db, tmp_path):
     _spent_today(db, a)  # $0.60 today
     assert resend_refused(db, _settings(tmp_path), now=NOW) == 0
     assert _queued(db, "cv_mirror") == []
+
+
+# --- Tailored CVs on the owner's subscription (JOB_FINDER_FREE_CV_LOGINS) ---
+
+
+def _free_tailor(db, tmp_path, tailor, free_tailor, **changes):
+    return process_next(
+        db,
+        FakeReader(),
+        _settings(tmp_path, free_cv_logins=("me@example.com",), **changes),
+        now=NOW,
+        tailor=tailor,
+        style=STYLE,
+        free_tailor=free_tailor,
+    )
+
+
+def test_free_login_cv_goes_to_the_subscription(db, tmp_path):
+    a, _ = _liked(db)
+    set_login(db, "a", "Me@Example.com")
+    tailor, free = FakeTailor(), FakeTailor()
+
+    assert _free_tailor(db, tmp_path, tailor, free) is True
+
+    assert _status(db, a) == ("done", None)
+    assert (free.calls, tailor.calls) == (1, 0)
+
+
+def test_other_login_cv_stays_on_the_api(db, tmp_path):
+    a, _ = _liked(db)
+    set_login(db, "a", "tester@example.com")
+    tailor, free = FakeTailor(), FakeTailor()
+
+    assert _free_tailor(db, tmp_path, tailor, free) is True
+
+    assert _status(db, a) == ("done", None)
+    assert (free.calls, tailor.calls) == (0, 1)
+
+
+def test_free_login_cv_is_not_stopped_by_the_daily_limit(db, tmp_path):
+    a, _ = _liked(db)
+    set_login(db, "a", "me@example.com")
+    free = FakeTailor()
+
+    _free_tailor(db, tmp_path, FakeTailor(), free, ai_daily_limit_usd=0.0)
+
+    assert _status(db, a) == ("done", None)
+    assert free.calls == 1
+
+
+def test_free_login_cv_still_stops_at_the_monthly_cap(db, tmp_path):
+    a, _ = _liked(db)
+    set_login(db, "a", "me@example.com")
+    _spent_today(db, a)  # $0.60
+    free = FakeTailor()
+
+    _free_tailor(db, tmp_path, FakeTailor(), free, ai_monthly_cap_usd=0.5)
+
+    assert _status(db, a) == ("refused", "cv.error.cap")
+    assert free.calls == 0

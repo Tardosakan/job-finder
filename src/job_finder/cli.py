@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import logging
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -1121,7 +1122,7 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         )
     if not settings.anthropic_api_key:
         raise UsageError("the worker needs ANTHROPIC_API_KEY (in .env)")
-    from job_finder.cv.ai import CvReader, Tailor
+    from job_finder.cv.ai import CvReader, SubscriptionTailor, Tailor
     from job_finder.cv.style import load_style
     from job_finder.extract.heading import ClaudeHeadingReader
     from job_finder.worker import run_worker
@@ -1132,6 +1133,18 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
     reader = CvReader(client, model=settings.cv_model)
     tailor = Tailor(client, model=settings.tailor_model)
+    free_tailor = None
+    if settings.free_cv_logins:
+        free_tailor = SubscriptionTailor(
+            tailor,
+            claude_bin=settings.claude_bin,
+            config_dir=settings.claude_config_dir,
+        )
+        logging.getLogger(__name__).info(
+            "tailored CVs of %s through Claude Code (%s)",
+            ", ".join(settings.free_cv_logins),
+            shutil.which(settings.claude_bin) or f"{settings.claude_bin}: not found",
+        )
     style = load_style(settings.cv_style_path)
 
     def facts_for(families):
@@ -1147,6 +1160,7 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         style=style,
         facts_for=facts_for,
         heading=ClaudeHeadingReader(client, model=settings.extract_model),
+        free_tailor=free_tailor,
     )
 
 

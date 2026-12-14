@@ -23,11 +23,12 @@ RestartSec=5
 NoNewPrivileges=yes
 ProtectHome=yes
 ProtectSystem=strict
-# Only the folder holding job-finder.db and its -wal/-shm.
-ReadWritePaths=/srv/job-finder/data
+# Only the folder holding job-finder.db and its -wal/-shm, and Claude Code's own
+# folder (JOB_FINDER_CLAUDE_CONFIG_DIR; the "-" lets the unit start without it).
+ReadWritePaths=/srv/job-finder/data -/srv/job-finder/claude-code
 PrivateTmp=yes
-# Outbound only to the Anthropic API (its published addresses); DNS goes to the local
-# resolver. Never profession.hu or anything else, even by mistake.
+# Outbound only to the Anthropic API (its published addresses; Claude Code on the
+# subscription calls the same API); DNS goes to the local resolver. Never profession.hu or anything else, even by mistake.
 IPAddressDeny=any
 IPAddressAllow=localhost 160.79.104.0/23 2607:6bc0::/48
 

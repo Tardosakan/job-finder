@@ -1,7 +1,12 @@
 """Claude reads a CV into a master CV, and translates one (worker only)."""
 
 import json
-from collections.abc import Sequence
+import logging
+import os
+import subprocess
+import tempfile
+from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any, Literal
 
 import anthropic
@@ -15,6 +20,8 @@ from job_finder.cv.style import SectionSet
 from job_finder.cv.tailored import TAILOR_SCHEMA, TailorAnswer
 from job_finder.extract.ai import ExtractorUnavailable, Usage, unavailable_from
 from job_finder.rank.form import FilterSuggestion
+
+log = logging.getLogger(__name__)
 
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v4"
@@ -357,27 +364,195 @@ class Tailor:
 
         The worker owns the retry: it passes the broken rules as `problems`.
         """
-        message = (
-            "Master CV (indexes are positions in each list):\n"
-            f"{master.model_dump_json()}\n\n"
-            f"Job ad:\n{ad_text}\n\n"
-            f"Write the CV in {_LANGUAGES[language]}, the headline too: translate the "
-            f"ad's title if it is in another language. "
-            f"Sections, in this order: {', '.join(sections.sections)}."
+        message = tailor_message(
+            master,
+            ad_text,
+            language=language,
+            sections=sections,
+            problems=problems,
+            banned=banned,
         )
-        if banned:
-            message += "\n\nDon't use these phrases: " + "; ".join(banned) + "."
-        if problems:
-            message += "\n\nYour last version broke these rules; fix them:\n" + (
-                "\n".join(f"- {p}" for p in problems)
-            )
         answer, usage = _ask(
             self._client, self.model, TAILOR_PROMPT, message, TAILOR_SCHEMA
         )
+        return _tailor_answer(answer, usage)
+
+
+def tailor_message(
+    master: MasterCV,
+    ad_text: str,
+    *,
+    language: Literal["hu", "en"],
+    sections: SectionSet,
+    problems: Sequence[str] = (),
+    banned: Sequence[str] = (),
+) -> str:
+    """The user message of one tailoring call (the same for the API and Claude Code)."""
+    message = (
+        "Master CV (indexes are positions in each list):\n"
+        f"{master.model_dump_json()}\n\n"
+        f"Job ad:\n{ad_text}\n\n"
+        f"Write the CV in {_LANGUAGES[language]}, the headline too: translate the "
+        f"ad's title if it is in another language. "
+        f"Sections, in this order: {', '.join(sections.sections)}."
+    )
+    if banned:
+        message += "\n\nDon't use these phrases: " + "; ".join(banned) + "."
+    if problems:
+        message += "\n\nYour last version broke these rules; fix them:\n" + (
+            "\n".join(f"- {p}" for p in problems)
+        )
+    return message
+
+
+def _tailor_answer(answer: str, usage: Usage) -> tuple[TailorAnswer, Usage]:
+    try:
+        return TailorAnswer.model_validate_json(answer), usage
+    except pydantic.ValidationError as exc:
+        raise CvInvalid(_mismatch(exc), usage) from exc
+
+
+class SubscriptionUnavailable(Exception):
+    """Claude Code gave no answer: not installed, not logged in, limit hit, timeout."""
+
+
+# subprocess.run, or a fake one in tests.
+Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+# Claude Code's own variables, set for its run: no telemetry, no self-update.
+_CLAUDE_ENV = {
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "DISABLE_AUTOUPDATER": "1",
+}
+# Dropped from its environment: with an API key it would bill the API, not the plan.
+_API_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+SUBSCRIPTION_TIMEOUT = 900  # seconds; a CV takes one to three minutes
+
+
+def ask_subscription(
+    model: str,
+    system: str,
+    message: str,
+    schema: dict[str, Any],
+    *,
+    claude_bin: str = "claude",
+    config_dir: Path | None = None,
+    run: Runner = subprocess.run,
+) -> str:
+    """One structured answer through `claude -p` on the claude.ai subscription.
+
+    The same prompt, message and schema as `_ask`, with no tools and no settings.
+    Anything that keeps the answer from coming raises SubscriptionUnavailable.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in _API_VARIABLES}
+    env |= _CLAUDE_ENV
+    if config_dir is not None:
+        env["CLAUDE_CONFIG_DIR"] = str(config_dir)
+    command = [
+        claude_bin,
+        "-p",
+        "--model",
+        model,
+        "--system-prompt",
+        system,
+        "--json-schema",
+        json.dumps(schema),
+        "--output-format",
+        "json",
+        "--no-session-persistence",
+        "--setting-sources",
+        "",
+        "--tools",
+        "",
+    ]
+    try:
+        done = run(
+            command,
+            input=message,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=SUBSCRIPTION_TIMEOUT,
+            cwd=tempfile.gettempdir(),
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SubscriptionUnavailable(type(exc).__name__) from exc
+    try:
+        out = json.loads(done.stdout)
+    except ValueError:
+        out = None
+    if not isinstance(out, dict):
+        tail = (done.stderr or done.stdout or "").strip()[-300:]
+        raise SubscriptionUnavailable(f"exit {done.returncode}: {tail}")
+    answer = out.get("structured_output")
+    if done.returncode != 0 or out.get("is_error") or answer is None:
+        said = str(out.get("result") or out.get("subtype") or "no answer")[:300]
+        raise SubscriptionUnavailable(f"exit {done.returncode}: {said}")
+    return json.dumps(answer, ensure_ascii=False)
+
+
+class SubscriptionTailor:
+    """Tailored CVs through Claude Code on the owner's claude.ai subscription.
+
+    Only for the accounts in JOB_FINDER_FREE_CV_LOGINS (the plan's owner, nobody
+    else). When Claude Code gives no answer, the API writes the CV instead.
+    """
+
+    def __init__(
+        self,
+        fallback: Tailor,
+        *,
+        claude_bin: str = "claude",
+        config_dir: Path | None = None,
+        run: Runner = subprocess.run,
+    ) -> None:
+        self._fallback = fallback
+        self.model = fallback.model
+        self._claude_bin = claude_bin
+        self._config_dir = config_dir
+        self._run = run
+
+    def tailor_cv(
+        self,
+        master: MasterCV,
+        ad_text: str,
+        *,
+        language: Literal["hu", "en"],
+        sections: SectionSet,
+        problems: Sequence[str] = (),
+        banned: Sequence[str] = (),
+    ) -> tuple[TailorAnswer, Usage]:
+        """Like Tailor.tailor_cv; a subscription answer costs nothing (Usage 0)."""
+        message = tailor_message(
+            master,
+            ad_text,
+            language=language,
+            sections=sections,
+            problems=problems,
+            banned=banned,
+        )
         try:
-            return TailorAnswer.model_validate_json(answer), usage
-        except pydantic.ValidationError as exc:
-            raise CvInvalid(_mismatch(exc), usage) from exc
+            answer = ask_subscription(
+                self.model,
+                TAILOR_PROMPT,
+                message,
+                TAILOR_SCHEMA,
+                claude_bin=self._claude_bin,
+                config_dir=self._config_dir,
+                run=self._run,
+            )
+        except SubscriptionUnavailable as exc:
+            log.warning("subscription CV failed (%s): the API writes it", exc)
+            return self._fallback.tailor_cv(
+                master,
+                ad_text,
+                language=language,
+                sections=sections,
+                problems=problems,
+                banned=banned,
+            )
+        log.info("CV written on the subscription")
+        return _tailor_answer(answer, Usage(0, 0))
 
 
 def _ask(

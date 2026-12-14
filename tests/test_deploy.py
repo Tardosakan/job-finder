@@ -65,7 +65,9 @@ def test_worker_unit_is_hardened():
     assert service["User"] == "tardos"
     assert service["ProtectSystem"] == "strict"
     assert service["ProtectHome"] == "yes"
-    assert service["ReadWritePaths"] == "/srv/job-finder/data"
+    assert service["ReadWritePaths"] == (
+        "/srv/job-finder/data -/srv/job-finder/claude-code"
+    )
     assert service["IPAddressDeny"] == "any"
     assert service["IPAddressAllow"].split()[0] == "localhost"
     assert service["Restart"] == "on-failure"

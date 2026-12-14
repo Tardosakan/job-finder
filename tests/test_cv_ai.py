@@ -1,13 +1,16 @@
 import json
+import subprocess
+from pathlib import Path
 from typing import Any
 
 import anthropic
 import httpx2
 import pytest
-from factories import sample_contact, sample_cv
+from factories import sample_contact, sample_cv, sample_tailor_answer
 
-from job_finder.cv.ai import CvInvalid, CvReader
+from job_finder.cv.ai import CvInvalid, CvReader, SubscriptionTailor, Tailor
 from job_finder.cv.model import IMPORT_SCHEMA, ImportAnswer, MasterCV
+from job_finder.cv.style import load_style, section_set_for
 from job_finder.extract.ai import ExtractorUnavailable, Usage
 
 
@@ -262,3 +265,96 @@ def test_filters_prompt_is_field_neutral():
     text = FILTERS_PROMPT.lower()
     for word in ("developer", "software", "engineer", "helpdesk"):
         assert word not in text
+
+
+# --- Tailored CVs through Claude Code on the subscription ---
+
+
+class FakeRun:
+    """Stands in for subprocess.run: records the call, gives back one result."""
+
+    def __init__(self, stdout: str = "", returncode: int = 0, *, error=None) -> None:
+        self.stdout, self.returncode, self.error = stdout, returncode, error
+        self.calls: list[dict[str, Any]] = []
+
+    def __call__(self, command, **kwargs):
+        self.calls.append({"command": command, **kwargs})
+        if self.error is not None:
+            raise self.error
+        return subprocess.CompletedProcess(command, self.returncode, self.stdout, "")
+
+
+class FakeApiTailor(Tailor):
+    def __init__(self) -> None:
+        self.model = "claude-sonnet-5-5"
+        self.calls = 0
+
+    def tailor_cv(self, master, ad_text, **kwargs):
+        self.calls += 1
+        return sample_tailor_answer(), Usage(1000, 200)
+
+
+def _claude_json(answer: Any, **extra: Any) -> str:
+    return json.dumps({"is_error": False, "structured_output": answer, **extra})
+
+
+def _tailor_with(run: FakeRun) -> tuple[SubscriptionTailor, FakeApiTailor]:
+    api = FakeApiTailor()
+    return SubscriptionTailor(api, run=run, config_dir=Path("/srv/cc")), api
+
+
+def _ask_tailor(tailor: SubscriptionTailor):
+    return tailor.tailor_cv(
+        sample_cv(), "Job ad", language="en", sections=section_set_for(STYLE, "", "")
+    )
+
+
+STYLE = load_style(Path("/nonexistent/cv-style.toml"))
+
+
+def test_subscription_answer_costs_nothing(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
+    answer = json.loads(sample_tailor_answer().model_dump_json())
+    run = FakeRun(_claude_json(answer))
+    tailor, api = _tailor_with(run)
+
+    result, usage = _ask_tailor(tailor)
+
+    assert result == sample_tailor_answer()
+    assert usage == Usage(0, 0)
+    assert api.calls == 0
+    call = run.calls[0]
+    # Without the API key Claude Code uses the claude.ai login, not the API.
+    assert "ANTHROPIC_API_KEY" not in call["env"]
+    assert call["env"]["CLAUDE_CONFIG_DIR"] == "/srv/cc"
+    assert call["command"][:4] == ["claude", "-p", "--model", "claude-sonnet-5-5"]
+    assert "Job ad" in call["input"]
+
+
+@pytest.mark.parametrize(
+    "run",
+    [
+        FakeRun(error=FileNotFoundError("claude")),
+        FakeRun(error=subprocess.TimeoutExpired("claude", 900)),
+        FakeRun("not json", returncode=1),
+        FakeRun(_claude_json(None, is_error=True, result="usage limit reached"), 1),
+        FakeRun(json.dumps({"is_error": False, "result": "text, no structure"})),
+    ],
+    ids=["missing", "timeout", "crash", "limit", "no-structure"],
+)
+def test_subscription_trouble_falls_back_to_the_api(run):
+    tailor, api = _tailor_with(run)
+
+    result, usage = _ask_tailor(tailor)
+
+    assert api.calls == 1
+    assert usage == Usage(1000, 200)  # the API's cost is logged as usual
+    assert result == sample_tailor_answer()
+
+
+def test_subscription_answer_of_the_wrong_shape_is_invalid():
+    tailor, api = _tailor_with(FakeRun(_claude_json({"wrong": 1})))
+
+    with pytest.raises(CvInvalid):
+        _ask_tailor(tailor)
+    assert api.calls == 0  # the worker retries it, as an API answer

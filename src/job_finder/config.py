@@ -84,6 +84,11 @@ class Settings:
     log_format: LogFormat = (
         "text"  # the log file: "text", or "json" (one object a line)
     )
+    # Logins whose tailored CVs go through Claude Code on the owner's claude.ai
+    # subscription (never another person's: the plan is one person's).
+    free_cv_logins: tuple[str, ...] = ()
+    claude_bin: str = "claude"  # Claude Code, for free_cv_logins
+    claude_config_dir: Path | None = None  # its login and settings; unset: ~/.claude
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -118,7 +123,19 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         ai_daily_limit_usd=_money(env, "JOB_FINDER_AI_DAILY_LIMIT_USD", 0.50),
         discord_cost_webhook_url=env.get("DISCORD_COST_WEBHOOK_URL") or None,
         log_format=_log_format(env.get("JOB_FINDER_LOG_FORMAT") or "text"),
+        free_cv_logins=_logins(env.get("JOB_FINDER_FREE_CV_LOGINS") or ""),
+        claude_bin=env.get("JOB_FINDER_CLAUDE_BIN") or "claude",
+        claude_config_dir=(
+            Path(env["JOB_FINDER_CLAUDE_CONFIG_DIR"])
+            if env.get("JOB_FINDER_CLAUDE_CONFIG_DIR")
+            else None
+        ),
     )
+
+
+def _logins(raw: str) -> tuple[str, ...]:
+    """Comma-separated logins, compared as the web app compares them (casefolded)."""
+    return tuple(x.strip().casefold() for x in raw.split(",") if x.strip())
 
 
 def _money(env: Mapping[str, str], name: str, default: float) -> float:

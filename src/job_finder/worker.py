@@ -38,7 +38,7 @@ from job_finder.cv.render import render_pdf
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
-from job_finder.db.accounts import daily_limit_of, photo_of
+from job_finder.db.accounts import daily_limit_of, login_of, photo_of
 from job_finder.db.added import added_text, drop_orphans
 from job_finder.db.cv import (
     approved_cv,
@@ -177,8 +177,12 @@ def process_next(
     style: Style | None = None,
     facts_for: FactsFor | None = None,
     heading: HeadingReader | None = None,
+    free_tailor: TailorLike | None = None,
 ) -> bool:
-    """Handle the oldest queued request; False when there is none."""
+    """Handle the oldest queued request; False when there is none.
+
+    `free_tailor` writes the CVs of the accounts in `settings.free_cv_logins`.
+    """
     with conn:
         request = claim_next(conn, at=now)
     if request is None:
@@ -186,7 +190,15 @@ def process_next(
     log.info(
         "request #%d (%s) for account #%d", request.id, request.kind, request.profile_id
     )
+    free = (
+        request.kind == "cv_tailor"
+        and free_tailor is not None
+        and login_of(conn, request.profile_id) in settings.free_cv_logins
+    )
+    # A subscription CV costs nothing; only a fallback to the API would.
     expected = expected_usd(request.kind) if request.kind in AI_KINDS else 0.0
+    if free:
+        expected = 0.0
     if (
         request.kind in AI_KINDS
         and worker_spend_usd(conn, now=now) + expected > settings.ai_monthly_cap_usd
@@ -220,7 +232,8 @@ def process_next(
         else:
             assert tailor is not None and style is not None
             if request.kind == "cv_tailor":
-                _tailor(conn, tailor, request, style, now=now)
+                chosen = free_tailor if free and free_tailor is not None else tailor
+                _tailor(conn, chosen, request, style, now=now)
             else:
                 _render(conn, request, style, now=now)
     except _Cancelled:
@@ -918,6 +931,7 @@ def run_worker(
     style: Style,
     facts_for: FactsFor | None = None,
     heading: HeadingReader | None = None,
+    free_tailor: TailorLike | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], datetime] | None = None,
 ) -> int:
@@ -950,6 +964,7 @@ def run_worker(
             style=style,
             facts_for=facts_for,
             heading=heading,
+            free_tailor=free_tailor,
         ):
             continue
         if once:
