@@ -136,15 +136,37 @@
   const form = document.querySelector("[data-apply-details]");
   if (!form) return;
   const message = form.querySelector("[data-apply-message]");
+  // The two switches set their hidden field; the start's switch shows its one box.
+  const pick = (attribute, name, after) => {
+    for (const button of form.querySelectorAll(`[${attribute}]`)) {
+      button.addEventListener("click", () => {
+        for (const other of form.querySelectorAll(`[${attribute}]`)) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        const value = button.getAttribute(attribute);
+        form.elements[name].value = value;
+        if (after) after(value);
+      });
+    }
+  };
+  pick("data-salary-mode", "apply_salary_mode");
+  pick("data-start-mode", "apply_start_mode", (mode) => {
+    for (const box of form.querySelectorAll("[data-start-for]")) {
+      box.hidden = box.dataset.startFor !== mode;
+    }
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = form.querySelector("button");
+    const button = form.querySelector("button[type=submit]");
     button.disabled = true;
+    const data = Object.fromEntries(new FormData(form));
+    data.apply_start_weeks = Number(data.apply_start_weeks || 0);
+    data.apply_start_date = data.apply_start_date || null;
     try {
       const response = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify(data),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {

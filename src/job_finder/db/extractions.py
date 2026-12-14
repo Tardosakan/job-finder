@@ -4,6 +4,7 @@ import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from job_finder.apply_values import Pay
 from job_finder.extract.facts import Facts
 
 if TYPE_CHECKING:  # the web app reads facts and must not import the AI client
@@ -147,3 +148,29 @@ def other_failures(conn: sqlite3.Connection, *, day: str) -> int:
         " AND substr(at, 1, 10) = ?",
         (day,),
     ).fetchone()[0]
+
+
+def pay_facts(
+    conn: sqlite3.Connection, *, since: str
+) -> list[tuple[int, str | None, str, Pay]]:
+    """Every found ad first seen on or after `since` (ISO date) whose newest facts state
+    pay: (posting id, role family, job type, its pay). Duplicates and jobs added by
+    hand are left out. For the expected-salary suggestion (apply_values.py)."""
+    rows = conn.execute(
+        "SELECT p.id, json_extract(e.facts, '$.role_family'),"
+        " json_extract(e.facts, '$.job_type'),"
+        " json_extract(e.facts, '$.salary_min_huf'),"
+        " json_extract(e.facts, '$.salary_max_huf'),"
+        " json_extract(e.facts, '$.salary_period'),"
+        " json_extract(e.facts, '$.weekly_hours')"
+        " FROM extractions e JOIN postings p ON p.id = e.posting_id"
+        " WHERE e.id IN (SELECT max(id) FROM extractions WHERE status = 'ok'"
+        "  GROUP BY posting_id)"
+        " AND p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.first_seen >= ?"
+        " AND json_extract(e.facts, '$.salary_period') != 'unknown'",
+        (since,),
+    ).fetchall()
+    return [
+        (row[0], row[1], row[2] or "", Pay(row[3], row[4], row[5], row[6]))
+        for row in rows
+    ]

@@ -1938,6 +1938,10 @@ def test_api_settings_get(client):
         "apply_salary": "",
         "apply_start": "",
         "apply_sign_off": "",
+        "apply_salary_mode": "suggest",
+        "apply_start_mode": "text",
+        "apply_start_weeks": 2,
+        "apply_start_date": None,
     }
 
 
@@ -1951,6 +1955,10 @@ def test_api_settings_post_pay_only_keeps_cv_after_like(client):
         "apply_salary": "",
         "apply_start": "",
         "apply_sign_off": "",
+        "apply_salary_mode": "suggest",
+        "apply_start_mode": "text",
+        "apply_start_weeks": 2,
+        "apply_start_date": None,
     }
     again = client.get("/api/settings", headers=ME)
     assert again.json() == {
@@ -1960,6 +1968,10 @@ def test_api_settings_post_pay_only_keeps_cv_after_like(client):
         "apply_salary": "",
         "apply_start": "",
         "apply_sign_off": "",
+        "apply_salary_mode": "suggest",
+        "apply_start_mode": "text",
+        "apply_start_weeks": 2,
+        "apply_start_date": None,
     }
 
 
@@ -1973,6 +1985,10 @@ def test_api_settings_post_cv_only_keeps_pay_period(client):
         "apply_salary": "",
         "apply_start": "",
         "apply_sign_off": "",
+        "apply_salary_mode": "suggest",
+        "apply_start_mode": "text",
+        "apply_start_weeks": 2,
+        "apply_start_date": None,
     }
 
 

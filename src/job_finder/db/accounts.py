@@ -6,8 +6,9 @@ Everything per person (preferences, saved searches, decisions) already hangs off
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
+from job_finder.apply_values import SalaryMode, StartMode
 from job_finder.language import LANGUAGES, Language
 from job_finder.pay import PAY_PERIODS, PayPeriod
 
@@ -214,22 +215,33 @@ def set_photo(
 
 @dataclass(frozen=True)
 class ApplyDetails:
-    """Typed once in Settings, copied into employers' forms (free text)."""
+    """Typed once in Settings, copied into employers' forms (free text), and how the
+    salary and the start are worked out per job (docs/plan-apply-values.md)."""
 
     salary: str = ""  # expected salary, as the person writes it
-    start: str = ""  # earliest start, e.g. "2 hét felmondási idő"
+    start: str = ""  # earliest start as written (start_mode "text")
     sign_off: str = ""  # the apply email's line under the name
+    salary_mode: SalaryMode = "suggest"
+    start_mode: StartMode = "text"
+    start_weeks: int = 2  # the notice, for start_mode "notice"
+    start_date: date | None = None  # for start_mode "date"
 
 
 APPLY_DETAIL_LIMIT = 200  # characters per field
+MAX_NOTICE_WEEKS = 26
 
 
 def apply_details(conn: sqlite3.Connection, profile_id: int) -> ApplyDetails:
     row = conn.execute(
-        "SELECT apply_salary, apply_start, apply_sign_off FROM profiles WHERE id = ?",
+        "SELECT apply_salary, apply_start, apply_sign_off, apply_salary_mode,"
+        " apply_start_mode, apply_start_weeks, apply_start_date"
+        " FROM profiles WHERE id = ?",
         (profile_id,),
     ).fetchone()
-    return ApplyDetails(*row) if row else ApplyDetails()
+    if row is None:
+        return ApplyDetails()
+    on = date.fromisoformat(row[6]) if row[6] else None
+    return ApplyDetails(row[0], row[1], row[2], row[3], row[4], row[5], on)
 
 
 def set_apply_details(
@@ -239,8 +251,13 @@ def set_apply_details(
     salary: str | None = None,
     start: str | None = None,
     sign_off: str | None = None,
+    salary_mode: SalaryMode | None = None,
+    start_mode: StartMode | None = None,
+    start_weeks: int | None = None,
+    start_date: date | None = None,
 ) -> None:
-    """Only the fields given change; each is trimmed and at most APPLY_DETAIL_LIMIT."""
+    """Only the fields given change; texts are trimmed and at most
+    APPLY_DETAIL_LIMIT, the notice 0 to MAX_NOTICE_WEEKS weeks."""
     for column, value in (
         ("apply_salary", salary),
         ("apply_start", start),
@@ -254,3 +271,15 @@ def set_apply_details(
         conn.execute(
             f"UPDATE profiles SET {column} = ? WHERE id = ?", (value, profile_id)
         )
+    if start_weeks is not None and not 0 <= start_weeks <= MAX_NOTICE_WEEKS:
+        raise ValueError(f"the notice must be 0 to {MAX_NOTICE_WEEKS} weeks")
+    for column, other in (
+        ("apply_salary_mode", salary_mode),
+        ("apply_start_mode", start_mode),
+        ("apply_start_weeks", start_weeks),
+        ("apply_start_date", start_date.isoformat() if start_date else None),
+    ):
+        if other is not None:
+            conn.execute(
+                f"UPDATE profiles SET {column} = ? WHERE id = ?", (other, profile_id)
+            )

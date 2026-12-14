@@ -14,7 +14,7 @@ import threading
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -29,13 +29,15 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
 from job_finder.apply import Route, queue_order
+from job_finder.apply_values import Pay, SalaryMode, StartMode
 from job_finder.config import Settings
-from job_finder.cv.ad import MIN_AD_CHARS
+from job_finder.cv.ad import MIN_AD_CHARS, cv_language
 from job_finder.cv.paths import BadPath
 from job_finder.cv.photo import PNG_MARK, photo_problem
 from job_finder.cv.style import load_style
 from job_finder.db.accounts import (
     APPLY_DETAIL_LIMIT,
+    MAX_NOTICE_WEEKS,
     Account,
     account_for_login,
     apply_details,
@@ -79,6 +81,7 @@ from job_finder.db.decisions import (
     set_apply_route,
     undo_last,
 )
+from job_finder.db.extractions import latest_facts, pay_facts
 from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs, remove_job
 from job_finder.db.jobs import add_job as pick_job
 from job_finder.db.postings import postings_with_ad
@@ -159,7 +162,14 @@ from job_finder.web.api import (
     job_out,
     saved_out,
 )
-from job_finder.web.apply import ApplyKitOut, RouteIn, kit_out, route_of
+from job_finder.web.apply import (
+    ApplyKitOut,
+    RouteIn,
+    kit_out,
+    route_of,
+    similar_pay,
+    worked_out,
+)
 from job_finder.web.cv import (
     CV_LANGUAGE_COOKIE,
     LANGUAGES,
@@ -260,6 +270,8 @@ PAY_LABELS: dict[PayPeriod, str] = {
 }
 # Me → Language: each button, in LANGUAGES' order (each language by its own name).
 LANGUAGE_LABELS: dict[Language, str] = {"hu": "me.language_hu", "en": "me.language_en"}
+# The expected-salary suggestion counts the similar ads first seen this recently.
+SIMILAR_WINDOW = timedelta(days=180)
 _HERE = Path(__file__).parent
 
 
@@ -273,6 +285,10 @@ class SettingsIn(BaseModel):
     apply_salary: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
     apply_start: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
     apply_sign_off: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
+    apply_salary_mode: SalaryMode | None = None
+    apply_start_mode: StartMode | None = None
+    apply_start_weeks: int | None = Field(default=None, ge=0, le=MAX_NOTICE_WEEKS)
+    apply_start_date: date | None = None
 
 
 class SettingsOut(BaseModel):
@@ -282,6 +298,10 @@ class SettingsOut(BaseModel):
     apply_salary: str = ""
     apply_start: str = ""
     apply_sign_off: str = ""
+    apply_salary_mode: SalaryMode = "suggest"
+    apply_start_mode: StartMode = "text"
+    apply_start_weeks: int = 2
+    apply_start_date: date | None = None
 
 
 class FormIn(BaseModel):
@@ -690,18 +710,40 @@ def create_app(settings: Settings) -> FastAPI:
         stored = tailored_for_decision(conn, profile_id, decision_id)
         approved = stored if stored and stored.status == "approved" else None
         contact = None
-        language = approved.language if approved else account_language(conn, profile_id)
+        ad_text = ads[0]["detail_text"] if ads else None
+        # The CV's language; without one, the ad's (as the worker would pick it).
+        language = (
+            approved.language
+            if approved
+            else cv_language(ad_text)
+            if ad_text
+            else account_language(conn, profile_id)
+        )
         for lang in (language, "en" if language == "hu" else "hu"):
             master = approved_cv(conn, profile_id, lang)
             if master is not None:
                 contact = master.contact
                 break
+        details = apply_details(conn, profile_id)
+        today = datetime.now().astimezone().date()
+        facts = latest_facts(conn, row["posting_id"])
+        similar: list[Pay] = []
+        if facts is not None and details.salary_mode == "suggest":
+            recent = pay_facts(conn, since=(today - SIMILAR_WINDOW).isoformat())
+            similar = similar_pay(recent, row["posting_id"], facts)
         return kit_out(
             row,
-            ad_text=ads[0]["detail_text"] if ads else None,
+            ad_text=ad_text,
             tailored=approved if approved and approved.has_pdf else None,
             contact=contact,
-            details=apply_details(conn, profile_id),
+            details=details,
+            worked=worked_out(
+                details,
+                facts=facts,
+                similar=similar,
+                language=language,
+                today=today,
+            ),
         )
 
     @app.get("/apply/{decision_id}", response_class=HTMLResponse)
@@ -889,6 +931,7 @@ def create_app(settings: Settings) -> FastAPI:
                 ],
                 apply=apply_details(conn, profile_id),
                 apply_limit=APPLY_DETAIL_LIMIT,
+                max_notice_weeks=MAX_NOTICE_WEEKS,
             )
 
     def settings_of(conn: sqlite3.Connection, profile_id: int) -> SettingsOut:
@@ -900,6 +943,10 @@ def create_app(settings: Settings) -> FastAPI:
             apply_salary=details.salary,
             apply_start=details.start,
             apply_sign_off=details.sign_off,
+            apply_salary_mode=details.salary_mode,
+            apply_start_mode=details.start_mode,
+            apply_start_weeks=details.start_weeks,
+            apply_start_date=details.start_date,
         )
 
     @app.get("/api/settings")
@@ -923,6 +970,10 @@ def create_app(settings: Settings) -> FastAPI:
                 salary=change.apply_salary,
                 start=change.apply_start,
                 sign_off=change.apply_sign_off,
+                salary_mode=change.apply_salary_mode,
+                start_mode=change.apply_start_mode,
+                start_weeks=change.apply_start_weeks,
+                start_date=change.apply_start_date,
             )
             return settings_of(conn, profile_id)
 

@@ -147,6 +147,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   order (`queue_order()`). `GET /api/decisions/{id}/apply` (the kit),
   `POST /api/decisions/{id}/route`, `/apply/{id}` (`apply.html`, `apply.js`); the apply
   details live on `profiles.apply_*` (Settings). The app never sends anything.
+  `apply_values.py` (`docs/plan-apply-values.md`) works out the expected salary (this
+  ad's range, or the 75th percentile of similar ads from `db/extractions.pay_facts()`)
+  and the earliest start (now, notice or a date, in the job's language) per job.
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
   the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
+from factories import ai_facts
 from fastapi.testclient import TestClient
 from test_tailored_web import NOW, OTHER, _db, _master, _stored, _swipe
 from test_web import JSON, ME, make_db, web_settings
@@ -11,6 +12,7 @@ from test_web import JSON, ME, make_db, web_settings
 from job_finder.db import open_db
 from job_finder.db.accounts import add_account
 from job_finder.db.details import save_detail
+from job_finder.db.extractions import save_extraction
 from job_finder.sources.base import AdDetail
 from job_finder.web.app import create_app
 
@@ -150,3 +152,84 @@ def test_to_apply_tab_is_the_apply_queue(client, db_path):
 
     order = [int(str(li["data-decision"])) for li in soup.select("[data-decision]")]
     assert order == [email_ready, quick_ready, no_cv]
+
+
+# ---- Salary and start worked out per job (docs/plan-apply-values.md) -------------
+
+
+def _facts(db_path, posting_id: int, **overrides) -> None:
+    conn = _db(db_path)
+    save_extraction(
+        conn,
+        posting_id,
+        model="m",
+        prompt_version="v",
+        facts=ai_facts(job_type="Rendszergazda", **overrides),
+        error=None,
+        created_at=NOW,
+    )
+    conn.commit()
+    conn.close()
+
+
+def _fields(client, decision: int) -> dict[str, dict]:
+    return {f["key"]: f for f in _kit(client, decision).json()["fields"]}
+
+
+def test_salary_suggested_from_similar_ads(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(db_path, 1)  # this ad states no pay
+    for n, pay in zip(range(2, 8), (400, 500, 600, 700, 800, 900), strict=True):
+        _facts(
+            db_path,
+            n,
+            salary_min_huf=pay * 1000,
+            salary_max_huf=pay * 1000,
+            salary_period="month",
+        )
+
+    salary = _fields(client, decision)["salary"]
+
+    assert salary["value"] == "HUF 800,000 gross per month"  # no ad text: account
+    assert "6" in salary["note"]
+
+
+def test_salary_from_the_ads_own_range_and_the_fixed_mode(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(
+        db_path,
+        1,
+        salary_min_huf=500_000,
+        salary_max_huf=600_000,
+        salary_period="month",
+    )
+    _ad(db_path, 1, "Rendszergazdát keresünk, aki a felhasználók gépeit támogatja.")
+    assert _fields(client, decision)["salary"]["value"] == "580 000 Ft bruttó/hó"
+
+    client.post(
+        "/api/settings",
+        json={"apply_salary_mode": "fixed", "apply_salary": "700 000 Ft"},
+        headers=JSON,
+    )
+    salary = _fields(client, decision)["salary"]
+    assert (salary["value"], salary["note"]) == ("700 000 Ft", "")
+
+
+def test_start_now_gives_the_next_working_day(client, db_path):
+    decision = _swipe(client, 1)
+    saved = client.post(
+        "/api/settings", json={"apply_start_mode": "now"}, headers=JSON
+    ).json()
+    assert saved["apply_start_mode"] == "now"
+
+    fields = _fields(client, decision)
+
+    assert fields["start"]["value"].startswith(("Azonnal, ", "Immediately, "))
+    assert fields["start_date"]["value"]
+
+
+def test_start_notice_weeks_are_checked(client):
+    bad = client.post("/api/settings", json={"apply_start_weeks": 27}, headers=JSON)
+    assert bad.status_code == 422
+    bad = client.post("/api/settings", json={"apply_start_mode": "soon"}, headers=JSON)
+    assert bad.status_code == 422

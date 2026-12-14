@@ -226,6 +226,10 @@ def test_setting_toggle(client, db_path):
         "apply_salary": "",
         "apply_start": "",
         "apply_sign_off": "",
+        "apply_salary_mode": "suggest",
+        "apply_start_mode": "text",
+        "apply_start_weeks": 2,
+        "apply_start_date": None,
     }
     conn = _db(db_path)
     assert (

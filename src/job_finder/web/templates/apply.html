@@ -44,6 +44,7 @@
       <div class="jf-row__body">
         <p class="jf-row__meta">{{ field.label }}</p>
         <p class="apply-field__value">{{ field.value }}</p>
+        {% if field.note %}<p class="jf-item__sub">{{ field.note }}</p>{% endif %}
       </div>
       <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-copy="{{ field.value }}">{{ t("apply.copy") }}</button>
     </li>

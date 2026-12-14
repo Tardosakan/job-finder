@@ -5,21 +5,37 @@ everything ready, and the person taps Send or Submit.
 """
 
 import sqlite3
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
 
 from pydantic import BaseModel
 
 from job_finder.apply import Route, apply_email, apply_route, email_draft
+from job_finder.apply_values import (
+    CvLanguage,
+    Pay,
+    salary_ask,
+    salary_text,
+    start_date_text,
+    start_day,
+    start_text,
+)
 from job_finder.cv.model import Contact
 from job_finder.db.accounts import ApplyDetails
 from job_finder.db.tailored import StoredTailored
+from job_finder.extract.facts import Facts
 from job_finder.web.strings import t
 from job_finder.web.tailored import pdf_filename
 
 
 class KitFieldOut(BaseModel):
-    key: str  # "name", "email", "phone", "place", "linkedin", "salary", "start", "why"
+    # "name", "email", "phone", "place", "linkedin", "salary", "start", "start_date",
+    # "why"
+    key: str
     label: str
     value: str
+    note: str = ""  # where a worked-out value came from ("From 23 similar ads")
 
 
 class ApplyKitOut(BaseModel):
@@ -45,6 +61,7 @@ FIELD_LABELS = {
     "linkedin": "apply.field.linkedin",
     "salary": "apply.field.salary",
     "start": "apply.field.start",
+    "start_date": "apply.field.start_date",
     "why": "apply.field.why",
 }
 
@@ -62,6 +79,78 @@ def _linkedin(contact: Contact) -> str:
     return next((link for link in contact.links if "linkedin." in link.casefold()), "")
 
 
+@dataclass(frozen=True)
+class Worked:
+    """The per-job answers (docs/plan-apply-values.md), already in the job's language."""
+
+    salary: str = ""
+    salary_note: str = ""
+    start: str = ""
+    start_date: str = ""
+
+
+def similar_pay(
+    rows: Sequence[tuple[int, str | None, str, Pay]], posting_id: int, facts: Facts
+) -> list[Pay]:
+    """The pay of ads like this one: the same role family when the AI gave one (not
+    "other"), else the same job type; never the ad itself."""
+    family = facts.role_family if facts.role_family not in (None, "other") else None
+    job_type = facts.job_type.casefold()
+    return [
+        pay
+        for pid, row_family, row_type, pay in rows
+        if pid != posting_id
+        and (row_family == family if family else row_type.casefold() == job_type)
+    ]
+
+
+def worked_out(
+    details: ApplyDetails,
+    *,
+    facts: Facts | None,
+    similar: Sequence[Pay],
+    language: CvLanguage,
+    today: date,
+) -> Worked:
+    """The expected salary and the earliest start for one job."""
+    salary, note = details.salary, ""
+    if details.salary_mode == "suggest":
+        own = None
+        if facts is not None:
+            own = Pay(
+                facts.salary_min_huf,
+                facts.salary_max_huf,
+                facts.salary_period,
+                facts.weekly_hours,
+            )
+        ask = salary_ask(own, similar)
+        if ask is not None:
+            salary = salary_text(ask.monthly, language)
+            note = (
+                t("apply.salary_from_range")
+                if ask.basis == "range"
+                else t("apply.salary_from_similar", n=ask.similar)
+            )
+    day = start_day(
+        details.start_mode,
+        today=today,
+        weeks=details.start_weeks,
+        on=details.start_date,
+    )
+    return Worked(
+        salary=salary,
+        salary_note=note,
+        start=start_text(
+            details.start_mode,
+            day,
+            weeks=details.start_weeks,
+            text=details.start,
+            language=language,
+        ),
+        start_date=start_date_text(day, language) if day else "",
+    )
+
+
 def kit_out(
     row: sqlite3.Row,
     *,
@@ -69,9 +158,12 @@ def kit_out(
     tailored: StoredTailored | None,
     contact: Contact | None,
     details: ApplyDetails,
+    worked: Worked | None = None,
 ) -> ApplyKitOut:
     """row: a saved_jobs() row; tailored: its CV when approved (None otherwise);
-    contact: from the approved master CV in the CV's language."""
+    contact: from the approved master CV in the CV's language; worked: the salary and
+    start for this job (None: as typed in Settings)."""
+    worked = worked or Worked(salary=details.salary, start=details.start)
     email = apply_email(ad_text)
     route = apply_route(row["url"] or "", email, row["apply_route"])
     title = row["title"] or ""
@@ -91,10 +183,12 @@ def kit_out(
         "phone": (contact.phone or "") if contact else "",
         "place": (contact.place or "") if contact else "",
         "linkedin": _linkedin(contact) if contact else "",
-        "salary": details.salary,
-        "start": details.start,
+        "salary": worked.salary,
+        "start": worked.start,
+        "start_date": worked.start_date,
         "why": why,
     }
+    notes = {"salary": worked.salary_note}
     return ApplyKitOut(
         decision_id=row["decision_id"],
         route=route,
@@ -107,7 +201,12 @@ def kit_out(
         pdf_name=pdf_filename(row["title"], row["company"]) if tailored else None,
         pdf_url=f"/cv/tailored/{tailored.id}/pdf" if tailored else None,
         fields=[
-            KitFieldOut(key=key, label=t(FIELD_LABELS[key]), value=value)
+            KitFieldOut(
+                key=key,
+                label=t(FIELD_LABELS[key]),
+                value=value,
+                note=notes.get(key, ""),
+            )
             for key, value in values.items()
             if value
         ],

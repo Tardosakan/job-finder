@@ -2903,6 +2903,11 @@
           "value": {
             "type": "string",
             "title": "Value"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
           }
         },
         "type": "object",
@@ -3900,6 +3905,63 @@
               }
             ],
             "title": "Apply Sign Off"
+          },
+          "apply_salary_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "suggest",
+                  "fixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Salary Mode"
+          },
+          "apply_start_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "now",
+                  "notice",
+                  "date",
+                  "text"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Start Mode"
+          },
+          "apply_start_weeks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 26.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Start Weeks"
+          },
+          "apply_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Start Date"
           }
         },
         "type": "object",
@@ -3944,6 +4006,43 @@
             "type": "string",
             "title": "Apply Sign Off",
             "default": ""
+          },
+          "apply_salary_mode": {
+            "type": "string",
+            "enum": [
+              "suggest",
+              "fixed"
+            ],
+            "title": "Apply Salary Mode",
+            "default": "suggest"
+          },
+          "apply_start_mode": {
+            "type": "string",
+            "enum": [
+              "now",
+              "notice",
+              "date",
+              "text"
+            ],
+            "title": "Apply Start Mode",
+            "default": "text"
+          },
+          "apply_start_weeks": {
+            "type": "integer",
+            "title": "Apply Start Weeks",
+            "default": 2
+          },
+          "apply_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Start Date"
           }
         },
         "type": "object",

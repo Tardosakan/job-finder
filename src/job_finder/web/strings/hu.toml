@@ -44,6 +44,16 @@ cards = "Kártyák"
 list = "Lista"
 
 [me]
+apply_salary_suggest = "Állásonként javasolt"
+apply_salary_fixed = "Mindig a saját összegem"
+apply_salary_sub = "Állásonként: a hirdetés sávjának felső része, vagy a legtöbb hasonló hirdetésnél magasabb. Kevés adatnál a saját összeged."
+apply_start_now = "Azonnal"
+apply_start_notice = "Felmondási idő"
+apply_start_date = "Egy naptól"
+apply_start_text = "Saját szöveg"
+apply_start_weeks = "Felmondási idő (hét)"
+apply_start_on = "Első nap"
+apply_start_sub = "Állásonként kiszámolva, a hirdetés nyelvén, a valódi dátummal."
 apply_details = "Jelentkezési adatok"
 apply_details_sub = "Egyszer írod be; a Jelentkezés másolásra készen mutatja az űrlapokhoz."
 apply_salary = "Bérigény"
@@ -607,6 +617,8 @@ one = "{n} vár döntésre"
 other = "{n} vár döntésre"
 
 [apply]
+salary_from_range = "A hirdetés saját sávjának felső része"
+salary_from_similar = "{n} hasonló hirdetés többségénél magasabb (felső negyed)"
 button = "Jelentkezés"
 title = "Jelentkezés"
 how = "Hogyan jelentkezel"
@@ -630,6 +642,7 @@ mark_applied = "Igen, jelentkeztem"
 details_missing = "Add meg a Beállításokban a bérigényed és a kezdés idejét: az űrlapok kérik."
 
 [apply.field]
+start_date = "Kezdés dátuma"
 name = "Név"
 email = "E-mail"
 phone = "Telefon"

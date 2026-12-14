@@ -35,9 +35,25 @@
   <p class="jf-item__sub">{{ t("me.apply_details_sub") }}</p>
   {# Saved on the server (profiles.apply_*): the phone's Apply shows the same. #}
   <form data-apply-details>
+    <p class="cv-field__label">{{ t("me.apply_salary") }}</p>
+    <div class="jf-switch" role="group" aria-label="{{ t("me.apply_salary") }}">
+      {% for mode, label in (("suggest", t("me.apply_salary_suggest")), ("fixed", t("me.apply_salary_fixed"))) %}<button type="button" data-salary-mode="{{ mode }}" aria-pressed="{{ "true" if mode == apply.salary_mode else "false" }}">{{ label }}</button>{% endfor %}
+    </div>
+    <p class="jf-item__sub">{{ t("me.apply_salary_sub") }}</p>
+    <input type="hidden" name="apply_salary_mode" value="{{ apply.salary_mode }}">
     <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_salary") }}</span>
       <input type="text" name="apply_salary" value="{{ apply.salary }}" maxlength="{{ apply_limit }}"></label>
-    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_start") }}</span>
+    <p class="cv-field__label">{{ t("me.apply_start") }}</p>
+    <div class="jf-switch" role="group" aria-label="{{ t("me.apply_start") }}">
+      {% for mode, label in (("now", t("me.apply_start_now")), ("notice", t("me.apply_start_notice")), ("date", t("me.apply_start_date")), ("text", t("me.apply_start_text"))) %}<button type="button" data-start-mode="{{ mode }}" aria-pressed="{{ "true" if mode == apply.start_mode else "false" }}">{{ label }}</button>{% endfor %}
+    </div>
+    <p class="jf-item__sub">{{ t("me.apply_start_sub") }}</p>
+    <input type="hidden" name="apply_start_mode" value="{{ apply.start_mode }}">
+    <label class="cv-field" data-start-for="notice"{% if apply.start_mode != "notice" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start_weeks") }}</span>
+      <input type="number" name="apply_start_weeks" value="{{ apply.start_weeks }}" min="0" max="{{ max_notice_weeks }}"></label>
+    <label class="cv-field" data-start-for="date"{% if apply.start_mode != "date" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start_on") }}</span>
+      <input type="date" name="apply_start_date" value="{{ apply.start_date or "" }}"></label>
+    <label class="cv-field" data-start-for="text"{% if apply.start_mode != "text" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start") }}</span>
       <input type="text" name="apply_start" value="{{ apply.start }}" maxlength="{{ apply_limit }}"></label>
     <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_sign_off") }}</span>
       <input type="text" name="apply_sign_off" value="{{ apply.sign_off }}" maxlength="{{ apply_limit }}"></label>

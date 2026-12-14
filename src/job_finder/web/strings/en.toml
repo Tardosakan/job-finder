@@ -42,6 +42,16 @@ cards = "Cards"
 list = "List"
 
 [me]
+apply_salary_suggest = "Suggest per job"
+apply_salary_fixed = "Always my figure"
+apply_salary_sub = "Per job: near the top of the ad's own range, or above most similar ads. Your figure is used when there is too little data."
+apply_start_now = "Now"
+apply_start_notice = "Notice"
+apply_start_date = "From a date"
+apply_start_text = "My own words"
+apply_start_weeks = "Weeks of notice"
+apply_start_on = "First day"
+apply_start_sub = "Worked out per job, in the ad's language, with the real date."
 apply_details = "Apply details"
 apply_details_sub = "Typed once; Apply shows them ready to copy into forms."
 apply_salary = "Expected salary"
@@ -605,6 +615,8 @@ one = "{n} to decide"
 other = "{n} to decide"
 
 [apply]
+salary_from_range = "Near the top of this ad's own range"
+salary_from_similar = "Above most of {n} similar ads (top quarter)"
 button = "Apply"
 title = "Apply"
 how = "How to apply"
@@ -628,6 +640,7 @@ mark_applied = "Yes, mark applied"
 details_missing = "Add your expected salary and start date in Settings: forms ask for them."
 
 [apply.field]
+start_date = "Start date"
 name = "Name"
 email = "Email"
 phone = "Phone"
