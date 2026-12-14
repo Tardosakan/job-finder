@@ -226,3 +226,11 @@ def test_far_similar_ads_win():
 def test_stated_pay_ignores_ksh():
     ask = salary_ask(Pay(500_000, 600_000, "month"), [], ksh=921_073)
     assert ask is not None and ask.basis == "range"
+
+
+def test_under_30_ends_on_the_30th_birthday():
+    from job_finder.apply_values import under_30
+
+    birth = date(1996, 12, 15)
+    assert under_30(birth, date(2026, 12, 14))
+    assert not under_30(birth, date(2026, 12, 15))

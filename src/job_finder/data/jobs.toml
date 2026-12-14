@@ -45,7 +45,7 @@ job = [
 { id = "web-developer", field = "it", hu = "webfejlesztő", en = "web developer", also = ["WordPress fejlesztő", "webprogramozó"], feor = "2143" },
 { id = "it-architect", field = "it", hu = "IT architekt", en = "IT architect", also = ["solution architect", "szoftver architekt"] },
 { id = "it-manager", field = "it", hu = "informatikai vezető", en = "IT manager", also = ["IT vezető", "IT csoportvezető"], feor = "1322" },
-{ id = "field-service-technician", field = "it", hu = "szervizmérnök", en = "field service engineer", also = ["szerviztechnikus", "helyszíni technikus"] },
+{ id = "field-service-technician", field = "it", hu = "szervizmérnök", en = "field service engineer", also = ["szerviztechnikus", "helyszíni technikus", "szervizes"], feor = "7342" },
 { id = "telecom-technician", field = "it", hu = "távközlési technikus", en = "telecommunications technician", also = ["hálózatszerelő", "optikai hálózatszerelő"], feor = "3146" },
 
 # --- Office and administration --------------------------------------------------------

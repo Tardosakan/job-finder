@@ -15,7 +15,7 @@ from job_finder.db import open_db
 from job_finder.db.accounts import ApplyDetails, add_account
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import save_extraction
-from job_finder.jobs import job_name, load_jobs
+from job_finder.jobs import load_jobs
 from job_finder.ksh import KshFigure
 from job_finder.sources.base import AdDetail
 from job_finder.web.app import create_app
@@ -26,7 +26,7 @@ from job_finder.web.apply import (
     similar_pay,
     worked_out,
 )
-from job_finder.web.strings import current_language, t
+from job_finder.web.strings import t
 
 
 @pytest.fixture
@@ -209,7 +209,7 @@ def test_salary_suggested_from_similar_ads(client, db_path):
 
     # P75 480 000, far under 85 % of KSH (796 935): the found ads win; no ad: account
     assert salary["value"] == "HUF 480,000 gross per month"
-    assert salary["note"] == t("apply.salary_similar_less", n=6)
+    assert salary["note"] == t("apply.salary_similar_less")
 
 
 def test_salary_from_the_ads_own_range_and_the_fixed_mode(client, db_path):
@@ -347,17 +347,12 @@ def test_far_found_ads_beat_ksh(client, db_path):
         )
     salary = _fields(client, decision)["salary"]
     assert salary["value"] == "HUF 450,000 gross per month"
-    assert salary["note"] == t("apply.salary_similar_less", n=6)
+    assert salary["note"] == t("apply.salary_similar_less")
 
 
 def _ksh_line() -> str:
-    return t(
-        "apply.salary_ksh_line_young",
-        year=2025,
-        job=job_name(load_jobs()["system-administrator"], current_language()),
-        monthly="937 570",
-        under_30="711 002",
-    )
+    # no birth date in the test's CV: the all-ages 937 570, standard rule → 620 000
+    return t("apply.salary_ksh_line", amount="620 000 Ft")
 
 
 def test_far_higher_found_ads_say_more(client, db_path):
@@ -373,7 +368,7 @@ def test_far_higher_found_ads_say_more(client, db_path):
         )
     salary = _fields(client, decision)["salary"]
     assert salary["value"] == "HUF 1,000,000 gross per month"
-    assert salary["note"] == t("apply.salary_similar_more", n=6)
+    assert salary["note"] == t("apply.salary_similar_more")
     assert salary["headline"] == t("apply.salary_net", amount="670 000 Ft")
     assert salary["reference"] == _ksh_line()
 
@@ -383,11 +378,39 @@ def test_no_list_job_no_reference():
     assert worked.salary_reference == ""
 
 
+TODAY = date(2026, 12, 14)
+SYSADMIN = KshFigure("2152", "Rendszergazda", 937_570, 2025, under_30=711_002)
+
+
+def test_the_reference_is_the_net_for_the_age_group():
+    # 24: the under-30 figure, no SZJA under 715 765 → 579 467 → 580 000
+    young = t("apply.salary_ksh_line", amount="580 000 Ft")
+    assert ksh_line(SYSADMIN, date(2002, 10, 28), TODAY) == young
+    # 36, or no birth date: the all-ages figure, standard rule → 620 000
+    older = t("apply.salary_ksh_line", amount="620 000 Ft")
+    assert ksh_line(SYSADMIN, date(1990, 5, 1), TODAY) == older
+    assert ksh_line(SYSADMIN, None, TODAY) == older
+
+
 def test_the_reference_without_an_under_30_figure():
     figure = KshFigure("9999", "Valami", 948_596, 2025)  # no under-30 cell
-    assert ksh_line(figure, "valami") == t(
-        "apply.salary_ksh_line", year=2025, job="valami", monthly="948 596"
+    # young: the all-ages figure with the under-25 rule → 738 181 → 740 000
+    assert ksh_line(figure, date(2002, 10, 28), TODAY) == t(
+        "apply.salary_ksh_line", amount="740 000 Ft"
     )
+
+
+def test_no_estimate_says_it_is_your_own_figure():
+    worked = _worked("800000", mode="suggest", birth=date(2002, 10, 28))
+    assert worked.salary_note == t("apply.salary_from_own")
+    assert _worked("800000").salary_note == ""  # fixed: you chose it
+
+
+def test_service_titles_find_a_list_job_with_a_code():
+    jobs = load_jobs()
+    for title in ("Szerviztechnikus / szerelő", "Online pénztárgép szervizes"):
+        assert list_job_for([], title) == jobs["field-service-technician"], title
+    assert jobs["field-service-technician"].feor == "7342"
 
 
 def test_the_page_shows_the_net_big_and_the_reference(client, db_path):
@@ -398,7 +421,10 @@ def test_the_page_shows_the_net_big_and_the_reference(client, db_path):
     )
     headline = page.select_one(".apply-field__headline")
     assert headline is not None and "Ft" in headline.text
-    assert page.select_one(".apply-field__value--small") is not None
+    # only the net shows; Copy still copies the gross
+    shown = [p.text for p in page.select(".apply-field__value")]
+    assert "HUF 800,000 gross per month" not in shown
+    assert page.select_one('[data-copy="HUF 800,000 gross per month"]') is not None
     assert _ksh_line() in page.text
 
 

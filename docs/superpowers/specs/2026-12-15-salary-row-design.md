@@ -36,3 +36,16 @@ big/small layout); the app computing them (duplicates the tax logic).
 **Non-goals:** other answers' layout; changing what Copy copies.
 
 **Left to the builder:** sizes/styles within the existing type scale; field names.
+
+## Revision (2026-12-15, after the preview)
+
+Preview: claude.ai artifact "Expected salary row preview". The author asked for:
+
+- **Only the net shows** (big). The gross is not shown; Copy still copies it.
+- **Short notes:** Bérek általában magasabbak / alacsonyabbak · Pályakezdő becslés ·
+  A hirdetés bére · Hasonló hirdetések alapján · new: **A saját összeged** (suggest mode
+  with no estimate: the Settings figure). No ad counts.
+- **The KSH line is one line for the person's age:** `KSH átlag: ≈ 580 000 Ft nettó`:
+  the under-30 figure when under 30 and KSH gives one, else all ages; as net, worked out
+  like the headline (age rule included). No year, no job name, no bracket.
+- Field service technician (szerviztechnikus, now also "szervizes") gets FEOR 7342.

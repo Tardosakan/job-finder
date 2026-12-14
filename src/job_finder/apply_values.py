@@ -156,6 +156,12 @@ def under_25(birth: date, today: date) -> bool:
     return (today.year, today.month) <= (birth.year + 25, birth.month)
 
 
+def under_30(birth: date, today: date) -> bool:
+    """Under 30 on `today` (KSH's age group "30 év alatt")."""
+    birthday_to_come = (today.month, today.day) < (birth.month, birth.day)
+    return today.year - birth.year - birthday_to_come < 30
+
+
 def net_monthly(gross: int, birth: date | None, today: date) -> int:
     """The monthly net pay for a monthly gross, rounded to the nearest 10 000 Ft.
 

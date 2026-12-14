@@ -24,3 +24,4 @@ year = 2025
 "3142" = { name = "Informatikai és kommunikációs rendszerek felhasználóit támogató technikus", monthly = 951276, under_30 = 798207 }
 "3146" = { name = "Telekommunikációs technikus", monthly = 855180, under_30 = 696217 }
 "7341" = { name = "Villamos gépek és készülékek műszerésze, javítója", monthly = 736032, under_30 = 697824 }
+"7342" = { name = "Informatikai és telekommunikációs berendezések műszerésze, javítója", monthly = 605556, under_30 = 554094 }

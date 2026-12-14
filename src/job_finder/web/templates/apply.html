@@ -44,7 +44,7 @@
       <div class="jf-row__body">
         <p class="jf-row__meta">{{ field.label }}</p>
         {% if field.headline %}<p class="apply-field__headline">{{ field.headline }}</p>{% endif %}
-        <p class="apply-field__value{% if field.headline %} apply-field__value--small{% endif %}">{{ field.value }}</p>
+        {% if not field.headline %}<p class="apply-field__value">{{ field.value }}</p>{% endif %}
         {% if field.note %}<p class="jf-item__sub">{{ field.note }}</p>{% endif %}
         {% if field.reference %}<p class="jf-item__sub">{{ field.reference }}</p>{% endif %}
       </div>

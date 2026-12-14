@@ -23,6 +23,7 @@ from job_finder.apply_values import (
     start_day,
     start_text,
     typed_monthly,
+    under_30,
 )
 from job_finder.cv.model import Contact
 from job_finder.db.accounts import ApplyDetails
@@ -30,14 +31,13 @@ from job_finder.db.tailored import StoredTailored
 from job_finder.extract.facts import Facts
 from job_finder.jobs import (
     JobEntry,
-    job_name,
     jobs_in,
     load_jobs,
     match_words,
     matches,
 )
 from job_finder.ksh import KshFigure, ksh_figure
-from job_finder.web.strings import current_language, t
+from job_finder.web.strings import t
 from job_finder.web.tailored import pdf_filename
 
 
@@ -145,21 +145,14 @@ def _ft(value: int) -> str:
     return f"{value:,}".replace(",", " ")
 
 
-def ksh_line(figure: KshFigure, job: str) -> str:
-    """The KSH reference: "KSH 2025, rendszergazda: 937 570 Ft (30 év alatt: …)"."""
-    if figure.under_30 is None:
-        return t(
-            "apply.salary_ksh_line",
-            year=figure.year,
-            job=job,
-            monthly=_ft(figure.monthly),
-        )
+def ksh_line(figure: KshFigure, birth: date | None, today: date) -> str:
+    """The KSH reference as the net for the person's age group: "KSH átlag: ≈ 580 000
+    Ft nettó" (under 30: the under-30 figure when KSH gives one; else all ages)."""
+    gross = figure.monthly
+    if birth is not None and under_30(birth, today) and figure.under_30 is not None:
+        gross = figure.under_30
     return t(
-        "apply.salary_ksh_line_young",
-        year=figure.year,
-        job=job,
-        monthly=_ft(figure.monthly),
-        under_30=_ft(figure.under_30),
+        "apply.salary_ksh_line", amount=f"{_ft(net_monthly(gross, birth, today))} Ft"
     )
 
 
@@ -198,11 +191,13 @@ def worked_out(
             elif ask.basis == "ksh":
                 note = t("apply.salary_from_ksh")
             elif ksh is not None and ask.monthly > ksh.monthly:
-                note = t("apply.salary_similar_more", n=ask.similar)
+                note = t("apply.salary_similar_more")
             elif ksh is not None and ask.monthly < KSH_SHARE * ksh.monthly:
-                note = t("apply.salary_similar_less", n=ask.similar)
+                note = t("apply.salary_similar_less")
             else:
-                note = t("apply.salary_from_similar", n=ask.similar)
+                note = t("apply.salary_from_similar")
+        elif gross is not None:
+            note = t("apply.salary_from_own")  # no estimate: the Settings figure
     net = ""
     if gross is not None:
         salary = salary_text(gross, language)
@@ -210,7 +205,7 @@ def worked_out(
         net = t("apply.salary_net", amount=amount)
     reference = ""
     if job is not None and ksh is not None:
-        reference = ksh_line(ksh, job_name(job, current_language()))
+        reference = ksh_line(ksh, birth, today)
     day = start_day(
         details.start_mode,
         today=today,
