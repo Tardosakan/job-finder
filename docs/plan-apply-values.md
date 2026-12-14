@@ -23,6 +23,8 @@ instead of typed once: the expected salary and the earliest start. No AI, no cos
 - **Rounded up** to 10 000 Ft, written in the job's language: `750 000 Ft bruttó/hó` /
   `HUF 750,000 gross per month`. A note says where it came from.
 - **Too little data**, or "Always my figure": the figure typed in Settings.
+- **An ad without pay:** similar ads are the same job of the built-in list; few or close
+  ones give 85 % of the KSH average for its FEOR code: `docs/plan-pay-estimate.md`.
 - **The net** per month follows in the note, by age (under-25 SZJA rule); a typed
   number is formatted like an ask: `docs/plan-net-salary.md`.
 - **Limits:** many Hungarian ads state no pay, so rare roles fall back to the typed

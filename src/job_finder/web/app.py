@@ -169,6 +169,7 @@ from job_finder.web.apply import (
     ApplyKitOut,
     RouteIn,
     kit_out,
+    list_job_for,
     route_of,
     similar_pay,
     worked_out,
@@ -733,9 +734,13 @@ def create_app(settings: Settings) -> FastAPI:
         today = datetime.now().astimezone().date()
         facts = latest_facts(conn, row["posting_id"])
         similar: list[Pay] = []
+        job = None
         if facts is not None and details.salary_mode == "suggest":
+            job = list_job_for(
+                picked_jobs(conn, profile_id), row["title"] or "", facts.job_type
+            )
             recent = pay_facts(conn, since=(today - SIMILAR_WINDOW).isoformat())
-            similar = similar_pay(recent, row["posting_id"], facts)
+            similar = similar_pay(recent, row["posting_id"], facts, job)
         return kit_out(
             row,
             ad_text=ad_text,
@@ -753,6 +758,7 @@ def create_app(settings: Settings) -> FastAPI:
                     if contact and contact.birth_date
                     else None
                 ),
+                job=job,
             ),
         )
 

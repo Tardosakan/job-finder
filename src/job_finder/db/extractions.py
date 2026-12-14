@@ -152,9 +152,9 @@ def other_failures(conn: sqlite3.Connection, *, day: str) -> int:
 
 def pay_facts(
     conn: sqlite3.Connection, *, since: str
-) -> list[tuple[int, str | None, str, Pay]]:
+) -> list[tuple[int, str | None, str, str, Pay]]:
     """Every found ad first seen on or after `since` (ISO date) whose newest facts state
-    pay: (posting id, role family, job type, its pay). Duplicates and jobs added by
+    pay: (posting id, role family, job type, title, its pay). Duplicates and jobs added by
     hand are left out. For the expected-salary suggestion (apply_values.py)."""
     rows = conn.execute(
         "SELECT p.id, json_extract(e.facts, '$.role_family'),"
@@ -162,7 +162,7 @@ def pay_facts(
         " json_extract(e.facts, '$.salary_min_huf'),"
         " json_extract(e.facts, '$.salary_max_huf'),"
         " json_extract(e.facts, '$.salary_period'),"
-        " json_extract(e.facts, '$.weekly_hours')"
+        " json_extract(e.facts, '$.weekly_hours'), p.title"
         " FROM extractions e JOIN postings p ON p.id = e.posting_id"
         " WHERE e.id IN (SELECT max(id) FROM extractions WHERE status = 'ok'"
         "  GROUP BY posting_id)"
@@ -171,6 +171,12 @@ def pay_facts(
         (since,),
     ).fetchall()
     return [
-        (row[0], row[1], row[2] or "", Pay(row[3], row[4], row[5], row[6]))
+        (
+            row[0],
+            row[1],
+            row[2] or "",
+            row[7] or "",
+            Pay(row[3], row[4], row[5], row[6]),
+        )
         for row in rows
     ]

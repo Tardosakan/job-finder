@@ -27,7 +27,9 @@ from job_finder.cv.model import Contact
 from job_finder.db.accounts import ApplyDetails
 from job_finder.db.tailored import StoredTailored
 from job_finder.extract.facts import Facts
-from job_finder.web.strings import t
+from job_finder.jobs import JobEntry, job_name, jobs_in, load_jobs, matches
+from job_finder.ksh import ksh_figure
+from job_finder.web.strings import current_language, t
 from job_finder.web.tailored import pdf_filename
 
 
@@ -91,18 +93,38 @@ class Worked:
     start_date: str = ""
 
 
+def list_job_for(picked: Sequence[str], *texts: str) -> JobEntry | None:
+    """The job of the built-in list that an ad is (its title, the AI's job title): the
+    first match among the account's picked jobs, else the first in the list's order."""
+    for ids in (picked, tuple(load_jobs())):
+        found = jobs_in(ids, *texts)
+        if found:
+            return found[0]
+    return None
+
+
 def similar_pay(
-    rows: Sequence[tuple[int, str | None, str, Pay]], posting_id: int, facts: Facts
+    rows: Sequence[tuple[int, str | None, str, str, Pay]],
+    posting_id: int,
+    facts: Facts,
+    job: JobEntry | None = None,
 ) -> list[Pay]:
-    """The pay of ads like this one: the same role family when the AI gave one (not
-    "other"), else the same job type; never the ad itself."""
+    """The pay of ads like this one, never the ad itself: with a list job, the ads that
+    are that job (title or job type); else the same role family when the AI gave one
+    (not "other"), else the same job type."""
     family = facts.role_family if facts.role_family not in (None, "other") else None
     job_type = facts.job_type.casefold()
     return [
         pay
-        for pid, row_family, row_type, pay in rows
+        for pid, row_family, row_type, title, pay in rows
         if pid != posting_id
-        and (row_family == family if family else row_type.casefold() == job_type)
+        and (
+            matches(job, title, row_type)
+            if job is not None
+            else row_family == family
+            if family
+            else row_type.casefold() == job_type
+        )
     ]
 
 
@@ -114,6 +136,7 @@ def worked_out(
     language: CvLanguage,
     today: date,
     birth: date | None = None,
+    job: JobEntry | None = None,
 ) -> Worked:
     """The expected salary and the earliest start for one job; the salary's note ends
     with the net per month for the person's age (birth: from the CV, None: unknown)."""
@@ -128,14 +151,17 @@ def worked_out(
                 facts.salary_period,
                 facts.weekly_hours,
             )
-        ask = salary_ask(own, similar)
+        ksh = ksh_figure(job.feor) if job is not None else None
+        ask = salary_ask(own, similar, ksh.monthly if ksh else None)
         if ask is not None:
             gross = ask.monthly
-            note = (
-                t("apply.salary_from_range")
-                if ask.basis == "range"
-                else t("apply.salary_from_similar", n=ask.similar)
-            )
+            if ask.basis == "range":
+                note = t("apply.salary_from_range")
+            elif ask.basis == "ksh" and job is not None and ksh is not None:
+                name = job_name(job, current_language())
+                note = t("apply.salary_from_ksh", job=name, year=ksh.year)
+            else:
+                note = t("apply.salary_from_similar", n=ask.similar)
     if gross is not None:
         salary = salary_text(gross, language)
         net = f"{net_monthly(gross, birth, today):,} Ft".replace(",", " ")

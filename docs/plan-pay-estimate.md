@@ -161,4 +161,15 @@ def test_stated_pay_ignores_ksh():
 
 ## Codes for the author's check
 
-(Filled in by Task 1, Step 1.)
+From KSH STADAT 20.1.1.52 (2025, all ages): rendszergazda, Linux engineer 2152
+(937 570); IT support, helpdesk, application support 3142 (951 276); IT technician 3141
+(895 645); network engineer 2153 (1 175 867); software, backend, full stack, embedded,
+game developers 2142 (1 364 606); Java, Python, .NET, PHP, JavaScript, mobile developers
+2144 (1 093 150); frontend, web developers 2143 (1 102 824); DBA 2151 (1 229 809);
+business analyst (IT) 2141 (1 355 026); IT manager 1322 (1 991 839); telecom technician
+3146 (855 180); accountant 2513 (906 836). **No code** (no FEOR row fits well): security
+analyst/engineer, tester, data roles, cloud, DevOps, IT project manager, SAP, UX, IT
+architect, the author's GRC, operations and service-technician picks.
+
+The table also has an under-30 column (stored as `under_30`, not used): for
+rendszergazda 711 002 (76 % of the average), IT support 798 207 (84 %).

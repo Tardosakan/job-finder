@@ -10,15 +10,16 @@ from fastapi.testclient import TestClient
 from test_tailored_web import NOW, OTHER, _db, _master, _stored, _swipe
 from test_web import JSON, ME, make_db, web_settings
 
-from job_finder.apply_values import SalaryMode
+from job_finder.apply_values import Pay, SalaryMode
 from job_finder.db import open_db
 from job_finder.db.accounts import ApplyDetails, add_account
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import save_extraction
+from job_finder.jobs import job_name, load_jobs
 from job_finder.sources.base import AdDetail
 from job_finder.web.app import create_app
-from job_finder.web.apply import Worked, worked_out
-from job_finder.web.strings import t
+from job_finder.web.apply import Worked, list_job_for, similar_pay, worked_out
+from job_finder.web.strings import current_language, t
 
 
 @pytest.fixture
@@ -167,12 +168,13 @@ def test_to_apply_tab_is_the_apply_queue(client, db_path):
 
 def _facts(db_path, posting_id: int, **overrides) -> None:
     conn = _db(db_path)
+    overrides.setdefault("job_type", "Rendszergazda")
     save_extraction(
         conn,
         posting_id,
         model="m",
         prompt_version="v",
-        facts=ai_facts(job_type="Rendszergazda", **overrides),
+        facts=ai_facts(**overrides),
         error=None,
         created_at=NOW,
     )
@@ -187,7 +189,7 @@ def _fields(client, decision: int) -> dict[str, dict]:
 def test_salary_suggested_from_similar_ads(client, db_path):
     decision = _swipe(client, 1)
     _facts(db_path, 1)  # this ad states no pay
-    for n, pay in zip(range(2, 8), (400, 500, 600, 700, 800, 900), strict=True):
+    for n, pay in zip(range(2, 8), (400, 420, 440, 460, 480, 500), strict=True):
         _facts(
             db_path,
             n,
@@ -198,7 +200,8 @@ def test_salary_suggested_from_similar_ads(client, db_path):
 
     salary = _fields(client, decision)["salary"]
 
-    assert salary["value"] == "HUF 800,000 gross per month"  # no ad text: account
+    # P75 480 000, far under 85 % of KSH (796 935): the found ads win; no ad: account
+    assert salary["value"] == "HUF 480,000 gross per month"
     assert "6" in salary["note"]
 
 
@@ -283,3 +286,55 @@ def test_start_notice_weeks_are_checked(client):
     assert bad.status_code == 422
     bad = client.post("/api/settings", json={"apply_start_mode": "soon"}, headers=JSON)
     assert bad.status_code == 422
+
+
+# ---- KSH baseline by list job (docs/plan-pay-estimate.md) -------------------------
+
+
+def test_list_job_prefers_the_account_s_picks():
+    jobs = load_jobs()
+    text = "IT support és rendszergazda"
+    assert list_job_for(["it-support"], text) == jobs["it-support"]
+    assert list_job_for([], text) == jobs["system-administrator"]  # list order
+    assert list_job_for([], "Zzyx munkakör") is None
+
+
+def test_similar_pay_by_list_job():
+    job = load_jobs()["system-administrator"]
+    rows = [
+        (2, None, "Rendszergazda", "", Pay(500_000, 500_000, "month")),
+        (3, None, "Könyvelő", "", Pay(900_000, 900_000, "month")),
+        (4, None, "", "Junior rendszergazdát keresünk", Pay(600_000, None, "month")),
+    ]
+    found = similar_pay(rows, 1, ai_facts(job_type="Rendszergazda"), job)
+    assert [p.low for p in found] == [500_000, 600_000]
+
+
+def test_ksh_ask_for_an_ad_without_pay(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(db_path, 1)  # "Rendszergazda": list job 2152, no pay, no similar ads
+    salary = _fields(client, decision)["salary"]
+    # 85 % of 937 570 = 796 934.5 → 800 000; no ad text: account language
+    assert salary["value"] == "HUF 800,000 gross per month"
+    expected = t(
+        "apply.salary_from_ksh",
+        job=job_name(load_jobs()["system-administrator"], current_language()),
+        year=2025,
+    )
+    assert salary["note"].startswith(expected)
+
+
+def test_far_found_ads_beat_ksh(client, db_path):
+    decision = _swipe(client, 1)
+    _facts(db_path, 1)
+    for n in range(2, 8):
+        _facts(
+            db_path,
+            n,
+            salary_min_huf=450_000,
+            salary_max_huf=450_000,
+            salary_period="month",
+        )
+    salary = _fields(client, decision)["salary"]
+    assert salary["value"] == "HUF 450,000 gross per month"
+    assert "6" in salary["note"]
