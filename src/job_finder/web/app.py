@@ -748,6 +748,11 @@ def create_app(settings: Settings) -> FastAPI:
                 similar=similar,
                 language=language,
                 today=today,
+                birth=(
+                    date.fromisoformat(contact.birth_date)
+                    if contact and contact.birth_date
+                    else None
+                ),
             ),
         )
 

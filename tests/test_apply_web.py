@@ -1,5 +1,6 @@
 """One-tap apply on the server: the kit, the route, the apply details, the web page."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -9,12 +10,15 @@ from fastapi.testclient import TestClient
 from test_tailored_web import NOW, OTHER, _db, _master, _stored, _swipe
 from test_web import JSON, ME, make_db, web_settings
 
+from job_finder.apply_values import SalaryMode
 from job_finder.db import open_db
-from job_finder.db.accounts import add_account
+from job_finder.db.accounts import ApplyDetails, add_account
 from job_finder.db.details import save_detail
 from job_finder.db.extractions import save_extraction
 from job_finder.sources.base import AdDetail
 from job_finder.web.app import create_app
+from job_finder.web.apply import Worked, worked_out
+from job_finder.web.strings import t
 
 
 @pytest.fixture
@@ -108,7 +112,11 @@ def test_apply_details_are_saved_and_fill_the_kit(client, db_path):
     assert saved["apply_sign_off"] == ""
 
     fields = {f["key"]: f["value"] for f in _kit(client, decision).json()["fields"]}
-    assert (fields["salary"], fields["start"]) == ("650 000 Ft", "2 hét")
+    # a typed number is formatted like an ask (docs/plan-net-salary.md); no ad: account
+    assert (fields["salary"], fields["start"]) == (
+        "HUF 650,000 gross per month",
+        "2 hét",
+    )
 
 
 def test_apply_details_have_a_length_limit(client):
@@ -212,7 +220,49 @@ def test_salary_from_the_ads_own_range_and_the_fixed_mode(client, db_path):
         headers=JSON,
     )
     salary = _fields(client, decision)["salary"]
-    assert (salary["value"], salary["note"]) == ("700 000 Ft", "")
+    # no birth date in the test's CV: the standard rule, 465 500 → 470 000
+    assert salary["value"] == "700 000 Ft bruttó/hó"
+    assert salary["note"] == t("apply.salary_net", amount="470 000 Ft")
+
+
+# ---- The net next to it (docs/plan-net-salary.md) ---------------------------------
+
+
+def _worked(salary: str, mode: SalaryMode = "fixed", **kwargs) -> Worked:
+    return worked_out(
+        ApplyDetails(salary=salary, salary_mode=mode),
+        facts=kwargs.pop("facts", None),
+        similar=[],
+        language="hu",
+        today=date(2026, 12, 14),
+        **kwargs,
+    )
+
+
+def test_net_follows_the_birth_date():
+    worked = _worked("800000", birth=date(2002, 10, 28))
+    assert worked.salary == "800 000 Ft bruttó/hó"
+    assert worked.salary_note == t("apply.salary_net", amount="640 000 Ft")
+    assert _worked("800000").salary_note == t("apply.salary_net", amount="530 000 Ft")
+
+
+def test_typed_words_get_no_net():
+    worked = _worked("megegyezés szerint", birth=date(2002, 10, 28))
+    assert (worked.salary, worked.salary_note) == ("megegyezés szerint", "")
+    assert (_worked("").salary, _worked("").salary_note) == ("", "")
+
+
+def test_net_joins_the_existing_note():
+    facts = ai_facts(
+        job_type="Rendszergazda",
+        salary_min_huf=500_000,
+        salary_max_huf=600_000,
+        salary_period="month",
+    )
+    worked = _worked("", mode="suggest", facts=facts)
+    assert worked.salary == "580 000 Ft bruttó/hó"
+    net = t("apply.salary_net", amount="390 000 Ft")  # 385 700
+    assert worked.salary_note == f"{t('apply.salary_from_range')} · {net}"
 
 
 def test_start_now_gives_the_next_working_day(client, db_path):

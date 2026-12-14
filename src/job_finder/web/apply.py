@@ -15,11 +15,13 @@ from job_finder.apply import Route, apply_email, apply_route, email_draft
 from job_finder.apply_values import (
     CvLanguage,
     Pay,
+    net_monthly,
     salary_ask,
     salary_text,
     start_date_text,
     start_day,
     start_text,
+    typed_monthly,
 )
 from job_finder.cv.model import Contact
 from job_finder.db.accounts import ApplyDetails
@@ -111,9 +113,12 @@ def worked_out(
     similar: Sequence[Pay],
     language: CvLanguage,
     today: date,
+    birth: date | None = None,
 ) -> Worked:
-    """The expected salary and the earliest start for one job."""
+    """The expected salary and the earliest start for one job; the salary's note ends
+    with the net per month for the person's age (birth: from the CV, None: unknown)."""
     salary, note = details.salary, ""
+    gross = typed_monthly(details.salary)
     if details.salary_mode == "suggest":
         own = None
         if facts is not None:
@@ -125,12 +130,16 @@ def worked_out(
             )
         ask = salary_ask(own, similar)
         if ask is not None:
-            salary = salary_text(ask.monthly, language)
+            gross = ask.monthly
             note = (
                 t("apply.salary_from_range")
                 if ask.basis == "range"
                 else t("apply.salary_from_similar", n=ask.similar)
             )
+    if gross is not None:
+        salary = salary_text(gross, language)
+        net = f"{net_monthly(gross, birth, today):,} Ft".replace(",", " ")
+        note = " · ".join(filter(None, (note, t("apply.salary_net", amount=net))))
     day = start_day(
         details.start_mode,
         today=today,

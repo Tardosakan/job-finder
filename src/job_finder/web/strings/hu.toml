@@ -622,6 +622,7 @@ other = "{n} vár döntésre"
 [apply]
 salary_from_range = "A hirdetés saját sávjának felső része"
 salary_from_similar = "{n} hasonló hirdetés többségénél magasabb (felső negyed)"
+salary_net = "≈ {amount} nettó/hó"
 button = "Jelentkezés"
 title = "Jelentkezés"
 how = "Hogyan jelentkezel"

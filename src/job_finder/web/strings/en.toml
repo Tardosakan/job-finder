@@ -620,6 +620,7 @@ other = "{n} to decide"
 [apply]
 salary_from_range = "Near the top of this ad's own range"
 salary_from_similar = "Above most of {n} similar ads (top quarter)"
+salary_net = "≈ {amount} net per month"
 button = "Apply"
 title = "Apply"
 how = "How to apply"
