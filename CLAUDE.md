@@ -29,7 +29,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   an "ATS match" line per CV (the ad's required skills found/missing).
 - **Not yet checked on the phone:** Feed order with the push-down; salary notes on real
   jobs; a CV approved by itself.
-- **Graph:** to update with `/graphify . --update` after this note.
+- **Graph current:** `/graphify . --update` at `3df4426` (6,249 nodes, 348 groups); top
+  bridge still `create_app()` (303 edges; see "Some day").
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
 - **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
   notifications (roadmap §8 item 10), more sources (item 11). Mine, no code: results in
