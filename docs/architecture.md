@@ -140,6 +140,13 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   it never imports `cv.ai` or `cv.render`.
   9d: Me → CV → Photo (`photo.js` crops the centre to a 600 × 600 JPEG in the browser;
   `POST /api/me/photo` as base64 JSON, `/api/me/photo/remove`, `GET /me/photo`).
+- `apply.py` + `web/apply.py` (one-tap apply, `docs/plan-one-tap-apply.md`) — each like's
+  route (`apply_route()`: a hand pick, else an apply email found in the ad text by
+  `apply_email()`, else a profession.hu/LinkedIn link is "quick", else "form"), the apply
+  email's draft (`email_draft()`, with the tailored CV's `why`), and the apply queue's
+  order (`queue_order()`). `GET /api/decisions/{id}/apply` (the kit),
+  `POST /api/decisions/{id}/route`, `/apply/{id}` (`apply.html`, `apply.js`); the apply
+  details live on `profiles.apply_*` (Settings). The app never sends anything.
 - `enrich.run_enrich()` runs after collection: marks duplicates, turns `feed_text` into
   the ad (`from feed`), fetches ad pages
   (`db/details.py`; only through a source's own adapter, so only while it is on), uses

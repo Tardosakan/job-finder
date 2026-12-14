@@ -30,4 +30,19 @@
   </div>
   <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
 </section>
+<section class="me-card">
+  <h2>{{ t("me.apply_details") }}</h2>
+  <p class="jf-item__sub">{{ t("me.apply_details_sub") }}</p>
+  {# Saved on the server (profiles.apply_*): the phone's Apply shows the same. #}
+  <form data-apply-details>
+    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_salary") }}</span>
+      <input type="text" name="apply_salary" value="{{ apply.salary }}" maxlength="{{ apply_limit }}"></label>
+    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_start") }}</span>
+      <input type="text" name="apply_start" value="{{ apply.start }}" maxlength="{{ apply_limit }}"></label>
+    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_sign_off") }}</span>
+      <input type="text" name="apply_sign_off" value="{{ apply.sign_off }}" maxlength="{{ apply_limit }}"></label>
+    <button type="submit" class="jf-btn jf-btn--filled">{{ t("me.apply_save") }}</button>
+    <p class="jf-item__sub" role="status" data-apply-message></p>
+  </form>
+</section>
 {% endblock %}

@@ -872,3 +872,19 @@ details.cv-section > :last-child { margin-bottom: var(--space-4); }
 .searches__suggestions small { color: var(--ink-muted); }
 /* Back from an added job lands on its row (#saved-<id>), clear of the sticky header. */
 .saved-row { scroll-margin-top: 80px; }
+
+/* One-tap apply (docs/plan-one-tap-apply.md): the actions stack, a long answer wraps. */
+.apply-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.apply-field__value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.apply-field .jf-btn {
+  flex-shrink: 0;
+}

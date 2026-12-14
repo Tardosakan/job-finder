@@ -25,6 +25,7 @@ def _answer() -> TailorAnswer:
         qualifications=[],
         portfolio=[],
         stretches=[],
+        why="I ran Linux servers for three years.",
     )
 
 
@@ -117,7 +118,7 @@ def test_prompt_asks_for_first_person():
 
     assert "first person" in TAILOR_PROMPT
     assert "aki" in TAILOR_PROMPT  # the Hungarian example of what not to write
-    assert CV_TAILOR_VERSION == "cv-tailor-v14"
+    assert CV_TAILOR_VERSION == "cv-tailor-v15"
     assert "headline" in TAILOR_PROMPT
     assert "in the CV's language" in TAILOR_PROMPT
 
@@ -255,3 +256,13 @@ def test_prompt_does_not_steer_the_goal_to_responsibility():
 
     assert "more responsibility" not in TAILOR_PROMPT
     assert "not a stock phrase" in TAILOR_PROMPT
+
+
+def test_prompt_asks_for_the_apply_emails_why():
+    # docs/plan-one-tap-apply.md: the email's middle comes with the CV, at no extra
+    # call; code writes the greeting and the closing.
+    from job_finder.cv.ai import TAILOR_PROMPT
+
+    assert "why:" in TAILOR_PROMPT
+    assert "what the master CV states" in TAILOR_PROMPT
+    assert "why" in TAILOR_SCHEMA["required"]

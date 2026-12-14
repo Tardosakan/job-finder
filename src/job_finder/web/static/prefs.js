@@ -130,3 +130,31 @@
     link.addEventListener("click", () => remember("jf_view", link.dataset.viewChoice));
   }
 })();
+
+// Apply details (docs/plan-one-tap-apply.md): the three texts in one POST.
+(() => {
+  const form = document.querySelector("[data-apply-details]");
+  if (!form) return;
+  const message = form.querySelector("[data-apply-message]");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || jfText("save_failed", { status: response.status }));
+      }
+      message.textContent = jfText("saved");
+    } catch (error) {
+      message.textContent = error.message || jfText("offline");
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();

@@ -1,7 +1,7 @@
 # Plan: one-tap apply
 
 Goal: cut the time from "CV ready" to "applied" to under a minute, so I can send as many
-applications as possible. Written 2026-12-14; not started.
+applications as possible. Written 2026-12-14; built the same day (see "As built").
 
 **The rule stays:** the app never sends an application (`docs/roadmap.md` §1). It opens
 the right place with everything ready; I do the last tap (Send, Submit). No logging into
@@ -86,3 +86,23 @@ phone before the next one.
   by itself (the rule above).
 - A full cover letter (roadmap §10, later).
 - Follow-up reminders and application stages (roadmap §11).
+
+## As built (2026-12-14)
+
+- **Server:** `apply.py` (`apply_email()`, `apply_route()`, `email_draft()`,
+  `queue_order()`), `web/apply.py` (the kit), migration 23 (`decisions.apply_route`,
+  `profiles.apply_salary|apply_start|apply_sign_off`). `apply_route()` was written by
+  Claude this time (asked to build without interruptions), not as "your function".
+- **Where to apply** needed no new stored link: every source's posting URL already is
+  the page to apply on (profession.hu's ad page has its Apply button; the ATS boards'
+  URLs are their apply pages). The apply email comes from plain text matching over the
+  ad text, so the extraction prompt is unchanged.
+- **"Why this job"** is `why` in the tailor answer (`cv-tailor-v15`); not on the PDF and
+  not in the CV checks (the check screen doesn't show it). Previewed with
+  `local/preview_cv.py --free` on two jobs: two or three true sentences from the master
+  CV, then what the person wants to do in the job.
+- **Web:** Saved's main button for an approved CV is Apply (`/apply/{id}`); Mark applied
+  stays under ⋮; To apply is ordered by `queue_order()`. Email opens `mailto:` with the
+  text, and the CV is downloaded and attached by hand (a web page can't attach a file).
+  Settings has the Apply details form. No new icons (the font subset is unchanged).
+- **Android:** see the app repo's commit for the Apply screen, the intents and the queue.

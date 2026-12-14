@@ -210,3 +210,47 @@ def set_photo(
         "UPDATE profiles SET photo = ?, photo_at = ? WHERE id = ?",
         (data, at.isoformat(timespec="seconds"), profile_id),
     )
+
+
+@dataclass(frozen=True)
+class ApplyDetails:
+    """Typed once in Settings, copied into employers' forms (free text)."""
+
+    salary: str = ""  # expected salary, as the person writes it
+    start: str = ""  # earliest start, e.g. "2 hét felmondási idő"
+    sign_off: str = ""  # the apply email's line under the name
+
+
+APPLY_DETAIL_LIMIT = 200  # characters per field
+
+
+def apply_details(conn: sqlite3.Connection, profile_id: int) -> ApplyDetails:
+    row = conn.execute(
+        "SELECT apply_salary, apply_start, apply_sign_off FROM profiles WHERE id = ?",
+        (profile_id,),
+    ).fetchone()
+    return ApplyDetails(*row) if row else ApplyDetails()
+
+
+def set_apply_details(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    *,
+    salary: str | None = None,
+    start: str | None = None,
+    sign_off: str | None = None,
+) -> None:
+    """Only the fields given change; each is trimmed and at most APPLY_DETAIL_LIMIT."""
+    for column, value in (
+        ("apply_salary", salary),
+        ("apply_start", start),
+        ("apply_sign_off", sign_off),
+    ):
+        if value is None:
+            continue
+        value = value.strip()
+        if len(value) > APPLY_DETAIL_LIMIT:
+            raise ValueError(f"{column} is longer than {APPLY_DETAIL_LIMIT} characters")
+        conn.execute(
+            f"UPDATE profiles SET {column} = ? WHERE id = ?", (value, profile_id)
+        )

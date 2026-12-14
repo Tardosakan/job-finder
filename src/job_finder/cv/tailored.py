@@ -64,6 +64,10 @@ class TailorAnswer(_Record):
     stretches: list[Stretch] = Field(
         description="Every wording that claims more than the master CV does."
     )
+    why: str = Field(
+        description="Two or three sentences for the apply email: why this person "
+        "fits this job."
+    )
 
 
 class TailoredJob(_Record):
@@ -106,6 +110,9 @@ class TailoredCV(_Record):
     # A default: tailored CVs saved before the portfolio existed load with none.
     portfolio: list[PortfolioItem] = Field(default_factory=list)
     stretches: list[Stretch]
+    # The apply email's middle (docs/plan-one-tap-apply.md); not on the PDF. A default:
+    # CVs written before it load with none.
+    why: str = ""
 
 
 # The fields the author may edit; everything else is a fact copied from the master CV.
@@ -221,6 +228,7 @@ def build_tailored(
             for s in answer.stretches
             if (path := _moved(s.path, moves)) is not None
         ],
+        why=" ".join(answer.why.split()),
     )
     return cv, problems
 

@@ -150,7 +150,8 @@ def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     """The likes, newest first; closed ads stay, they were the user's choice."""
     return conn.execute(
         "SELECT d.id AS decision_id, d.decided_at, d.applied_at, d.applied_by,"
-        " d.score, p.id AS posting_id, p.title, p.company, p.url, p.closed_at,"
+        " d.score, d.apply_route, p.id AS posting_id, p.title, p.company, p.url,"
+        " p.closed_at,"
         " p.owner_id IS NOT NULL AS added"
         " FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.profile_id = ? AND d.swipe = 'like'"
@@ -213,3 +214,21 @@ def all_likes(
         (profile_id,),
     )
     return [(row[0], row[1], row[2], bool(row[3])) for row in rows]
+
+
+def set_apply_route(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    decision_id: int,
+    route: Literal["email", "quick", "form"] | None,
+) -> bool:
+    """The route picked by hand for a liked job (None: the app picks it again).
+
+    False when the decision is not this account's like.
+    """
+    cursor = conn.execute(
+        "UPDATE decisions SET apply_route = ?"
+        " WHERE id = ? AND profile_id = ? AND swipe = 'like'",
+        (route, decision_id, profile_id),
+    )
+    return cursor.rowcount == 1

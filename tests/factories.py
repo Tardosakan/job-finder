@@ -188,6 +188,7 @@ def sample_tailor_answer() -> "TailorAnswer":
         qualifications=[],
         portfolio=[0],
         stretches=[],
+        why="Három évig támogattam felhasználókat. Rendszergazdaként fejlődnék.",
     )
 
 

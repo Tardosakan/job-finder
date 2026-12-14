@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from job_finder.apply import Route
 from job_finder.pay import PayPeriod
 from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.form import FilterForm, FilterState, form_places
@@ -207,6 +208,7 @@ class SavedRowOut(BaseModel):
     cv: SavedCv  # where its tailored CV stands
     added: bool  # pasted by hand: Edit and Remove, an "Added" label
     reading: Literal["queued", "working", "failed"] | None  # an added job being read
+    route: Route = "form"  # how Apply applies (docs/plan-one-tap-apply.md)
 
 
 class SavedOut(BaseModel):
@@ -217,10 +219,12 @@ def saved_out(
     rows: Sequence[sqlite3.Row],
     cvs: Mapping[int, SavedCv],
     readings: Mapping[int, str] | None = None,
+    routes: Mapping[int, Route] | None = None,
 ) -> SavedOut:
     """rows: db.decisions.saved_jobs(); cvs: each row's CV by decision id;
-    readings: db.added.reading_states()."""
+    readings: db.added.reading_states(); routes: each row's apply route."""
     readings = readings or {}
+    routes = routes or {}
     jobs = []
     for row in rows:
         view = saved_row(row)
@@ -239,6 +243,7 @@ def saved_out(
                 cv=cvs[row["decision_id"]],
                 added=bool(row["added"]),
                 reading=readings.get(row["decision_id"]),  # type: ignore[arg-type]
+                route=routes.get(row["decision_id"], "form"),
             )
         )
     return SavedOut(jobs=jobs)

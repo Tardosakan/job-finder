@@ -614,3 +614,11 @@ def test_hyphenated_suffix_checked_by_parts():
 
 def test_symbol_name_at_sentence_start():
     assert new_claims("C# scripts. C++ tools", _known()) == ["C#", "C++"]
+
+
+def test_build_keeps_the_why_on_one_line():
+    answer = sample_tailor_answer().model_copy(
+        update={"why": "  Három évig\n támogattam   felhasználókat. "}
+    )
+    cv, _ = build_tailored(answer, sample_cv())
+    assert cv.why == "Három évig támogattam felhasználókat."

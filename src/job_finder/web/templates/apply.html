@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block head %}<script src="{{ static_url("apply.js") }}" defer></script>{% endblock %}
+{# One-tap apply (docs/plan-one-tap-apply.md): everything ready, the person sends. #}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/saved" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block title %}{{ t("apply.title") }}{% endblock %}
+{% block status %}{% endblock %}
+{% block content %}
+<section class="me-card apply-job">
+  <h2>{{ title }}</h2>
+  {% if company %}<p class="jf-item__sub">{{ company }}</p>{% endif %}
+</section>
+
+<section class="me-card apply-route" data-decision="{{ kit.decision_id }}">
+  <h2>{{ t("apply.how") }}</h2>
+  <div class="jf-switch" role="group" aria-label="{{ t("apply.how") }}">
+    {% for route, label in (("email", t("apply.route_email")), ("quick", t("apply.route_quick")), ("form", t("apply.route_form"))) %}<button type="button" data-route="{{ route }}" aria-pressed="{{ "true" if route == kit.route else "false" }}">{{ label }}</button>{% endfor %}
+  </div>
+  <p class="jf-item__sub">{% if kit.route == "email" %}{{ t("apply.route_email_sub") }}{% elif kit.route == "quick" %}{{ t("apply.route_quick_sub") }}{% else %}{{ t("apply.route_form_sub") }}{% endif %}</p>
+  {% if kit.chosen %}<button type="button" class="jf-btn jf-btn--text jf-btn--small" data-route="">{{ t("apply.route_auto") }}</button>{% endif %}
+</section>
+
+<section class="me-card apply-actions">
+  {% if kit.pdf_url %}
+  <a class="jf-btn jf-btn--tonal" href="{{ kit.pdf_url }}" download="{{ kit.pdf_name }}">{{ icon("description") }}{{ t("apply.download_cv") }}</a>
+  {% else %}
+  <p class="saved-stage saved-stage--act">{{ t("apply.no_cv") }}</p>
+  {% endif %}
+  {% if kit.route == "email" and kit.email and kit.body %}
+  {# mailto can't carry a file: the CV is downloaded above and attached by hand. #}
+  <a class="jf-btn jf-btn--filled" href="mailto:{{ kit.email }}?subject={{ kit.subject | urlencode }}&body={{ kit.body | urlencode }}">{{ icon("open_in_new") }}{{ t("apply.write_email") }}</a>
+  <p class="jf-item__sub">{{ t("apply.attach_note") }}</p>
+  {% elif kit.url %}
+  <a class="jf-btn jf-btn--filled" href="{{ kit.url }}" target="_blank" rel="noopener">{{ icon("open_in_new") }}{{ t("apply.open_page") }}</a>
+  {% endif %}
+</section>
+
+{% if kit.fields %}
+<section class="me-card apply-kit">
+  <h2>{{ t("apply.kit") }}</h2>
+  <p class="jf-item__sub">{{ t("apply.kit_sub") }}</p>
+  <ul class="jf-list">
+    {% for field in kit.fields %}
+    <li class="jf-row apply-field">
+      <div class="jf-row__body">
+        <p class="jf-row__meta">{{ field.label }}</p>
+        <p class="apply-field__value">{{ field.value }}</p>
+      </div>
+      <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-copy="{{ field.value }}">{{ t("apply.copy") }}</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not details_filled %}<p class="jf-item__sub"><a href="/settings">{{ t("apply.details_missing") }}</a></p>{% endif %}
+</section>
+{% endif %}
+
+<section class="me-card apply-done">
+  <h2>{{ t("apply.did_you_apply") }}</h2>
+  <button type="button" class="jf-btn jf-btn--filled" data-applied="{{ kit.decision_id }}">{{ t("apply.mark_applied") }}</button>
+</section>
+<p class="swipe-error" role="alert" hidden></p>
+{% endblock %}

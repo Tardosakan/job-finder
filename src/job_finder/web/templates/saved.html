@@ -83,13 +83,14 @@
     {% elif cv.stage in ("draft", "rendering") %}
     <a class="jf-btn jf-btn--filled jf-btn--small" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.check_cv") }}</a>
     {% elif mark_is_main %}
-    <button type="button" class="jf-btn jf-btn--tonal jf-btn--small saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>
+    {# One-tap apply (docs/plan-one-tap-apply.md): the kit page, which marks applied too. #}
+    <a class="jf-btn jf-btn--filled jf-btn--small" href="/apply/{{ job.decision_id }}">{{ t("apply.button") }}</a>
     {% elif cv.stage == "none" %}
     <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-make-cv="{{ job.decision_id }}">{{ t("saved.make_cv") }}</button>
     {% elif cv.stage in ("failed", "refused") %}
     <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
     {% endif %}
-    {% set menu_mark = open_job and not mark_is_main %}
+    {% set menu_mark = open_job %}
     {% if menu_mark or cv_done or job.added %}
     <details class="saved-more">
       <summary class="jf-btn jf-btn--icon" aria-label="{{ t("saved.more") }}">{{ icon("more_vert") }}</summary>

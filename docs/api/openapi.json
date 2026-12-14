@@ -160,6 +160,96 @@
         }
       }
     },
+    "/api/decisions/{decision_id}/apply": {
+      "get": {
+        "summary": "Api Apply Kit",
+        "description": "Everything Apply needs for one liked job: route, email draft, CV, fields.",
+        "operationId": "api_apply_kit_api_decisions__decision_id__apply_get",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyKitOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/{decision_id}/route": {
+      "post": {
+        "summary": "Api Apply Route",
+        "description": "Pick the route by hand (None: the app picks it again).",
+        "operationId": "api_apply_route_api_decisions__decision_id__route_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyKitOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/filters": {
       "get": {
         "summary": "Api Filters",
@@ -1489,6 +1579,105 @@
         ],
         "title": "AppliedOut"
       },
+      "ApplyKitOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "route": {
+            "type": "string",
+            "enum": [
+              "email",
+              "quick",
+              "form"
+            ],
+            "title": "Route"
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "tailored_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Id"
+          },
+          "pdf_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Name"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/KitFieldOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "route",
+          "chosen",
+          "url",
+          "email",
+          "subject",
+          "body",
+          "tailored_id",
+          "pdf_name",
+          "pdf_url",
+          "fields"
+        ],
+        "title": "ApplyKitOut"
+      },
       "Contact": {
         "properties": {
           "name": {
@@ -2701,6 +2890,29 @@
         ],
         "title": "JobPickIn"
       },
+      "KitFieldOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "title": "KitFieldOut"
+      },
       "Language": {
         "properties": {
           "language": {
@@ -3249,6 +3461,31 @@
         ],
         "title": "RequirementOut"
       },
+      "RouteIn": {
+        "properties": {
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "quick",
+                  "form"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route"
+        ],
+        "title": "RouteIn"
+      },
       "RunOut": {
         "properties": {
           "level": {
@@ -3488,6 +3725,16 @@
               }
             ],
             "title": "Reading"
+          },
+          "route": {
+            "type": "string",
+            "enum": [
+              "email",
+              "quick",
+              "form"
+            ],
+            "title": "Route",
+            "default": "form"
           }
         },
         "type": "object",
@@ -3617,6 +3864,42 @@
               }
             ],
             "title": "Language"
+          },
+          "apply_salary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Salary"
+          },
+          "apply_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Start"
+          },
+          "apply_sign_off": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Sign Off"
           }
         },
         "type": "object",
@@ -3646,6 +3929,21 @@
               "en"
             ],
             "title": "Language"
+          },
+          "apply_salary": {
+            "type": "string",
+            "title": "Apply Salary",
+            "default": ""
+          },
+          "apply_start": {
+            "type": "string",
+            "title": "Apply Start",
+            "default": ""
+          },
+          "apply_sign_off": {
+            "type": "string",
+            "title": "Apply Sign Off",
+            "default": ""
           }
         },
         "type": "object",
@@ -3823,6 +4121,11 @@
             },
             "type": "array",
             "title": "Stretches"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
           }
         },
         "additionalProperties": false,

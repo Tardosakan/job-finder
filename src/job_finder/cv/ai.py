@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 # Bump on every prompt or schema change (stored with each call in ai_calls).
 CV_IMPORT_VERSION = "cv-import-v4"
 CV_TRANSLATE_VERSION = "cv-translate-v4"
-CV_TAILOR_VERSION = "cv-tailor-v14"
+CV_TAILOR_VERSION = "cv-tailor-v15"
 CV_MIRROR_VERSION = "cv-mirror-v3"
 FILTERS_DRAFT_VERSION = "filters-draft-v1"
 
@@ -243,6 +243,14 @@ bullet is a past tense verb sentence ("Kezeltem az ügyfélpanaszokat"), even \
 when the master CV uses nouns ("Ügyfélpanaszok kezelése"); never a third-person sentence about them ("Adatelemző, aki … szerzett"). In \
 English, leave the pronoun out as CVs do ("Data analyst with four years …", "Built \
 …"), with no "he", "she" or name.
+
+why: the middle of the short email this CV is sent with, two or three sentences in \
+the CV's language, the person speaking in the first person, plainly and politely: \
+the two or three things from the master CV that match what this ad asks for most, \
+and what the person wants to do in this job. The same truth rules as the CV: only \
+what the master CV states. Code adds the greeting, the "I am applying" line, the \
+closing and the name, so none of those; no company name; not the summary again in \
+other words.
 """
 
 _LANGUAGES = {"hu": "Hungarian", "en": "English"}

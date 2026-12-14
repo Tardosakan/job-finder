@@ -1935,6 +1935,9 @@ def test_api_settings_get(client):
         "cv_after_like": True,
         "pay_period": "month",
         "language": "en",
+        "apply_salary": "",
+        "apply_start": "",
+        "apply_sign_off": "",
     }
 
 
@@ -1945,12 +1948,18 @@ def test_api_settings_post_pay_only_keeps_cv_after_like(client):
         "cv_after_like": False,
         "pay_period": "year",
         "language": "en",
+        "apply_salary": "",
+        "apply_start": "",
+        "apply_sign_off": "",
     }
     again = client.get("/api/settings", headers=ME)
     assert again.json() == {
         "cv_after_like": False,
         "pay_period": "year",
         "language": "en",
+        "apply_salary": "",
+        "apply_start": "",
+        "apply_sign_off": "",
     }
 
 
@@ -1961,6 +1970,9 @@ def test_api_settings_post_cv_only_keeps_pay_period(client):
         "cv_after_like": False,
         "pay_period": "hour",
         "language": "en",
+        "apply_salary": "",
+        "apply_start": "",
+        "apply_sign_off": "",
     }
 
 

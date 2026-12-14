@@ -28,19 +28,23 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.types import Scope
 
+from job_finder.apply import Route, queue_order
 from job_finder.config import Settings
 from job_finder.cv.ad import MIN_AD_CHARS
 from job_finder.cv.paths import BadPath
 from job_finder.cv.photo import PNG_MARK, photo_problem
 from job_finder.cv.style import load_style
 from job_finder.db.accounts import (
+    APPLY_DETAIL_LIMIT,
     Account,
     account_for_login,
+    apply_details,
     cv_after_like,
     has_photo,
     pay_period,
     photo_at,
     photo_of,
+    set_apply_details,
     set_cv_after_like,
     set_language,
     set_pay_period,
@@ -72,10 +76,12 @@ from job_finder.db.decisions import (
     add_decision,
     mark_applied,
     saved_jobs,
+    set_apply_route,
     undo_last,
 )
 from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs, remove_job
 from job_finder.db.jobs import add_job as pick_job
+from job_finder.db.postings import postings_with_ad
 from job_finder.db.preferences import (
     account_preferences,
     get_form,
@@ -153,6 +159,7 @@ from job_finder.web.api import (
     job_out,
     saved_out,
 )
+from job_finder.web.apply import ApplyKitOut, RouteIn, kit_out, route_of
 from job_finder.web.cv import (
     CV_LANGUAGE_COOKIE,
     LANGUAGES,
@@ -262,12 +269,19 @@ class SettingsIn(BaseModel):
     cv_after_like: bool | None = None
     pay_period: PayPeriod | None = None
     language: Language | None = None
+    # Apply details (docs/plan-one-tap-apply.md): free text, copied into forms.
+    apply_salary: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
+    apply_start: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
+    apply_sign_off: str | None = Field(default=None, max_length=APPLY_DETAIL_LIMIT)
 
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
     pay_period: PayPeriod
     language: Language
+    apply_salary: str = ""
+    apply_start: str = ""
+    apply_sign_off: str = ""
 
 
 class FormIn(BaseModel):
@@ -534,14 +548,31 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             profile_id = profile_of(request)
             jobs = saved_jobs(conn, profile_id)
+            cvs = saved_cvs(conn, profile_id, jobs)
+            groups = saved_groups(jobs)
+            if groups and groups[0].name == "saved":
+                # To apply is the apply queue (docs/plan-one-tap-apply.md): the jobs
+                # ready to apply first, the quickest route first.
+                routes = saved_routes(conn, jobs)
+                groups[0] = dataclasses.replace(
+                    groups[0],
+                    rows=queue_order(
+                        groups[0].rows,
+                        ready=lambda row: (
+                            row["closed_at"] is None
+                            and cvs[row["decision_id"]].stage == "approved"
+                        ),
+                        route=lambda row: routes[row["decision_id"]],
+                    ),
+                )
             return page(
                 request,
                 "saved.html",
                 conn,
                 jobs=jobs,
-                groups=saved_groups(jobs),
+                groups=groups,
                 tab="applied" if tab == "applied" else "saved",
-                cvs=saved_cvs(conn, profile_id, jobs),
+                cvs=cvs,
                 readings=reading_states(conn, profile_id),
             )
 
@@ -620,7 +651,92 @@ def create_app(settings: Settings) -> FastAPI:
                 jobs,
                 saved_cvs(conn, profile_id, jobs),
                 reading_states(conn, profile_id),
+                saved_routes(conn, jobs),
             )
+
+    def saved_routes(
+        conn: sqlite3.Connection, jobs: Sequence[sqlite3.Row]
+    ) -> dict[int, Route]:
+        """Each like's apply route, from its link, its ad text and a hand pick."""
+        texts = {
+            row["id"]: row["detail_text"]
+            for row in postings_with_ad(conn, [job["posting_id"] for job in jobs])
+        }
+        return {
+            job["decision_id"]: route_of(job, texts.get(job["posting_id"]))
+            for job in jobs
+        }
+
+    def liked_row(
+        conn: sqlite3.Connection, profile_id: int, decision_id: int
+    ) -> sqlite3.Row:
+        row = next(
+            (
+                r
+                for r in saved_jobs(conn, profile_id)
+                if r["decision_id"] == decision_id
+            ),
+            None,
+        )
+        if row is None:
+            raise HTTPException(404, t("error.no_saved_job"))
+        return row
+
+    def apply_kit(
+        conn: sqlite3.Connection, profile_id: int, decision_id: int
+    ) -> ApplyKitOut:
+        row = liked_row(conn, profile_id, decision_id)
+        ads = postings_with_ad(conn, [row["posting_id"]])
+        stored = tailored_for_decision(conn, profile_id, decision_id)
+        approved = stored if stored and stored.status == "approved" else None
+        contact = None
+        language = approved.language if approved else account_language(conn, profile_id)
+        for lang in (language, "en" if language == "hu" else "hu"):
+            master = approved_cv(conn, profile_id, lang)
+            if master is not None:
+                contact = master.contact
+                break
+        return kit_out(
+            row,
+            ad_text=ads[0]["detail_text"] if ads else None,
+            tailored=approved if approved and approved.has_pdf else None,
+            contact=contact,
+            details=apply_details(conn, profile_id),
+        )
+
+    @app.get("/apply/{decision_id}", response_class=HTMLResponse)
+    def apply_page(request: Request, decision_id: int) -> Response:
+        """The web's Apply: the route, the CV, the email or the page, and the kit."""
+        with reading() as conn:
+            profile_id = profile_of(request)
+            row = liked_row(conn, profile_id, decision_id)
+            details = apply_details(conn, profile_id)
+            return page(
+                request,
+                "apply.html",
+                conn,
+                kit=apply_kit(conn, profile_id, decision_id),
+                title=row["title"] or t("saved.added_job"),
+                company=row["company"],
+                details_filled=bool(details.salary and details.start),
+            )
+
+    @app.get("/api/decisions/{decision_id}/apply")
+    def api_apply_kit(request: Request, decision_id: int) -> ApplyKitOut:
+        """Everything Apply needs for one liked job: route, email draft, CV, fields."""
+        with reading() as conn:
+            return apply_kit(conn, profile_of(request), decision_id)
+
+    @app.post("/api/decisions/{decision_id}/route")
+    def api_apply_route(
+        request: Request, decision_id: int, change: RouteIn
+    ) -> ApplyKitOut:
+        """Pick the route by hand (None: the app picks it again)."""
+        profile_id = profile_of(request)
+        with writing() as conn:
+            if not set_apply_route(conn, profile_id, decision_id, change.route):
+                raise HTTPException(404, t("error.no_saved_job"))
+            return apply_kit(conn, profile_id, decision_id)
 
     def filters_now(conn: sqlite3.Connection, profile_id: int) -> FiltersView:
         """Read-only: every rule with what it does, and for a hide rule how many of
@@ -771,13 +887,19 @@ def create_app(settings: Settings) -> FastAPI:
                 language_choices=[
                     (lang, t(key)) for lang, key in LANGUAGE_LABELS.items()
                 ],
+                apply=apply_details(conn, profile_id),
+                apply_limit=APPLY_DETAIL_LIMIT,
             )
 
     def settings_of(conn: sqlite3.Connection, profile_id: int) -> SettingsOut:
+        details = apply_details(conn, profile_id)
         return SettingsOut(
             cv_after_like=cv_after_like(conn, profile_id),
             pay_period=pay_period(conn, profile_id),
             language=account_language(conn, profile_id),
+            apply_salary=details.salary,
+            apply_start=details.start,
+            apply_sign_off=details.sign_off,
         )
 
     @app.get("/api/settings")
@@ -795,6 +917,13 @@ def create_app(settings: Settings) -> FastAPI:
                 set_pay_period(conn, profile_id, change.pay_period)
             if change.language is not None:
                 set_language(conn, profile_id, change.language)
+            set_apply_details(
+                conn,
+                profile_id,
+                salary=change.apply_salary,
+                start=change.apply_start,
+                sign_off=change.apply_sign_off,
+            )
             return settings_of(conn, profile_id)
 
     # ---- My searches: the jobs the account picked from the built-in list. The

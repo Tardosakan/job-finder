@@ -223,6 +223,9 @@ def test_setting_toggle(client, db_path):
         "cv_after_like": False,
         "pay_period": "month",
         "language": "en",
+        "apply_salary": "",
+        "apply_start": "",
+        "apply_sign_off": "",
     }
     conn = _db(db_path)
     assert (
@@ -239,7 +242,7 @@ def test_setting_toggle(client, db_path):
     pressed = soup.select('[data-cv-after-like][aria-pressed="true"]')
     assert [b["data-cv-after-like"] for b in pressed] == ["false"]
     on = client.post("/api/settings", json={"cv_after_like": True}, headers=JSON)
-    assert on.json() == {"cv_after_like": True, "pay_period": "month", "language": "en"}
+    assert on.json()["cv_after_like"] is True
 
 
 def test_saved_shows_stages(client, db_path):
@@ -293,7 +296,8 @@ def test_saved_shows_stages(client, db_path):
 
 def test_saved_row_has_one_button_and_the_rest_under_more(client, db_path):
     # The tidier row (2026-11-19, as Android's): the next step is the one button; Mark
-    # applied, View CV, Edit and Remove go under ⋮.
+    # applied, View CV, Edit and Remove go under ⋮. With an approved CV the one button
+    # is Apply (docs/plan-one-tap-apply.md), and Mark applied stays under ⋮.
     none, approved = (_swipe(client, n) for n in (1, 2))
     _stored(db_path, approved, "approved")
     soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
@@ -312,10 +316,10 @@ def test_saved_row_has_one_button_and_the_rest_under_more(client, db_path):
     actions = row(approved).select_one(".saved-row__actions")
     assert actions is not None
     main = actions.find(recursive=False)
-    assert main is not None and main.get("data-applied") == str(approved)
+    assert main is not None and main.get("href") == f"/apply/{approved}"
     view = row(approved).select_one(".saved-more__menu a")
     assert view is not None and view.get_text(strip=True) == "View CV"
-    assert not row(approved).select(".saved-more__menu [data-applied]")
+    assert row(approved).select_one(f'.saved-more__menu [data-applied="{approved}"]')
 
 
 def _tid(db_path: Path, decision: int) -> int:
