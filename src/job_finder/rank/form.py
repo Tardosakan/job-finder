@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Literal, get_args
 
-from job_finder.cv.model import Contact, Job, MasterCV
+from job_finder.cv.model import Contact, Job, MasterCV, ongoing
 from job_finder.extract.facts import Education, normalise_county
 from job_finder.geo import counties, find_town, fold, home_town
 from job_finder.rank.prefs import (
@@ -360,6 +360,12 @@ _DEGREE_WORDS = {"bsc", "msc", "ba", "ma", "phd", "mba"}
 _VOCATIONAL_PARTS = ("szakkepesites", "technikus", "technikum", "szakkepzo")
 _VOCATIONAL_WORDS = {"okj"}
 _SECONDARY_PARTS = ("erettsegi", "gimnazium", "kozepiskola", "szakkozep")
+# A degree not (yet) earned (2026-12-14): it counts as secondary, the school it needs.
+_UNFINISHED_PARTS = (
+    "nem befejezett", "befejezetlen", "folyamatban", "abszolutorium",
+    "diploma nelkul", "unfinished", "incomplete", "not completed", "not finished",
+    "no diploma", "in progress", "ongoing",
+)  # fmt: skip
 _RANK: dict[Education, int] = {
     "unknown": 0, "none": 0, "secondary": 1, "vocational": 2, "degree": 3,
 }  # fmt: skip
@@ -385,6 +391,10 @@ def cv_education(cv: MasterCV) -> Education:
             part for part in (school.school, school.degree, school.field) if part
         )
         level = _school_level(text)
+        if level == "degree" and (
+            ongoing(school) or any(p in fold(text) for p in _UNFINISHED_PARTS)
+        ):
+            level = "secondary"
         if _RANK[level] > _RANK[best]:
             best = level
     return best
@@ -424,7 +434,8 @@ def cv_preferences(cv: MasterCV) -> list[Preference]:
             if len(above) == 1
             else FieldCheck("education_required", "in", above)
         )
-        prefs.append(Preference(_LABEL_EDUCATION, "experience", check, "push_down", 2))
+        # 8 since 2026-12-14 (was 2: degree jobs still showed high), as senior titles.
+        prefs.append(Preference(_LABEL_EDUCATION, "experience", check, "push_down", 8))
     return prefs
 
 

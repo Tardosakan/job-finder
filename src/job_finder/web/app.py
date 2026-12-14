@@ -41,12 +41,14 @@ from job_finder.db.accounts import (
     Account,
     account_for_login,
     apply_details,
+    auto_approve,
     cv_after_like,
     has_photo,
     pay_period,
     photo_at,
     photo_of,
     set_apply_details,
+    set_auto_approve,
     set_cv_after_like,
     set_language,
     set_pay_period,
@@ -280,6 +282,7 @@ class SettingsIn(BaseModel):
     """Only the fields sent change (the web's CV switch sends one, Pay the other)."""
 
     cv_after_like: bool | None = None
+    auto_approve_cv: bool | None = None  # 2026-12-14: no red mark → approved by itself
     pay_period: PayPeriod | None = None
     language: Language | None = None
     # Apply details (docs/plan-one-tap-apply.md): free text, copied into forms.
@@ -294,6 +297,7 @@ class SettingsIn(BaseModel):
 
 class SettingsOut(BaseModel):
     cv_after_like: bool
+    auto_approve_cv: bool = False
     pay_period: PayPeriod
     language: Language
     apply_salary: str = ""
@@ -925,6 +929,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "settings.html",
                 conn,
                 cv_after_like=cv_after_like(conn, profile_id),
+                auto_approve_cv=auto_approve(conn, profile_id),
                 pay_period=pay_period(conn, profile_id),
                 pay_choices=[(p, t(PAY_LABELS[p])) for p in PAY_PERIODS],
                 language_choices=[
@@ -939,6 +944,7 @@ def create_app(settings: Settings) -> FastAPI:
         details = apply_details(conn, profile_id)
         return SettingsOut(
             cv_after_like=cv_after_like(conn, profile_id),
+            auto_approve_cv=auto_approve(conn, profile_id),
             pay_period=pay_period(conn, profile_id),
             language=account_language(conn, profile_id),
             apply_salary=details.salary,
@@ -961,6 +967,8 @@ def create_app(settings: Settings) -> FastAPI:
         with writing() as conn:
             if change.cv_after_like is not None:
                 set_cv_after_like(conn, profile_id, change.cv_after_like)
+            if change.auto_approve_cv is not None:
+                set_auto_approve(conn, profile_id, change.auto_approve_cv)
             if change.pay_period is not None:
                 set_pay_period(conn, profile_id, change.pay_period)
             if change.language is not None:

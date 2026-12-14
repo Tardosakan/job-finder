@@ -1951,6 +1951,7 @@ def test_api_settings_get(client):
         "apply_start_mode": "text",
         "apply_start_weeks": 2,
         "apply_start_date": None,
+        "auto_approve_cv": False,
     }
 
 
@@ -1968,6 +1969,7 @@ def test_api_settings_post_pay_only_keeps_cv_after_like(client):
         "apply_start_mode": "text",
         "apply_start_weeks": 2,
         "apply_start_date": None,
+        "auto_approve_cv": False,
     }
     again = client.get("/api/settings", headers=ME)
     assert again.json() == {
@@ -1981,6 +1983,7 @@ def test_api_settings_post_pay_only_keeps_cv_after_like(client):
         "apply_start_mode": "text",
         "apply_start_weeks": 2,
         "apply_start_date": None,
+        "auto_approve_cv": False,
     }
 
 
@@ -1998,6 +2001,7 @@ def test_api_settings_post_cv_only_keeps_pay_period(client):
         "apply_start_mode": "text",
         "apply_start_weeks": 2,
         "apply_start_date": None,
+        "auto_approve_cv": False,
     }
 
 

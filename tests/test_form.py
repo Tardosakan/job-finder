@@ -295,13 +295,13 @@ def test_cv_education_rules():
     assert not _edu_rules(_edu_cv(_school("Teszt Egyetem", "BSc")))
     assert not _edu_rules(_edu_cv())
     (rule,) = _edu_rules(_edu_cv(_school("Gimnázium", "érettségi")))
-    assert rule.action == "push_down" and rule.weight == 2
+    assert rule.action == "push_down" and rule.weight == 8
     assert rule.match == FieldCheck(
         "education_required", "in", ("vocational", "degree")
     )
     (rule,) = _edu_rules(_edu_cv(_school("Y", "OKJ")))
     assert rule.match == FieldCheck("education_required", "==", "degree")
-    assert rule.weight == 2
+    assert rule.weight == 8
 
 
 def test_cv_preferences_valid_and_labels_apart_from_the_form():
@@ -657,3 +657,22 @@ def test_language_label_follows_the_app_language():
     assert language_label("english", "en") == "English"
     assert language_label("english", "hu") == "angol"
     assert language_label("klingon", "hu") == "klingon"
+
+
+def test_an_unfinished_or_ongoing_degree_counts_as_secondary():
+    # 2026-12-14: a BSc not earned is no degree; jobs requiring one go down.
+    for degree in ("BSc (nem befejezett)", "BSc, abszolutórium", "BSc - unfinished"):
+        cv = _edu_cv(_school("Teszt Egyetem", degree))
+        assert cv_education(cv) == "secondary", degree
+        (rule,) = _edu_rules(cv)
+        assert rule.match == FieldCheck(
+            "education_required", "in", ("vocational", "degree")
+        )
+    still = School(
+        school="Teszt Egyetem", degree="BSc", field=None, start="2024", end=None
+    )
+    assert cv_education(_edu_cv(still)) == "secondary"
+    done = School(
+        school="Teszt Egyetem", degree="BSc", field=None, start="2016", end="2020"
+    )
+    assert cv_education(_edu_cv(done)) == "degree"

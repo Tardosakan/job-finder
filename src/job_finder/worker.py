@@ -38,7 +38,7 @@ from job_finder.cv.render import render_pdf
 from job_finder.cv.style import SectionSet, Style, section_set_for
 from job_finder.cv.tailor_checks import ad_names, rule_problems, tailor_marks
 from job_finder.cv.tailored import TailorAnswer, TailoredCV, build_tailored
-from job_finder.db.accounts import daily_limit_of, login_of, photo_of
+from job_finder.db.accounts import auto_approve, daily_limit_of, login_of, photo_of
 from job_finder.db.added import added_text, drop_orphans
 from job_finder.db.cv import (
     approved_cv,
@@ -541,7 +541,7 @@ def _tailor(
             if now_row["applied_at"]:  # applied while the AI wrote: keep the sent CV
                 raise _Failed("cv.error.already_sent")
             assert request.decision_id is not None
-            save_tailored(
+            tailored_id = save_tailored(
                 conn,
                 request.profile_id,
                 request.decision_id,
@@ -554,6 +554,11 @@ def _tailor(
                 pages=pages,
                 at=now,
             )
+            # "Approve CVs automatically" (2026-12-14): `problems` holds every red mark,
+            # rule problem and a too-long PDF, so none means only yellow marks are left.
+            if not problems and auto_approve(conn, request.profile_id):
+                set_status(conn, tailored_id, "approved", at=now)
+                log.info("CV %d approved automatically", tailored_id)
     except sqlite3.IntegrityError as error:
         raise _Cancelled from error
     checkpoint_wal(conn)  # the replaced draft's PDF leaves no copy in the WAL

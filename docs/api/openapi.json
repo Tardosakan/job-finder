@@ -3871,6 +3871,17 @@
             ],
             "title": "Cv After Like"
           },
+          "auto_approve_cv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Approve Cv"
+          },
           "pay_period": {
             "anyOf": [
               {
@@ -4006,6 +4017,11 @@
           "cv_after_like": {
             "type": "boolean",
             "title": "Cv After Like"
+          },
+          "auto_approve_cv": {
+            "type": "boolean",
+            "title": "Auto Approve Cv",
+            "default": false
           },
           "pay_period": {
             "type": "string",

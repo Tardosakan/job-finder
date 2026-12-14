@@ -29,6 +29,11 @@
     {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-cv-after-like="{{ value }}" aria-pressed="{{ "true" if (value == "true") == cv_after_like else "false" }}">{{ label }}</button>{% endfor %}
   </div>
   <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
+  <p id="auto-approve-label">{{ t("me.auto_approve") }}</p>
+  <div class="jf-switch" role="group" aria-labelledby="auto-approve-label">
+    {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-auto-approve="{{ value }}" aria-pressed="{{ "true" if (value == "true") == auto_approve_cv else "false" }}">{{ label }}</button>{% endfor %}
+  </div>
+  <p class="jf-item__sub">{{ t("me.auto_approve_sub") }}</p>
 </section>
 <section class="me-card">
   <h2>{{ t("me.apply_details") }}</h2>

@@ -230,6 +230,7 @@ def test_setting_toggle(client, db_path):
         "apply_start_mode": "text",
         "apply_start_weeks": 2,
         "apply_start_date": None,
+        "auto_approve_cv": False,
     }
     conn = _db(db_path)
     assert (
@@ -1165,3 +1166,12 @@ def test_tailored_speaks_hungarian(client, db_path):
     soup = _soup(client, f"/cv/tailored/{tid}")
     line = soup.select_one("details[data-section=skills] .cv-section__line")
     assert line is not None and line.text.strip().endswith("készség")
+
+
+def test_auto_approve_setting_round_trips(client):
+    # 2026-12-14: "Approve CVs automatically", off by default.
+    assert client.get("/api/settings", headers=ME).json()["auto_approve_cv"] is False
+    on = client.post("/api/settings", json={"auto_approve_cv": True}, headers=JSON)
+    assert on.status_code == 200 and on.json()["auto_approve_cv"] is True
+    page = client.get("/settings", headers=ME).text
+    assert 'data-auto-approve="true" aria-pressed="true"' in page

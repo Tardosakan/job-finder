@@ -26,7 +26,7 @@ from job_finder.cv.ai import CvInvalid
 from job_finder.cv.model import ImportAnswer, MasterCV
 from job_finder.cv.style import load_style
 from job_finder.cv.tailored import JobPick, TailorAnswer
-from job_finder.db.accounts import add_account, set_login, set_photo
+from job_finder.db.accounts import add_account, set_auto_approve, set_login, set_photo
 from job_finder.db.cv import (
     approve,
     edit_field,
@@ -479,6 +479,30 @@ def test_tailor_makes_draft_with_pdf(db, tmp_path):
     )
     assert stored.decision_id == decision
     assert _calls(db) == [("cv_tailor", "ok")]
+
+
+def test_auto_approve_approves_a_cv_with_no_problem(db, tmp_path):
+    # 2026-12-14: "Approve CVs automatically" on: no red mark, no problem → approved.
+    a, _ = _liked(db)
+    set_auto_approve(db, a, True)
+    db.commit()
+    _tailor(db, tmp_path, FakeTailor())
+    row = db.execute("SELECT id FROM tailored_cvs").fetchone()
+    stored = get_tailored(db, a, row[0])
+    assert stored is not None and stored.status == "approved" and stored.has_pdf
+
+
+def test_auto_approve_leaves_a_cv_with_a_problem_for_the_author(db, tmp_path):
+    a, _ = _liked(db)
+    set_auto_approve(db, a, True)
+    db.commit()
+    answer = sample_tailor_answer().model_copy(
+        update={"summary": "Egy team player vagyok."}
+    )
+    _tailor(db, tmp_path, FakeTailor(answer, answer))
+    row = db.execute("SELECT id FROM tailored_cvs").fetchone()
+    stored = get_tailored(db, a, row[0])
+    assert stored is not None and stored.status == "draft"
 
 
 def test_tailor_picks_the_section_set_by_the_job_lists_field(db, tmp_path):

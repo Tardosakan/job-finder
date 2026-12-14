@@ -283,3 +283,17 @@ def set_apply_details(
             conn.execute(
                 f"UPDATE profiles SET {column} = ? WHERE id = ?", (other, profile_id)
             )
+
+
+def auto_approve(conn: sqlite3.Connection, profile_id: int) -> bool:
+    """Does the worker approve this account's new CVs itself (no problem, no red mark)?"""
+    row = conn.execute(
+        "SELECT auto_approve_cv FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    return bool(row and row[0])
+
+
+def set_auto_approve(conn: sqlite3.Connection, profile_id: int, on: bool) -> None:
+    conn.execute(
+        "UPDATE profiles SET auto_approve_cv = ? WHERE id = ?", (int(on), profile_id)
+    )

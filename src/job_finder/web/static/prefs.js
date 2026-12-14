@@ -25,33 +25,38 @@
     });
   }
 
-  // Settings → CV: whether a like starts a tailored CV, as Yes | No. The pressed button
-  // shows the saved choice (what the server answers, not what was tapped).
-  const cvChoices = document.querySelectorAll("[data-cv-after-like]");
-  const showCvChoice = (on) => {
-    cvChoices.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.cvAfterLike === "true") === on)));
-  };
-  cvChoices.forEach((button) => {
-    button.addEventListener("click", async () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      const want = button.dataset.cvAfterLike === "true";
-      cvChoices.forEach((b) => { b.disabled = true; });
-      try {
-        const response = await fetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cv_after_like: want }),
-        });
-        if (!response.ok) throw new Error(String(response.status));
-        const data = await response.json();
-        showCvChoice(data.cv_after_like);
-      } catch (error) {
-        // Left as it was: the buttons show what the server has.
-      } finally {
-        cvChoices.forEach((b) => { b.disabled = false; });
-      }
+  // Settings → CV: Yes | No switches, each one setting (cv_after_like: a like starts a
+  // tailored CV; auto_approve_cv: a CV with no red mark approves itself). The pressed
+  // button shows the saved choice (what the server answers, not what was tapped).
+  const yesNo = (attribute, field) => {
+    const choices = document.querySelectorAll(`[${attribute}]`);
+    const show = (on) => {
+      choices.forEach((b) => b.setAttribute("aria-pressed", String((b.getAttribute(attribute) === "true") === on)));
+    };
+    choices.forEach((button) => {
+      button.addEventListener("click", async () => {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        const want = button.getAttribute(attribute) === "true";
+        choices.forEach((b) => { b.disabled = true; });
+        try {
+          const response = await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ [field]: want }),
+          });
+          if (!response.ok) throw new Error(String(response.status));
+          const data = await response.json();
+          show(data[field]);
+        } catch (error) {
+          // Left as it was: the buttons show what the server has.
+        } finally {
+          choices.forEach((b) => { b.disabled = false; });
+        }
+      });
     });
-  });
+  };
+  yesNo("data-cv-after-like", "cv_after_like");
+  yesNo("data-auto-approve", "auto_approve_cv");
 
   // Settings → Pay: how salaries are shown, saved on the server. Pressed at once; the saves go
   // one at a time in tap order (so the server ends on the last tap), and only the last
