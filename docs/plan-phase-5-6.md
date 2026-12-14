@@ -755,7 +755,7 @@ The CLI passes `list_preferences(conn, profile_id, enabled_only=True)` for the d
 **CLI:**
 - `ranked [--hidden] [--limit 30] [--days 7]`: rank every active posting (`seen_since = today - days`). By default, show the visible ones by score desc, then `first_seen` desc. `--hidden` shows only hidden ones, with their hide reasons first. Each entry:
   ```
-    +7  #123  IT Ügyfélszolgálati munkatárs - MVM Informatika Zrt. · Budapest · posted 2026-10-15
+    +7  #123  IT Ügyfélszolgálati munkatárs - Példa Zrt. · Budapest · posted 2026-10-15
             +4 my skills: linux, sql · +3 entry level            [facts: ai]
             https://www.profession.hu/allas/...
   ```
