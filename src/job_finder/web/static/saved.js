@@ -83,7 +83,7 @@
     button.addEventListener("click", async () => {
       if (!confirm(button.dataset.confirm)) return;
       button.disabled = true;
-      if (!(await post(`/api/added/${button.dataset.remove}/remove`))) button.disabled = false;
+      if (!(await post(`/api/decisions/${button.dataset.remove}/remove`))) button.disabled = false;
     });
   }
 

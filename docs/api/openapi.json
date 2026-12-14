@@ -1483,6 +1483,39 @@
           }
         }
       }
+    },
+    "/api/decisions/{decision_id}/remove": {
+      "post": {
+        "summary": "Saved Remove",
+        "description": "Remove from Saved (2026-12-14): the like becomes a pass, so the job doesn't\ncome back to the Feed; its CV goes. A job added by hand is deleted whole.",
+        "operationId": "saved_remove_api_decisions__decision_id__remove_post",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

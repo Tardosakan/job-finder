@@ -232,3 +232,38 @@ def set_apply_route(
         (route, decision_id, profile_id),
     )
     return cursor.rowcount == 1
+
+
+def unsave(
+    conn: sqlite3.Connection, profile_id: int, decision_id: int
+) -> Literal["removed", "applied", "added", "unknown"]:
+    """Take a saved job out of Saved: its like becomes a pass (2026-12-14).
+
+    A pass, not a delete, so the job doesn't come back to the Feed. Its tailored CV and
+    CV requests go (under secure_delete; the caller runs `checkpoint_wal()` after the
+    commit). An applied job stays (real data); a job added by hand is "added": the
+    caller deletes it whole with `remove_added()`.
+    """
+    row = conn.execute(
+        "SELECT d.swipe, d.applied_at, p.owner_id FROM decisions d"
+        " JOIN postings p ON p.id = d.posting_id WHERE d.id = ? AND d.profile_id = ?",
+        (decision_id, profile_id),
+    ).fetchone()
+    if row is None or row["swipe"] != "like":
+        return "unknown"
+    if row["applied_at"] is not None:
+        return "applied"
+    if row["owner_id"] is not None:
+        return "added"
+    conn.execute("PRAGMA secure_delete = ON")
+    conn.execute(
+        "DELETE FROM ai_requests WHERE decision_id = ? OR tailored_id IN"
+        " (SELECT id FROM tailored_cvs WHERE decision_id = ?)",
+        (decision_id, decision_id),
+    )
+    conn.execute("DELETE FROM tailored_cvs WHERE decision_id = ?", (decision_id,))
+    conn.execute(
+        "UPDATE decisions SET swipe = 'pass', apply_route = NULL WHERE id = ?",
+        (decision_id,),
+    )
+    return "removed"

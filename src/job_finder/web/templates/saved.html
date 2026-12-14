@@ -6,7 +6,7 @@
 {% block content %}
 {# A tap on a row opens the ad on its site (the title link covers the row); a job
    added by hand (docs/plan-add-job.md) opens its own detail page instead, and has Edit
-   and Remove. Mark applied sits above that link. #}
+   (Remove is on every job not applied). Mark applied sits above that link. #}
 {% if jobs %}
 {# Two tabs, as Android's (2026-11-19, LinkedIn's "My jobs"): To apply (newest saved
    first) and Applied (newest applied first), each a link, so a reload stays on its tab. #}
@@ -91,7 +91,9 @@
     <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-make-cv="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
     {% endif %}
     {% set menu_mark = open_job %}
-    {% if menu_mark or cv_done or job.added %}
+    {# Remove (2026-12-14): any job not applied; a found one becomes a pass. #}
+    {% set can_remove = s.stage != "applied" %}
+    {% if menu_mark or cv_done or job.added or can_remove %}
     <details class="saved-more">
       <summary class="jf-btn jf-btn--icon" aria-label="{{ t("saved.more") }}">{{ icon("more_vert") }}</summary>
       <div class="saved-more__menu">
@@ -99,7 +101,7 @@
         {# As Android: the CV's own page, which has Open PDF. #}
         {% if cv_done %}<a href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>{% endif %}
         {% if job.added %}<button type="button" data-edit="{{ job.decision_id }}">{{ t("saved.edit") }}</button>{% endif %}
-        {% if job.added and s.stage != "applied" %}<button type="button" data-remove="{{ job.decision_id }}" data-confirm="{{ t("saved.remove_confirm") }}">{{ t("saved.remove") }}</button>{% endif %}
+        {% if can_remove %}<button type="button" data-remove="{{ job.decision_id }}" data-confirm="{{ t("saved.remove_confirm_added") if job.added else t("saved.remove_confirm") }}">{{ t("saved.remove") }}</button>{% endif %}
       </div>
     </details>
     {% endif %}

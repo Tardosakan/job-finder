@@ -340,7 +340,8 @@ def test_found_row_has_none_of_it(client):
 
     row = _row(_saved_html(client), decision_id)
 
-    for selector in (".saved-added", "[data-edit]", "[data-remove]", "[data-read]"):
+    # Remove is on found jobs too since 2026-12-14 (tests/test_saved_remove.py).
+    for selector in (".saved-added", "[data-edit]", "[data-read]"):
         assert row.select_one(selector) is None, selector
 
 

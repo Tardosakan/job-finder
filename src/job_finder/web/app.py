@@ -80,6 +80,7 @@ from job_finder.db.decisions import (
     saved_jobs,
     set_apply_route,
     undo_last,
+    unsave,
 )
 from job_finder.db.extractions import latest_facts, pay_facts
 from job_finder.db.jobs import MAX_ACCOUNT_JOBS, picked_jobs, remove_job
@@ -1649,6 +1650,21 @@ def create_app(settings: Settings) -> FastAPI:
         if outcome == "applied":
             raise HTTPException(409, t("added.applied"))
         empty_wal()  # the pasted text leaves the WAL too
+
+    @app.post("/api/decisions/{decision_id}/remove", status_code=204)
+    def saved_remove(request: Request, decision_id: int) -> None:
+        """Remove from Saved (2026-12-14): the like becomes a pass, so the job doesn't
+        come back to the Feed; its CV goes. A job added by hand is deleted whole."""
+        profile_id = profile_of(request)
+        with writing() as conn:
+            outcome = unsave(conn, profile_id, decision_id)
+            if outcome == "added":
+                outcome = remove_added(conn, profile_id, decision_id)
+        if outcome == "unknown":
+            raise HTTPException(404, t("error.no_saved_job"))
+        if outcome == "applied":
+            raise HTTPException(409, t("added.applied"))
+        empty_wal()  # the CV leaves no copy in the WAL
 
     @app.get("/sw.js")
     def service_worker() -> FileResponse:
