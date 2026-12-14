@@ -6,6 +6,7 @@ from job_finder.apply_values import (
     Pay,
     SalaryAsk,
     monthly,
+    net_monthly,
     next_working_day,
     percentile,
     salary_ask,
@@ -13,6 +14,9 @@ from job_finder.apply_values import (
     start_date_text,
     start_day,
     start_text,
+    typed_monthly,
+    under_25,
+    young_limit,
 )
 
 
@@ -146,3 +150,48 @@ def test_start_text_as_written():
 def test_start_date_text():
     assert start_date_text(date(2026, 12, 15), "hu") == "2026.12.15."
     assert start_date_text(date(2026, 12, 15), "en") == "2026-12-15"
+
+
+# ---- Net salary (docs/plan-net-salary.md) -----------------------------------------
+
+BORN = date(2002, 10, 28)
+
+
+def test_under_25_until_the_end_of_the_birthday_month():
+    assert under_25(BORN, date(2027, 10, 31))
+    assert not under_25(BORN, date(2027, 11, 1))
+    assert under_25(BORN, date(2026, 12, 14))
+
+
+def test_young_limit_falls_back_to_the_latest_year():
+    assert young_limit(2026) == 715_765
+    assert young_limit(2027) == 715_765
+
+
+@pytest.mark.parametrize(
+    ("gross", "birth", "today", "net"),
+    [
+        (800_000, None, date(2026, 12, 14), 530_000),  # 66.5 %: 532 000
+        (800_000, BORN, date(2026, 12, 14), 640_000),  # 639 365
+        (600_000, BORN, date(2026, 12, 14), 490_000),  # under the limit: 489 000
+        (800_000, BORN, date(2027, 11, 1), 530_000),  # 25 and past the month
+        (635_000, None, date(2026, 12, 14), 420_000),  # 422 275, nearest
+    ],
+)
+def test_net_monthly(gross, birth, today, net):
+    assert net_monthly(gross, birth, today) == net
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("800000", 800_000),
+        ("700 000 Ft", 700_000),
+        ("700.000", 700_000),
+        ("700,000 HUF", 700_000),
+        ("megegyezés szerint", None),
+        ("", None),
+    ],
+)
+def test_typed_monthly(text, value):
+    assert typed_monthly(text) == value

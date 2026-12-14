@@ -4,6 +4,7 @@ Web-safe (no AI, no network). docs/plan-apply-values.md.
 """
 
 import math
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -113,6 +114,55 @@ def salary_text(monthly_ft: int, language: CvLanguage) -> str:
     if language == "hu":
         return f"{monthly_ft:,} Ft bruttó/hó".replace(",", " ")
     return f"HUF {monthly_ft:,} gross per month"
+
+
+# ---- Net salary (docs/plan-net-salary.md) -----------------------------------------
+
+TB_RATE = 0.185  # társadalombiztosítási járulék, on all of gross, at every age
+SZJA_RATE = 0.15  # személyi jövedelemadó
+# Under 25, SZJA is due only on the part of gross above this monthly limit (the
+# previous July's average gross wage). A new year: one more line.
+YOUNG_LIMITS: dict[int, int] = {2026: 715_765}
+NET_STEP = 10_000  # the net is rounded to the nearest this many Ft
+_TYPED = re.compile(r"\s*(\d[\d\s.,]*)\s*(?:ft|huf)?\s*", re.IGNORECASE)
+
+
+def young_limit(year: int) -> int:
+    """That year's under-25 limit; a year without one uses the latest year before it
+    (the earliest entry when it is before them all)."""
+    known = sorted(YOUNG_LIMITS)
+    earlier = [y for y in known if y <= year]
+    return YOUNG_LIMITS[earlier[-1] if earlier else known[0]]
+
+
+def under_25(birth: date, today: date) -> bool:
+    """The under-25 rule lasts to the end of the month of the 25th birthday."""
+    return (today.year, today.month) <= (birth.year + 25, birth.month)
+
+
+def net_monthly(gross: int, birth: date | None, today: date) -> int:
+    """The monthly net pay for a monthly gross, rounded to the nearest 10 000 Ft.
+
+    TB_RATE is taken from all of gross. SZJA_RATE is taken from all of gross, except
+    under 25 (birth known and under_25(birth, today)): then only from the part above
+    young_limit(today.year), and nothing when gross is under it.
+    Example: 800 000, under 25 → 800 000 − 148 000 − 12 635 = 639 365 → 640 000.
+    """
+    taxed = gross
+    if birth is not None and under_25(birth, today):
+        taxed = max(0, gross - young_limit(today.year))
+    net = gross - gross * TB_RATE - taxed * SZJA_RATE
+    return int(net / NET_STEP + 0.5) * NET_STEP
+
+
+def typed_monthly(text: str) -> int | None:
+    """The Settings figure as a number when it is one ("800000", "700 000 Ft",
+    "700.000", "700,000 HUF"); None for words ("megegyezés szerint") or nothing."""
+    match = _TYPED.fullmatch(text)
+    if match is None:
+        return None
+    digits = re.sub(r"\D", "", match.group(1))
+    return int(digits) if digits else None
 
 
 # ---- Earliest start --------------------------------------------------------------
