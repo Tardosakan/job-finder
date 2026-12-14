@@ -400,3 +400,11 @@ def test_the_page_shows_the_net_big_and_the_reference(client, db_path):
     assert headline is not None and "Ft" in headline.text
     assert page.select_one(".apply-field__value--small") is not None
     assert _ksh_line() in page.text
+
+
+def test_the_most_specific_list_job_wins():
+    # "programozó" (software developer) is one word; "CNC programozó" two
+    jobs = load_jobs()
+    assert list_job_for([], "CNC programozó") == jobs["cnc-machinist"]
+    assert list_job_for([], "PLC programozó") == jobs["automation-engineer"]
+    assert list_job_for([], "Programozó") == jobs["software-developer"]
