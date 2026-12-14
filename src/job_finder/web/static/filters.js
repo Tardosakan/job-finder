@@ -131,11 +131,20 @@
     saveForm("where", { remote_ok: remote.getAttribute("aria-pressed") !== "true" });
   });
 
-  // A level: the picked one again unpicks it; Medior and Senior drop the years limit.
+  // A level: the picked one again unpicks it; Entry and Junior can be on together
+  // ("entry_junior"); Medior and Senior drop the years limit.
+  const early = ["entry", "junior"];
+  const nextLevel = (tapped, now) => {
+    if (tapped === now) return null;
+    if (!early.includes(tapped)) return tapped;
+    if (now === "entry_junior") return early.find((l) => l !== tapped);
+    if (early.includes(now)) return "entry_junior";
+    return tapped;
+  };
   for (const button of root.querySelectorAll("[data-level]")) {
     button.addEventListener("click", () => {
-      const level = button.dataset.level === form.level ? null : button.dataset.level;
-      const asksYears = level === "entry" || level === "junior";
+      const level = nextLevel(button.dataset.level, form.level);
+      const asksYears = level === "entry" || level === "junior" || level === "entry_junior";
       saveForm("level", { level, max_years: asksYears ? form.max_years : null });
     });
   }

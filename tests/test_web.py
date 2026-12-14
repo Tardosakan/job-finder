@@ -1191,6 +1191,15 @@ def test_filters_shows_the_saved_form(tmp_path):
     assert "job_types" not in json.loads(blob.get_text())
 
 
+def test_filters_entry_and_junior_both_show_pressed(tmp_path):
+    form = FilterForm(level="entry_junior", max_years=2)
+    soup = filters_soup(form_db(tmp_path / "x.db", form))
+    picked = soup.select('[data-level][aria-pressed="true"]')
+    assert [b["data-level"] for b in picked] == ["entry", "junior"]
+    years = soup.select_one("[data-max-years] input")
+    assert years is not None and years["value"] == "2"
+
+
 def test_filters_sections_are_in_androids_order(client):
     soup = filters_soup(client)
     assert [s["data-section"] for s in soup.select("section[data-section]")] == [

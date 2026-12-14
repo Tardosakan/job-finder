@@ -179,8 +179,25 @@ def _level_rows(level):
 def test_each_level_gives_its_rows():
     entry_ok = FieldCheck("entry_level_ok", "==", True)
     junior = Keywords(("junior",), ("title",))
-    assert _level_rows("entry") == [(entry_ok, "boost", 6), (junior, "boost", 2)]
-    assert _level_rows("junior") == [(junior, "boost", 6), (entry_ok, "boost", 2)]
+    senior = Keywords(("senior", "szenior", "lead"), ("title",))
+    medior = Keywords(("medior", "mid-level", "mid level"), ("title",))
+    # Entry or Junior push titles that ask for more to the bottom (2026-12-14).
+    above = [(senior, "push_down", 8), (medior, "push_down", 8)]
+    assert _level_rows("entry") == [
+        (entry_ok, "boost", 6),
+        (junior, "boost", 2),
+        *above,
+    ]
+    assert _level_rows("junior") == [
+        (junior, "boost", 6),
+        (entry_ok, "boost", 2),
+        *above,
+    ]
+    assert _level_rows("entry_junior") == [
+        (entry_ok, "boost", 6),
+        (junior, "boost", 6),
+        *above,
+    ]
     assert _level_rows("medior") == [
         (Keywords(("medior", "mid-level", "mid level"), ("title",)), "boost", 6)
     ]
@@ -191,7 +208,7 @@ def test_each_level_gives_its_rows():
 
 
 def test_max_years_hides_at_that_many_years():
-    for level in ("entry", "junior"):
+    for level in ("entry", "junior", "entry_junior"):
         prefs = form_preferences(FilterForm(level=level, max_years=3))
         (years,) = [
             p for p in prefs if p.match == FieldCheck("min_years_experience", ">=", 3)
@@ -476,9 +493,11 @@ def test_form_round_trips_through_preferences():
     )  # fmt: skip
     back, notes = form_from_preferences(form_preferences(form))
     assert back == form and notes == []
-    for level in (None, "entry", "medior", "senior"):
+    for level in (None, "entry", "entry_junior", "medior", "senior"):
         f = FilterForm(level=level)
         assert form_from_preferences(form_preferences(f)) == (f, [])
+    both = FilterForm(level="entry_junior", max_years=3)
+    assert form_from_preferences(form_preferences(both)) == (both, [])
 
 
 def test_negated_rules_stay_out_of_the_form():

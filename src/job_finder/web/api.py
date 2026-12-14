@@ -294,7 +294,7 @@ class FormOut(BaseModel):
 
     places: list[str]  # towns, then counties as "<name> megye", one list of chips
     remote_ok: bool
-    level: str | None  # entry, junior, medior, senior
+    level: str | None  # entry, junior, entry_junior (both), medior, senior
     max_years: int | None
     languages: list[str]  # English, lowercase
     hide_titles: list[str]

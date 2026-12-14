@@ -905,3 +905,15 @@ def test_filters_page_shows_the_draft_note(tmp_path):
     _draft(path, "refused", "cv.error.daily_limit")
     page = client.get("/filters", headers=ME)
     assert t("filters.draft.limit") in html.unescape(page.text)
+
+
+def test_api_form_entry_and_junior_together(tmp_path):
+    # 2026-12-14: both picked; titles asking for more go to the bottom.
+    path = tmp_path / "x.db"
+    client = filters_db(path, [], "Rendszergazda")
+    response = post_form(client, {**FORM, "level": "entry_junior", "max_years": 2})
+    assert response.status_code == 200
+    assert response.json()["form"]["level"] == "entry_junior"
+    assert response.json()["form"]["max_years"] == 2
+    labels = [p.label for p in list_preferences(open_db(path), 1)]
+    assert "senior or lead title" in labels and "medior title" in labels

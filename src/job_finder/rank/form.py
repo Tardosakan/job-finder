@@ -30,7 +30,10 @@ from job_finder.rank.prefs import (
     tidy_words,
 )
 
-Level = Literal["entry", "junior", "medior", "senior"]
+# "entry_junior": both picked (2026-12-14), each with the strong boost.
+Level = Literal["entry", "junior", "entry_junior", "medior", "senior"]
+# The levels that ask for the years limit and push senior titles down.
+EARLY_LEVELS = ("entry", "junior", "entry_junior")
 FilterState = Literal["empty", "filled", "confirmed"]
 
 MAX_HIDE_TITLES = 30
@@ -66,7 +69,7 @@ class FilterForm:
     remote_ok: bool = False
     job_types: tuple[str, ...] = ()
     level: Level | None = None
-    max_years: int | None = None  # only with entry/junior
+    max_years: int | None = None  # only with entry/junior (EARLY_LEVELS)
     languages: tuple[str, ...] = ()  # English lowercase
     hide_titles: tuple[str, ...] = ()
 
@@ -176,7 +179,7 @@ def clean_form(
 
     if level is not None and level not in get_args(Level):
         raise PreferenceError(f"unknown level {level!r}")
-    if level in ("entry", "junior") and max_years is not None:
+    if level in EARLY_LEVELS and max_years is not None:
         if (
             isinstance(max_years, bool)
             or not isinstance(max_years, int)
@@ -268,10 +271,17 @@ def _level_rows(level: Level) -> list[Preference]:
     def junior(weight: int) -> Preference:
         return Preference("junior title", "experience", _JUNIOR, "boost", weight)
 
+    # Entry or junior: titles that ask for more go to the bottom (2026-12-14).
+    above = [
+        Preference("senior or lead title", "experience", _SENIOR, "push_down", 8),
+        Preference("medior title", "experience", _MEDIOR, "push_down", 8),
+    ]
     if level == "entry":
-        return [entry(6), junior(2)]
+        return [entry(6), junior(2), *above]
     if level == "junior":
-        return [junior(6), entry(2)]
+        return [junior(6), entry(2), *above]
+    if level == "entry_junior":
+        return [entry(6), junior(6), *above]
     if level == "medior":
         return [Preference("medior title", "experience", _MEDIOR, "boost", 6)]
     return [Preference("senior title", "experience", _SENIOR, "boost", 6)]
@@ -302,7 +312,7 @@ def form_preferences(form: FilterForm) -> list[Preference]:
         )
     if form.level is not None:
         prefs.extend(_level_rows(form.level))
-        if form.level in ("entry", "junior") and form.max_years is not None:
+        if form.level in EARLY_LEVELS and form.max_years is not None:
             prefs.append(
                 Preference(
                     _LABEL_YEARS,
@@ -469,6 +479,8 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
             medior, kept = p.weight, True
         elif m == _SENIOR and p.action == "boost":
             senior, kept = p.weight, True
+        elif m in (_SENIOR, _MEDIOR) and p.action == "push_down":
+            kept = True  # part of Entry or Junior: _level_rows() writes them again
         elif (
             isinstance(m, FieldCheck)
             and m.field == "min_years_experience"
@@ -505,13 +517,15 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
             notes.append(f"{p.label}: the form has no place for it")
 
     level: Level | None = None
-    if entry or junior:
+    if entry and junior and entry == junior:
+        level = "entry_junior"
+    elif entry or junior:
         level = "entry" if entry >= junior else "junior"
     elif medior:
         level = "medior"
     elif senior:
         level = "senior"
-    if level not in ("entry", "junior") and years is not None:
+    if level not in EARLY_LEVELS and years is not None:
         notes.append(f"{_LABEL_YEARS}: the form has years only for Entry or Junior")
         years = None
     if len(hide) > MAX_HIDE_TITLES:
