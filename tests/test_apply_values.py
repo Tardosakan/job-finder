@@ -200,3 +200,29 @@ def test_net_monthly(gross, birth, today, net):
 )
 def test_typed_monthly(text, value):
     assert typed_monthly(text) == value
+
+
+# ---- KSH baseline (docs/plan-pay-estimate.md) -------------------------------------
+
+
+def test_ksh_when_the_ad_says_nothing_and_few_similar_ads():
+    # 85 % of 921 073 = 782 912 → rounded up to 790 000
+    assert salary_ask(None, [], ksh=921_073) == SalaryAsk(790_000, "ksh", 0)
+
+
+def test_close_similar_ads_keep_the_ksh_figure():
+    near = _similar(*[780_000] * 6)  # within 15 % of 782 912
+    ask = salary_ask(None, near, ksh=921_073)
+    assert ask is not None and ask.basis == "ksh"
+
+
+def test_far_similar_ads_win():
+    low = _similar(*[500_000] * 6)  # more than 15 % under 782 912
+    assert salary_ask(None, low, ksh=921_073) == SalaryAsk(500_000, "similar", 6)
+    high = _similar(*[1_000_000] * 6)  # more than 15 % over it
+    assert salary_ask(None, high, ksh=921_073) == SalaryAsk(1_000_000, "similar", 6)
+
+
+def test_stated_pay_ignores_ksh():
+    ask = salary_ask(Pay(500_000, 600_000, "month"), [], ksh=921_073)
+    assert ask is not None and ask.basis == "range"

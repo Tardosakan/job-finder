@@ -23,6 +23,11 @@ STEP = 10_000  # the ask is rounded up to this many Ft
 # Monthly figures outside this are misreads (an hourly rate read as monthly, a typo).
 PLAUSIBLE = (100_000, 10_000_000)
 HOURS_PER_MONTH_FULL_TIME = 176  # 40 h/week × 4.4 (as pay.py)
+# An ad without pay: this share of the KSH average for its job (docs/plan-pay-estimate.md),
+# all ages; an entry-level ask is under the average. Found ads that differ from it by
+# more than KSH_TOLERANCE replace it: they are the market the app actually sees.
+KSH_SHARE = 0.85
+KSH_TOLERANCE = 0.15
 
 
 @dataclass(frozen=True)
@@ -38,7 +43,7 @@ class Pay:
 @dataclass(frozen=True)
 class SalaryAsk:
     monthly: int  # gross Ft a month, rounded up to STEP
-    basis: Literal["range", "similar"]  # this ad's own range, or similar ads
+    basis: Literal["range", "similar", "ksh"]  # own range, similar ads, or KSH
     similar: int  # how many similar ads were counted (0 for "range" without them)
 
 
@@ -82,7 +87,9 @@ def _round_up(value: float) -> int:
     return math.ceil(value / STEP) * STEP
 
 
-def salary_ask(own: Pay | None, similar: Sequence[Pay]) -> SalaryAsk | None:
+def salary_ask(
+    own: Pay | None, similar: Sequence[Pay], ksh: int | None = None
+) -> SalaryAsk | None:
     """The expected salary to write for one job, or None when there is too little data.
 
     own: this ad's pay (None when it states none); similar: the pay of similar ads.
@@ -91,7 +98,9 @@ def salary_ask(own: Pay | None, similar: Sequence[Pay]) -> SalaryAsk | None:
     - It gives only a lowest figure: that, or the similar ads' 75th percentile when it
       is higher (an open range: "from 400 000").
     - It gives only a highest figure: 95 % of it.
-    - It gives none: the similar ads' 75th percentile, when there are at least 5.
+    - It gives none: KSH_SHARE of `ksh` (the KSH average for its job, when known),
+      unless at least 5 similar ads put their 75th percentile more than KSH_TOLERANCE
+      below or above it; without `ksh`, that 75th percentile, when there are 5.
     """
     figures = [m for p in similar if (m := middle(p)) is not None]
     top = percentile(figures, PERCENTILE) if len(figures) >= MIN_SIMILAR else None
@@ -104,6 +113,11 @@ def salary_ask(own: Pay | None, similar: Sequence[Pay]) -> SalaryAsk | None:
         return SalaryAsk(_round_up(low), "range", 0)
     if high is not None:
         return SalaryAsk(_round_up(0.95 * high), "range", 0)
+    if ksh is not None:
+        base = KSH_SHARE * ksh
+        far = top is not None and abs(top - base) > KSH_TOLERANCE * base
+        if not far:
+            return SalaryAsk(_round_up(base), "ksh", 0)
     if top is not None:
         return SalaryAsk(_round_up(top), "similar", len(figures))
     return None
