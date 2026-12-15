@@ -29,6 +29,8 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Not yet checked on the phone:** Feed order with the push-down; a CV approved by itself.
 - **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; profession.hu salary
   (nettó ~600 000); a profile photo. Results in the master CV.
+- **Graph current:** `/graphify . --update` at `74b8155` (6,312 nodes, 334 groups); top
+  bridge still `create_app()` (see "Some day").
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
 - **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
   notifications (roadmap §8 item 10), more sources (item 11).
