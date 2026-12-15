@@ -27,6 +27,16 @@ enabled = false
 # Reads its whole list for Hungary (about 750 jobs, 30 requests) each night; no searches.
 enabled = false
 
+[sources.himalayas]
+# Himalayas (himalayas.app), remote jobs open to Hungary: terms status "official public API".
+# Searched by the names of the picked jobs (it knows the English ones).
+enabled = false
+
+[sources.jobicy]
+# Jobicy (jobicy.com), remote jobs open to Hungary: terms status "official public API".
+# Reads all of the last 7 days' jobs (about 140).
+enabled = false
+
 [sources.email]
 # Job-alert emails, read over IMAP from a mailbox that holds nothing else: terms status
 # "own inbox". Forward only the sites' alert emails to it (e.g. a Gmail filter).

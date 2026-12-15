@@ -10,7 +10,12 @@ FLOOR_S = 5.0  # PoliteFetcher's spacing: never closer than this
 SEARCHES_END = time(5, 30)
 # The searches spread out are the sites My searches asks by job name; the ATS boards and
 # the ad pages keep the floor.
-PACED_HOSTS = ("www.profession.hu", "www.dreamjob.hu", "www.cvonline.hu")
+PACED_HOSTS = (
+    "www.profession.hu",
+    "www.dreamjob.hu",
+    "www.cvonline.hu",
+    "himalayas.app",
+)
 
 
 def night_interval(

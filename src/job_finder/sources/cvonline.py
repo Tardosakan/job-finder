@@ -50,11 +50,11 @@ class CvOnlineSource(SearchedSite):
     def search_url(self, keyword: str, page: int) -> str:
         return search_url(keyword, page)
 
-    def parse_search_page(self, html: str) -> ParsedPage:
-        return parse_search_page(html)
+    def parse_search_page(self, body: str) -> ParsedPage:
+        return parse_search_page(body)
 
-    def says_nothing_found(self, html: str) -> bool:
-        text = BeautifulSoup(html, "html.parser").get_text(" ")
+    def says_nothing_found(self, body: str) -> bool:
+        text = BeautifulSoup(body, "html.parser").get_text(" ")
         return _NOTHING_FOUND in _clean(text)
 
 

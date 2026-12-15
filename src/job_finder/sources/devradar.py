@@ -20,6 +20,7 @@ from job_finder.sources.base import (
     SourceBlocked,
     Terms,
 )
+from job_finder.sources.pay import pay_text
 from job_finder.sources.places import CardPlace
 from job_finder.sources.registry import AdapterSpec
 from job_finder.sources.text import html_to_text
@@ -38,7 +39,6 @@ PAGE_SIZE = 25  # the most it gives
 MAX_PAGES = 60  # twice the list of 2026-12-15: a stop if paging ever goes wrong
 _AD_PATH = re.compile(r"/job/(\d+)(?:/[^/]*)?")
 _NO_SUCH_JOB = "nincs ilyen"
-_PERIODS = {"monthly": " havi", "hourly": "/óra", "yearly": " éves"}
 _WORK_MODES = {"remote": "Remote", "hybrid": "Hybrid"}
 
 
@@ -165,7 +165,7 @@ def _card(job: object) -> JobCard:
         categories=(),
         requirements=(),
         experience=None,
-        salary=_pay_text(job.get("salary")),
+        salary=_pay(job.get("salary")),
         employment=(mode,) if mode else (),
         tags=tuple(str(s) for s in skills) if isinstance(skills, list) else (),
         posted_text=None,
@@ -176,24 +176,15 @@ def _card(job: object) -> JobCard:
     )
 
 
-def _pay_text(salary: object) -> str | None:
-    """The pay in the words profession.hu uses, which the app reads as numbers. A yearly
-    figure in forints becomes a monthly one, so it compares with the others."""
+def _pay(salary: object) -> str | None:
     if not isinstance(salary, dict):
         return None
-    stated = (salary.get("min"), salary.get("max"))
-    amounts = [a for a in stated if isinstance(a, int | float) and a > 0]
-    if not amounts:
-        return None
-    currency, period = str(salary.get("currency") or ""), str(salary.get("period"))
-    if currency == "HUF":
-        currency = "Ft"
-        if period == "yearly":
-            amounts, period = [round(a / 12, -3) for a in amounts], "monthly"
-    figures = " - ".join(
-        f"{round(a):,}".replace(",", " ") for a in dict.fromkeys(amounts)
+    return pay_text(
+        salary.get("min"),
+        salary.get("max"),
+        salary.get("currency"),
+        salary.get("period"),
     )
-    return f"{figures} {currency}{_PERIODS.get(period, '')}"
 
 
 def _text(value: object) -> str | None:

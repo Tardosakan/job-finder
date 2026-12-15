@@ -38,6 +38,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `devradar.py` (official interface, not forbidden): all its Hungarian jobs by JSON-RPC
   (`PoliteFetcher.post()`), `searched = False`; ad texts by `job_details`, possibly cut at
   4,000 characters, so never `feed_text`.
+  `himalayas.py` (searched by job name, `KeywordSite`) and `jobicy.py` (its whole list):
+  official APIs for remote jobs whose answers hold the whole ad (`feed_text`, no ad page).
+  `pay.py` writes pay stated as numbers in profession.hu's words.
   Job boards: `greenhouse.py`, `lever.py` (EU host on a 404, logged `eu:<board>`),
   `workable.py`, `teamtailor.py` (RSS through `defusedxml`), each its own adapter and
   terms; they share `ats.py` (not an adapter): `BoardCollector` (`searched = False`,

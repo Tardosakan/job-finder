@@ -57,11 +57,11 @@ class DreamJobSource(SearchedSite):
     def search_url(self, keyword: str, page: int) -> str:
         return search_url(keyword, page)
 
-    def parse_search_page(self, html: str) -> ParsedPage:
-        return parse_search_page(html)
+    def parse_search_page(self, body: str) -> ParsedPage:
+        return parse_search_page(body)
 
-    def says_nothing_found(self, html: str) -> bool:
-        return _says_nothing_found(html)
+    def says_nothing_found(self, body: str) -> bool:
+        return _says_nothing_found(body)
 
 
 def parse_search_page(html: str) -> ParsedPage:

@@ -1,4 +1,4 @@
-"""A job site searched by job name whose ad pages state a JobPosting (not an adapter)."""
+"""Job sites searched by job name: paging, refusals, ad pages (not an adapter)."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
@@ -19,8 +19,8 @@ _BLOCKED_STATUSES = (403, 429)
 _GONE_STATUSES = (404, 410)
 
 
-class SearchedSite(ABC):
-    """Paging, refusals and ad pages; a site states its links and how its page reads."""
+class KeywordSite(ABC):
+    """Paging and refusals; a site states its links and how its result page reads."""
 
     name: str
     cards_per_page: int
@@ -34,10 +34,10 @@ class SearchedSite(ABC):
         """The result page's address; `page` counts from 1."""
 
     @abstractmethod
-    def parse_search_page(self, html: str) -> ParsedPage: ...
+    def parse_search_page(self, body: str) -> ParsedPage: ...
 
     @abstractmethod
-    def says_nothing_found(self, html: str) -> bool:
+    def says_nothing_found(self, body: str) -> bool:
         """The site's own "no results"; without it an empty page is a layout change."""
 
     def collect(self, searches: Sequence[tuple[str, int]]) -> Iterator[SearchOutcome]:
@@ -82,6 +82,10 @@ class SearchedSite(ABC):
             if on_page < self.cards_per_page:
                 break
         return outcome()
+
+
+class SearchedSite(KeywordSite):
+    """A site whose ad pages state a JobPosting."""
 
     def fetch_ad(self, url: str) -> AdDetail:
         response = self._fetcher.get(url)
