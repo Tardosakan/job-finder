@@ -63,8 +63,13 @@ def _items(raw: str) -> Iterator[dict[str, Any]]:
 def _structured(posting: dict[str, Any]) -> dict[str, str]:
     organization = posting.get("hiringOrganization")
     location = posting.get("jobLocation")
+    if isinstance(location, list):  # several places: the first one stands for the ad
+        location = location[0] if location else None
     address = location.get("address") if isinstance(location, dict) else None
     values: dict[str, Any] = {key: posting.get(key) for key in _PLAIN_KEYS}
+    kinds = posting.get("employmentType")
+    if isinstance(kinds, list):
+        values["employmentType"] = ", ".join(k for k in kinds if isinstance(k, str))
     if isinstance(organization, dict):
         values["company"] = organization.get("name")
     if isinstance(address, dict):

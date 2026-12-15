@@ -1,26 +1,17 @@
 """dreamjob.hu: searched by job name; each ad page states a schema.org JobPosting."""
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote, urljoin, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from job_finder.http import FetchError, PoliteFetcher
-from job_finder.sources.base import (
-    AdDetail,
-    AdGone,
-    JobCard,
-    ParsedPage,
-    SearchOutcome,
-    SourceBlocked,
-    Terms,
-)
-from job_finder.sources.jobposting import parse_ad_page
-from job_finder.sources.keyword import search_each
+from job_finder.http import PoliteFetcher
+from job_finder.sources.base import JobCard, ParsedPage, Terms
 from job_finder.sources.places import CardPlace
 from job_finder.sources.registry import AdapterSpec
+from job_finder.sources.searched import SearchedSite
 
 NAME = "dreamjob"
 # ÁSZF (read 2026-12-15): "nem alkalmaz automatizált scraping, robot vagy bot eszközöket
@@ -35,8 +26,6 @@ _BASE = "https://www.dreamjob.hu"
 _HOSTS = ("www.dreamjob.hu", "dreamjob.hu")
 _AD_PATH = "/allasok/"
 _HU = frozenset({"HU"})
-_BLOCKED_STATUSES = (403, 429)
-_GONE_STATUSES = (404, 410)
 _NOTHING_FOUND = re.compile(r"Keresési eredmények:\s*0\s*állás")
 _EMPLOYMENT = frozenset(
     {
@@ -61,65 +50,18 @@ def search_url(keyword: str, page: int) -> str:
     return url if page == 1 else f"{url}&oldal={page}"
 
 
-class DreamJobSource:
+class DreamJobSource(SearchedSite):
     name = NAME
-    job_names = True  # searched by the names of the jobs picked in My searches
+    cards_per_page = CARDS_PER_PAGE
 
-    def __init__(self, fetcher: PoliteFetcher) -> None:
-        self._fetcher = fetcher
+    def search_url(self, keyword: str, page: int) -> str:
+        return search_url(keyword, page)
 
-    def collect(self, searches: Sequence[tuple[str, int]]) -> Iterator[SearchOutcome]:
-        yield from search_each(self, searches)
+    def parse_search_page(self, html: str) -> ParsedPage:
+        return parse_search_page(html)
 
-    def search(self, keyword: str, max_pages: int) -> SearchOutcome:
-        cards: dict[str, JobCard] = {}
-        errors = pages = 0
-
-        def outcome(
-            *, error: str | None = None, no_results: bool = False
-        ) -> SearchOutcome:
-            return SearchOutcome(
-                self.name,
-                keyword,
-                pages,
-                list(cards.values()),
-                errors,
-                no_results=no_results,
-                error=error,
-            )
-
-        for page in range(1, max_pages + 1):
-            try:
-                response = self._fetcher.get(search_url(keyword, page))
-            except FetchError as exc:
-                return outcome(error=str(exc))
-            if response.status_code in _BLOCKED_STATUSES:
-                raise SourceBlocked(self.name, response.status_code, partial=outcome())
-            pages += 1
-            if response.status_code != 200:
-                return outcome(
-                    error=f"unexpected HTTP {response.status_code} on page {page}"
-                )
-            parsed = parse_search_page(response.text)
-            errors += len(parsed.parse_errors)
-            for card in parsed.cards:
-                cards.setdefault(card.source_id, card)
-            on_page = len(parsed.cards) + len(parsed.parse_errors)
-            if page == 1 and on_page == 0:
-                return outcome(no_results=_says_nothing_found(response.text))
-            if on_page < CARDS_PER_PAGE:
-                break
-        return outcome()
-
-    def fetch_ad(self, url: str) -> AdDetail:
-        response = self._fetcher.get(url)
-        if response.status_code in _BLOCKED_STATUSES:
-            raise SourceBlocked(self.name, response.status_code)
-        if response.status_code in _GONE_STATUSES:
-            raise AdGone(url)
-        if response.status_code != 200:
-            raise FetchError(f"{url}: unexpected HTTP {response.status_code}")
-        return parse_ad_page(response.text)
+    def says_nothing_found(self, html: str) -> bool:
+        return _says_nothing_found(html)
 
 
 def parse_search_page(html: str) -> ParsedPage:

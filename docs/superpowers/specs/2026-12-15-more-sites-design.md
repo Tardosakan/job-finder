@@ -45,3 +45,21 @@ turned down: they carry too little of the ad.
 4. `pacing.py`: the night's pace covers both hosts.
 5. `sources.example.toml`, `docs/architecture.md`, `docs/roadmap.md`.
 6. One small real search, then the five checks.
+
+## cvonline.hu (checked 2026-12-15)
+
+- Search: `/hu/allashirdetesek?search=<words>&page=<n>`, pages from 0, 20 cards a page.
+  Other parameter names (`query`, `keyword`) are ignored and list everything. No result is
+  a 200 with "Jelenleg nincs a keresésnek megfelelő álláshirdetésünk".
+- robots.txt: `Crawl-delay: 10`, kept for ad pages too (`PoliteFetcher.at_least()`).
+- Cards state title, company, place and date, never pay. Jobs in Austria are among them,
+  by name ("Austria", "Bécs, Ausztria"): the place filter drops them.
+- Ad page: JobPosting with `jobLocation` and `employmentType` as lists. Missing ad: 404.
+- Titles often end with the town ("… - Kecskemét"), so some copies of a job on another
+  site are not recognised as the same one.
+
+### Tasks
+
+1. `sources/searched.py`: what dreamjob.hu and cvonline.hu share.
+2. `sources/cvonline.py`; Hungarian country names in `places.py`; its host in `pacing.py`.
+3. Example config, docs, one small real search, the five checks.

@@ -108,3 +108,17 @@ def test_inline_tags_do_not_split_words():
     description = "<p>Linux <strong>és</strong> Win<em>dows</em> ismeret</p>"
     ad = parse_ad_page(page(json.dumps(posting(description=description))))
     assert ad.text == "Linux és Windows ismeret"
+
+
+def test_lists_of_places_and_employment_types():
+    where = [
+        {"@type": "Place", "address": {"addressLocality": "Budapest"}},
+        {"@type": "Place", "address": {"addressLocality": "Pécs"}},
+    ]
+    ad = parse_ad_page(
+        page(
+            json.dumps(posting(jobLocation=where, employmentType=["FULL_TIME", "TEMP"]))
+        )
+    )
+    assert ad.structured["addressLocality"] == "Budapest"  # the first one
+    assert ad.structured["employmentType"] == "FULL_TIME, TEMP"

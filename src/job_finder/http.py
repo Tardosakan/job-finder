@@ -48,12 +48,18 @@ class PoliteFetcher:
         self._last_request: float | None = None
         # Hosts the night run spreads out (pacing.py): their own, longer spacing.
         self._slow: dict[str, float] = {}
+        # Hosts that ask for more than min_interval (robots.txt Crawl-delay).
+        self._host_floor: dict[str, float] = {}
         self._last_by_host: dict[str, float] = {}
 
     @property
     def min_interval(self) -> float:
         """The least time between two requests, in seconds."""
         return self._min_interval
+
+    def at_least(self, host: str, seconds: float) -> None:
+        """`host` asks for `seconds` between requests: never closer, whatever the pace."""
+        self._host_floor[host] = seconds
 
     def slow_down(self, host: str, seconds: float | None) -> None:
         """Spaces requests to `host` at least `seconds` apart, the other hosts staying
@@ -86,8 +92,9 @@ class PoliteFetcher:
         waits = []
         if self._last_request is not None:
             waits.append(self._min_interval - (self._clock() - self._last_request))
-        if host in self._slow and host in self._last_by_host:
-            waits.append(self._slow[host] - (self._clock() - self._last_by_host[host]))
+        spacing = max(self._slow.get(host, 0.0), self._host_floor.get(host, 0.0))
+        if spacing and host in self._last_by_host:
+            waits.append(spacing - (self._clock() - self._last_by_host[host]))
         wait = max(waits, default=0.0)
         if wait > 0:
             self._sleep(wait)

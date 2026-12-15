@@ -107,3 +107,15 @@ def test_slow_down_none_goes_back_to_the_floor(fake_time):
     fetcher.get("https://www.profession.hu/a")
     fetcher.get("https://www.profession.hu/b")
     assert fake_time.sleeps == [5.0]
+
+
+def test_a_hosts_own_minimum_holds_with_and_without_the_night_pace(fake_time):
+    fetcher, _ = fetcher_for([200] * 4, fake_time)
+    fetcher.at_least("slow.example", 10.0)
+    fetcher.get("https://slow.example/1")
+    fetcher.get("https://slow.example/2")
+    fetcher.slow_down("slow.example", 8.0)  # never below the host's own minimum
+    fetcher.get("https://slow.example/3")
+    fetcher.slow_down("slow.example", None)
+    fetcher.get("https://slow.example/4")
+    assert fake_time.sleeps == [10.0, 10.0, 10.0]

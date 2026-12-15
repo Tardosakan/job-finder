@@ -30,7 +30,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
   results and fetches ad pages via `PoliteFetcher`; `jobposting.py` (shared) reads an ad page's
   JSON-LD. Saved searches stay in the DB, per profile.
-  `dreamjob.py` (terms: "forbidden by ÁSZF"): the same shape for dreamjob.hu. A source with
+  `dreamjob.py` and `cvonline.py` (both `forbidden`): a site's links and cards only; paging,
+  refusals and ad pages are `searched.py`'s `SearchedSite` (not an adapter). cvonline.hu asks
+  for 10 s between requests: `PoliteFetcher.at_least()`, never undercut by `pace()`. A source with
   `job_names = True` is searched by the names of the jobs picked in My searches
   (`searches.job_sites()` → `planned_searches()`, profession.hu always first).
   Job boards: `greenhouse.py`, `lever.py` (EU host on a 404, logged `eu:<board>`),

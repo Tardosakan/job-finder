@@ -53,8 +53,10 @@ def test_pace_sets_every_shared_fetcher_once():
     assert fetcher.calls == [
         ("www.profession.hu", 8.0),
         ("www.dreamjob.hu", 8.0),
+        ("www.cvonline.hu", 8.0),
         ("www.profession.hu", None),
         ("www.dreamjob.hu", None),
+        ("www.cvonline.hu", None),
     ]
 
 

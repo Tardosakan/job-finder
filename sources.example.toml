@@ -17,6 +17,11 @@ enabled = false
 # https://www.dreamjob.hu/aszf. Searched by the names of the jobs picked in My searches.
 enabled = false
 
+[sources.cvonline]
+# cvonline.hu: terms status "forbidden by the terms, 5.10 (protected database)". Searched by
+# the names of the picked jobs, 10 s between requests (its robots.txt asks for it).
+enabled = false
+
 [sources.email]
 # Job-alert emails, read over IMAP from a mailbox that holds nothing else: terms status
 # "own inbox". Forward only the sites' alert emails to it (e.g. a Gmail filter).
