@@ -894,7 +894,7 @@ def _show(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             today=_now().date(),
             page_posted_on=page_posted_on,
             families_read=families_read(conn),
-            # As the feed: an ad found by one of my jobs' keywords isn't "not my job".
+            # As the feed: an ad found by one of my jobs' keywords is pushed down less.
             found_by=posting_keywords(conn, [args.id]).get(args.id, frozenset()),
         )
         ranking = rank(view, prefs)

@@ -133,7 +133,8 @@ spending; it should take some away.
    into keywords.
 5. **Moving today's data:** a one-off CLI step (`job-finder jobs migrate`) prints what
    matched and what was removed, per account, before it changes anything (`--apply`).
-5a. **Feed order:** an ad found by one of your own searches never gets the "other job
+5a. **Feed order** (changed 2026-12-15: such an ad that is none of your jobs now gets
+   −4, not 0, since the site's loose search brought in e.g. body repairers): an ad found by one of your own searches never gets the "other job
    type" push-down, so the move doesn't sink ads your jobs brought in.
 5b. **The prompt bump:** dropping the families from the ad-reading prompt makes open ads
    pending again. It ships before the API credit is topped up, so it merges with the

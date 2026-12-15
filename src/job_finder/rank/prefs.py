@@ -116,7 +116,15 @@ class MyJobs:
 @dataclass(frozen=True)
 class NotMyJobs:
     """Matches an ad that is none of these list jobs and that none of their search
-    keywords found (spec call 5a: your own search's ads are never pushed down)."""
+    keywords found (one they did find is FoundNotMyJobs)."""
+
+    jobs: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class FoundNotMyJobs:
+    """Matches an ad that one of these list jobs' search keywords found but that is none
+    of the jobs: profession.hu's search is loose ("műszerész" finds body repairers)."""
 
     jobs: tuple[str, ...]
 
@@ -131,6 +139,7 @@ Match = (
     | AdAge
     | MyJobs
     | NotMyJobs
+    | FoundNotMyJobs
 )
 
 
@@ -447,6 +456,7 @@ def match_to_json(match: Match) -> str:
         AdAge: "ad_age",
         MyJobs: "my_jobs",
         NotMyJobs: "not_my_jobs",
+        FoundNotMyJobs: "found_not_my_jobs",
     }
     fields = {
         name: list(value) if isinstance(value, tuple) else value
@@ -469,5 +479,6 @@ def match_from_json(text: str) -> Match:
         "ad_age": AdAge,
         "my_jobs": MyJobs,
         "not_my_jobs": NotMyJobs,
+        "found_not_my_jobs": FoundNotMyJobs,
     }
     return cls[kind](**data)

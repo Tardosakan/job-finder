@@ -1446,7 +1446,7 @@ def test_restore_drill_works_with_the_live_db_moved_aside(tmp_path, capsys):
 
 
 def test_show_ranks_with_the_keywords_that_found_the_ad(tmp_path, capsys):
-    # The feed spares an ad found by one of my jobs' keywords the "not my job" push-down;
+    # The feed pushes an ad found by one of my jobs' keywords down less (-4, not -8);
     # show must rank it the same way.
     from dataclasses import replace
     from datetime import date
@@ -1467,7 +1467,7 @@ def test_show_ranks_with_the_keywords_that_found_the_ad(tmp_path, capsys):
     conn.close()
 
     assert cli.main(["show", "1"], settings=s) == 0
-    assert "ranking: score +0" in capsys.readouterr().out
+    assert "ranking: score -4" in capsys.readouterr().out
 
 
 def test_account_list_limit_column(tmp_path, capsys):

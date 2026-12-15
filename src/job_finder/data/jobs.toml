@@ -11,7 +11,7 @@ job = [
 { id = "system-administrator", field = "it", hu = "rendszergazda", en = "system administrator", also = ["rendszermérnök", "rendszerfelügyelő", "rendszerüzemeltető", "sysadmin", "IT operations"], feor = "2152" },
 { id = "it-support", field = "it", hu = "IT support", en = "IT support", also = ["informatikus", "IT specialista", "kliensüzemeltető", "desktop szakértő", "informatikai támogató", "IT támogatás", "desktop support"], feor = "3142" },
 { id = "helpdesk", field = "it", hu = "helpdesk", en = "helpdesk", also = ["service desk", "IT ügyfélszolgálat"], feor = "3142" },
-{ id = "it-technician", field = "it", hu = "IT technikus", en = "IT technician", also = ["informatikus technikus", "számítógép szerviz"], feor = "3141" },
+{ id = "it-technician", field = "it", hu = "IT technikus", en = "IT technician", also = ["IT szerviztechnikus", "informatikus technikus", "számítógép szerviz"], feor = "3141" },
 { id = "network-engineer", field = "it", hu = "hálózati mérnök", en = "network engineer", also = ["hálózatüzemeltető", "network administrator", "hálózati rendszergazda"], feor = "2153" },
 { id = "linux-engineer", field = "it", hu = "Linux rendszermérnök", en = "Linux engineer", also = ["Linux üzemeltető", "Linux administrator"], feor = "2152" },
 { id = "cloud-engineer", field = "it", hu = "felhő mérnök", en = "cloud engineer", also = ["Azure mérnök", "AWS engineer", "cloud architect"] },

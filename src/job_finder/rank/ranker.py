@@ -16,6 +16,7 @@ from job_finder.rank.prefs import (
     AdAge,
     Area,
     FieldCheck,
+    FoundNotMyJobs,
     Keywords,
     Languages,
     Match,
@@ -56,7 +57,7 @@ class JobView:
     # docs/plan-distance-sort.md. None: no home, remote, or no town found.
     distance_km: int | None = None
     # The search keywords that found this posting (posting_keywords): one of a picked
-    # job's keywords spares it the "other job type" push-down (NotMyJobs).
+    # job's keywords halves the "other job type" push-down (FoundNotMyJobs).
     found_by: frozenset[str] = frozenset()
 
 
@@ -254,7 +255,9 @@ def _evaluate(
         names = _my_jobs(job, match.jobs)
         return bool(names), names
     if isinstance(match, NotMyJobs):
-        return _not_my_jobs(job, match.jobs), ()
+        return _not_my_jobs(job, match.jobs, found=False), ()
+    if isinstance(match, FoundNotMyJobs):
+        return _not_my_jobs(job, match.jobs, found=True), ()
     if isinstance(match, AdAge):
         age = _age(job)
         if age is None:
@@ -448,12 +451,12 @@ def _my_jobs(job: JobView, ids: Sequence[str]) -> tuple[str, ...]:
     return _job_names(job.title, job.facts.job_type, tuple(ids))
 
 
-def _not_my_jobs(job: JobView, ids: Sequence[str]) -> bool:
-    """NotMyJobs: none of the jobs, and not found by one of their keywords (spec call
-    5a: your own search's ads are spared the push-down, not made +3)."""
+def _not_my_jobs(job: JobView, ids: Sequence[str], *, found: bool) -> bool:
+    """None of the jobs, and found (FoundNotMyJobs) or not found (NotMyJobs) by one of
+    their keywords: an ad is at most one of the two."""
     if _my_jobs(job, ids):
         return False
-    return not (job.found_by and keyword_jobs(ids, job.found_by))
+    return bool(job.found_by and keyword_jobs(ids, job.found_by)) == found
 
 
 @functools.lru_cache(maxsize=4096)

@@ -682,13 +682,26 @@ def test_my_job_by_the_ais_job_title():
     assert rank(job(title="Kolléga", ai=ai), SYSADMIN).score == 3
 
 
-def test_found_by_my_jobs_keyword_only_spares_the_push_down():
-    # Spec call 5a: an ad your own search found never gets the -8; it isn't +3 either,
-    # since profession.hu's search is full text (a broad name finds much).
+def test_found_by_my_jobs_keyword_but_another_job_is_pushed_down_four():
+    # Changed 2026-12-15 (was 0, spec call 5a): profession.hu's search is loose, so
+    # "műszerész" also brings body repairers. Half the -8: the search did find it.
     view = replace(job(title="Kolléga"), found_by=frozenset({"sysadmin"}))
     ranking = rank(view, SYSADMIN)
-    assert ranking.score == 0
-    assert reasons(ranking) == []
+    assert ranking.score == -4
+    assert reasons(ranking) == ["-4 found by my search, other job type"]
+
+
+def test_found_by_my_jobs_keyword_and_my_job_gets_only_the_three():
+    by_title = replace(job(title="Rendszergazda"), found_by=frozenset({"sysadmin"}))
+    ai = facts(job_type="rendszergazda")
+    by_ai = replace(job(title="Kolléga", ai=ai), found_by=frozenset({"sysadmin"}))
+    assert rank(by_title, SYSADMIN).score == 3
+    assert rank(by_ai, SYSADMIN).score == 3
+
+
+def test_found_by_another_accounts_keyword_is_still_minus_eight():
+    view = replace(job(title="Kolléga"), found_by=frozenset({"könyvelő"}))
+    assert rank(view, SYSADMIN).score == -8
 
 
 def test_not_my_job_is_pushed_down_eight():
@@ -699,3 +712,9 @@ def test_not_my_job_is_pushed_down_eight():
 
 def test_no_picked_jobs_no_rows():
     assert job_preferences(()) == []
+
+
+def test_an_it_service_technician_is_an_it_technician():
+    prefs = job_preferences(("it-technician",))
+    assert rank(job(title="IT Szerviztechnikus (Budapest)"), prefs).score == 3
+    assert rank(job(title="Szerviztechnikus"), prefs).score == -8

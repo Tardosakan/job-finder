@@ -195,7 +195,7 @@ def test_current_rankings_as_of_the_given_day(db):
     assert (swiped[1].score, later[1].score) == (0, -1)
 
 
-def test_an_ad_found_by_my_jobs_keyword_is_not_pushed_down(db):
+def test_an_ad_found_by_my_jobs_keyword_is_pushed_down_less(db):
     from job_finder.db.jobs import record_keywords
     from job_finder.rank.feed import active_job
     from job_finder.rank.form import job_preferences
@@ -206,16 +206,16 @@ def test_an_ad_found_by_my_jobs_keyword_is_not_pushed_down(db):
     prefs = job_preferences(("system-administrator",))
     feed = ranked_jobs(db, profile, prefs, now=NOW)
     assert [(j.view.title, j.ranking.score) for j in feed.visible] == [
-        ("Kolléga", 0),
+        ("Kolléga", -4),
         ("Könyvelő", -8),
     ]
     one = active_job(db, 1, prefs, now=NOW)
-    assert one is not None and one.ranking.score == 0
+    assert one is not None and one.ranking.score == -4
 
 
-def test_a_keyword_two_accounts_share_spares_only_their_feeds(db):
+def test_a_keyword_two_accounts_share_counts_only_in_their_feeds(db):
     # Anna and Béla both picked system administrator; Csaba picked accountant. The ad
-    # their shared keyword found is spared the push-down in their feeds, not in his.
+    # their shared keyword found is pushed down less in their feeds (-4), not in his.
     from job_finder.db.accounts import add_account
     from job_finder.db.jobs import add_job, record_keywords
     from job_finder.rank.form import job_preferences
@@ -235,4 +235,4 @@ def test_a_keyword_two_accounts_share_spares_only_their_feeds(db):
         prefs = job_preferences((picked.get(name, "accountant"),))
         feed = ranked_jobs(db, profile, prefs, now=NOW)
         scores[name] = [j.ranking.score for j in feed.visible]
-    assert scores == {"anna": [0], "bela": [0], "csaba": [-8]}
+    assert scores == {"anna": [-4], "bela": [-4], "csaba": [-8]}

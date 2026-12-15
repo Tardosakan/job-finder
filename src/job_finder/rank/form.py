@@ -19,6 +19,7 @@ from job_finder.rank.prefs import (
     AdAge,
     Area,
     FieldCheck,
+    FoundNotMyJobs,
     Keywords,
     Languages,
     MyJobs,
@@ -256,6 +257,7 @@ _SKILL_FIELDS = (
 _LABEL_AREA = "outside my places"
 _LABEL_TYPE = "my job type"
 _LABEL_TYPE_OTHER = "other job type"
+_LABEL_TYPE_FOUND = "found by my search, other job type"
 _LABEL_YEARS = "years of experience required"
 _LABEL_LANG_REQUIRED = "other language required"
 _LABEL_LANG_MENTIONED = "other language mentioned"
@@ -626,12 +628,13 @@ def draft_form(
 
 def job_preferences(jobs: Sequence[str]) -> list[Preference]:
     """The account's picked jobs as ranking rows (built live, never stored): an ad that
-    is one of them +3 ("my job type"), any other −8 ("other job type"), the same
-    labels and weights Filters' job types had."""
+    is one of them +3 ("my job type"), any other −8 ("other job type"), or −4 when one
+    of their search keywords found it."""
     if not jobs:
         return []
     ids = tuple(jobs)
     return [
         Preference(_LABEL_TYPE, "job_type", MyJobs(ids), "boost", 3),
         Preference(_LABEL_TYPE_OTHER, "job_type", NotMyJobs(ids), "push_down", 8),
+        Preference(_LABEL_TYPE_FOUND, "job_type", FoundNotMyJobs(ids), "push_down", 4),
     ]
