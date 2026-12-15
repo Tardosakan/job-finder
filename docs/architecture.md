@@ -28,8 +28,11 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   `[profiles.<name>] email` is the `To`, its one like with that title and company, if not yet applied
   (`same_name()`, written by the author) → `mark_applied()` + `tailored.send()`.
   `profession.py` (terms: "forbidden by ÁSZF VI.1") parses search pages, pages through
-  results and fetches ad pages via `PoliteFetcher`; `profession_ad.py` reads an ad page's
+  results and fetches ad pages via `PoliteFetcher`; `jobposting.py` (shared) reads an ad page's
   JSON-LD. Saved searches stay in the DB, per profile.
+  `dreamjob.py` (terms: "forbidden by ÁSZF"): the same shape for dreamjob.hu. A source with
+  `job_names = True` is searched by the names of the jobs picked in My searches
+  (`searches.job_sites()` → `planned_searches()`, profession.hu always first).
   Job boards: `greenhouse.py`, `lever.py` (EU host on a 404, logged `eu:<board>`),
   `workable.py`, `teamtailor.py` (RSS through `defusedxml`), each its own adapter and
   terms; they share `ats.py` (not an adapter): `BoardCollector` (`searched = False`,

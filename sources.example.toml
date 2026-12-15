@@ -12,6 +12,11 @@
 # Its saved searches live in the database: `job-finder search add/list/remove`.
 enabled = false
 
+[sources.dreamjob]
+# dreamjob.hu: terms status "forbidden by ÁSZF (no scraping or bots)":
+# https://www.dreamjob.hu/aszf. Searched by the names of the jobs picked in My searches.
+enabled = false
+
 [sources.email]
 # Job-alert emails, read over IMAP from a mailbox that holds nothing else: terms status
 # "own inbox". Forward only the sites' alert emails to it (e.g. a Gmail filter).

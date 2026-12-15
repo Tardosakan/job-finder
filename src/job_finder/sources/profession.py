@@ -19,10 +19,10 @@ from job_finder.sources.base import (
     SourceBlocked,
     Terms,
 )
+from job_finder.sources.jobposting import parse_ad_page
 from job_finder.sources.keyword import search_each
 from job_finder.sources.places import CardPlace
 from job_finder.sources.posted_dates import parse_posted_date, posted_year_guessed
-from job_finder.sources.profession_ad import parse_ad_page
 from job_finder.sources.registry import AdapterSpec
 
 log = logging.getLogger(__name__)

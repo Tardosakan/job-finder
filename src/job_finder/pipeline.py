@@ -14,7 +14,7 @@ from job_finder.db.jobs import record_keywords
 from job_finder.db.postings import upsert_cards
 from job_finder.db.requests import checkpoint_wal
 from job_finder.db.runs import finish_run, record_search, record_sources, start_run
-from job_finder.db.searches import planned_searches
+from job_finder.db.searches import job_sites, planned_searches
 from job_finder.health import (
     Problem,
     evaluate,
@@ -66,7 +66,7 @@ def run_collect(
     new = seen = applied = 0
     handled: set[tuple[str, str]] = set()  # a job found by two keywords counts once
     try:
-        everything = planned_searches(conn)
+        everything = planned_searches(conn, job_sites(sources))
         plan = [p for p in everything if p[0] not in off]
         left_out = Counter(p[0] for p in everything if p[0] in off)
         unsearched = [n for n, s in sources.items() if not _searched(s)]

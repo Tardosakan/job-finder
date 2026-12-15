@@ -1,0 +1,47 @@
+# Three more searched sites: design and plan
+
+**Status:** approved in the chat 2026-12-15 ("yes start it"). Order: dreamjob.hu,
+cvonline.hu, No Fluff Jobs. This document plans dreamjob.hu in full; each next site gets
+its own section here before it is built. Dev Radar has its own, separate design.
+
+## Why
+
+The author sees almost only profession.hu jobs and wants more sites. Alert emails were
+turned down: they carry too little of the ad.
+
+## Rules for all three
+
+- All three sites' terms forbid it, like profession.hu's (dreamjob.hu ÁSZF: no scraping or
+  bots; cvonline.hu §5.10: protected database; No Fluff Jobs §2.9: no systematic
+  downloading). Running them is the author's choice: `forbidden=True`, so each is off
+  until `sources.toml` says `enabled = true`.
+- Honest `USER_AGENT`, `PoliteFetcher`, night pace. A 403/429 stops that site for the run
+  and is reported. No stealth browser, no VPN, no way around a refusal.
+- No schema, prompt, web or Android change.
+
+## Approaches
+
+- **A. Search each site by the names of the picked jobs (chosen for dreamjob.hu and
+  cvonline.hu).** Reuses My searches and "found by my search"; needs a real search.
+- **B. Read the whole list (chosen for No Fluff Jobs, about 350 jobs).** Too many pages on
+  the other two (10,953 and 4,804 jobs).
+- **C. A real browser.** Not needed: all three answer plain requests.
+
+## dreamjob.hu (checked 2026-12-15)
+
+- Search: `/allasok?q=<words>&oldal=<n>`, 20 cards a page, the total in "Keresési
+  eredmények: <strong>N</strong> állás"; no result is a 200 with 0. robots.txt allows it.
+- Ad page: schema.org JobPosting, as on profession.hu. A missing ad is a 404.
+- Cards state no posting date, only "frissítve" (updated): left empty, the ad page has it.
+- Odd data seen: a place that is a page's menu text; pay "365 Ft+/hó".
+
+### Tasks
+
+1. `sources/jobposting.py`: `parse_ad_page()` moves there from `profession_ad.py`, so a
+   site's module can be deleted without breaking another's. Behaviour unchanged.
+2. `sources/dreamjob.py`: adapter `dreamjob`, `search()` and `fetch_ad()`.
+3. `planned_searches(conn, job_sites)`: picked jobs' names for every site that has
+   `job_names = True` and is on; profession.hu first, so its copy of a job stays the main one.
+4. `pacing.py`: the night's pace covers both hosts.
+5. `sources.example.toml`, `docs/architecture.md`, `docs/roadmap.md`.
+6. One small real search, then the five checks.

@@ -2,6 +2,7 @@
 
 import sqlite3
 import unicodedata
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -137,13 +138,26 @@ def remove_search(conn: sqlite3.Connection, profile_id: int, search_id: int) -> 
     )
 
 
+MAIN_SITE = "profession"
 # Every keyword of a picked job reads this many result pages (no setting).
 JOB_PAGES = 2
 
 
-def planned_searches(conn: sqlite3.Connection) -> list[tuple[str, str, int]]:
+def job_sites(sources: Mapping[str, object]) -> set[str]:
+    """The sites searched by the picked jobs' names: profession.hu (also while it is
+    off: the run then says so) and every running source with `job_names = True`."""
+    return {MAIN_SITE} | {
+        name for name, s in sources.items() if getattr(s, "job_names", False)
+    }
+
+
+def planned_searches(
+    conn: sqlite3.Connection, sites: Collection[str] = (MAIN_SITE,)
+) -> list[tuple[str, str, int]]:
     """Every search of the run: the enabled CLI searches and every name of every job
-    an account picked (profession.hu), each (source, keyword) once at its most pages."""
+    an account picked, on each of `sites`; each (source, keyword) once at its most
+    pages. profession.hu goes first: of two copies of a job, the first stored is the
+    main one."""
     # Imported here: db.jobs imports this module.
     from job_finder.db.jobs import all_picked_jobs
     from job_finder.jobs import load_jobs, search_keywords
@@ -157,9 +171,11 @@ def planned_searches(conn: sqlite3.Connection) -> list[tuple[str, str, int]]:
     jobs = load_jobs()
     for job_id in all_picked_jobs(conn):
         for keyword in search_keywords(jobs[job_id]):
-            key = ("profession", keyword)
-            pages[key] = max(pages.get(key, 0), JOB_PAGES)
-    return [(s, k, p) for (s, k), p in sorted(pages.items())]
+            for site in sites:
+                key = (site, keyword)
+                pages[key] = max(pages.get(key, 0), JOB_PAGES)
+    ordered = sorted(pages.items(), key=lambda item: (item[0][0] != MAIN_SITE, item))
+    return [(s, k, p) for (s, k), p in ordered]
 
 
 def _now() -> str:

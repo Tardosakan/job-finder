@@ -1199,8 +1199,8 @@ class PacedSource(FakeSource):
             slowed: float | None = None
 
             def slow_down(self, host: str, seconds: float | None) -> None:
-                assert host == "www.profession.hu"
-                self.slowed = seconds
+                if host == "www.profession.hu":
+                    self.slowed = seconds
 
         self._fetcher = _Fetcher()
         self.paces: list[float | None] = []

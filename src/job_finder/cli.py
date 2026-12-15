@@ -62,6 +62,7 @@ from job_finder.db.searches import (
     EXAMPLE_KEYWORDS,
     add_search,
     ensure_default_profile,
+    job_sites,
     list_searches,
     planned_searches,
     profile_names,
@@ -538,7 +539,9 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
             # never waits.
             requests = sum(
                 pages
-                for source, _keyword, pages in planned_searches(conn)
+                for source, _keyword, pages in planned_searches(
+                    conn, job_sites(sources)
+                )
                 if source in sources and source not in off
             )
             interval = (

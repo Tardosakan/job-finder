@@ -1,5 +1,5 @@
 """The night run's pace (docs/superpowers/specs/2026-11-18-job-list-design.md): the run
-starts at 01:00 and spreads its profession.hu requests so they end by 05:30, leaving the
+starts at 01:00 and spreads its job-site searches so they end by 05:30, leaving the
 ad pages and the AI their time before 07:00. Never faster than the polite floor."""
 
 from collections.abc import Mapping
@@ -8,9 +8,9 @@ from typing import Any
 
 FLOOR_S = 5.0  # PoliteFetcher's spacing: never closer than this
 SEARCHES_END = time(5, 30)
-# The searches spread out are profession.hu's (My searches' one site); the ATS boards
-# and the ad pages keep the floor.
-PACED_HOST = "www.profession.hu"
+# The searches spread out are the sites My searches asks by job name; the ATS boards and
+# the ad pages keep the floor.
+PACED_HOSTS = ("www.profession.hu", "www.dreamjob.hu")
 
 
 def night_interval(
@@ -37,7 +37,7 @@ def night_late_s(
 
 
 def pace(sources: Mapping[str, Any], interval: float | None) -> None:
-    """Spaces PACED_HOST's requests `interval` apart on every fetcher the sources share
+    """Spaces each of PACED_HOSTS' requests `interval` apart on every fetcher the sources share
     (each source keeps its PoliteFetcher as `_fetcher`; a source without one is left
     alone); None takes it back to the floor."""
     seen: set[int] = set()
@@ -46,4 +46,5 @@ def pace(sources: Mapping[str, Any], interval: float | None) -> None:
         if fetcher is None or id(fetcher) in seen:
             continue
         seen.add(id(fetcher))
-        fetcher.slow_down(PACED_HOST, interval)
+        for host in PACED_HOSTS:
+            fetcher.slow_down(host, interval)

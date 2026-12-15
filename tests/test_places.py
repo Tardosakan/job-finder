@@ -1,7 +1,7 @@
 import pytest
 from factories import card
 
-from job_finder.sources import places, profession_ad
+from job_finder.sources import jobposting, places
 from job_finder.sources.base import JobCard
 from job_finder.sources.places import DEFAULT_RULE, CardPlace, PlaceRule
 from job_finder.sources.text import html_to_text
@@ -129,7 +129,7 @@ def test_text_moved_unchanged() -> None:
         "<p>Feladatok</p>Tesztelés<br>sorban.<ul><li>Egy</li><li><b>Két</b>tő</li></ul>"
     )
     assert html_to_text(html) == "Feladatok\nTesztelés\nsorban.\nEgy\nKéttő"
-    assert profession_ad.html_to_text is html_to_text
+    assert jobposting.html_to_text is html_to_text
 
 
 @pytest.mark.parametrize(

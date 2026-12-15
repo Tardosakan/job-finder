@@ -107,8 +107,8 @@ def test_example_file_parses_with_profession_off():
     assert load_source_config(ROOT / "sources.example.toml", available()) == {}
 
 
-def test_only_profession_modules_import_profession():
-    allowed = {"profession.py", "profession_ad.py"}
+def test_nothing_imports_the_profession_adapter():
+    allowed = {"profession.py"}
     offenders = []
     for path in (ROOT / "src" / "job_finder").rglob("*.py"):
         if path.name in allowed and path.parent.name == "sources":

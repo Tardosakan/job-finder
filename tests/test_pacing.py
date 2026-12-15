@@ -50,7 +50,12 @@ def test_pace_sets_every_shared_fetcher_once():
     sources = {"a": FakeSource(fetcher), "b": FakeSource(fetcher), "c": object()}
     pace(sources, 8.0)
     pace(sources, None)
-    assert fetcher.calls == [("www.profession.hu", 8.0), ("www.profession.hu", None)]
+    assert fetcher.calls == [
+        ("www.profession.hu", 8.0),
+        ("www.dreamjob.hu", 8.0),
+        ("www.profession.hu", None),
+        ("www.dreamjob.hu", None),
+    ]
 
 
 def test_late_says_how_long_past_half_past_five():

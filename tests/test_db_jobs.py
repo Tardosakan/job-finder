@@ -10,7 +10,7 @@ from job_finder.db.jobs import (
     remove_job,
     set_jobs,
 )
-from job_finder.db.searches import add_search, planned_searches
+from job_finder.db.searches import add_search, job_sites, planned_searches
 from job_finder.jobs import load_jobs, search_keywords
 
 
@@ -69,6 +69,27 @@ def test_a_shared_job_is_searched_once_with_every_name(db, two):
     for keyword in keywords:
         assert planned.count(("profession", keyword, 2)) == 1, keyword
     assert len(planned) == len(set(planned))
+
+
+def test_picked_jobs_are_searched_on_every_job_site_profession_first(db, two):
+    add_job(db, two[0], "system-administrator")
+    planned = planned_searches(db, {"dreamjob", "profession"})
+    keywords = search_keywords(load_jobs()["system-administrator"])
+    for site in ("profession", "dreamjob"):
+        assert {k for s, k, _ in planned if s == site} == set(keywords)
+    # profession.hu's copy of a job is stored first, so it stays the main one.
+    sites = [s for s, _, _ in planned]
+    assert sites == ["profession"] * len(keywords) + ["dreamjob"] * len(keywords)
+
+
+def test_job_sites_are_profession_and_the_sources_that_say_so():
+    class ByName:
+        job_names = True
+
+    assert job_sites({"dreamjob": ByName(), "email": object()}) == {
+        "profession",
+        "dreamjob",
+    }
 
 
 def test_add_counts_under_the_write_lock(db, two, monkeypatch):

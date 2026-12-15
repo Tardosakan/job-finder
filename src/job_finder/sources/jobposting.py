@@ -1,4 +1,4 @@
-"""profession.hu: one ad page, read from its schema.org JobPosting JSON-LD."""
+"""One ad page, read from its schema.org JobPosting JSON-LD (several sites state it)."""
 
 import json
 from collections.abc import Iterator

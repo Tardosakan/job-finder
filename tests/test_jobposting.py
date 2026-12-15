@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from job_finder.sources.base import AdParseError
-from job_finder.sources.profession_ad import parse_ad_page
+from job_finder.sources.jobposting import parse_ad_page
 
 FIXTURES = Path(__file__).parent / "fixtures" / "profession"
 
