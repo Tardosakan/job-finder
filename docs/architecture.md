@@ -35,6 +35,9 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   for 10 s between requests: `PoliteFetcher.at_least()`, never undercut by `pace()`. A source with
   `job_names = True` is searched by the names of the jobs picked in My searches
   (`searches.job_sites()` → `planned_searches()`, profession.hu always first).
+  `devradar.py` (official interface, not forbidden): all its Hungarian jobs by JSON-RPC
+  (`PoliteFetcher.post()`), `searched = False`; ad texts by `job_details`, possibly cut at
+  4,000 characters, so never `feed_text`.
   Job boards: `greenhouse.py`, `lever.py` (EU host on a 404, logged `eu:<board>`),
   `workable.py`, `teamtailor.py` (RSS through `defusedxml`), each its own adapter and
   terms; they share `ats.py` (not an adapter): `BoardCollector` (`searched = False`,

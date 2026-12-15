@@ -70,8 +70,15 @@ class PoliteFetcher:
             self._slow[host] = seconds
 
     def get(self, url: str) -> httpx.Response:
+        return self._request("GET", url)
+
+    def post(self, url: str, body: object) -> httpx.Response:
+        """Sends `body` as JSON. Retried like get(): only for calls that read."""
+        return self._request("POST", url, body)
+
+    def _request(self, method: str, url: str, body: object = None) -> httpx.Response:
         try:
-            response = self._send(url)
+            response = self._send(method, url, body)
             if response.status_code < 500:
                 return response
             problem = f"HTTP {response.status_code}"
@@ -80,14 +87,14 @@ class PoliteFetcher:
         log.info("retrying %s in %gs after %s", url, self._retry_wait, problem)
         self._sleep(self._retry_wait)
         try:
-            response = self._send(url)
+            response = self._send(method, url, body)
         except httpx.RequestError as exc:
             raise FetchError(f"{url}: {type(exc).__name__}: {exc}") from exc
         if response.status_code >= 500:
             raise FetchError(f"{url}: HTTP {response.status_code}")
         return response
 
-    def _send(self, url: str) -> httpx.Response:
+    def _send(self, method: str, url: str, body: object) -> httpx.Response:
         host = urlsplit(url).hostname or ""
         waits = []
         if self._last_request is not None:
@@ -100,4 +107,6 @@ class PoliteFetcher:
             self._sleep(wait)
         self._last_request = self._clock()
         self._last_by_host[host] = self._last_request
-        return self._client.get(url)
+        if body is None:
+            return self._client.request(method, url)
+        return self._client.request(method, url, json=body)

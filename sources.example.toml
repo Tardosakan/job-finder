@@ -22,6 +22,11 @@ enabled = false
 # the names of the picked jobs, 10 s between requests (its robots.txt asks for it).
 enabled = false
 
+[sources.devradar]
+# Dev Radar (devradar.hu), IT jobs: terms status "official public interface (personal use)".
+# Reads its whole list for Hungary (about 750 jobs, 30 requests) each night; no searches.
+enabled = false
+
 [sources.email]
 # Job-alert emails, read over IMAP from a mailbox that holds nothing else: terms status
 # "own inbox". Forward only the sites' alert emails to it (e.g. a Gmail filter).

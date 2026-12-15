@@ -119,3 +119,10 @@ def test_a_hosts_own_minimum_holds_with_and_without_the_night_pace(fake_time):
     fetcher.slow_down("slow.example", None)
     fetcher.get("https://slow.example/4")
     assert fake_time.sleeps == [10.0, 10.0, 10.0]
+
+
+def test_post_is_spaced_and_retried_like_get(fake_time):
+    fetcher, _ = fetcher_for([200, 500, 200], fake_time)
+    fetcher.get("https://a.example/1")
+    assert fetcher.post("https://a.example/rpc", {"x": 1}).status_code == 200
+    assert fake_time.sleeps == [5.0, 30.0]
