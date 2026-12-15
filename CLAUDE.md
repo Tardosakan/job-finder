@@ -11,24 +11,28 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-12-15, salary row and pay estimate)
+## Where we are (2026-12-15, looser search matches go down)
 
-- **Live:** server `5f8f2f7` on the Asus since 2026-12-15 (schema 25, no migration since
-  12-14; tests 2829 on the Asus). App `270b289` on the phone (release). Both repos pushed.
+- **Live:** server `779fac6` on the Asus since 2026-12-15 (schema 25, no migration since
+  12-14; tests 2832 on the Asus). App `270b289` on the phone (release). Both repos pushed.
   `.env`: AI cap $10.
-- **Built today:** a per-job pay estimate for ads without pay (`docs/plan-pay-estimate.md`):
-  85 % of the KSH 2025 average for the job's FEOR code (`data/ksh_earnings.toml`, codes on
-  31 jobs in `data/jobs.toml`, every job in my searches), or the found ads' 75th percentile
-  when 5+ of the same list job are >15 % off; the most specific list job wins. The Apply
-  salary row (`docs/plan-salary-row.md`, spec revision after a canvas preview): only the
-  net (age rule), a short note ("Bérek általában magasabbak", "A saját összeged"…), and
-  "KSH átlag: ≈ … Ft nettó" for my age group; Copy still copies the gross. Checked on the phone.
+- **Built today, last:** an ad one of my searches found that is none of my jobs gets −4
+  (was 0; −8 when no search of mine found it): profession.hu's search is loose and brought
+  in body repairers and welders (`FoundNotMyJobs`; job-list spec, call 5a). "IT
+  szerviztechnikus" is a name of the IT technician job. Checked on the live Feed.
+- **Built today, earlier:** the pay estimate (`docs/plan-pay-estimate.md`) and the Apply
+  salary row (`docs/plan-salary-row.md`).
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`; "accountant" is picked
+  but `könyvel*` is hidden: drop one of the two.
+- **Left as it is by choice:** the degree rule (MATE without an end year counts as a
+  degree, so no push-down). On 12-15, 20 of 97 Feed ads required a degree.
 - **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
   field service 7342. Deferred minors: a list job with no code and < 5 ads skips the old
   same-title match; 2142 vs 2144 for the same developer work.
-- **Not yet checked on the phone:** Feed order with the push-down; a CV approved by itself.
-- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; profession.hu salary
-  (nettó ~600 000); a profile photo. Results in the master CV.
+- **Not yet checked on the phone:** a CV approved by itself.
+- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
+  "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
+  Results in the master CV.
 - **Graph current:** `/graphify . --update` at `74b8155` (6,312 nodes, 334 groups); top
   bridge still `create_app()` (see "Some day").
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
