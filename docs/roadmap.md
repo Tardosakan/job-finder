@@ -194,7 +194,7 @@ I'm not a lawyer; this table records what the documents say, not legal advice.
 | **Jobicy** (jobicy.com, checked 2026-12-15) | Jobicy | Not read: only the API is used | **Allowed** ("Fair use"): credit and link to Jobicy | Official JSON API, no key; last 7 days | Remote only, 139 jobs, two thirds senior or director | Low | Adapter built 2026-12-15, off by default. |
 | **cvonline.hu** | CVO Digital Kft. | `Crawl-delay: 10`, `Disallow: /search/` | Job-seeker terms (2018) §5.10: the ad and CV collection is a protected database, and any unauthorised use of all or part of it is unlawful. §5.11: no commercial use of the job-seeker services. Employer ÁSZF (2025-07-01) 2.2.3: no automated extraction of the CV database. | None found | Medium–high: called the #2 general board (2020) | Likely high: employers often post on both | Adapter built 2026-12-15, off by default; the author's own config decides. `/search/` is disallowed, the list it reads (`/hu/allashirdetesek?search=`) is not; 10 s between requests. Also lists jobs in Austria: dropped by place. |
 | **jobline.hu** | HVG Kiadó Zrt. (the HVG Állásbörze terms cover hvgallasborze.hu, jobline.hu, frissdiplomas.hu) | Only a Cloudflare content-signals comment, no rules | **Current terms not read** (`/adatvedelem` returned 404; only an old third-party copy found) | None found | Medium; **frissdiplomas.hu** targets graduates, the first imagined user | Unknown | Read the current terms before anything else. Email alerts if offered. |
-| **No Fluff Jobs (HU)** | No Fluff Jobs (Poland) | `Disallow: /hu/posting/` (the ad pages) and `/api/` | **Terms not read** (the page could not be fetched) | No official public API | High for IT (IT-only), but few entry-level roles | Partial: IT ads only | No scraping (ad pages disallowed). Email alerts if offered. |
+| **No Fluff Jobs (HU)** | No Fluff Jobs (Poland) | `Disallow: /hu/posting/` and `/api/`; the ad pages (`/hu/job/…`) are allowed | **Forbidden** (read 2026-12-15, §2.8–2.9): no systematic downloading | No official public API | High for IT (IT-only), but few entry-level roles | Partial: IT ads only | Wanted by the author, not built: ~350 jobs in Hungary, how to read past the first 100 is unsolved. |
 | **NFSZ VMP** (vmp.munka.hu) | Nemzeti Foglalkoztatási Szolgálat (public employment service) | vmp.munka.hu: fetch failed. nfsz.munka.hu: allows `/`, blocks `/nfsz/` | **Terms not found** | No open data or API found; only aggregate statistics | Low for IT; more relevant for a field-service profile | Low (a different employer mix, more public sector and manual work) | Ask NFSZ for data under public-sector information reuse (EU Open Data Directive 2019/1024). No scraping. |
 | **karrierportal.hu** | ATS vendor | 404 (none) | Only a cookie policy found | — | — | — | **Excluded:** it sells recruitment software that hosts client career sites (`*.karrierportal.hu/allasok`). It is not a job board. |
 | **workania.hu** | (Alma Media) | — | — | — | — | — | **Excluded:** closed in 2020, now redirects to almacareer.com. |
@@ -434,8 +434,8 @@ names.
    *On hold (the author, 2026-11-13): no more notifications until the author asks. The
    switches moved from Me to their own Notifications screen (a bell item on Me).*
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
-   tech-specific"), stage B/C. *More sources are on hold until the author asks
-   (2026-11-13).*
+   tech-specific"), stage B/C. *More sources: asked for on 2026-12-15;
+   dreamjob.hu, cvonline.hu and Dev Radar run, Himalayas and Jobicy are built and off.*
 12. **Motion pass (Android)** (the author, 2026-11-14; to come back to): a smoother feel.
    *Part A done 2026-11-16 (app `1af40a1`, `docs/plan-android-step-20.md`): haptics,
    `animateItem()`, the card behind growing. Part B done 2026-11-16 (app `4e8720e`,

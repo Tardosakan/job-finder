@@ -4,6 +4,36 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-12-15 — Where we are (2026-12-15, looser search matches go down)
+
+- **Live:** server `779fac6` on the Asus since 2026-12-15 (schema 25, no migration since
+  12-14; tests 2832 on the Asus). App `270b289` on the phone (release). Both repos pushed.
+  `.env`: AI cap $10.
+- **Built today, last:** an ad one of my searches found that is none of my jobs gets −4
+  (was 0; −8 when no search of mine found it): profession.hu's search is loose and brought
+  in body repairers and welders (`FoundNotMyJobs`; job-list spec, call 5a). "IT
+  szerviztechnikus" is a name of the IT technician job. Checked on the live Feed.
+- **Built today, earlier:** the pay estimate (`docs/plan-pay-estimate.md`) and the Apply
+  salary row (`docs/plan-salary-row.md`).
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`; "accountant" is picked
+  but `könyvel*` is hidden: drop one of the two.
+- **Left as it is by choice:** the degree rule (MATE without an end year counts as a
+  degree, so no push-down). On 12-15, 20 of 97 Feed ads required a degree.
+- **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
+  field service 7342. Deferred minors: a list job with no code and < 5 ads skips the old
+  same-title match; 2142 vs 2144 for the same developer work.
+- **Not yet checked on the phone:** a CV approved by itself.
+- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
+  "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
+  Results in the master CV.
+- **Graph current:** `/graphify . --update` at `183314a` (6,339 nodes, 343 groups); top
+  bridge still `create_app()` (see "Some day").
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10), more sources (item 11).
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
+
 ## 2026-12-15 — Where we are (2026-12-15, salary row and pay estimate)
 
 - **Live:** server `5f8f2f7` on the Asus since 2026-12-15 (schema 25, no migration since
