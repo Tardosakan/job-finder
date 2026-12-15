@@ -33,7 +33,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
   "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
   Results in the master CV.
-- **Graph current:** `/graphify . --update` at `74b8155` (6,312 nodes, 334 groups); top
+- **Graph current:** `/graphify . --update` at `183314a` (6,339 nodes, 343 groups); top
   bridge still `create_app()` (see "Some day").
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
 - **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
