@@ -4,6 +4,33 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-12-14 — Where we are (2026-12-14 evening, a day of apply features)
+
+- **Live:** server `c925109` on the Asus since 2026-12-14 ~17:00 (schema 25; backups
+  before the migrations: `job-finder-2026-12-14.db`, last at 16:46 schema 24). App
+  `6a9c1a7` on the **new Android phone** (release). Both repos pushed. `.env`: AI cap $10.
+- **Built today:** my tailored CVs on the Claude subscription (`docs/plan-subscription-cv.md`;
+  other accounts stay on the API, fallback to the API on failure); one-tap apply
+  (`docs/plan-one-tap-apply.md`); expected salary and earliest start per job
+  (`docs/plan-apply-values.md`); Filters level Entry + Junior together, senior/lead/medior
+  titles pushed down (8); Remove on every saved job not applied (a found one becomes a
+  pass); Settings "Approve CVs automatically" (no red mark, no problem → approved, yellow
+  accepted). An unfinished-degree rule was built and reverted by choice: the degree
+  push-down stays 2.
+- **Checks:** my ATS check on 3 real CVs: the PDFs read cleanly; the ad's skills were mostly
+  missing because the master CV lacked them; I added skills to it. Idea offered, not built:
+  an "ATS match" line per CV (the ad's required skills found/missing).
+- **Not yet checked on the phone:** Feed order with the push-down; salary notes on real
+  jobs; a CV approved by itself.
+- **Graph current:** `/graphify . --update` at `3df4426` (6,249 nodes, 348 groups); top
+  bridge still `create_app()` (303 edges; see "Some day").
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10), more sources (item 11). Mine, no code: results in
+  the master CV.
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
+
 ## 2026-11-19 — Where we are (2026-11-19 evening, goal one clause)
 
 - **Live:** server `4c0b2dd` on the Asus since 2026-11-19 17:51 (rollback `8c35715`;
