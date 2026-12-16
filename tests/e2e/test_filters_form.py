@@ -196,3 +196,18 @@ def test_the_student_switch_stays_on(phone: Page, tmp_path: Path) -> None:
     expect(switch).to_have_attribute("aria-pressed", "true")
     phone.reload()
     expect(switch).to_have_attribute("aria-pressed", "true")
+
+
+def test_student_words_can_be_added_and_removed(phone: Page, tmp_path: Path) -> None:
+    form = FilterForm(hide_students=True, student_words=("intern",))
+    open_filters(phone, tmp_path, form)
+    field = phone.locator('[data-add="student_words"] input')
+    field.fill("stage")
+    with phone.expect_response("**/api/filters/form"):
+        field.press("Enter")
+    expect(chip(phone, "student_words", "stage")).to_be_visible()
+    with phone.expect_response("**/api/filters/form"):
+        chip(phone, "student_words", "intern").click()
+    expect(phone.locator('[data-remove="student_words"]')).to_have_count(1)
+    phone.reload()
+    expect(chip(phone, "student_words", "stage")).to_be_visible()

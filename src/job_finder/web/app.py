@@ -135,6 +135,7 @@ from job_finder.rank.form import (
     MAX_HIDE_LENGTH,
     MAX_LANGUAGE_LENGTH,
     MAX_PLACE_LENGTH,
+    STUDENT_WORDS,
     FormError,
     clean_form,
     form_with,
@@ -319,8 +320,9 @@ class FormIn(BaseModel):
     max_years: int | None
     languages: list[str]
     hide_titles: list[str]
-    # None: an app older than the switch; the stored setting stays.
+    # None: an app older than the student switch; what is stored stays.
     hide_students: bool | None = None
+    student_words: list[str] | None = None
 
 
 class PhotoIn(BaseModel):
@@ -831,6 +833,7 @@ def create_app(settings: Settings) -> FastAPI:
                     "places": MAX_PLACE_LENGTH,
                     "languages": MAX_LANGUAGE_LENGTH,
                     "hide_titles": MAX_HIDE_LENGTH,
+                    "student_words": MAX_HIDE_LENGTH,
                 },
             )
 
@@ -859,6 +862,7 @@ def create_app(settings: Settings) -> FastAPI:
                 change.languages,
                 change.hide_titles,
                 bool(change.hide_students),
+                STUDENT_WORDS if change.student_words is None else change.student_words,
             )
         except FormError as error:
             # In the person's language (the CLI keeps the English str()).
@@ -882,6 +886,8 @@ def create_app(settings: Settings) -> FastAPI:
                 )
             if old_form is not None and change.hide_students is None:
                 form = form_with(form, hide_students=old_form.hide_students)
+            if old_form is not None and change.student_words is None:
+                form = form_with(form, student_words=old_form.student_words)
             if old_form is not None and old_form.job_types:
                 form = form_with(form, job_types=old_form.job_types)
             # A save by hand settles an empty form; a filled one waits for its check.

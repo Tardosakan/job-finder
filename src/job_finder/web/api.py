@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from job_finder.apply import Route
 from job_finder.pay import PayPeriod
 from job_finder.rank.feed import FeedJob, FeedResult
-from job_finder.rank.form import FilterForm, FilterState, form_places
+from job_finder.rank.form import STUDENT_WORDS, FilterForm, FilterState, form_places
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
     Band,
@@ -299,6 +299,7 @@ class FormOut(BaseModel):
     languages: list[str]  # English, lowercase
     hide_titles: list[str]
     hide_students: bool  # student work and internships
+    student_words: list[str]  # what it looks for in titles and company names
 
 
 def form_out(form: FilterForm | None) -> FormOut:
@@ -311,6 +312,7 @@ def form_out(form: FilterForm | None) -> FormOut:
             languages=[],
             hide_titles=[],
             hide_students=False,
+            student_words=list(STUDENT_WORDS),
         )
     return FormOut(
         places=form_places(form),
@@ -320,6 +322,7 @@ def form_out(form: FilterForm | None) -> FormOut:
         languages=list(form.languages),
         hide_titles=list(form.hide_titles),
         hide_students=form.hide_students,
+        student_words=list(form.student_words),
     )
 
 

@@ -21,7 +21,7 @@
     root.querySelector(`[data-section="${section}"] [data-filters-message]`);
 
   // The section a list or field belongs to (for the message under it).
-  const SECTION = { places: "where", languages: "languages", hide_titles: "hide_titles" };
+  const SECTION = { places: "where", languages: "languages", hide_titles: "hide_titles", student_words: "students" };
 
   // `added`: the add field and its list, when the save adds a word. A word already
   // there by another name ("angol" beside English) changes nothing: no reload then.

@@ -63,6 +63,14 @@ _LANGUAGE_BY_NAME: dict[str, str] = {
 }
 
 
+# The student switch's words until the person changes them: a job with one in its title
+# or company is hidden before the AI has read the ad.
+STUDENT_WORDS = (
+    "diákmunk*", "gyakornok*", "intern", "internship*",
+    "iskolaszövetkezet*", "diákszövetkezet*", "diák szövetkezet*",
+)  # fmt: skip
+
+
 @dataclass(frozen=True)
 class FilterForm:
     settlements: tuple[str, ...] = ()
@@ -74,6 +82,7 @@ class FilterForm:
     languages: tuple[str, ...] = ()  # English lowercase
     hide_titles: tuple[str, ...] = ()
     hide_students: bool = False  # student work and internships
+    student_words: tuple[str, ...] = STUDENT_WORDS  # empty: only the AI's fact
 
 
 def language_name(text: str) -> str | None:
@@ -159,7 +168,19 @@ def form_with(form: FilterForm, **changes) -> FilterForm:
         languages=changes.get("languages", form.languages),
         hide_titles=changes.get("hide_titles", form.hide_titles),
         hide_students=changes.get("hide_students", form.hide_students),
+        student_words=changes.get("student_words", form.student_words),
     )
+
+
+def _title_words(raw: Sequence[str]) -> list[str]:
+    words = _tidy(raw, MAX_HIDE_LENGTH, "a title word")
+    if len(words) > MAX_HIDE_TITLES:
+        raise FormError(
+            f"at most {MAX_HIDE_TITLES} title words",
+            "title_words",
+            most=MAX_HIDE_TITLES,
+        )
+    return words
 
 
 def clean_form(
@@ -171,6 +192,7 @@ def clean_form(
     languages: Sequence[str],
     hide_titles: Sequence[str],
     hide_students: bool = False,
+    student_words: Sequence[str] = STUDENT_WORDS,
 ) -> FilterForm:
     """The form as typed, tidied. PreferenceError names the first bad entry."""
     settlements, county_list = _places(places)
@@ -206,13 +228,8 @@ def clean_form(
         if english not in langs:
             langs.append(english)
 
-    hide = _tidy(hide_titles, MAX_HIDE_LENGTH, "a title word")
-    if len(hide) > MAX_HIDE_TITLES:
-        raise FormError(
-            f"at most {MAX_HIDE_TITLES} title words",
-            "title_words",
-            most=MAX_HIDE_TITLES,
-        )
+    hide = _title_words(hide_titles)
+    student = _title_words(student_words)
 
     return FilterForm(
         settlements=tuple(settlements),
@@ -224,6 +241,7 @@ def clean_form(
         languages=tuple(langs),
         hide_titles=tuple(hide),
         hide_students=bool(hide_students),
+        student_words=tuple(student),
     )
 
 
@@ -242,7 +260,9 @@ def form_from_json(text: str) -> FilterForm:
         max_years=data["max_years"],
         languages=tuple(data["languages"]),
         hide_titles=tuple(data["hide_titles"]),
-        hide_students=data.get("hide_students", False),  # absent before 2026-12-16
+        # Both absent in a form saved before 2026-12-16.
+        hide_students=data.get("hide_students", False),
+        student_words=tuple(data.get("student_words", STUDENT_WORDS)),
     )
 
 
@@ -253,14 +273,6 @@ _JUNIOR = Keywords(("junior",), ("title",))
 _MEDIOR = Keywords(("medior", "mid-level", "mid level"), ("title",))
 _SENIOR = Keywords(("senior", "szenior", "lead"), ("title",))
 _STUDENT_JOB = FieldCheck("student_job", "==", True)
-# The same before the AI has read the ad: the title, or a student agency's name.
-_STUDENT_WORDS = Keywords(
-    (
-        "diákmunk*", "gyakornok*", "intern", "internship*",
-        "iskolaszövetkezet*", "diákszövetkezet*", "diák szövetkezet*",
-    ),
-    ("title", "company"),
-)  # fmt: skip
 _SALARY_SHOWN = FieldCheck("salary_shown", "==", True)
 _OLD_AD_STEPS = (30, 90, 365)
 _SKILL_FIELDS = (
@@ -368,16 +380,17 @@ def form_preferences(form: FilterForm) -> list[Preference]:
         )
     if form.hide_students:
         prefs.append(Preference(_LABEL_STUDENT, "job_type", _STUDENT_JOB, "hide", 1))
-        prefs.append(
-            Preference(
-                _LABEL_STUDENT_WORDS,
-                "job_type",
-                _STUDENT_WORDS,
-                "hide",
-                1,
-                on_card=True,
+        if form.student_words:
+            prefs.append(
+                Preference(
+                    _LABEL_STUDENT_WORDS,
+                    "job_type",
+                    Keywords(form.student_words, ("title", "company")),
+                    "hide",
+                    1,
+                    on_card=True,
+                )
             )
-        )
     prefs.append(Preference("salary shown", "salary", _SALARY_SHOWN, "boost", 1))
     prefs.append(Preference("old ad", "other", AdAge(_OLD_AD_STEPS), "push_down", 3))
     return prefs
@@ -473,6 +486,7 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
     languages: tuple[str, ...] = ()
     hide: list[str] = []
     students = False
+    student_words: tuple[str, ...] = ()
     taken: set[str] = set()
     notes: list[str] = []
 
@@ -522,8 +536,15 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
         ):
             if take("years"):
                 years, kept = m.value, True
-        elif m in (_STUDENT_JOB, _STUDENT_WORDS) and p.action == "hide":
+        elif m == _STUDENT_JOB and p.action == "hide":
             students = kept = True
+        elif (
+            isinstance(m, Keywords)
+            and p.label == _LABEL_STUDENT_WORDS
+            and p.action == "hide"
+        ):
+            if take("student words"):
+                student_words, kept = m.terms, True
         elif isinstance(m, Languages) and p.action == "hide" and m.required_only:
             if take("languages"):
                 languages, kept = m.allowed, True
@@ -574,6 +595,7 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
         languages=languages,
         hide_titles=tuple(hide),
         hide_students=students,
+        student_words=student_words if students else STUDENT_WORDS,
     )
     return form, notes
 

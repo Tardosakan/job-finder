@@ -460,7 +460,7 @@ def test_form_from_the_authors_rules():
         languages=("hungarian", "english"),
         hide_titles=("senior", "szenior", "lead", "vezető", "manager",
                      "diákmunka", "gyakornok*"),
-        hide_students=True,
+        hide_students=True, student_words=(),
     )  # fmt: skip
     text = "\n".join(notes)
     for label in (
@@ -506,12 +506,35 @@ def test_hide_students_is_off_by_default():
 
 def test_an_older_saved_form_has_the_student_switch_off():
     data = json.loads(form_to_json(FilterForm(remote_ok=True)))
-    del data["hide_students"]
+    del data["hide_students"], data["student_words"]
     assert form_from_json(json.dumps(data)) == FilterForm(remote_ok=True)
 
 
-def test_form_with_keeps_the_student_switch():
-    assert form_with(FilterForm(hide_students=True), level="entry").hide_students
+def test_form_with_keeps_the_student_switch_and_words():
+    form = form_with(
+        FilterForm(hide_students=True, student_words=("stage",)), level="entry"
+    )
+    assert form.hide_students and form.student_words == ("stage",)
+
+
+def test_student_words_are_the_persons_own():
+    own = form_preferences(FilterForm(hide_students=True, student_words=("stage",)))
+    (words,) = _of(own, Keywords)
+    assert words.match == Keywords(("stage",), ("title", "company"))
+    assert words.on_card
+    # No words: only the AI's fact is left.
+    none = form_preferences(FilterForm(hide_students=True, student_words=()))
+    assert not _of(none, Keywords)
+    assert FieldCheck("student_job", "==", True) in [p.match for p in none]
+    # Words with the switch off hide nothing.
+    assert not _of(form_preferences(FilterForm(student_words=("stage",))), Keywords)
+
+
+def test_student_words_tidied_and_limited():
+    assert _clean(student_words=[" intern ", "INTERN", ""]).student_words == ("intern",)
+    assert _clean(student_words=[]).student_words == ()
+    with pytest.raises(PreferenceError):
+        _clean(student_words=[f"w{i}" for i in range(31)])
 
 
 @pytest.mark.parametrize(
@@ -546,7 +569,7 @@ def test_form_round_trips_through_preferences():
         settlements=("Szeged",), counties=("Pest",), remote_ok=False,
         job_types=("a", "b"), level="junior", max_years=2,
         languages=("english",), hide_titles=("sales", "night shift"),
-        hide_students=True,
+        hide_students=True, student_words=("stage", "intern"),
     )  # fmt: skip
     back, notes = form_from_preferences(form_preferences(form))
     assert back == form and notes == []

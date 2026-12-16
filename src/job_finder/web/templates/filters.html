@@ -75,6 +75,10 @@
   <div class="jf-switch">
     <button type="button" data-hide-students aria-pressed="{{ "true" if form.hide_students else "false" }}">{{ icon("visibility_off") }}{{ t("filters.hide_students") }}</button>
   </div>
+  {% if form.hide_students %}
+  <p class="filter-years">{{ t("filters.student_words") }}</p>
+  {{ chip_list("student_words", form.student_words, t("filters.new_student_word"), limits.student_words) }}
+  {% endif %}
   {{ message() }}
 </section>
 <p class="filter-note">{{ t("filters.next_run") }}</p>

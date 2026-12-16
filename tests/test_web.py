@@ -2086,6 +2086,15 @@ def test_filters_fields_allow_what_the_server_allows(tmp_path):
     assert (MAX_PLACE_LENGTH, MAX_LANGUAGE_LENGTH) == (80, 40)
 
 
+def test_student_words_show_only_while_the_switch_is_on(tmp_path):
+    off = filters_soup(form_db(tmp_path / "off.db", FilterForm()))
+    assert off.select_one('[data-add="student_words"]') is None
+    form = FilterForm(hide_students=True, student_words=("stage",))
+    on = filters_soup(form_db(tmp_path / "on.db", form))
+    assert chips(on, "student_words") == ["stage"]
+    assert on.select_one('[data-add="student_words"]') is not None
+
+
 def test_no_more_than_one_rule_line_when_nothing_is_hidden(tmp_path):
     from job_finder.web.strings import catalogue
 

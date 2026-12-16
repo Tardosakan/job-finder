@@ -29,7 +29,7 @@ from job_finder.db.requests import Status
 from job_finder.geo import counties
 from job_finder.health import Problem
 from job_finder.rank.feed import FeedResult
-from job_finder.rank.form import FilterForm, clean_form
+from job_finder.rank.form import STUDENT_WORDS, FilterForm, clean_form
 from job_finder.rank.prefs import (
     AdAge,
     Keywords,
@@ -626,6 +626,7 @@ FORM = {
     "languages": ["angol"],
     "hide_titles": ["senior"],
     "hide_students": False,
+    "student_words": ["gyakornok*"],
 }
 
 
@@ -664,6 +665,7 @@ def test_api_filters_without_a_form_is_empty(tmp_path):
         "languages": [],
         "hide_titles": [],
         "hide_students": False,
+        "student_words": list(STUDENT_WORDS),
     }
 
 
@@ -721,8 +723,11 @@ def test_api_form_from_an_older_app_keeps_the_student_switch(tmp_path):
     give_form(path, "confirmed")
     on = post_form(client, {**FORM, "hide_students": True})
     assert on.json()["form"]["hide_students"] is True
-    older = {k: v for k, v in FORM.items() if k != "hide_students"}
-    assert post_form(client, older).json()["form"]["hide_students"] is True
+    new = ("hide_students", "student_words")
+    older = {k: v for k, v in FORM.items() if k not in new}
+    kept = post_form(client, older).json()["form"]
+    assert kept["hide_students"] is True
+    assert kept["student_words"] == ["gyakornok*"]
     assert post_form(client).json()["form"]["hide_students"] is False
 
 

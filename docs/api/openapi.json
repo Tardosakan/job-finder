@@ -2504,6 +2504,20 @@
               }
             ],
             "title": "Hide Students"
+          },
+          "student_words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Words"
           }
         },
         "type": "object",
@@ -2570,6 +2584,13 @@
           "hide_students": {
             "type": "boolean",
             "title": "Hide Students"
+          },
+          "student_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Words"
           }
         },
         "type": "object",
@@ -2580,7 +2601,8 @@
           "max_years",
           "languages",
           "hide_titles",
-          "hide_students"
+          "hide_students",
+          "student_words"
         ],
         "title": "FormOut",
         "description": "The account's filter form; every field empty for an account without one."
