@@ -4,6 +4,41 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-12-16 — Where we are (2026-12-16, more job sites)
+
+- **Live:** server `9c861ac` on the Asus since 2026-12-15 ~23:00 (schema 25, no migration;
+  tests 2932 on the Asus). App `270b289` on the phone (release). Both repos pushed. `main`
+  `3ed8bab` is newer than the Asus. `.env`: AI cap $10.
+- **New sites, on** (`docs/superpowers/specs/2026-12-15-more-sites-design.md`,
+  `…-devradar-source-design.md`): dreamjob.hu and cvonline.hu (forbidden by their terms, on
+  by my choice, searched by my picked jobs) and Dev Radar (official interface, all ~750 IT
+  jobs). Rollback: the older code **and** their `[sources.…]` blocks out of `sources.toml`.
+- **Built, off:** Himalayas and Jobicy (remote jobs, official APIs; tests 2974 here).
+  Himalayas maybe later; Jobicy is mostly senior.
+- **First: check the night run of 12-16** (`uv run --frozen job-finder runs --limit 3` on the
+  Asus): did each new site answer, how many new jobs, did it end in time? Then the top of my
+  Feed for junk, and whether 150 ads a night is still enough (an ad costs ~$0.0002).
+- **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns
+  (ALDI, Dev Radar) shows as several cards. Dev Radar cuts long ads at 4,000 characters.
+- **Next sites:** No Fluff Jobs (IT, ~350; how to read past 100 is unsolved); workly.hu and
+  Zyntern (juniors; terms and size not checked). Not LinkedIn/Indeed; no alert emails.
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`; "accountant" is picked
+  but `könyvel*` is hidden: drop one of the two.
+- **Left as it is by choice:** the degree rule (MATE without an end year counts as a degree).
+- **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
+  field service 7342.
+- **Not yet checked on the phone:** a CV approved by itself.
+- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
+  "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
+  Results in the master CV.
+- **Graph current:** `/graphify . --update` at `3ed8bab` plus this note (6,769 nodes, 376
+  groups); top bridge still `create_app()` (see "Some day").
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10).
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
+
 ## 2026-12-15 — Where we are (2026-12-15, looser search matches go down)
 
 - **Live:** server `779fac6` on the Asus since 2026-12-15 (schema 25, no migration since

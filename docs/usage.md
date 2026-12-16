@@ -159,7 +159,7 @@ After the searches, `collect` reads the new ads (skip with `--no-enrich`):
 
 1. Same-site reposts (same title, company and place within 3 days) are marked as
    duplicates and not read again.
-2. Each remaining new ad page is fetched once, at most 150 per run
+2. Each remaining new ad page is fetched once, at most 500 per run
    (`JOB_FINDER_MAX_DETAILS`), with the same 5-second spacing. Ads first seen more than
    14 days ago (`JOB_FINDER_DETAIL_DAYS`) are not fetched. A removed ad (404/410, or a
    redirect to a search listing, which is how profession.hu answers for expired ads) is

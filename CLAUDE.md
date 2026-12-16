@@ -11,26 +11,39 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-12-16, more job sites)
+## Where we are (2026-12-16 evening, student jobs hidden)
 
-- **Live:** server `9c861ac` on the Asus since 2026-12-15 ~23:00 (schema 25, no migration;
-  tests 2932 on the Asus). App `270b289` on the phone (release). Both repos pushed. `main`
-  `3ed8bab` is newer than the Asus. `.env`: AI cap $10.
-- **New sites, on** (`docs/superpowers/specs/2026-12-15-more-sites-design.md`,
-  `…-devradar-source-design.md`): dreamjob.hu and cvonline.hu (forbidden by their terms, on
-  by my choice, searched by my picked jobs) and Dev Radar (official interface, all ~750 IT
-  jobs). Rollback: the older code **and** their `[sources.…]` blocks out of `sources.toml`.
-- **Built, off:** Himalayas and Jobicy (remote jobs, official APIs; tests 2974 here).
-  Himalayas maybe later; Jobicy is mostly senior.
-- **First: check the night run of 12-16** (`uv run --frozen job-finder runs --limit 3` on the
-  Asus): did each new site answer, how many new jobs, did it end in time? Then the top of my
-  Feed for junk, and whether 150 ads a night is still enough (an ad costs ~$0.0002).
+- **Live:** server `fb39250` on the Asus since 2026-12-16 (schema 25, no migration; tests
+  2995 on the Asus; rollback `9c861ac`, then the app back to `270b289` too). App `60e9a88`
+  on the phone (release): its Filters need the new server. Both repos pushed. `.env`: AI
+  cap $10.
+- **Built today:** Filters → Student jobs (web and app): hides by the AI's `student_job`
+  and by a word list the person edits (title or company); off by default, on for me: 119
+  hidden, none the AI read as student work left in the Feed. Internships go too, by choice:
+  I can't apply.
+- **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
+  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit is **500
+  ads a night** (`JOB_FINDER_MAX_DETAILS`, not 150) and it was used up: Dev Radar is read
+  last, so 0 of its 695 were read. Unread ads wait 14 days; the limit stays 500.
+- **My searches changed:** out műszerész, accountant, operations manager, compliance; in
+  Linux engineer, network engineer and a few more I added (not listed yet).
+- **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
+  the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
+  bring, and which bring only junk?
+- **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
+  never collected: their names aren't searched). No code before the plan.
+- **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
+  `jobs.toml`; "Middle" in a title doesn't count as medior. Maybe: the AI records "student
+  status required" apart from internships (a prompt change).
+- **Sites built, off:** Himalayas and Jobicy (remote jobs, official APIs). Himalayas maybe
+  later; Jobicy is mostly senior. Rollback of a site: the older code **and** its
+  `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
+  their terms, on by my choice.
 - **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns
   (ALDI, Dev Radar) shows as several cards. Dev Radar cuts long ads at 4,000 characters.
 - **Next sites:** No Fluff Jobs (IT, ~350; how to read past 100 is unsolved); workly.hu and
   Zyntern (juniors; terms and size not checked). Not LinkedIn/Indeed; no alert emails.
-- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`; "accountant" is picked
-  but `könyvel*` is hidden: drop one of the two.
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`.
 - **Left as it is by choice:** the degree rule (MATE without an end year counts as a degree).
 - **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
   field service 7342.
@@ -38,8 +51,9 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
   "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
   Results in the master CV.
-- **Graph current:** `/graphify . --update` at `3ed8bab` plus this note (6,769 nodes, 376
-  groups); top bridge still `create_app()` (see "Some day").
+- **Graph current:** `/graphify . --update` at `fb39250` plus this note (6,707 nodes, 358
+  groups); top bridge still `create_app()` (see "Some day"). In an update, read **all** the
+  code files again (free), not only the changed ones: else their links to the rest go.
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
 - **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
   notifications (roadmap §8 item 10).
