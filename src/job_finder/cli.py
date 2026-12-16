@@ -1046,6 +1046,7 @@ def _filters_convert(
     print(f"  level: {form.level or '-'}{years}")
     print(f"  languages: {', '.join(form.languages) or '-'}")
     print(f"  hidden title words: {', '.join(form.hide_titles) or '-'}")
+    print(f"  hide student jobs: {'yes' if form.hide_students else 'no'}")
     # A kept rule is found again by its meaning (match, action, negation).
     changes = []
     for old in current:

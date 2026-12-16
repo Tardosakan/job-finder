@@ -1207,6 +1207,7 @@ def test_filters_sections_are_in_androids_order(client):
         "level",
         "languages",
         "hide_titles",
+        "students",
     ]
 
 
@@ -1226,7 +1227,7 @@ def test_filters_filled_shows_the_banner_and_looks_right(tmp_path):
 
 def test_filters_of_an_empty_account_shows_empty_sections(tmp_path):
     soup = filters_soup(form_db(tmp_path / "x.db", None))
-    assert len(soup.select("section[data-section]")) == 4
+    assert len(soup.select("section[data-section]")) == 5
     assert soup.select("[data-remove]") == []
     assert soup.select_one("[data-looks-right]") is None
     assert soup.select('[data-level][aria-pressed="true"]') == []

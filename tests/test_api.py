@@ -625,6 +625,7 @@ FORM = {
     "max_years": 3,
     "languages": ["angol"],
     "hide_titles": ["senior"],
+    "hide_students": False,
 }
 
 
@@ -662,6 +663,7 @@ def test_api_filters_without_a_form_is_empty(tmp_path):
         "max_years": None,
         "languages": [],
         "hide_titles": [],
+        "hide_students": False,
     }
 
 
@@ -711,6 +713,17 @@ def test_api_form_save_keeps_filled_and_confirmed(tmp_path):
     give_form(path, "confirmed")
     assert post_form(client).json()["state"] == "confirmed"
     assert stored(path)[1] == "confirmed"
+
+
+def test_api_form_from_an_older_app_keeps_the_student_switch(tmp_path):
+    path = tmp_path / "x.db"
+    client = filters_db(path, PREFS, "Rendszergazda")
+    give_form(path, "confirmed")
+    on = post_form(client, {**FORM, "hide_students": True})
+    assert on.json()["form"]["hide_students"] is True
+    older = {k: v for k, v in FORM.items() if k != "hide_students"}
+    assert post_form(client, older).json()["form"]["hide_students"] is True
+    assert post_form(client).json()["form"]["hide_students"] is False
 
 
 def test_api_confirm_filled_becomes_confirmed(tmp_path):

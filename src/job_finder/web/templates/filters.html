@@ -70,6 +70,13 @@
   {{ chip_list("hide_titles", form.hide_titles, t("filters.new_title_word"), limits.hide_titles) }}
   {{ message() }}
 </section>
+<section class="filter-block" data-section="students">
+  <h2>{{ t("filters.students") }}</h2>
+  <div class="jf-switch">
+    <button type="button" data-hide-students aria-pressed="{{ "true" if form.hide_students else "false" }}">{{ icon("visibility_off") }}{{ t("filters.hide_students") }}</button>
+  </div>
+  {{ message() }}
+</section>
 <p class="filter-note">{{ t("filters.next_run") }}</p>
 </div>
 {% endblock %}

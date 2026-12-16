@@ -73,6 +73,7 @@ class FilterForm:
     max_years: int | None = None  # only with entry/junior (EARLY_LEVELS)
     languages: tuple[str, ...] = ()  # English lowercase
     hide_titles: tuple[str, ...] = ()
+    hide_students: bool = False  # student work and internships
 
 
 def language_name(text: str) -> str | None:
@@ -157,6 +158,7 @@ def form_with(form: FilterForm, **changes) -> FilterForm:
         max_years=changes.get("max_years", form.max_years),
         languages=changes.get("languages", form.languages),
         hide_titles=changes.get("hide_titles", form.hide_titles),
+        hide_students=changes.get("hide_students", form.hide_students),
     )
 
 
@@ -168,6 +170,7 @@ def clean_form(
     max_years: int | None,
     languages: Sequence[str],
     hide_titles: Sequence[str],
+    hide_students: bool = False,
 ) -> FilterForm:
     """The form as typed, tidied. PreferenceError names the first bad entry."""
     settlements, county_list = _places(places)
@@ -220,6 +223,7 @@ def clean_form(
         max_years=max_years,
         languages=tuple(langs),
         hide_titles=tuple(hide),
+        hide_students=bool(hide_students),
     )
 
 
@@ -238,6 +242,7 @@ def form_from_json(text: str) -> FilterForm:
         max_years=data["max_years"],
         languages=tuple(data["languages"]),
         hide_titles=tuple(data["hide_titles"]),
+        hide_students=data.get("hide_students", False),  # absent before 2026-12-16
     )
 
 
@@ -247,6 +252,15 @@ _ENTRY_OK = FieldCheck("entry_level_ok", "==", True)
 _JUNIOR = Keywords(("junior",), ("title",))
 _MEDIOR = Keywords(("medior", "mid-level", "mid level"), ("title",))
 _SENIOR = Keywords(("senior", "szenior", "lead"), ("title",))
+_STUDENT_JOB = FieldCheck("student_job", "==", True)
+# The same before the AI has read the ad: the title, or a student agency's name.
+_STUDENT_WORDS = Keywords(
+    (
+        "diákmunk*", "gyakornok*", "intern", "internship*",
+        "iskolaszövetkezet*", "diákszövetkezet*", "diák szövetkezet*",
+    ),
+    ("title", "company"),
+)  # fmt: skip
 _SALARY_SHOWN = FieldCheck("salary_shown", "==", True)
 _OLD_AD_STEPS = (30, 90, 365)
 _SKILL_FIELDS = (
@@ -262,6 +276,8 @@ _LABEL_YEARS = "years of experience required"
 _LABEL_LANG_REQUIRED = "other language required"
 _LABEL_LANG_MENTIONED = "other language mentioned"
 _LABEL_HIDE = "hidden title words"
+_LABEL_STUDENT = "student job"
+_LABEL_STUDENT_WORDS = "student job or internship in the title or company"
 _LABEL_SKILLS = "my skills"
 _LABEL_EDUCATION = "more education than mine"
 
@@ -345,6 +361,18 @@ def form_preferences(form: FilterForm) -> list[Preference]:
                 _LABEL_HIDE,
                 "job_type",
                 Keywords(form.hide_titles, ("title", "categories")),
+                "hide",
+                1,
+                on_card=True,
+            )
+        )
+    if form.hide_students:
+        prefs.append(Preference(_LABEL_STUDENT, "job_type", _STUDENT_JOB, "hide", 1))
+        prefs.append(
+            Preference(
+                _LABEL_STUDENT_WORDS,
+                "job_type",
+                _STUDENT_WORDS,
                 "hide",
                 1,
                 on_card=True,
@@ -444,6 +472,7 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
     years: int | None = None
     languages: tuple[str, ...] = ()
     hide: list[str] = []
+    students = False
     taken: set[str] = set()
     notes: list[str] = []
 
@@ -493,6 +522,8 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
         ):
             if take("years"):
                 years, kept = m.value, True
+        elif m in (_STUDENT_JOB, _STUDENT_WORDS) and p.action == "hide":
+            students = kept = True
         elif isinstance(m, Languages) and p.action == "hide" and m.required_only:
             if take("languages"):
                 languages, kept = m.allowed, True
@@ -542,6 +573,7 @@ def form_from_preferences(prefs: Sequence[Preference]) -> tuple[FilterForm, list
         max_years=years,
         languages=languages,
         hide_titles=tuple(hide),
+        hide_students=students,
     )
     return form, notes
 

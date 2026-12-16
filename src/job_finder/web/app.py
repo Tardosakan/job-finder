@@ -319,6 +319,8 @@ class FormIn(BaseModel):
     max_years: int | None
     languages: list[str]
     hide_titles: list[str]
+    # None: an app older than the switch; the stored setting stays.
+    hide_students: bool | None = None
 
 
 class PhotoIn(BaseModel):
@@ -856,6 +858,7 @@ def create_app(settings: Settings) -> FastAPI:
                 change.max_years,
                 change.languages,
                 change.hide_titles,
+                bool(change.hide_students),
             )
         except FormError as error:
             # In the person's language (the CLI keeps the English str()).
@@ -877,6 +880,8 @@ def create_app(settings: Settings) -> FastAPI:
                         command="job-finder filters convert",
                     ),
                 )
+            if old_form is not None and change.hide_students is None:
+                form = form_with(form, hide_students=old_form.hide_students)
             if old_form is not None and old_form.job_types:
                 form = form_with(form, job_types=old_form.job_types)
             # A save by hand settles an empty form; a filled one waits for its check.

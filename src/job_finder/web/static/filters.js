@@ -131,6 +131,11 @@
     saveForm("where", { remote_ok: remote.getAttribute("aria-pressed") !== "true" });
   });
 
+  const students = root.querySelector("[data-hide-students]");
+  students.addEventListener("click", () => {
+    saveForm("students", { hide_students: students.getAttribute("aria-pressed") !== "true" });
+  });
+
   // A level: the picked one again unpicks it; Entry and Junior can be on together
   // ("entry_junior"); Medior and Senior drop the years limit.
   const early = ["entry", "junior"];

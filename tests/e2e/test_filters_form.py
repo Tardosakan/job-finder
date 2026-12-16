@@ -185,3 +185,14 @@ def test_fields_do_not_zoom_on_the_iphone(phone: Page, tmp_path: Path) -> None:
     for i in range(inputs.count()):
         size = inputs.nth(i).evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
         assert size >= 16
+
+
+def test_the_student_switch_stays_on(phone: Page, tmp_path: Path) -> None:
+    open_filters(phone, tmp_path)
+    switch = phone.locator("[data-hide-students]")
+    expect(switch).to_have_attribute("aria-pressed", "false")
+    with phone.expect_response("**/api/filters/form"):
+        switch.click()
+    expect(switch).to_have_attribute("aria-pressed", "true")
+    phone.reload()
+    expect(switch).to_have_attribute("aria-pressed", "true")

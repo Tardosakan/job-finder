@@ -298,6 +298,7 @@ class FormOut(BaseModel):
     max_years: int | None
     languages: list[str]  # English, lowercase
     hide_titles: list[str]
+    hide_students: bool  # student work and internships
 
 
 def form_out(form: FilterForm | None) -> FormOut:
@@ -309,6 +310,7 @@ def form_out(form: FilterForm | None) -> FormOut:
             max_years=None,
             languages=[],
             hide_titles=[],
+            hide_students=False,
         )
     return FormOut(
         places=form_places(form),
@@ -317,6 +319,7 @@ def form_out(form: FilterForm | None) -> FormOut:
         max_years=form.max_years,
         languages=list(form.languages),
         hide_titles=list(form.hide_titles),
+        hide_students=form.hide_students,
     )
 
 

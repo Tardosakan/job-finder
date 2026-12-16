@@ -1,9 +1,10 @@
 """The filter form and its cleaning (docs/plan-filters-form.md)."""
 
+import json
 from datetime import date
 
 import pytest
-from factories import sample_contact, sample_cv
+from factories import ai_facts, sample_contact, sample_cv
 
 from job_finder.cv.model import Job, School, Skill
 from job_finder.geo import counties
@@ -19,6 +20,7 @@ from job_finder.rank.form import (
     form_from_preferences,
     form_preferences,
     form_to_json,
+    form_with,
     language_label,
     language_name,
 )
@@ -35,6 +37,7 @@ from job_finder.rank.prefs import (
     RoleFamilyOther,
     parse_preferences,
 )
+from job_finder.rank.ranker import job_view, rank
 
 
 def _clean(**over):
@@ -457,14 +460,15 @@ def test_form_from_the_authors_rules():
         languages=("hungarian", "english"),
         hide_titles=("senior", "szenior", "lead", "vezető", "manager",
                      "diákmunka", "gyakornok*"),
+        hide_students=True,
     )  # fmt: skip
     text = "\n".join(notes)
     for label in (
-        "student job", "my skills", "degree required",
+        "my skills", "degree required",
         "vocational qualification required", "developer role",
     ):  # fmt: skip
         assert f"{label}" in text
-    assert len(notes) == 5
+    assert len(notes) == 4
 
 
 def test_form_from_preferences_tidies_hide_terms_so_the_form_can_be_saved():
@@ -485,11 +489,64 @@ def _parse_toml():
     return tomllib.loads(_AUTHOR_RULES)
 
 
+def _hidden_as_student(title="Data Analyst", company="X Kft.", facts=None) -> bool:
+    prefs = form_preferences(FilterForm(hide_students=True))
+    row = {
+        "id": 1, "title": title, "company": company, "location": None,
+        "categories": "[]", "requirements": "[]", "experience": None, "salary": None,
+        "employment": "[]", "tags": "[]",
+    }  # fmt: skip
+    return rank(job_view(row, None, facts), prefs).hidden
+
+
+def test_hide_students_is_off_by_default():
+    assert FilterForm().hide_students is False
+    assert len(form_preferences(FilterForm())) == 2  # only the fixed rules
+
+
+def test_an_older_saved_form_has_the_student_switch_off():
+    data = json.loads(form_to_json(FilterForm(remote_ok=True)))
+    del data["hide_students"]
+    assert form_from_json(json.dumps(data)) == FilterForm(remote_ok=True)
+
+
+def test_form_with_keeps_the_student_switch():
+    assert form_with(FilterForm(hide_students=True), level="entry").hide_students
+
+
+@pytest.mark.parametrize(
+    ("title", "company"),
+    [
+        ("Data Analytics Intern", "X Kft."),
+        ("Marketing Internship", "X Kft."),
+        ("Gyakornoki program", "X Kft."),
+        ("Pultos diákmunka", "X Kft."),
+        ("Data Analyst", "Minta-Diák Szövetkezet"),
+        ("Data Analyst", "Példa Iskolaszövetkezet"),
+    ],
+)
+def test_hide_students_by_title_or_company_before_the_ad_is_read(title, company):
+    assert _hidden_as_student(title, company)
+
+
+def test_hide_students_by_the_ais_fact():
+    assert _hidden_as_student(facts=ai_facts(student_job=True))
+    assert not _hidden_as_student(facts=ai_facts(student_job=False))
+
+
+@pytest.mark.parametrize(
+    "title", ["Internal Auditor", "Junior rendszergazda", "International Sales Trainee"]
+)
+def test_hide_students_keeps_other_jobs(title):
+    assert not _hidden_as_student(title)
+
+
 def test_form_round_trips_through_preferences():
     form = FilterForm(
         settlements=("Szeged",), counties=("Pest",), remote_ok=False,
         job_types=("a", "b"), level="junior", max_years=2,
         languages=("english",), hide_titles=("sales", "night shift"),
+        hide_students=True,
     )  # fmt: skip
     back, notes = form_from_preferences(form_preferences(form))
     assert back == form and notes == []
