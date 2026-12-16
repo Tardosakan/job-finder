@@ -30,6 +30,7 @@
   <a class="jf-btn jf-btn--filled" href="mailto:{{ kit.email }}?subject={{ kit.subject | urlencode }}&body={{ kit.body | urlencode }}">{{ icon("open_in_new") }}{{ t("apply.write_email") }}</a>
   <p class="jf-item__sub">{{ t("apply.attach_note") }}</p>
   {% elif kit.url %}
+  {% if kit.route == "email" %}<p class="saved-stage saved-stage--act">{{ t("apply.no_email") }}</p>{% endif %}
   <a class="jf-btn jf-btn--filled" href="{{ kit.url }}" target="_blank" rel="noopener">{{ icon("open_in_new") }}{{ t("apply.open_page") }}</a>
   {% endif %}
 </section>

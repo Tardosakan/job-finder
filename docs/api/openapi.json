@@ -1854,6 +1854,14 @@
               }
             ],
             "title": "Flag"
+          },
+          "choice_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choice Labels",
+            "default": []
           }
         },
         "type": "object",
@@ -2432,6 +2440,14 @@
               }
             ],
             "title": "Draft Note"
+          },
+          "language_labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Language Labels",
+            "default": {}
           }
         },
         "type": "object",

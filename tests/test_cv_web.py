@@ -609,7 +609,7 @@ def test_view_items_have_summaries_and_sections_a_blank(client, db_path):
         "Helpdesk munkatárs – Példa Kft.",
         "2023-03 – now",
     )
-    assert sections["skills"]["items"][0]["title"] == "Linux · intermediate"
+    assert sections["skills"]["items"][0]["title"] == "Linux · Intermediate"
     assert sections["contact"]["items"][0]["title"] == "Teszt Elek"
     assert sections["goal"]["items"][0]["title"] == "Rendszergazda szeretnék lenni."
     blank = sections["experience"]["blank"]

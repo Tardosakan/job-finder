@@ -133,7 +133,14 @@ def run_collect(
             status="failed",
             new=new,
             seen=seen,
-            problems=[Problem("failed", f"Run crashed: {type(exc).__name__}: {exc}")],
+            problems=[
+                Problem(
+                    "failed",
+                    f"Run crashed: {type(exc).__name__}: {exc}",
+                    key="crashed",
+                    values={"error": f"{type(exc).__name__}: {exc}"},
+                )
+            ],
         )
         raise
     status = overall_status(problems)

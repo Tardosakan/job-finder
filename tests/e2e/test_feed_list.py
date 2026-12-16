@@ -1,4 +1,4 @@
-"""List's short message: "Liked" / "Passed" with Undo for 4 s, as on Android
+"""List's short message: "Saved as Interested" / "Passed" with Undo for 4 s, as on Android
 (docs/superpowers/plans/2026-11-17-web-saved-applied.md, Task 2).
 
 The feed has two jobs (conftest.TITLES, the senior one hidden). page.clock stands in for
@@ -57,7 +57,7 @@ def test_a_decision_says_liked_for_4_s(phone: Page) -> None:
     decide(phone, "Interested")
     notice = phone.locator(NOTICE)
     expect(notice).to_be_visible()
-    expect(notice).to_contain_text("Liked")
+    expect(notice).to_contain_text("Saved as Interested")
     phone.clock.run_for(3500)
     expect(notice).to_be_visible()
     phone.clock.run_for(600)
@@ -103,7 +103,7 @@ def test_the_last_row_keeps_the_message(phone: Page) -> None:
 
 def test_a_failed_save_keeps_the_earlier_message(phone: Page, tmp_path: Path) -> None:
     # The first like saved; the second fails: its row comes back with the error, and
-    # the first one's "Liked" with Undo stays (it is still the one Undo takes back).
+    # the first one's "Saved as Interested" with Undo stays (it is still the one Undo takes back).
     add_a_third_job(tmp_path)
     open_list(phone, rows=3)
     decide(phone, "Interested")
@@ -115,5 +115,5 @@ def test_a_failed_save_keeps_the_earlier_message(phone: Page, tmp_path: Path) ->
     expect(phone.locator(ROWS)).to_have_count(2)
     notice = phone.locator(NOTICE)
     expect(notice).to_be_visible()
-    expect(notice).to_contain_text("Liked")
+    expect(notice).to_contain_text("Saved as Interested")
     expect(notice.get_by_role("button", name="Undo")).to_be_enabled()

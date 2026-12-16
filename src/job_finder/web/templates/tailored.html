@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block head %}{% if checked %}<script src="{{ static_url("tailored.js") }}" defer></script>{% endif %}{% endblock %}
+{# Opened from Saved, so Back goes there, to the tab the job is on. #}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/saved{% if checked and out.status == "sent" %}?tab=applied{% endif %}" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
 {% block title %}{{ t("cv.tailored.title") }}{% endblock %}
 {% block status %}{% endblock %}
 {% macro marks_of(marks) %}

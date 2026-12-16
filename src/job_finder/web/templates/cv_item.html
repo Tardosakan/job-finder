@@ -3,7 +3,7 @@
    Save, Cancel and (an existing list item) Remove. Back and Cancel return to the CV
    with this section open; cv_item.js saves. #}
 {% block head %}<script src="{{ static_url("cv_item.js") }}" defer></script>{% endblock %}
-{% block back %}<a class="jf-btn jf-btn--icon" href="{{ back }}" aria-label="{{ t("nav.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="{{ back }}" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
 {% block title %}{{ section.title }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
@@ -25,7 +25,7 @@
     <span class="cv-field__hint">{{ t("cv.lines_hint") }}</span>
     {% elif f.kind == "choice" %}
     <select data-path="{{ path }}">
-      {% for choice in f.choices %}<option value="{{ choice }}" {% if (f.value or "") == choice %}selected{% endif %}>{{ choice or "—" }}</option>{% endfor %}
+      {% for choice in f.choices %}<option value="{{ choice }}" {% if (f.value or "") == choice %}selected{% endif %}>{{ f.choice_labels[loop.index0] or "—" }}</option>{% endfor %}
     </select>
     {% else %}
     <input type="text" data-path="{{ path }}" value="{{ f.value or "" }}">

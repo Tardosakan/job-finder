@@ -434,3 +434,29 @@ def test_the_most_specific_list_job_wins():
     assert list_job_for([], "CNC programozó") == jobs["cnc-machinist"]
     assert list_job_for([], "PLC programozó") == jobs["automation-engineer"]
     assert list_job_for([], "Programozó") == jobs["software-developer"]
+
+
+def test_apply_does_not_ask_for_details_it_worked_out(client, db_path):
+    _master(db_path)
+    decision = _swipe(client, 1)
+    missing = t("apply.details_missing")
+    assert missing in client.get(f"/apply/{decision}", headers=ME).text
+    change = {
+        "apply_salary": "700 000",
+        "apply_start": "",  # "Now" is worked out: nothing typed
+        "apply_sign_off": "",
+        "apply_salary_mode": "fixed",
+        "apply_start_mode": "now",
+    }
+    answer = client.post("/api/settings", json=change, headers=JSON)
+    assert answer.status_code == 200, answer.text
+    assert missing not in client.get(f"/apply/{decision}", headers=ME).text
+
+
+def test_email_route_without_an_address_says_why(client, db_path):
+    decision = _swipe(client, 1)
+    why = t("apply.no_email")
+    assert why not in client.get(f"/apply/{decision}", headers=ME).text
+    url = f"/api/decisions/{decision}/route"
+    client.post(url, json={"route": "email"}, headers=JSON)
+    assert why in client.get(f"/apply/{decision}", headers=ME).text

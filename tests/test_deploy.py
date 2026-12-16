@@ -3,7 +3,7 @@ from pathlib import Path
 
 from job_finder.config import load_settings
 from job_finder.pacing import SEARCHES_END
-from job_finder.web.app import COLLECT_AT
+from job_finder.web.app import JOBS_READY_AT
 
 UNITS = Path(__file__).parent.parent / "deploy" / "systemd"
 
@@ -47,8 +47,8 @@ def test_collect_at_matches_the_timer():
     # leaving the ad pages and the AI their time before it.
     on_calendar = unit("job-finder.timer")["Timer"]["OnCalendar"]
     assert on_calendar == "*-*-* 01:00:00"
-    assert COLLECT_AT == "07:00"
-    assert SEARCHES_END.strftime("%H:%M") < COLLECT_AT
+    assert JOBS_READY_AT == "07:00"
+    assert SEARCHES_END.strftime("%H:%M") < JOBS_READY_AT
 
 
 def test_backup_runs_before_the_night_run():

@@ -16,8 +16,10 @@ from urllib.parse import urlsplit
 
 from job_finder.extract.facts import Education, Facts
 from job_finder.geo import Town, job_km
+from job_finder.jobs import load_jobs
 from job_finder.pay import FULL_TIME, PART_TIME, PayPeriod, convert_pay, weekly_hours_of
 from job_finder.rank.feed import FeedJob
+from job_finder.rank.form import language_label
 from job_finder.rank.prefs import (
     AdAge,
     Keywords,
@@ -27,7 +29,7 @@ from job_finder.rank.prefs import (
     RoleFamilyOther,
 )
 from job_finder.rank.ranker import JobView, Reason, ad_age
-from job_finder.web.strings import t, tn
+from job_finder.web.strings import current_language, t, tn
 
 # Catalogue keys, written out so tests/test_strings.py can find every key in use.
 _WORK_MODES = {
@@ -41,6 +43,35 @@ _EDUCATION: dict[Education, str] = {
     "secondary": "education.secondary",
     "vocational": "education.vocational",
     "degree": "education.degree",
+}
+_LANGUAGE_LEVELS = {
+    "basic": "requirements.level.basic",
+    "intermediate": "requirements.level.intermediate",
+    "advanced": "requirements.level.advanced",
+    "native": "requirements.level.native",
+}
+# The form's rule labels (rank/form.py), which a Reason's text starts with -> their
+# texts. A rule imported from a file has its own label, shown as written.
+REASONS = {
+    "outside my places": "reason.area",
+    "my job type": "reason.type",
+    "other job type": "reason.type_other",
+    "found by my search, other job type": "reason.type_found",
+    "years of experience required": "reason.years",
+    "other language required": "reason.language_required",
+    "other language mentioned": "reason.language_mentioned",
+    "hidden title words": "reason.hidden_words",
+    "student job": "reason.student",
+    "student job or internship in the title or company": "reason.student_words",
+    "my skills": "reason.skills",
+    "more education than mine": "reason.education",
+    "entry level": "reason.entry",
+    "junior title": "reason.junior",
+    "senior or lead title": "reason.senior_lead",
+    "medior title": "reason.medior",
+    "senior title": "reason.senior",
+    "salary shown": "reason.salary",
+    "old ad": "reason.old",
 }
 # A figure without a period: the line under it says gross or net.
 _BASIS = {
@@ -185,7 +216,7 @@ def detail_info(job: FeedJob) -> DetailInfo:
         key_tasks=tuple(view.facts.key_tasks),
         requirements=_requirements(view.facts, row["experience"]),
         score_label=t("detail.score_posted", age=age) if age else t("detail.score"),
-        reasons=tuple(_reason(r) for r in ranking.reasons),
+        reasons=tuple(_reason(r, view) for r in ranking.reasons),
         facts_source=view.facts_source,
         url=row["url"],
         site=(urlsplit(row["url"]).hostname or t("detail.site_unknown")).removeprefix(
@@ -215,7 +246,7 @@ def posted_age(view: JobView) -> str | None:
         view.first_seen,
         view.today,
     )
-    # The same steps as the age rule's reason text (ranker._age_words).
+    # The same steps as ranker._age_words.
     if days == 0:
         return t("age.today")
     if days == 1:
@@ -227,10 +258,52 @@ def posted_age(view: JobView) -> str | None:
     return tn("age.years", days // 365)
 
 
-def _reason(reason: Reason) -> ReasonLine:
+def _reason(reason: Reason, view: JobView) -> ReasonLine:
+    text = reason_text(reason.text, view)
     if reason.action == "hide":
-        return ReasonLine(reason.text, t("filters.effect.hide"), "down")
-    return ReasonLine(reason.text, signed(reason.points), sign_of(reason.points))
+        return ReasonLine(text, t("filters.effect.hide"), "down")
+    return ReasonLine(text, signed(reason.points), sign_of(reason.points))
+
+
+def rule_label(label: str) -> str:
+    """A rule's label in the app's language; one from a file as it was written."""
+    return t(REASONS[label]) if label in REASONS else label
+
+
+def reason_text(text: str, view: JobView) -> str:
+    """The ranker's "<label>: <details>" in the app's language: the label, and the
+    details that are the app's own words (a language, the ad's age, a list job)."""
+    label, separator, details = text.partition(": ")
+    if label not in REASONS:
+        return text
+    if not separator:
+        return t(REASONS[label])
+    if label == "old ad":
+        details = _age_detail(view) or details
+    elif label in ("other language required", "other language mentioned"):
+        ui = current_language()
+        details = ", ".join(language_label(x, ui) for x in details.split(", "))
+    elif label == "my job type" and current_language() == "en":
+        names = {e.hu: e.en for e in load_jobs().values()}
+        details = ", ".join(names.get(x, x) for x in details.split(", "))
+    return f"{t(REASONS[label])}: {details}"
+
+
+def _age_detail(view: JobView) -> str | None:
+    """ "3 months ago, seen since 2026-09-07": the old ad rule's detail."""
+    age = posted_age(view)
+    if age is None or view.today is None or view.first_seen is None:
+        return None
+    _, basis = ad_age(
+        view.posted_on,
+        view.posted_on_guessed,
+        view.page_posted_on,
+        view.first_seen,
+        view.today,
+    )
+    kind, _, day = basis.rpartition(" ")  # "posted 2023-04-21", "seen since …"
+    key = "reason.posted" if kind == "posted" else "reason.seen_since"
+    return f"{age}, {t(key, date=day)}"
 
 
 @dataclass(frozen=True)
@@ -262,7 +335,7 @@ def filter_lines(
     off: list[FilterLine] = []
     families: tuple[str, ...] = ()
     for pref in prefs:
-        line = FilterLine(pref.label, _effect(pref), _hides(pref, counts))
+        line = FilterLine(rule_label(pref.label), _effect(pref), _hides(pref, counts))
         is_job_type = isinstance(pref.match, RoleFamilies | RoleFamilyOther)
         if not pref.enabled:
             off.append(line)
@@ -799,7 +872,7 @@ def _row_tags(job: FeedJob, prefs: Sequence[Preference]) -> tuple[RowTag, ...]:
             and (lang.required or not rule.required_only)
             for rule in rules
         )
-        tags.append(RowTag(None, lang.language.capitalize(), warn))
+        tags.append(RowTag(None, _language_name(lang.language), warn))
     age = posted_age(job.view)
     if age:
         tags.append(RowTag("schedule", age))
@@ -855,6 +928,10 @@ def _requirements(
 def _experience(facts: Facts, card_experience: str | None) -> str:
     years = facts.min_years_experience
     if years:
+        # Both when the ad says both: the "entry level" points and the sort count it as
+        # open to beginners, so the line says why.
+        if facts.entry_level_ok:
+            return tn("requirements.at_least_years_beginners", years)
         return tn("requirements.at_least_years", years)
     if years == 0 or facts.entry_level_ok:
         return t("requirements.beginners")
@@ -864,17 +941,24 @@ def _experience(facts: Facts, card_experience: str | None) -> str:
 def _languages(facts: Facts) -> str:
     parts = []
     for lang in facts.languages:
-        level = [] if lang.level == "unspecified" else [lang.level]
+        level = (
+            [t(_LANGUAGE_LEVELS[lang.level])] if lang.level in _LANGUAGE_LEVELS else []
+        )
         need = t("requirements.required" if lang.required else "requirements.advantage")
         details = ", ".join([*level, need])
         parts.append(
             t(
                 "requirements.language",
-                language=lang.language.capitalize(),
+                language=_language_name(lang.language),
                 details=details,
             )
         )
     return ", ".join(parts) or t("requirements.no_languages")
+
+
+def _language_name(language: str) -> str:
+    """ "Angol" / "English"; one not in the table as the ad read it, capitalised."""
+    return _capital(language_label(language, current_language()))
 
 
 def _education(facts: Facts) -> str:

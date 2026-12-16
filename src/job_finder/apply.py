@@ -77,7 +77,9 @@ _DRAFT = {
     "hu": {
         "subject": "Jelentkezés: {title}",
         "hello": "Tisztelt Címzett!",
-        "intro": "A(z) {title} pozícióra jelentkezem, az önéletrajzomat csatolom.",
+        "intro": (
+            "Jelentkezem a következő pozícióra: {title}. Az önéletrajzomat csatolom."
+        ),
         "bye": "Üdvözlettel:",
     },
     "en": {

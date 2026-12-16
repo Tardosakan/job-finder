@@ -570,6 +570,7 @@ def test_api_filters_has_the_rule_lines(tmp_path):
         "state",
         "form",
         "draft_note",
+        "language_labels",
     ]
     assert body["state"] == "empty"
     assert body["hidden_now"] == 1

@@ -16,7 +16,7 @@
   <a href="/saved"{% if tab == "saved" %} aria-current="page"{% endif %}>{{ t("saved.tab_to_apply") }} <span class="saved-tabs__count">{{ counts.saved }}</span></a>
   <a href="/saved?tab=applied"{% if tab == "applied" %} aria-current="page"{% endif %}>{{ t("saved.group_applied") }} <span class="saved-tabs__count">{{ counts.applied }}</span></a>
 </nav>
-<div class="saved-groups"{% if cvs.values() | selectattr("stage", "in", ["queued", "working"]) | list %} data-cv-poll{% endif %}{% if readings.values() | select("in", ["queued", "working"]) | list %} data-read-poll{% endif %}>
+<div class="saved-groups"{% if cvs.values() | selectattr("stage", "in", ["queued", "working", "rendering"]) | list %} data-cv-poll{% endif %}{% if readings.values() | select("in", ["queued", "working"]) | list %} data-read-poll{% endif %}>
 {% set shown = groups | selectattr("name", "equalto", tab) | list %}
 {% if not shown %}
 <p class="saved-tabs__empty">{{ t("saved.tab_applied_empty") if tab == "applied" else t("saved.tab_to_apply_empty") }}</p>
@@ -57,7 +57,9 @@
     <p class="saved-stage saved-stage--quiet">{{ icon("schedule") }}{{ t("saved.cv_working") }}</p>
     {% elif cv.stage in ("failed", "refused") %}
     <p class="saved-stage saved-stage--error">{{ cv.text }}</p>
-    {% elif cv.stage in ("draft", "rendering") %}
+    {% elif cv.stage == "rendering" %}
+    <p class="saved-stage saved-stage--quiet">{{ icon("schedule") }}{{ t("cv.tailored.rendering") }}</p>
+    {% elif cv.stage == "draft" %}
     <p class="saved-stage saved-stage--act">{{ t("saved.cv_check") }}</p>
     {% elif cv.stage in ("approved", "sent") %}
     <p class="saved-stage">{{ icon("check_circle") }}{{ t("saved.cv_ready") }}</p>
@@ -80,7 +82,7 @@
     {% if reading == "failed" %}
     <button type="button" class="jf-btn jf-btn--tonal jf-btn--small" data-read="{{ job.decision_id }}">{{ t("saved.try_again") }}</button>
     {% elif reading in ("queued", "working") or not open_job %}
-    {% elif cv.stage in ("draft", "rendering") %}
+    {% elif cv.stage == "draft" %}
     <a class="jf-btn jf-btn--filled jf-btn--small" href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.check_cv") }}</a>
     {% elif mark_is_main %}
     {# One-tap apply (docs/plan-one-tap-apply.md): the kit page, which marks applied too. #}
@@ -99,7 +101,7 @@
       <div class="saved-more__menu">
         {% if menu_mark %}<button type="button" class="saved-apply" data-applied="{{ job.decision_id }}">{{ t("saved.mark_applied") }}</button>{% endif %}
         {# As Android: the CV's own page, which has Open PDF. #}
-        {% if cv_done %}<a href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>{% endif %}
+        {% if cv_done or cv.stage == "rendering" %}<a href="/cv/tailored/{{ cv.tailored_id }}">{{ t("saved.view_cv") }}</a>{% endif %}
         {% if job.added %}<button type="button" data-edit="{{ job.decision_id }}">{{ t("saved.edit") }}</button>{% endif %}
         {% if can_remove %}<button type="button" data-remove="{{ job.decision_id }}" data-confirm="{{ t("saved.remove_confirm_added") if job.added else t("saved.remove_confirm") }}">{{ t("saved.remove") }}</button>{% endif %}
       </div>

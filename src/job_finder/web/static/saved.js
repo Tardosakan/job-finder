@@ -20,7 +20,7 @@
         location.reload();
       } catch (error) {
         button.disabled = false;
-        errorLine.textContent = error.message || jfText("offline");
+        errorLine.textContent = error instanceof TypeError ? jfText("offline") : error.message;
         errorLine.hidden = false;
       }
     });
@@ -44,7 +44,7 @@
         location.reload();
       } catch (error) {
         button.disabled = false;
-        errorLine.textContent = error.message || jfText("offline");
+        errorLine.textContent = error instanceof TypeError ? jfText("offline") : error.message;
         errorLine.hidden = false;
       }
     });
@@ -66,7 +66,7 @@
       location.reload();
       return true;
     } catch (error) {
-      errorLine.textContent = error.message || jfText("offline");
+      errorLine.textContent = error instanceof TypeError ? jfText("offline") : error.message;
       errorLine.hidden = false;
       return false;
     }

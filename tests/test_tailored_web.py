@@ -1175,3 +1175,25 @@ def test_auto_approve_setting_round_trips(client):
     assert on.status_code == 200 and on.json()["auto_approve_cv"] is True
     page = client.get("/settings", headers=ME).text
     assert 'data-auto-approve="true" aria-pressed="true"' in page
+
+
+def test_saved_while_the_pdf_is_drawn_asks_for_nothing(client, db_path):
+    decision, tid = _check_setup(db_path, client, "rendering")
+    conn = _db(db_path)
+    request = open_request_for(conn, 1, decision)
+    assert request is not None
+    finish_request(conn, request.id, "done", at=NOW)
+    conn.commit()
+    conn.close()
+    soup = BeautifulSoup(client.get("/saved", headers=ME).text, "html.parser")
+    row = soup.select_one(".saved-row")
+    assert row is not None
+    assert t("cv.tailored.rendering") in row.text
+    assert t("saved.cv_check") not in row.text
+    assert t("saved.check_cv") not in row.text
+    assert soup.select_one("[data-cv-poll]") is not None  # reloads when it is ready
+    page = BeautifulSoup(
+        client.get(f"/cv/tailored/{tid}", headers=ME).text, "html.parser"
+    )
+    back = page.select_one(".jf-btn--icon[href^='/saved']")
+    assert back is not None and back["aria-label"] == "Back"

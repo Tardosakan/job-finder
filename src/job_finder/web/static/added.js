@@ -64,7 +64,7 @@
       location.href = "/saved";
     } catch (error) {
       update();
-      errorLine.textContent = error.message || jfText("offline");
+      errorLine.textContent = error instanceof TypeError ? jfText("offline") : error.message;
       errorLine.hidden = false;
     }
   });

@@ -122,7 +122,7 @@ window.jfFeed = (() => {
       parent.insertBefore(item, next);
       count(1);
       // The earlier decision's message stays: its Undo still takes that one back.
-      showError(error.message || jfText("offline"));
+      showError(error instanceof TypeError ? jfText("offline") : error.message);
     } else {
       last = { item, parent, next, decisionId: data.decision_id };
       say(swipe);
@@ -142,7 +142,7 @@ window.jfFeed = (() => {
       count(1);
       hush();
     } catch (error) {
-      showError(error.message || jfText("offline"));
+      showError(error instanceof TypeError ? jfText("offline") : error.message);
     } finally {
       busy = false;
       refresh();

@@ -3,9 +3,9 @@
 import sqlite3
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from job_finder.sources.base import SearchOutcome
 
@@ -25,7 +25,11 @@ EXTRACT_FAILURE_LIMIT = 0.5
 @dataclass(frozen=True)
 class Problem:
     level: Literal["warning", "failed"]
-    message: str
+    message: str  # English: the CLI, the logs and runs stored before `key`
+    # The same in the web's catalogue (run_problem.<key>, filled with `values`), so Me
+    # says it in the person's language.
+    key: str = field(default="", compare=False)
+    values: dict[str, Any] = field(default_factory=dict, compare=False)
 
 
 def evaluate(
@@ -42,12 +46,15 @@ def evaluate(
             Problem(
                 "failed",
                 'No saved searches. Add one with: job-finder search add "<keyword>"',
+                key="no_searches",
             )
         ]
     problems = [
         Problem(
             "failed",
             f"{source} refused requests (HTTP {code}); stopped querying it for this run.",
+            key="refused",
+            values={"source": source, "code": code},
         )
         for source, code in blocked.items()
     ]
@@ -61,6 +68,8 @@ def evaluate(
             Problem(
                 "failed",
                 f"All {len(usable)} searches failed to fetch - check the network or the site.",
+                key="all_failed",
+                values={"n": len(usable)},
             )
         )
     if pages and all(not o.cards and not o.applications for o in pages):
@@ -68,11 +77,18 @@ def evaluate(
             Problem(
                 "failed",
                 f"0 jobs parsed from {len(pages)} searches - the site layout may have changed.",
+                key="none_parsed",
+                values={"n": len(pages)},
             )
         )
     if outcomes and all(o.no_results for o in outcomes):
         problems.append(
-            Problem("warning", f"All {len(outcomes)} searches returned no results.")
+            Problem(
+                "warning",
+                f"All {len(outcomes)} searches returned no results.",
+                key="no_results",
+                values={"n": len(outcomes)},
+            )
         )
 
     cards = sum(len(o.cards) for o in usable)
@@ -83,15 +99,29 @@ def evaluate(
                 "failed",
                 f"{round(100 * errors / (cards + errors))}% of job cards failed to parse"
                 " - the parser needs updating.",
+                key="cards_unparsed",
+                values={"percent": round(100 * errors / (cards + errors))},
             )
         )
 
     problems.extend(
-        Problem("warning", f"'{o.keyword}': {o.error}") for o in usable if o.error
+        Problem(
+            "warning",
+            f"'{o.keyword}': {o.error}",
+            key="search_error",
+            values={"keyword": o.keyword, "error": o.error},
+        )
+        for o in usable
+        if o.error
     )
     if any(o.cards for o in pages):
         problems.extend(
-            Problem("warning", f"'{o.keyword}': page loaded but no job cards found.")
+            Problem(
+                "warning",
+                f"'{o.keyword}': page loaded but no job cards found.",
+                key="no_cards",
+                values={"keyword": o.keyword},
+            )
             for o in pages
             if not o.cards and not o.applications
         )
@@ -136,6 +166,8 @@ def quiet_boards(
         Problem(
             "warning",
             f"no jobs on {source}/{board} for {days} days: check the name or unfollow",
+            key="quiet_board",
+            values={"board": f"{source}/{board}", "days": days},
         )
         for (source, board), cards in recent.items()
         if first[(source, board)] <= since and len(cards) >= min_runs and not any(cards)
@@ -159,6 +191,8 @@ def off_sources_problem(left_out: Mapping[str, int], *, planned: int) -> Problem
         "failed",
         f"No saved search ran: {searches} enabled search(es) belong to sources"
         f" that are off ({names}). Check sources.toml.",
+        key="sources_off",
+        values={"n": searches, "names": names},
     )
 
 
@@ -177,6 +211,8 @@ def evaluate_enrich(
         Problem(
             "failed",
             f"{source} refused ad pages (HTTP {code}); stopped fetching ads for this run.",
+            key="ads_refused",
+            values={"source": source, "code": code},
         )
         for source, code in details.blocked.items()
     ]
@@ -187,6 +223,8 @@ def evaluate_enrich(
                 "failed",
                 f"{round(100 * details.failed / tried)}% of ad pages could not be read"
                 " - the ad page parser may need updating.",
+                key="ads_unreadable",
+                values={"percent": round(100 * details.failed / tried)},
             )
         )
     if not ai_enabled and details.fetched:
@@ -195,6 +233,7 @@ def evaluate_enrich(
                 "warning",
                 "ANTHROPIC_API_KEY is not set - ads are not read by AI;"
                 " ranking uses card fields only.",
+                key="no_key",
             )
         )
     if extraction is None:
@@ -202,13 +241,23 @@ def evaluate_enrich(
     if extraction.stopped:
         # The stop reason already explains every ad that was not read.
         problems.append(
-            Problem("failed", f"AI extraction stopped: {extraction.stopped}")
+            Problem(
+                "failed",
+                f"AI extraction stopped: {extraction.stopped}",
+                key="ai_stopped",
+                values={"reason": extraction.stopped},
+            )
         )
         return problems
     missed = extraction.failed + extraction.errors
     attempted = extraction.extracted + missed
     if missed and missed / attempted > EXTRACT_FAILURE_LIMIT:
         problems.append(
-            Problem("warning", f"AI extraction failed for {missed} of {attempted} ads.")
+            Problem(
+                "warning",
+                f"AI extraction failed for {missed} of {attempted} ads.",
+                key="ai_failed",
+                values={"missed": missed, "attempted": attempted},
+            )
         )
     return problems

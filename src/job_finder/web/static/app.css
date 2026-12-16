@@ -334,6 +334,9 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
 .jf-item:active { background: var(--surface-high); }
 .jf-item > .jf-icon { color: var(--ink-muted); }
 .jf-item__title { display: block; font: 600 16px/22px var(--font-sans); }
+/* `hidden` always hides: a class with its own display (.cv-field, .jf-item__sub) would win
+   over the browser's rule and show it. */
+[hidden] { display: none !important; }
 .jf-item__sub { display: block; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 
 /* ---- Me ----------------------------------------------------------------- */

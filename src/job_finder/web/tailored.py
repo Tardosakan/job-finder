@@ -3,6 +3,7 @@
 The web app only queues requests and reads stored CVs; the worker writes and renders them.
 """
 
+import re
 import sqlite3
 import unicodedata
 from dataclasses import asdict, dataclass
@@ -25,7 +26,7 @@ from job_finder.db.cv import approved_cv
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
-from job_finder.web.cv import COUNTS, first_text
+from job_finder.web.cv import COUNTS, first_text, level_text
 from job_finder.web.display import dollars
 from job_finder.web.strings import t, tn
 
@@ -229,11 +230,42 @@ class Checked:
     sections: SectionSet
 
 
-def problem_text(problem: str) -> str:
-    """A stored "<key>: <detail>" in plain words (a key we don't know is shown as is)."""
+_PATH = re.compile(r"(\w+)(?:\[(\d+)\])?(?:\.(\w+))?(?:\[(\d+)\])?")
+_PAGES = re.compile(r"(\d+) pages")
+
+
+def place_text(cv: TailoredCV, path: str) -> str:
+    """Where in the CV a path points, in plain words: "experience[0].bullets[1]" →
+    "Experience, Rendszergazda, line 2"; anything else as it is."""
+    match = _PATH.fullmatch(path)
+    if match is None:
+        return path
+    name, index, _, line = match.groups()
+    if name == "summary":
+        return t("cv.section.goal")
+    if name not in ("experience", "projects", "skills"):
+        return path
+    parts = [t(f"cv.section.{name}")]
+    items = getattr(cv, name)
+    if index is not None and int(index) < len(items):
+        item = items[int(index)]
+        parts.append(item.title if name == "experience" else item.name)
+    if line is not None:
+        parts.append(t("cv.tailored.line", n=int(line) + 1))
+    return ", ".join(parts)
+
+
+def problem_text(problem: str, cv: TailoredCV) -> str:
+    """A stored "<key>: <detail>" in plain words (a key we don't know is shown as is):
+    a path in the detail names the place, "3 pages" is said in the app's language."""
     key, _, detail = problem.partition(": ")
     if key not in PROBLEM_KEYS:
         return problem
+    if pages := _PAGES.fullmatch(detail):
+        detail = tn("cv.tailored.pages", int(pages[1]))
+    elif key != "cv.problem.banned":  # its detail is the phrase itself
+        path, separator, rest = detail.partition(": ")
+        detail = f"{place_text(cv, path)}{separator}{rest}"
     return t("cv.tailored.detail", text=t(key), detail=detail) if detail else t(key)
 
 
@@ -293,7 +325,7 @@ def check(conn: sqlite3.Connection, stored: StoredTailored, style: Style) -> Che
             for m in marks
         ],
         problems=shown,
-        problem_texts=[problem_text(p) for p in shown],
+        problem_texts=[problem_text(p, stored.cv) for p in shown],
         confirmed=stored.confirmed,
         can_approve=stored.status == "draft"
         and not blocking(marks, stored.confirmed, stops),
@@ -493,7 +525,7 @@ def tailored_sections(checked: Checked) -> tuple[list[SectionView], list[MarkVie
             item(
                 f"skills[{i}]",
                 "",
-                s.level or "",
+                level_text(s.level),
                 [field(f"skills[{i}].name", "name", "text", s.name)],
             )
             for i, s in enumerate(cv.skills)

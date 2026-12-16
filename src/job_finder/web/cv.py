@@ -47,6 +47,20 @@ _DONE = {
     "cv_translate": "cv.done.translate",
     "cv_mirror": "cv.done.mirror",
 }
+SKILL_LEVELS = {
+    "basic": "cv.skill_level.basic",
+    "intermediate": "cv.skill_level.intermediate",
+    "advanced": "cv.skill_level.advanced",
+    "expert": "cv.skill_level.expert",
+}
+# The validators' reasons (cv/model.py) in the person's language.
+BAD_VALUES = {
+    "a date is YYYY or YYYY-MM": "cv.error.bad.date",
+    "a birth date is YYYY-MM-DD": "cv.error.bad.birth_date",
+    "a link is a web address, without spaces": "cv.error.bad.link_spaces",
+    "a link starts with https://, http:// or the address": "cv.error.bad.link_scheme",
+    "a link names a site, e.g. example.hu/galeria": "cv.error.bad.link_site",
+}
 LANGUAGES = {"hu": "cv.language_hu", "en": "cv.language_en"}
 _SECTIONS = {
     "contact": "cv.section.contact",
@@ -310,6 +324,7 @@ class FieldView:
     value: object
     choices: tuple[str, ...]  # for "choice": "" (none) first
     flag: str | None  # the highlight's text
+    choice_labels: tuple[str, ...] = ()  # `choices` as the person reads them
 
 
 @dataclass(frozen=True)
@@ -462,6 +477,7 @@ def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
     if section == "education":
         return joined("degree", "school", sep=" – "), dates
     if section == "skills":
+        data["level"] = level_text(data.get("level"))
         return joined("name", "level", sep=" · "), ""
     if section == "languages":
         return joined("language", "level", sep=" · "), ""
@@ -470,6 +486,11 @@ def item_lines(section: str, item: BaseModel) -> tuple[str, str]:
     if section == "portfolio":
         return joined("name", sep=""), display_url(data["url"])
     return joined("name", "year", sep=" · "), ""  # qualifications
+
+
+def level_text(level: str | None) -> str:
+    """A skill's level in the app's language ("advanced" → "Haladó"); "" for none."""
+    return t(SKILL_LEVELS[level]) if level in SKILL_LEVELS else level or ""
 
 
 def _fields(model: BaseModel, prefix: str, flags: dict[str, str]) -> list[FieldView]:
@@ -489,7 +510,13 @@ def _fields(model: BaseModel, prefix: str, flags: dict[str, str]) -> list[FieldV
         path = prefix + name
         views.append(
             FieldView(
-                path, t(f"cv.field.{name}"), kind, value, choices, flags.get(path)
+                path,
+                t(f"cv.field.{name}"),
+                kind,
+                value,
+                choices,
+                flags.get(path),
+                tuple(level_text(c) for c in choices),
             )
         )
     return views
@@ -519,9 +546,10 @@ def bad_value_text(exc: Exception) -> str:
     field = t(_FIELDS[name]) if name in _FIELDS else where
     if reason.startswith("Input should be a valid"):
         return t("cv.error.required", field=field)
-    return t(
-        "cv.error.bad_value", field=field, reason=reason.removeprefix("Value error, ")
-    )
+    reason = reason.removeprefix("Value error, ")
+    if reason in BAD_VALUES:
+        reason = t(BAD_VALUES[reason])
+    return t("cv.error.bad_value", field=field, reason=reason)
 
 
 # ---- The app's Master CV screen: the same sections, as JSON -----------------------
@@ -534,6 +562,7 @@ class CvFieldOut(BaseModel):
     value: bool | str | list[str] | None
     choices: list[str]
     flag: str | None
+    choice_labels: list[str] = []  # `choices` as the person reads them, one for one
 
 
 class CvItemOut(BaseModel):

@@ -20,7 +20,7 @@
 
   const fail = (button, error) => {
     button.disabled = false;
-    errorLine.textContent = error.message || jfText("offline");
+    errorLine.textContent = error instanceof TypeError ? jfText("offline") : error.message;
     errorLine.hidden = false;
   };
 
@@ -33,8 +33,8 @@
         setTimeout(() => {
           button.textContent = label;
         }, 1500);
-      } catch (error) {
-        fail(button, error);
+      } catch {
+        fail(button, new Error(jfText("copy_failed")));
       }
     });
   }

@@ -59,7 +59,7 @@ def test_email_draft_hungarian_with_why_and_sign_off():
     assert subject == "Jelentkezés: Rendszergazda"
     assert body == (
         "Tisztelt Címzett!\n\n"
-        "A(z) Rendszergazda pozícióra jelentkezem, az önéletrajzomat csatolom.\n\n"
+        "Jelentkezem a következő pozícióra: Rendszergazda. Az önéletrajzomat csatolom.\n\n"
         "Három évig támogattam felhasználókat Linuxon.\n\n"
         "Üdvözlettel:\nMinta Anna\n+36 30 123 4567"
     )

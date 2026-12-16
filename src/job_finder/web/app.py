@@ -11,12 +11,12 @@ import hashlib
 import json
 import sqlite3
 import threading
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
@@ -250,8 +250,9 @@ from job_finder.web.tailored import (
 
 FEED_CARDS = 30
 KEEP_FOR_GOOD = "public, max-age=31536000, immutable"  # a year, never re-checked
-# When the daily run starts: deploy/systemd/job-finder.timer's OnCalendar (test_deploy).
-COLLECT_AT = "07:00"
+# When the night run (timer 01:00) should have the new jobs ready: the empty Feed says
+# "New jobs tomorrow by about 07:00".
+JOBS_READY_AT = "07:00"
 LOGIN_HEADER = "Tailscale-User-Login"
 THEME_COOKIE = "jf_theme"  # set by prefs.js; read here, so the page never flashes
 VIEW_COOKIE = "jf_view"  # the Feed's Cards | List, set the same way
@@ -774,15 +775,16 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             profile_id = profile_of(request)
             row = liked_row(conn, profile_id, decision_id)
-            details = apply_details(conn, profile_id)
+            kit = apply_kit(conn, profile_id, decision_id)
+            answered = {field.key for field in kit.fields}
             return page(
                 request,
                 "apply.html",
                 conn,
-                kit=apply_kit(conn, profile_id, decision_id),
+                kit=kit,
                 title=row["title"] or t("saved.added_job"),
                 company=row["company"],
-                details_filled=bool(details.salary and details.start),
+                details_filled={"salary", "start"} <= answered,
             )
 
     @app.get("/api/decisions/{decision_id}/apply")
@@ -841,6 +843,8 @@ def create_app(settings: Settings) -> FastAPI:
         form, state = get_form(conn, profile_id)
         out = filters_out(filters_now(conn, profile_id), form, state)
         out.draft_note = draft_note(conn, profile_id, state)
+        ui = current_language()
+        out.language_labels = {x: language_label(x, ui) for x in out.form.languages}
         return out
 
     @app.get("/api/filters")
@@ -1768,6 +1772,38 @@ class RunStatus:
     started: str  # ISO 8601 with offset, to the second: the app's morning notification
 
 
+# health.Problem.key -> its text (the strings tests read these).
+RUN_PROBLEMS = {
+    key.removeprefix("run_problem."): key
+    for key in (
+        "run_problem.no_searches",
+        "run_problem.refused",
+        "run_problem.all_failed",
+        "run_problem.none_parsed",
+        "run_problem.no_results",
+        "run_problem.cards_unparsed",
+        "run_problem.search_error",
+        "run_problem.no_cards",
+        "run_problem.quiet_board",
+        "run_problem.sources_off",
+        "run_problem.ads_refused",
+        "run_problem.ads_unreadable",
+        "run_problem.no_key",
+        "run_problem.ai_stopped",
+        "run_problem.ai_failed",
+        "run_problem.crashed",
+        "run_problem.night_late",
+    )
+}
+
+
+def run_problem(problem: Mapping[str, Any]) -> str:
+    """A run's stored problem in the app's language; one stored before `key` existed
+    (or with a key this version doesn't know) as its English message."""
+    key = RUN_PROBLEMS.get(problem.get("key", ""))
+    return t(key, **problem["values"]) if key else problem["message"]
+
+
 def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
     """A failed run must not look like a quiet day; None before the first run."""
     runs = recent_runs(conn, limit=1)
@@ -1783,7 +1819,7 @@ def run_status(conn: sqlite3.Connection, *, now: datetime) -> RunStatus | None:
         level=level,
         when=run_time(started, now),
         new=run["new_postings"],
-        problems=[p["message"] for p in json.loads(run["problems"])],
+        problems=[run_problem(p) for p in json.loads(run["problems"])],
         started=started.isoformat(timespec="seconds"),
     )
 
@@ -1795,8 +1831,8 @@ class NextRun:
 
 
 def next_run(now: datetime) -> NextRun:
-    """When the timer starts the next run, for the empty Feed."""
-    return NextRun(today=f"{now:%H:%M}" < COLLECT_AT, time=COLLECT_AT)
+    """When the next run's jobs should be there, for the empty Feed."""
+    return NextRun(today=f"{now:%H:%M}" < JOBS_READY_AT, time=JOBS_READY_AT)
 
 
 def run_time(started: datetime, now: datetime) -> str:

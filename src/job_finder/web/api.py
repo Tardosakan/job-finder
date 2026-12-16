@@ -336,6 +336,8 @@ class FiltersOut(BaseModel):
     form: FormOut
     # While the form is empty: how the fill-in from the CV is going (None: no news).
     draft_note: str | None = None
+    # form.languages as the person reads them: {"english": "angol"}.
+    language_labels: dict[str, str] = {}
 
 
 def filters_out(

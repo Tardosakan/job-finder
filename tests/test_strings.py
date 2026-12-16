@@ -97,7 +97,7 @@ def test_app_errors_come_from_the_catalogue():
 
 
 def test_t_fills_placeholders_and_tn_picks_the_form():
-    assert t("feed.empty.next_today", time="07:00") == "Next run today at 07:00"
+    assert t("feed.empty.next_today", time="07:00") == "New jobs today by about 07:00"
     assert tn("requirements.at_least_years", 1) == "At least 1 year"
     assert tn("requirements.at_least_years", 4) == "At least 4 years"
 

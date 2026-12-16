@@ -241,8 +241,8 @@ def test_feed_empty_state_counts_hidden(tmp_path):
     client = TestClient(create_app(web_settings(tmp_path / "x.db")))
     page = text_of(client.get("/", headers=ME))
     assert "That's all for today" in page
-    assert "Your filters hide 1 of today's jobs" in page
-    assert re.search(r"Next run (today|tomorrow) at 07:00", page)
+    assert "Your filters hide 1 job right now" in page
+    assert re.search(r"New jobs (today|tomorrow) by about 07:00", page)
     empty = BeautifulSoup(page, "html.parser").select_one(".jf-empty")
     assert empty is not None and empty.select_one('a[href="/filters"]') is not None
 
@@ -1482,9 +1482,9 @@ def test_the_message_words_reach_the_scripts(client):
         texts = json.loads(script.get_text())
         return {key: texts[key] for key in ("liked", "passed")}
 
-    assert words() == {"liked": "Liked", "passed": "Passed"}
+    assert words() == {"liked": "Saved as Interested", "passed": "Passed"}
     client.post("/api/settings", json={"language": "hu"}, headers=JSON)
-    assert words() == {"liked": "Elmentve", "passed": "Kihagyva"}
+    assert words() == {"liked": "Elmentve, Érdekel", "passed": "Kihagyva"}
 
 
 def test_list_row_has_no_swipe_hooks(client):

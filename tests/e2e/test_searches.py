@@ -13,7 +13,8 @@ def test_type_tap_a_suggestion_then_remove_it(phone: Page) -> None:
 
     chip = phone.get_by_role("button", name="Remove system administrator")
     expect(chip).to_be_visible()
-    expect(phone.get_by_text("after the next morning run")).to_be_visible()
+    expect(phone.get_by_text("No jobs yet")).to_be_hidden()
+    expect(phone.get_by_text("after the next night run")).to_be_visible()
     expect(phone.get_by_role("combobox", name="Start typing a job")).to_have_value("")
     chip.click()
     expect(chip).to_have_count(0)

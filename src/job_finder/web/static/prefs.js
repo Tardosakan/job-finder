@@ -173,13 +173,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      const data = await response.json().catch(() => ({}));
+      const answer = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.detail || jfText("save_failed", { status: response.status }));
+        throw new Error(answer.detail || jfText("save_failed", { status: response.status }));
       }
       message.textContent = jfText("saved");
     } catch (error) {
-      message.textContent = error.message || jfText("offline");
+      message.textContent = error instanceof TypeError ? jfText("offline") : error.message;
     } finally {
       button.disabled = false;
     }

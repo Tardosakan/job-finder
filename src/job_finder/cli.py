@@ -564,6 +564,11 @@ def _collect(args, conn: sqlite3.Connection, settings: Settings, sources) -> int
                         "warning",
                         f"The night's {requests} search pages end after 05:30, about"
                         f" {max(1, round(late / 60))} min late: fewer jobs or pages would fit.",
+                        key="night_late",
+                        values={
+                            "pages": requests,
+                            "minutes": max(1, round(late / 60)),
+                        },
                     )
                 )
             pace(sources, interval)
