@@ -4,6 +4,57 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-12-16 — Where we are (2026-12-16 night, Himalayas and Jobicy on)
+
+- **Live:** server `fb39250` on the Asus since 2026-12-16 (schema 25, no migration; tests
+  2995 on the Asus; rollback `9c861ac`, then the app back to `270b289` too). App `60e9a88`
+  on the phone (release): its Filters need the new server. Both repos pushed. `.env`: AI
+  cap $10.
+- **Built today:** Filters → Student jobs (web and app): hides by the AI's `student_job`
+  and by a word list the person edits (title or company); off by default, on for me: 119
+  hidden, none the AI read as student work left in the Feed. Internships go too, by choice:
+  I can't apply.
+- **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
+  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit is **500
+  ads a night** (`JOB_FINDER_MAX_DETAILS`, not 150) and it was used up: Dev Radar is read
+  last, so 0 of its 695 were read. Unread ads wait 14 days; the limit stays 500.
+- **My searches changed:** out műszerész, accountant, operations manager, compliance; in
+  Linux engineer, network engineer and a few more I added (not listed yet).
+- **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
+  the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
+  bring, and which bring only junk? Himalayas and Jobicy: errors, how many, any use?
+- **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
+  never collected: their names aren't searched). No code before the plan.
+- **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
+  `jobs.toml`; "Middle" in a title doesn't count as medior. Maybe: the AI records "student
+  status required" apart from internships (a prompt change).
+- **Turned on 2026-12-16:** Himalayas and Jobicy (remote jobs, official APIs; Jobicy is
+  mostly senior), only in the Asus `sources.toml`, no deploy; first run 12-17 01:00. They
+  share the 500 ads. Off again: `enabled = false` (copy without them:
+  `sources.toml.before-remote`). Rollback to code older than a site: also take its
+  `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
+  their terms, on by my choice.
+- **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns
+  (ALDI, Dev Radar) shows as several cards. Dev Radar cuts long ads at 4,000 characters.
+- **Next sites:** No Fluff Jobs (IT, ~350; how to read past 100 is unsolved); workly.hu and
+  Zyntern (juniors; terms and size not checked). Not LinkedIn/Indeed; no alert emails.
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`.
+- **Left as it is by choice:** the degree rule (MATE without an end year counts as a degree).
+- **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
+  field service 7342.
+- **Not yet checked on the phone:** a CV approved by itself.
+- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
+  "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
+  Results in the master CV.
+- **Graph current:** `/graphify . --update` at `fb39250` plus this note (6,707 nodes, 358
+  groups); top bridge still `create_app()` (see "Some day"). In an update, read **all** the
+  code files again (free), not only the changed ones: else their links to the rest go.
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10).
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
+
 ## 2026-12-16 — Where we are (2026-12-16, more job sites)
 
 - **Live:** server `9c861ac` on the Asus since 2026-12-15 ~23:00 (schema 25, no migration;

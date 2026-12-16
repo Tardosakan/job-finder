@@ -11,16 +11,21 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-12-16 night, Himalayas and Jobicy on)
+## Where we are (2026-12-16, ads in English)
 
-- **Live:** server `fb39250` on the Asus since 2026-12-16 (schema 25, no migration; tests
-  2995 on the Asus; rollback `9c861ac`, then the app back to `270b289` too). App `60e9a88`
-  on the phone (release): its Filters need the new server. Both repos pushed. `.env`: AI
-  cap $10.
-- **Built today:** Filters → Student jobs (web and app): hides by the AI's `student_job`
-  and by a word list the person edits (title or company); off by default, on for me: 119
-  hidden, none the AI read as student work left in the Feed. Internships go too, by choice:
-  I can't apply.
+- **Live:** server `0cc9fc6` on the Asus since 2026-12-16 16:04 (schema 25, no migration;
+  tests 3103 on the Asus). Both repos pushed; app `1de4234` (tidier Settings) is for the
+  phone as release. `.env`: AI cap $10, `JOB_FINDER_TRANSLATE=subscription`.
+- **Rollback to `5378546` needs a step first:** old code refuses facts with `english`:
+  `UPDATE extractions SET facts = json_remove(facts, '$.english')`, or restore
+  `/srv/job-finder-backups/before-english-2026-12-16.db`.
+- **Built today:** English mode shows the ads in English (title, tasks, skills,
+  qualifications; display only, rules and CVs use the ad's own words). New ads: the switch
+  is `subscription` (free, after the reading; a failure is a Discord warning and waits for
+  the next night) or `api` (about 3 cents per 500 ads). All open ads read before are done.
+  Also: no Hungarian left in English mode's own texts, Settings the same on web and app.
+- **Student jobs** (Filters, earlier today): hidden by the AI's `student_job` and by my
+  word list, internships too, by choice: I can't apply.
 - **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
   453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit is **500
   ads a night** (`JOB_FINDER_MAX_DETAILS`, not 150) and it was used up: Dev Radar is read
@@ -30,6 +35,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
   the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
   bring, and which bring only junk? Himalayas and Jobicy: errors, how many, any use?
+  First night of the free translation: any `not_translated` warning, new ads in English?
 - **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
   never collected: their names aren't searched). No code before the plan.
 - **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
@@ -49,12 +55,13 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Left as it is by choice:** the degree rule (MATE without an end year counts as a degree).
 - **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
   field service 7342.
-- **Not yet checked on the phone:** a CV approved by itself.
+- **Not yet checked on the phone:** a CV approved by itself; the tidier Settings.
+- **This PC's API key is rejected (401):** paid AI commands work only on the Asus.
 - **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
   "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
   Results in the master CV.
-- **Graph current:** `/graphify . --update` at `fb39250` plus this note (6,707 nodes, 358
-  groups); top bridge still `create_app()` (see "Some day"). In an update, read **all** the
+- **Graph current:** `/graphify . --update` at `0cc9fc6` plus this note;
+  top bridge still `create_app()` (see "Some day"). In an update, read **all** the
   code files again (free), not only the changed ones: else their links to the rest go.
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
 - **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
