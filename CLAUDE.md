@@ -11,7 +11,7 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-12-16 evening, student jobs hidden)
+## Where we are (2026-12-16 night, Himalayas and Jobicy on)
 
 - **Live:** server `fb39250` on the Asus since 2026-12-16 (schema 25, no migration; tests
   2995 on the Asus; rollback `9c861ac`, then the app back to `270b289` too). App `60e9a88`
@@ -29,14 +29,16 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   Linux engineer, network engineer and a few more I added (not listed yet).
 - **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
   the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
-  bring, and which bring only junk?
+  bring, and which bring only junk? Himalayas and Jobicy: errors, how many, any use?
 - **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
   never collected: their names aren't searched). No code before the plan.
 - **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
   `jobs.toml`; "Middle" in a title doesn't count as medior. Maybe: the AI records "student
   status required" apart from internships (a prompt change).
-- **Sites built, off:** Himalayas and Jobicy (remote jobs, official APIs). Himalayas maybe
-  later; Jobicy is mostly senior. Rollback of a site: the older code **and** its
+- **Turned on 2026-12-16:** Himalayas and Jobicy (remote jobs, official APIs; Jobicy is
+  mostly senior), only in the Asus `sources.toml`, no deploy; first run 12-17 01:00. They
+  share the 500 ads. Off again: `enabled = false` (copy without them:
+  `sources.toml.before-remote`). Rollback to code older than a site: also take its
   `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
   their terms, on by my choice.
 - **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns

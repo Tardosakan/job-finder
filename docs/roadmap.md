@@ -435,7 +435,7 @@ names.
    switches moved from Me to their own Notifications screen (a bell item on Me).*
 11. Then: more sources (8c, 8a step 3), the non-tech generalisation (§ "Not
    tech-specific"), stage B/C. *More sources: asked for on 2026-12-15;
-   dreamjob.hu, cvonline.hu and Dev Radar run, Himalayas and Jobicy are built and off.*
+   dreamjob.hu, cvonline.hu and Dev Radar run, Himalayas and Jobicy too (on since 2026-12-16).*
 12. **Motion pass (Android)** (the author, 2026-11-14; to come back to): a smoother feel.
    *Part A done 2026-11-16 (app `1af40a1`, `docs/plan-android-step-20.md`): haptics,
    `animateItem()`, the card behind growing. Part B done 2026-11-16 (app `4e8720e`,
