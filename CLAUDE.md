@@ -27,9 +27,10 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Student jobs** (Filters, earlier today): hidden by the AI's `student_job` and by my
   word list, internships too, by choice: I can't apply.
 - **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
-  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit is **500
-  ads a night** (`JOB_FINDER_MAX_DETAILS`, not 150) and it was used up: Dev Radar is read
-  last, so 0 of its 695 were read. Unread ads wait 14 days; the limit stays 500.
+  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit was 500
+  ads a night and it was used up: Dev Radar is read last, so 0 of its 695 were read.
+  Unread ads wait 14 days. **The limit is 1,000 from the 12-17 run**
+  (`JOB_FINDER_MAX_DETAILS=1000` in the Asus `.env`; without that line: 500).
 - **My searches changed:** out műszerész, accountant, operations manager, compliance; in
   Linux engineer, network engineer and a few more I added (not listed yet).
 - **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
@@ -43,7 +44,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
   status required" apart from internships (a prompt change).
 - **Turned on 2026-12-16:** Himalayas and Jobicy (remote jobs, official APIs; Jobicy is
   mostly senior), only in the Asus `sources.toml`, no deploy; first run 12-17 01:00. They
-  share the 500 ads. Off again: `enabled = false` (copy without them:
+  share the 1,000 ads. Off again: `enabled = false` (copy without them:
   `sources.toml.before-remote`). Rollback to code older than a site: also take its
   `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
   their terms, on by my choice.
