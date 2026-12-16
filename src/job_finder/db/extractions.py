@@ -1,28 +1,37 @@
 """AI facts per posting (one row per prompt version) and the API call log."""
 
 import sqlite3
+from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
 from job_finder.apply_values import Pay
-from job_finder.extract.facts import Facts
+from job_finder.extract.facts import EnglishWords, Facts
 
 if TYPE_CHECKING:  # the web app reads facts and must not import the AI client
     from job_finder.extract.ai import Usage
 
 
 def pending_extractions(
-    conn: sqlite3.Connection, *, prompt_version: str, limit: int
+    conn: sqlite3.Connection,
+    *,
+    prompt_version: str,
+    limit: int,
+    also_good: Sequence[str] = (),
 ) -> list[sqlite3.Row]:
+    """The open ads without facts of `prompt_version` (or of one in `also_good`)."""
+    versions = list(dict.fromkeys((prompt_version, *also_good)))
+    marks = ", ".join("?" * len(versions))
     return conn.execute(
         "SELECT p.id AS posting_id, p.title, p.location, p.experience, p.requirements,"
         " d.text, d.structured FROM postings p"
         " JOIN posting_details d ON d.posting_id = p.id AND d.status = 'ok'"
         " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
         " AND NOT EXISTS ("
-        "  SELECT 1 FROM extractions e WHERE e.posting_id = p.id AND e.prompt_version = ?)"
+        "  SELECT 1 FROM extractions e WHERE e.posting_id = p.id"
+        f"  AND e.prompt_version IN ({marks}))"
         " ORDER BY p.first_seen DESC, p.id LIMIT ?",
-        (prompt_version, limit),
+        (*versions, limit),
     ).fetchall()
 
 
@@ -48,6 +57,31 @@ def save_extraction(
             error,
             created_at.isoformat(timespec="seconds"),
         ),
+    )
+
+
+def untranslated(conn: sqlite3.Connection, *, limit: int) -> list[sqlite3.Row]:
+    """The open ads whose newest facts have no English words: the facts' row id, the
+    ad's title and the facts, newest ad first."""
+    return conn.execute(
+        "SELECT e.id, p.title, e.facts FROM postings p JOIN extractions e ON e.id = ("
+        "  SELECT x.id FROM extractions x WHERE x.posting_id = p.id"
+        "  AND x.status = 'ok' ORDER BY x.created_at DESC, x.id DESC LIMIT 1)"
+        " WHERE p.owner_id IS NULL AND p.duplicate_of IS NULL AND p.closed_at IS NULL"
+        " AND json_extract(e.facts, '$.english') IS NULL"
+        " ORDER BY p.first_seen DESC, p.id LIMIT ?",
+        (limit,),
+    ).fetchall()
+
+
+def save_english(
+    conn: sqlite3.Connection, extraction_id: int, english: EnglishWords
+) -> None:
+    """Add the English words to stored facts; nothing else in them changes."""
+    conn.execute(
+        "UPDATE extractions SET facts = json_set(facts, '$.english', json(?))"
+        " WHERE id = ?",
+        (english.model_dump_json(), extraction_id),
     )
 
 

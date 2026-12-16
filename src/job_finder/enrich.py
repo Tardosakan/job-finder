@@ -28,12 +28,14 @@ from job_finder.extract.ai import (
     ExtractorUnavailable,
     FactExtractor,
     Usage,
+    good_versions,
 )
 from job_finder.extract.facts import Facts
 from job_finder.health import Problem, evaluate_enrich
 from job_finder.rank.prefs import Preference
 from job_finder.rank.ranker import hidden_for_everyone, job_view
 from job_finder.sources.base import AdDetail, AdGone, DetailSource, SourceBlocked
+from job_finder.translate import Ask, TranslateStats, translate_pending
 
 log = logging.getLogger(__name__)
 
@@ -176,11 +178,18 @@ def extract_pending(
     now: Callable[[], datetime],
     limit: int,
     batch: bool = False,
+    reread: bool = False,
 ) -> ExtractStats:
     """Read the pending ads' facts: one call per ad, or (batch) one Message Batch for
-    all of them at half price, with a live retry for an unusable batch answer."""
+    all of them at half price, with a live retry for an unusable batch answer.
+
+    reread: also the ads read with an older prompt that is still good (STILL_GOOD)."""
+    version = extractor.prompt_version
     pending = pending_extractions(
-        conn, prompt_version=extractor.prompt_version, limit=limit
+        conn,
+        prompt_version=version,
+        limit=limit,
+        also_good=() if reread else good_versions(version),
     )
     if batch and isinstance(extractor, BatchExtractor):
         return _extract_batched(conn, extractor, pending, run_id=run_id, now=now)
@@ -411,6 +420,7 @@ class EnrichReport:
     extraction: ExtractStats | None
     problems: list[Problem]
     status: str  # the run's status after this step
+    translation: TranslateStats | None = None  # None: the API writes the words
 
 
 def run_enrich(
@@ -425,7 +435,10 @@ def run_enrich(
     skip_sources: Collection[str] = (),
     pref_sets: Sequence[Sequence[Preference]] = (),
     batch: bool = False,
+    reread: bool = False,
+    translate: Ask | None = None,
 ) -> EnrichReport:
+    """translate: adds the English words after the reading (None: the reading did)."""
     # First, so a duplicate is never fetched or read by the AI.
     marked = mark_duplicates(conn, today=now().date())
     conn.commit()
@@ -449,9 +462,23 @@ def run_enrich(
     extraction = None
     if extractor is not None:
         extraction = extract_pending(
-            conn, extractor, run_id=run_id, now=now, limit=max_details, batch=batch
+            conn,
+            extractor,
+            run_id=run_id,
+            now=now,
+            limit=max_details,
+            batch=batch,
+            reread=reread,
         )
-    problems = evaluate_enrich(details, extraction, ai_enabled=extractor is not None)
+    translation = None
+    if translate is not None:
+        translation = translate_pending(conn, translate, limit=max_details)
+    problems = evaluate_enrich(
+        details,
+        extraction,
+        ai_enabled=extractor is not None,
+        translation=translation,
+    )
     status = record_enrich(
         conn,
         run_id,
@@ -462,4 +489,4 @@ def run_enrich(
         facts_failed=extraction.failed if extraction else 0,
         problems=problems,
     )
-    return EnrichReport(details, extraction, problems, status)
+    return EnrichReport(details, extraction, problems, status, translation)

@@ -11,6 +11,7 @@ from job_finder.sources.base import SearchOutcome
 
 if TYPE_CHECKING:  # enrich imports this module at run time
     from job_finder.enrich import DetailStats, ExtractStats
+    from job_finder.translate import TranslateStats
 
 Status = Literal["ok", "warning", "failed"]
 
@@ -205,7 +206,11 @@ def overall_status(problems: Sequence[Problem]) -> Status:
 
 
 def evaluate_enrich(
-    details: "DetailStats", extraction: "ExtractStats | None", *, ai_enabled: bool
+    details: "DetailStats",
+    extraction: "ExtractStats | None",
+    *,
+    ai_enabled: bool,
+    translation: "TranslateStats | None" = None,
 ) -> list[Problem]:
     problems = [
         Problem(
@@ -234,6 +239,19 @@ def evaluate_enrich(
                 "ANTHROPIC_API_KEY is not set - ads are not read by AI;"
                 " ranking uses card fields only.",
                 key="no_key",
+            )
+        )
+    if translation is not None and translation.stopped:
+        problems.append(
+            Problem(
+                "warning",
+                f"{translation.missed} new ads are not in English yet (Claude on the"
+                f" subscription: {translation.stopped}); tried again next run.",
+                key="not_translated",
+                values={
+                    "missed": translation.missed,
+                    "reason": translation.stopped,
+                },
             )
         )
     if extraction is None:

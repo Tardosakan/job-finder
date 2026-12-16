@@ -28,6 +28,7 @@ from job_finder.web.display import (
     list_rows,
     row_info,
     saved_row,
+    saved_title,
     short_date,
 )
 from job_finder.web.strings import t
@@ -232,7 +233,7 @@ def saved_out(
             SavedRowOut(
                 decision_id=row["decision_id"],
                 posting_id=row["posting_id"],
-                title=row["title"] or t("saved.added_job"),
+                title=saved_title(row) or t("saved.added_job"),
                 meta=view.meta,
                 score=row["score"],
                 stage=view.stage,

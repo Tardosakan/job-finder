@@ -423,3 +423,13 @@ def test_batched_logs_ads_left_pending(db, caplog):
     assert any(
         "2 ads without an answer stay pending" in r.getMessage() for r in caplog.records
     )
+
+
+def test_ads_read_with_v7_wait_for_a_reread(db):
+    """A new prompt reads new ads only; --reread takes the old ones too."""
+    add_with_details(db, 1)
+    run(db, ScriptedExtractor(FACTS, prompt_version="extract-v7:ab12"))
+    newer = ScriptedExtractor(FACTS, FACTS, prompt_version="extract-v8:ab12")
+    assert run(db, newer).extracted == 0
+    stats = extract_pending(db, newer, run_id=None, now=NOW, limit=10, reread=True)
+    assert stats.extracted == 1

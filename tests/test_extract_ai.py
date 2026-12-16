@@ -7,6 +7,7 @@ import httpx2
 import pytest
 
 from job_finder.extract.ai import (
+    ENGLISH_RULE,
     EXTRACT_MODEL,
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -15,6 +16,7 @@ from job_finder.extract.ai import (
     ExtractionInvalid,
     ExtractorUnavailable,
     Usage,
+    good_versions,
     prompt_version_for,
     user_message,
 )
@@ -165,8 +167,14 @@ def test_error_without_body():
     assert not exc.value.credit
 
 
-def test_prompt_version_is_v7():
-    assert PROMPT_VERSION == "extract-v7"
+def test_prompt_version_is_v8():
+    assert PROMPT_VERSION == "extract-v8"
+
+
+def test_v7_facts_count_as_read_for_the_same_families():
+    assert good_versions(PROMPT_VERSION) == ("extract-v8", "extract-v7")
+    assert good_versions("extract-v8:ab12") == ("extract-v8:ab12", "extract-v7:ab12")
+    assert good_versions("something-else") == ("something-else",)
 
 
 def test_prompt_examples_span_fields():
@@ -282,7 +290,7 @@ def test_the_system_prompt_is_cached_for_an_hour():
     captured: list[dict[str, Any]] = []
     extractor_for(recorded("api_ok.json"), captured).extract(AD)
     [block] = captured[0]["system"]
-    assert block["text"] == SYSTEM_PROMPT
+    assert block["text"] == SYSTEM_PROMPT + ENGLISH_RULE
     # 1 h: a batch's requests run in any order over up to an hour (5 min would miss).
     assert block["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     # The ad itself is after the breakpoint: never written to the cache.
@@ -304,3 +312,15 @@ def test_cache_tokens_are_read_from_the_answer():
 def test_an_answer_without_cache_fields_counts_zero():
     _, usage = extractor_for(recorded("api_ok.json")).extract(AD)
     assert (usage.cache_write_tokens, usage.cache_read_tokens) == (0, 0)
+
+
+def test_without_english_nothing_is_asked_or_paid_for():
+    on = ClaudeExtractor(anthropic.Anthropic(api_key="x"))
+    off = ClaudeExtractor(anthropic.Anthropic(api_key="x"), english=False)
+    asked, bare = (x.params(AdInput("Rendszergazda", "Munka.")) for x in (on, off))
+    assert asked["system"][0]["text"] == SYSTEM_PROMPT + ENGLISH_RULE
+    assert bare["system"][0]["text"] == SYSTEM_PROMPT
+    assert "english" in asked["output_config"]["format"]["schema"]["required"]
+    assert "EnglishWords" not in str(bare["output_config"])
+    # The same facts either way: switching must not make the ads be read again.
+    assert on.prompt_version == off.prompt_version

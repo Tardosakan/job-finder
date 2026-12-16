@@ -253,7 +253,7 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   cursor: pointer;
 }
 .jf .jf-switch a { color: var(--ink); }
-.jf-switch > * + * { border-left: 1px solid var(--outline); }
+.jf-switch > button + button, .jf-switch > a + a { border-left: 1px solid var(--outline); }
 .jf-switch button[aria-pressed="true"],
 .jf .jf-switch a[aria-current] { background: var(--primary-container); color: var(--on-primary-container); }
 .jf-switch .jf-icon { font-size: 18px; }
@@ -349,6 +349,20 @@ main { padding: 0 var(--space-4) var(--space-4); max-width: 40rem; margin: 0 aut
   background: var(--surface-card);
 }
 .me-card h2 { margin: 0; font: 600 16px/22px var(--font-sans); }
+/* Settings: cards apart, even gaps inside, every switch the card's full width. */
+.settings, .settings form { display: grid; gap: var(--space-3); }
+.settings { gap: var(--space-4); }
+.settings .me-card { justify-items: stretch; }
+.settings p { margin: 0; }
+.settings p:empty { position: absolute; } /* a message to come takes no room yet */
+.settings .settings__next { margin-top: var(--space-3); }
+.settings .jf-switch { display: flex; height: auto; min-height: 40px; }
+.settings .jf-switch button { flex: 1 1 0; justify-content: center; padding: var(--space-2); min-width: min-content; text-align: center; }
+.settings .cv-field { padding: 0; }
+.settings form > .jf-btn { justify-self: start; }
+.me-card ~ .me-card { margin-top: var(--space-4); }
+.settings .me-card ~ .me-card { margin-top: 0; } /* its grid has the gap */
+.me-card > p:empty { position: absolute; margin: 0; }
 .me-photo-row { display: flex; align-items: center; gap: var(--space-3); }
 .me-photo {
   width: 64px;

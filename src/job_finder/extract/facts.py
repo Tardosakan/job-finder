@@ -64,6 +64,32 @@ class Place(BaseModel):
         return normalise_county(value) if value else value
 
 
+class EnglishWords(BaseModel):
+    """What the cards show of an ad, in English. Display only: rules, pay and CVs use
+    the ad's own words."""
+
+    model_config = _STRICT
+
+    title: str = Field(description="The job title (Cím) in English.")
+    key_tasks: list[str] = Field(description="key_tasks in English, same order.")
+    skills_required: list[str] = Field(
+        description="skills_required in English, same order; names of tools unchanged."
+    )
+    qualifications_required: list[str] = Field(
+        description="qualifications_required in English, same order."
+    )
+
+    @field_validator("title")
+    @classmethod
+    def _clean_title(cls, value: str) -> str:
+        return " ".join(value.split())
+
+    @field_validator("key_tasks", "skills_required", "qualifications_required")
+    @classmethod
+    def _clean_items(cls, values: list[str]) -> list[str]:
+        return [item for value in values if (item := " ".join(value.split()))]
+
+
 class Facts(BaseModel):
     model_config = _STRICT
 
@@ -135,6 +161,13 @@ class Facts(BaseModel):
         description="Certificates, licences, qualifications that are only an advantage.",
     )
 
+    # A default so facts read before v8 still load; always asked (facts_schema).
+    english: EnglishWords | None = Field(
+        default=None,
+        description="The title and three lists in English; null only when the title and"
+        " the ad are already in English.",
+    )
+
     @field_validator("min_years_experience")
     @classmethod
     def _plausible_years(cls, value: int | None) -> int | None:
@@ -165,13 +198,22 @@ class Facts(BaseModel):
 _MODEL_SCHEMA: dict[str, Any] = Facts.model_json_schema()
 
 
-def facts_schema(families: Sequence[str]) -> dict[str, Any]:
+def facts_schema(families: Sequence[str], *, english: bool = True) -> dict[str, Any]:
     """The strict schema the AI answers in: role_family is one of `families` or "other".
 
-    Without families, role_family is left out (nothing asked, no tokens spent).
+    Without families, role_family is left out (nothing asked, no tokens spent); without
+    `english`, so are the English words.
     """
     schema = copy.deepcopy(_MODEL_SCHEMA)
-    for name in ("weekly_hours", "qualifications_required", "qualifications_preferred"):
+    if not english:
+        del schema["properties"]["english"]
+        schema["$defs"].pop("EnglishWords", None)
+    for name in (
+        "weekly_hours",
+        "qualifications_required",
+        "qualifications_preferred",
+        *(("english",) if english else ()),
+    ):
         schema["properties"][name].pop("default")
         schema["required"].append(name)
     prop = schema["properties"].pop("role_family")

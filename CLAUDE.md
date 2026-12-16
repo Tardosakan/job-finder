@@ -121,7 +121,9 @@ stops at the first error.
 - Keep `.env` (secrets), `*.db` and `logs/` out of the repo (`.gitignore` covers them).
 - Never write the real tailnet name into the repo: docs use `<tailnet>`.
 - Real ads never go into the repo. Changing the extraction prompt: bump `PROMPT_VERSION`
-  (`extract/ai.py`), re-read with `job-finder enrich --limit 200`, then run
+  (`extract/ai.py`), re-read with
+  `job-finder enrich --reread --limit 200` (without `--reread`, ads read with a version in
+  `STILL_GOOD` are left alone; empty that list when old facts are wrong), then run
   `uv run python local/fact_checks.py` (a git-ignored check set of known tricky ads in my own
   DB). Add a check for every prompt fix.
 - Schema changes are new numbered migrations in `db/migrations/`. Only the CLI migrates;

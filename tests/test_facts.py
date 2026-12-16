@@ -289,3 +289,20 @@ def test_qualifications_are_cleaned_like_skills():
 def test_skills_read_as_any_field():
     description = FACTS_SCHEMA["properties"]["skills_required"]["description"]
     assert "skills, tools and methods" in description
+
+
+# ---- the shown words in English (extract-v8) -------------------------------
+
+
+def test_facts_without_english_still_load():
+    assert (
+        Facts.model_validate(ai_facts().model_dump(exclude={"english"})).english is None
+    )
+
+
+def test_schema_always_asks_for_english():
+    schema = facts_schema(())
+    assert "english" in schema["required"]
+    words = schema["$defs"]["EnglishWords"]
+    assert set(words["required"]) == set(words["properties"])
+    assert words["additionalProperties"] is False

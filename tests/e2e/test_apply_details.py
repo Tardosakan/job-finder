@@ -35,3 +35,21 @@ def test_only_the_picked_starts_box_shows(phone: Page) -> None:
         for box in ("notice", "date", "text"):
             shown = phone.locator(f'[data-start-for="{box}"]')
             expect(shown).to_be_visible(visible=box in boxes)
+
+
+def test_settings_look_even_and_a_failed_switch_says_so(phone: Page) -> None:
+    phone.goto("/settings")
+    heights, widths = set(), set()
+    for switch in phone.locator(".settings .jf-switch").all():
+        box = switch.bounding_box()
+        assert box is not None
+        heights.add(round(box["height"]))
+        widths.add(round(box["width"]))
+    assert len(heights) == 1 and len(widths) == 1
+    assert phone.evaluate(
+        "[...document.querySelectorAll('.settings .jf-switch button')]"
+        ".every(b => b.scrollWidth <= b.clientWidth)"
+    )
+    phone.route("**/api/settings", lambda route: route.abort())
+    phone.locator('[data-auto-approve][aria-pressed="false"]').click()
+    expect(phone.locator("[data-auto-approve-message]")).to_have_text("Not saved")

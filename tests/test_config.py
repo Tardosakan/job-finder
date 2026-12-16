@@ -128,6 +128,14 @@ def test_env_limit_that_is_not_a_number_names_the_variable():
         load_settings({"JOB_FINDER_AI_DAILY_LIMIT_USD": "abc"})
 
 
+def test_who_translates():
+    assert load_settings({}).translate == "api"
+    env = {"JOB_FINDER_TRANSLATE": " Subscription "}
+    assert load_settings(env).translate == "subscription"
+    with pytest.raises(ValueError, match="JOB_FINDER_TRANSLATE"):
+        load_settings({"JOB_FINDER_TRANSLATE": "deepl"})
+
+
 def test_free_cv_settings():
     assert load_settings({}).free_cv_logins == ()
     s = load_settings(

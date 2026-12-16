@@ -34,11 +34,11 @@
   <div class="jf-row__body">
     {% if job.added %}
     {# Added by hand: its own detail page, as on Android; a found job opens its ad. #}
-    <h3 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ job.title or t("saved.added_job") }}</a></h3>
+    <h3 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ saved_title(job) or t("saved.added_job") }}</a></h3>
     {% elif job.url %}
-    <h3 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title or t("saved.added_job") }}</a></h3>
+    <h3 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ saved_title(job) or t("saved.added_job") }}</a></h3>
     {% else %}
-    <h3 class="jf-row__title">{{ job.title or t("saved.added_job") }}</h3>
+    <h3 class="jf-row__title">{{ saved_title(job) or t("saved.added_job") }}</h3>
     {% endif %}
     {# ↗ (opens the ad's site) ends the meta line: after the title it wrapped alone. #}
     <p class="jf-row__meta">{% if job.added %}<span class="saved-added">{{ t("saved.added") }}</span> {% endif %}{{ s.meta }}{% if not job.added and job.url %} {{ icon("open_in_new") }}{% endif %}</p>

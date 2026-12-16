@@ -5,10 +5,28 @@
 {% block title %}{{ t("me.settings") }}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
+{# The same order, names and texts as Android's Settings. #}
+<div class="settings">
+<section class="me-card">
+  <h2>{{ t("me.cv_for_jobs") }}</h2>
+  <p id="cv-after-like-label">{{ t("me.cv_after_like") }}</p>
+  <div class="jf-switch" role="group" aria-labelledby="cv-after-like-label">
+    {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-cv-after-like="{{ value }}" aria-pressed="{{ "true" if (value == "true") == cv_after_like else "false" }}">{{ label }}</button>{% endfor %}
+  </div>
+  <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
+  <p class="jf-item__sub" role="status" data-cv-after-like-message></p>
+  <p id="auto-approve-label" class="settings__next">{{ t("me.auto_approve") }}</p>
+  <div class="jf-switch" role="group" aria-labelledby="auto-approve-label">
+    {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-auto-approve="{{ value }}" aria-pressed="{{ "true" if (value == "true") == auto_approve_cv else "false" }}">{{ label }}</button>{% endfor %}
+  </div>
+  <p class="jf-item__sub">{{ t("me.auto_approve_sub") }}</p>
+  <p class="jf-item__sub" role="status" data-auto-approve-message></p>
+</section>
 <section class="me-card me-pay">
   <h2>{{ t("me.pay") }}</h2>
+  <p id="pay-label">{{ t("me.pay_label") }}</p>
   {# Saved on the server (profiles.pay_period): the phone shows the same choice. #}
-  <div class="jf-switch" role="group" aria-label="{{ t("me.pay_label") }}">
+  <div class="jf-switch" role="group" aria-labelledby="pay-label">
     {% for choice, label in pay_choices %}<button type="button" data-pay-choice="{{ choice }}" aria-pressed="{{ "true" if choice == pay_period else "false" }}">{{ label }}</button>{% endfor %}
   </div>
   <p class="jf-item__sub">{{ t("me.pay_sub") }}</p>
@@ -23,32 +41,19 @@
   <p class="jf-item__sub" role="status" data-language-message></p>
 </section>
 <section class="me-card">
-  <h2>{{ t("me.cv_for_jobs") }}</h2>
-  <p id="cv-after-like-label">{{ t("me.cv_after_like") }}</p>
-  <div class="jf-switch" role="group" aria-labelledby="cv-after-like-label">
-    {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-cv-after-like="{{ value }}" aria-pressed="{{ "true" if (value == "true") == cv_after_like else "false" }}">{{ label }}</button>{% endfor %}
-  </div>
-  <p class="jf-item__sub">{{ t("me.cv_after_like_sub") }}</p>
-  <p id="auto-approve-label">{{ t("me.auto_approve") }}</p>
-  <div class="jf-switch" role="group" aria-labelledby="auto-approve-label">
-    {% for value, label in (("true", t("me.yes")), ("false", t("me.no"))) %}<button type="button" data-auto-approve="{{ value }}" aria-pressed="{{ "true" if (value == "true") == auto_approve_cv else "false" }}">{{ label }}</button>{% endfor %}
-  </div>
-  <p class="jf-item__sub">{{ t("me.auto_approve_sub") }}</p>
-</section>
-<section class="me-card">
   <h2>{{ t("me.apply_details") }}</h2>
   <p class="jf-item__sub">{{ t("me.apply_details_sub") }}</p>
   {# Saved on the server (profiles.apply_*): the phone's Apply shows the same. #}
   <form data-apply-details>
-    <p class="cv-field__label">{{ t("me.apply_salary") }}</p>
+    <p>{{ t("me.apply_salary") }}</p>
     <div class="jf-switch" role="group" aria-label="{{ t("me.apply_salary") }}">
       {% for mode, label in (("suggest", t("me.apply_salary_suggest")), ("fixed", t("me.apply_salary_fixed"))) %}<button type="button" data-salary-mode="{{ mode }}" aria-pressed="{{ "true" if mode == apply.salary_mode else "false" }}">{{ label }}</button>{% endfor %}
     </div>
     <p class="jf-item__sub">{{ t("me.apply_salary_sub") }}</p>
     <input type="hidden" name="apply_salary_mode" value="{{ apply.salary_mode }}">
-    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_salary") }}</span>
+    <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_salary_figure") }}</span>
       <input type="text" name="apply_salary" value="{{ apply.salary }}" maxlength="{{ apply_limit }}"></label>
-    <p class="cv-field__label">{{ t("me.apply_start") }}</p>
+    <p class="settings__next">{{ t("me.apply_start") }}</p>
     <div class="jf-switch" role="group" aria-label="{{ t("me.apply_start") }}">
       {% for mode, label in (("now", t("me.apply_start_now")), ("notice", t("me.apply_start_notice")), ("date", t("me.apply_start_date")), ("text", t("me.apply_start_text"))) %}<button type="button" data-start-mode="{{ mode }}" aria-pressed="{{ "true" if mode == apply.start_mode else "false" }}">{{ label }}</button>{% endfor %}
     </div>
@@ -58,7 +63,7 @@
       <input type="number" name="apply_start_weeks" value="{{ apply.start_weeks }}" min="0" max="{{ max_notice_weeks }}"></label>
     <label class="cv-field" data-start-for="date"{% if apply.start_mode != "date" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start_on") }}</span>
       <input type="date" name="apply_start_date" value="{{ apply.start_date or "" }}"></label>
-    <label class="cv-field" data-start-for="text"{% if apply.start_mode != "text" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start") }}</span>
+    <label class="cv-field" data-start-for="text"{% if apply.start_mode != "text" %} hidden{% endif %}><span class="cv-field__label">{{ t("me.apply_start_words") }}</span>
       <input type="text" name="apply_start" value="{{ apply.start }}" maxlength="{{ apply_limit }}"></label>
     <label class="cv-field"><span class="cv-field__label">{{ t("me.apply_sign_off") }}</span>
       <input type="text" name="apply_sign_off" value="{{ apply.sign_off }}" maxlength="{{ apply_limit }}"></label>
@@ -66,4 +71,5 @@
     <p class="jf-item__sub" role="status" data-apply-message></p>
   </form>
 </section>
+</div>
 {% endblock %}

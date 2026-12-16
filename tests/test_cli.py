@@ -1,3 +1,4 @@
+import dataclasses
 import sqlite3
 from pathlib import Path
 
@@ -993,8 +994,9 @@ def test_enrich_extractor_reads_unconfirmed_accounts_families(tmp_path, monkeypa
     seen: dict = {}
 
     class FakeExtractor:
-        def __init__(self, client, *, model, families):
+        def __init__(self, client, *, model, families, english):
             seen["families"] = families
+            seen["english"] = english
 
     captured: dict = {}
 
@@ -1008,6 +1010,10 @@ def test_enrich_extractor_reads_unconfirmed_accounts_families(tmp_path, monkeypa
     assert seen["families"] == ("network",)
     assert seen["families"] == union_role_families(enabled_preference_sets(conn))
     assert captured["pref_sets"] == []  # the card check skips the unconfirmed account
+    # The API writes the English words, or the subscription does: never both, never none.
+    assert (seen["english"], captured["translate"]) == (True, None)
+    cli._run_enrich(conn, 1, dataclasses.replace(s, translate="subscription"), {})
+    assert seen["english"] is False and captured["translate"] is not None
     conn.close()
 
 

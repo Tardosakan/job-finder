@@ -215,6 +215,7 @@ from job_finder.web.display import (
     salary_summary,
     saved_groups,
     saved_row,
+    saved_title,
     with_distances,
 )
 from job_finder.web.strings import (
@@ -377,6 +378,7 @@ def home_of(conn: sqlite3.Connection, profile_id: int) -> Town | None:
 def create_app(settings: Settings) -> FastAPI:
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.globals.update(
+        saved_title=saved_title,
         card_info=card_info,
         detail_info=detail_info,
         saved_row=saved_row,
@@ -782,7 +784,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "apply.html",
                 conn,
                 kit=kit,
-                title=row["title"] or t("saved.added_job"),
+                title=saved_title(row) or t("saved.added_job"),
                 company=row["company"],
                 details_filled={"salary", "start"} <= answered,
             )
@@ -1791,6 +1793,7 @@ RUN_PROBLEMS = {
         "run_problem.no_key",
         "run_problem.ai_stopped",
         "run_problem.ai_failed",
+        "run_problem.not_translated",
         "run_problem.crashed",
         "run_problem.night_late",
     )

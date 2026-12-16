@@ -30,6 +30,7 @@
   // button shows the saved choice (what the server answers, not what was tapped).
   const yesNo = (attribute, field) => {
     const choices = document.querySelectorAll(`[${attribute}]`);
+    const message = document.querySelector(`[${attribute}-message]`);
     const show = (on) => {
       choices.forEach((b) => b.setAttribute("aria-pressed", String((b.getAttribute(attribute) === "true") === on)));
     };
@@ -38,6 +39,7 @@
         if (button.getAttribute("aria-pressed") === "true") return;
         const want = button.getAttribute(attribute) === "true";
         choices.forEach((b) => { b.disabled = true; });
+        message.textContent = "";
         try {
           const response = await fetch("/api/settings", {
             method: "POST",
@@ -49,6 +51,7 @@
           show(data[field]);
         } catch (error) {
           // Left as it was: the buttons show what the server has.
+          message.textContent = jfText("not_saved");
         } finally {
           choices.forEach((b) => { b.disabled = false; });
         }

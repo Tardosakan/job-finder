@@ -6,6 +6,7 @@ without HTTP. Nothing here ranks or reads the DB: the feed already did both.
 """
 
 import json
+import re
 import sqlite3
 import statistics
 from collections.abc import Callable, Sequence
@@ -50,6 +51,63 @@ _LANGUAGE_LEVELS = {
     "advanced": "requirements.level.advanced",
     "native": "requirements.level.native",
 }
+# Sites whose card tags are the job's field ("IT / Informatika"), not skills.
+_FIELD_TAG_SOURCES = frozenset({"cvonline", "dreamjob", "jobicy"})
+_OVER_YEARS = re.compile(r">\s*(\d+) év")  # profession.hu's ">10 év tapasztalat"
+_LICENCE = re.compile(
+    r"['\"„]?([A-E]1?)['\"”]?[ -]*(?:kategóriás|típusú|kat\.)"
+    r" (?:jogosítvány|vezetői engedély)",
+    re.IGNORECASE,
+)
+_SALARY_WORDS = (
+    (re.compile(r"\s*/\s*óra\b"), "/hr"),
+    (re.compile(r"\s*/\s*hó\b|\s+havi\b"), "/mo"),
+    (re.compile(r"\s*/\s*év\b|\s+éves\b"), "/yr"),
+    (re.compile(r"\s*/\s*hét\b|\s+heti\b"), "/wk"),
+    (re.compile(r"\s*/\s*nap\b|\s+napi\b"), "/day"),
+    (re.compile(r"\bBr\.|\bbruttó\b", re.IGNORECASE), "gross"),
+    (re.compile(r"\bnettó\b", re.IGNORECASE), "net"),
+    (re.compile(r"\s+bér\b"), ""),
+)
+# A country as an ad may write it (either language) -> (English, Hungarian).
+_COUNTRIES = {
+    name.casefold(): names
+    for names in (
+        ("Hungary", "Magyarország"),
+        ("Austria", "Ausztria"),
+        ("Belgium", "Belgium"),
+        ("Bulgaria", "Bulgária"),
+        ("China", "Kína"),
+        ("Croatia", "Horvátország"),
+        ("Czech Republic", "Csehország"),
+        ("Denmark", "Dánia"),
+        ("Finland", "Finnország"),
+        ("France", "Franciaország"),
+        ("Germany", "Németország"),
+        ("Greece", "Görögország"),
+        ("India", "India"),
+        ("Ireland", "Írország"),
+        ("Israel", "Izrael"),
+        ("Italy", "Olaszország"),
+        ("Netherlands", "Hollandia"),
+        ("Norway", "Norvégia"),
+        ("Poland", "Lengyelország"),
+        ("Portugal", "Portugália"),
+        ("Romania", "Románia"),
+        ("Serbia", "Szerbia"),
+        ("Slovakia", "Szlovákia"),
+        ("Slovenia", "Szlovénia"),
+        ("Spain", "Spanyolország"),
+        ("Sweden", "Svédország"),
+        ("Switzerland", "Svájc"),
+        ("Turkey", "Törökország"),
+        ("Ukraine", "Ukrajna"),
+        ("United Kingdom", "Egyesült Királyság"),
+        ("United States", "Egyesült Államok"),
+    )
+    for name in names
+}
+_COUNTRIES["hu"] = _COUNTRIES["hungary"]  # dreamjob.hu's place for "all of it"
 # The form's rule labels (rank/form.py), which a Reason's text starts with -> their
 # texts. A rule imported from a file has its own label, shown as written.
 REASONS = {
@@ -175,6 +233,7 @@ class DetailInfo:
 def card_info(job: FeedJob, pay: PayPeriod = "month") -> CardInfo:
     """pay: the profile's period for the salary (profiles.pay_period)."""
     row, view, ranking = job
+    shown = in_app_words(view.facts)
     place = _place(view.facts)
     if view.distance_km is not None:
         place = f"{place} · {t('place.km', km=view.distance_km)}"
@@ -193,7 +252,12 @@ def card_info(job: FeedJob, pay: PayPeriod = "month") -> CardInfo:
     age = posted_age(view)
     return CardInfo(
         posting_id=row["id"],
-        title=view.title,
+        # A job added by hand keeps the title its owner sees and can edit.
+        title=(
+            view.facts.english.title or view.title
+            if shown is not view.facts and view.facts.english and not row["owner_id"]
+            else view.title
+        ),
         company=view.company,
         place=place,
         work_mode=work_mode,
@@ -204,17 +268,48 @@ def card_info(job: FeedJob, pay: PayPeriod = "month") -> CardInfo:
         region_unclear=view.place_unclear,
         posted=_capital(age) if age else None,
         facts=(*facts, Fact("schedule", employment)),
-        tasks=tuple(view.facts.key_tasks[:TASKS_ON_CARD]),
-        requirements=_requirements(view.facts, row["experience"])[:3],
+        tasks=tuple(shown.key_tasks[:TASKS_ON_CARD]),
+        requirements=_requirements(view, row)[:3],
     )
+
+
+def in_app_words(facts: Facts) -> Facts:
+    """The facts with the ad's words in English when the app is in English and the AI
+    wrote them (ads read since extract-v8). A list only one side filled stays as in the
+    ad: both languages show the same items."""
+    english = facts.english
+    if english is None or current_language() != "en":
+        return facts
+
+    def shown(own: list[str], translated: list[str]) -> list[str]:
+        return translated if own and translated else own
+
+    return facts.model_copy(
+        update={
+            "key_tasks": shown(facts.key_tasks, english.key_tasks),
+            "skills_required": shown(facts.skills_required, english.skills_required),
+            "qualifications_required": shown(
+                facts.qualifications_required, english.qualifications_required
+            ),
+        }
+    )
+
+
+def saved_title(row: sqlite3.Row) -> str | None:
+    """A Saved row's title in the app's language; a job added by hand keeps its own.
+
+    row: one of db.decisions.saved_jobs()."""
+    if current_language() == "en" and row["title_en"] and not row["added"]:
+        return row["title_en"]
+    return row["title"]
 
 
 def detail_info(job: FeedJob) -> DetailInfo:
     row, view, ranking = job
     age = posted_age(view)
     return DetailInfo(
-        key_tasks=tuple(view.facts.key_tasks),
-        requirements=_requirements(view.facts, row["experience"]),
+        key_tasks=tuple(in_app_words(view.facts).key_tasks),
+        requirements=_requirements(view, row),
         score_label=t("detail.score_posted", age=age) if age else t("detail.score"),
         reasons=tuple(_reason(r, view) for r in ranking.reasons),
         facts_source=view.facts_source,
@@ -489,7 +584,7 @@ def salary_view(
     if view.salary_text:
         parsed = parse_card_salary(view.salary_text)
         if parsed is None:
-            text = view.salary_text
+            text = _salary_words(view.salary_text)
             return SalaryView(text, "", None, t("salary.as_written"), text)
         if parsed.per is None:
             amount = _amount(parsed.low, parsed.high)
@@ -893,11 +988,27 @@ def _place(facts: Facts) -> str:
     places = [p.settlement for p in facts.places if p.settlement]
     if not places:
         places = [p.county for p in facts.places if p.county]
-    return ", ".join(dict.fromkeys(places)) or t("place.unknown")
+    shown = ", ".join(_in_app_language(p) for p in dict.fromkeys(places))
+    return shown or t("place.unknown")
+
+
+def _in_app_language(place: str) -> str:
+    """The countries in a place, in the app's language: "Svájc" → "Switzerland",
+    "Budapest, Hungary" → "Budapest, Magyarország". Towns stay as they are."""
+    at = 1 if current_language() == "hu" else 0
+    parts = re.split(r"([,;]\s*)", place)
+    return "".join(
+        _COUNTRIES[p.strip().casefold()][at]
+        if p.strip().casefold() in _COUNTRIES
+        else p
+        for p in parts
+    )
 
 
 def _employment(items: list[str]) -> str:
-    full, part = FULL_TIME in items, PART_TIME in items
+    words = {re.sub(r"[-_ ]", "", item.casefold()) for item in items}
+    full = FULL_TIME in items or "fulltime" in words  # the ATS boards', dreamjob.hu's
+    part = PART_TIME in items or "parttime" in words
     if full and part:
         return t("hours.either")
     if full:
@@ -905,21 +1016,22 @@ def _employment(items: list[str]) -> str:
     return t("hours.part") if part else t("hours.unknown")
 
 
-def _requirements(
-    facts: Facts, card_experience: str | None
-) -> tuple[tuple[str, str], ...]:
+def _requirements(view: JobView, row: sqlite3.Row) -> tuple[tuple[str, str], ...]:
+    facts = in_app_words(view.facts)
     lines = [
-        (t("requirements.experience"), _experience(facts, card_experience)),
+        (t("requirements.experience"), _experience(facts, row["experience"])),
         (t("requirements.languages"), _languages(facts)),
         (t("requirements.education"), _education(facts)),
     ]
-    if facts.skills_required:
+    # An ad not read yet has its card's tags; these sites' tags are no skills.
+    fields = view.facts_source == "card" and row["source"] in _FIELD_TAG_SOURCES
+    if facts.skills_required and not fields:
         lines.append((t("requirements.skills"), ", ".join(facts.skills_required)))
     if facts.qualifications_required:
         lines.append(
             (
                 t("requirements.qualifications"),
-                ", ".join(facts.qualifications_required),
+                ", ".join(_licence(q) for q in facts.qualifications_required),
             )
         )
     return tuple(lines)
@@ -935,7 +1047,26 @@ def _experience(facts: Facts, card_experience: str | None) -> str:
         return tn("requirements.at_least_years", years)
     if years == 0 or facts.entry_level_ok:
         return t("requirements.beginners")
+    if over := _OVER_YEARS.match(card_experience or ""):
+        return tn("requirements.at_least_years", int(over[1]))
     return card_experience or t("requirements.not_stated")
+
+
+def _licence(qualification: str) -> str:
+    """ "B kategóriás jogosítvány" in the app's language: by far the most common
+    qualification. Any other one stays as the ad says it."""
+    found = _LICENCE.fullmatch(qualification.strip())
+    return t("requirements.licence", kind=found[1]) if found else qualification
+
+
+def _salary_words(text: str) -> str:
+    """A salary in another currency as the ad says it, its Hungarian words (the site's,
+    or our own adapter's) in the app's language: "39 USD/óra" → "39 USD/hr"."""
+    if current_language() == "hu":
+        return text
+    for pattern, word in _SALARY_WORDS:
+        text = pattern.sub(word, text)
+    return text.strip()
 
 
 def _languages(facts: Facts) -> str:

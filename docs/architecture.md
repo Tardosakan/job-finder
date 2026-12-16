@@ -172,7 +172,12 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   Message Batch at half price, `ClaudeExtractor.extract_batch()`, purpose
   `extract_batch`, waiting at most 30 min; an unusable batch answer gets one live retry;
   `enrich --live` reads one at a time) and adds its problems to the run
-  (`health.evaluate_enrich()`). It judges for every account at once:
+  (`health.evaluate_enrich()`). The English words (`Facts.english`, display only: title,
+  tasks, skills, qualifications) come from `JOB_FINDER_TRANSLATE`: `api` (default), the
+  reading itself writes them; `subscription`, the reading doesn't ask for them and
+  `translate.translate_pending()` adds them after it through Claude Code on the owner's
+  plan (`cv.ai.ask_subscription()`, 20 ads a call; a failure is a run warning, and the
+  ads wait for the next run, never the paid API). It judges for every account at once:
   `pref_sets = enabled_preference_sets(conn)`; an ad is skipped only when
   `hidden_for_everyone()` (every account's `card_hidden()` hides it), and the AI's
   role-family list is `union_role_families(pref_sets)`. The feed passes that union to

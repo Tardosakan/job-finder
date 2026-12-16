@@ -146,13 +146,22 @@ def mark_applied(
     return row["applied_at"]
 
 
+# The newest facts' English title (Facts.english) of the posting `p`; NULL: none.
+TITLE_EN = (
+    "(SELECT json_extract(e.facts, '$.english.title') FROM extractions e"
+    " WHERE e.posting_id = p.id AND e.status = 'ok'"
+    " ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS title_en"
+)
+
+
 def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     """The likes, newest first; closed ads stay, they were the user's choice."""
     return conn.execute(
         "SELECT d.id AS decision_id, d.decided_at, d.applied_at, d.applied_by,"
         " d.score, d.apply_route, p.id AS posting_id, p.title, p.company, p.url,"
         " p.closed_at,"
-        " p.owner_id IS NOT NULL AS added"
+        " p.owner_id IS NOT NULL AS added,"
+        f" {TITLE_EN}"
         " FROM decisions d JOIN postings p ON p.id = d.posting_id"
         " WHERE d.profile_id = ? AND d.swipe = 'like'"
         " ORDER BY d.id DESC",

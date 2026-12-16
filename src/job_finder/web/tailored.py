@@ -23,11 +23,12 @@ from job_finder.cv.tailor_checks import (
 )
 from job_finder.cv.tailored import TailoredCV
 from job_finder.db.cv import approved_cv
+from job_finder.db.decisions import TITLE_EN
 from job_finder.db.postings import postings_with_ad
 from job_finder.db.requests import AiRequest, worker_spend_usd
 from job_finder.db.tailored import StoredTailored
 from job_finder.web.cv import COUNTS, first_text, level_text
-from job_finder.web.display import dollars
+from job_finder.web.display import dollars, saved_title
 from job_finder.web.strings import t, tn
 
 Stage = Literal[
@@ -280,7 +281,8 @@ def check(conn: sqlite3.Connection, stored: StoredTailored, style: Style) -> Che
     """The CV with its marks and problems, computed now against the current master CV."""
     master = approved_cv(conn, stored.profile_id, stored.language)
     job = conn.execute(
-        "SELECT p.id AS posting_id, p.title, p.company, p.url FROM decisions d"
+        "SELECT p.id AS posting_id, p.title, p.company, p.url,"
+        f" p.owner_id IS NOT NULL AS added, {TITLE_EN} FROM decisions d"
         " JOIN postings p ON p.id = d.posting_id WHERE d.id = ?",
         (stored.decision_id,),
     ).fetchone()
@@ -331,7 +333,7 @@ def check(conn: sqlite3.Connection, stored: StoredTailored, style: Style) -> Che
         and not blocking(marks, stored.confirmed, stops),
         pages=stored.pages,
         max_pages=sections.max_pages,
-        title=job["title"],
+        title=saved_title(job) or "",
         company=job["company"],
         url=job["url"],
     )

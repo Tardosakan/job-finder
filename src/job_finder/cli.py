@@ -10,6 +10,7 @@ import sys
 import tempfile
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 import anthropic
@@ -23,6 +24,7 @@ from job_finder.backup import (
 )
 from job_finder.config import Settings, load_settings
 from job_finder.costs import CSV_HEADER, cost_message, row_usd
+from job_finder.cv.ai import ask_subscription
 from job_finder.db import open_db
 from job_finder.db.accounts import (
     account_by_name,
@@ -243,6 +245,11 @@ def _parser() -> argparse.ArgumentParser:
         "--refetch-ads",
         action="store_true",
         help="fetch the ad pages again (after a parser fix); keeps AI facts",
+    )
+    enrich.add_argument(
+        "--reread",
+        action="store_true",
+        help="read again ads read with an older prompt (after a prompt change; costs)",
     )
     enrich.set_defaults(handler=_enrich)
 
@@ -656,7 +663,13 @@ def _enrich(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
             print(f"Failed AI extractions cleared for retry: {removed}")
         run_id = start_run(conn, started_at=_now())
         enriched = _run_enrich(
-            conn, run_id, settings, sources, limit=args.limit, batch=not args.live
+            conn,
+            run_id,
+            settings,
+            sources,
+            limit=args.limit,
+            batch=not args.live,
+            reread=args.reread,
         )
     finally:
         client.close()
@@ -730,6 +743,7 @@ def _run_enrich(
     skip: Collection[str] = (),
     limit: int | None = None,
     batch: bool = True,
+    reread: bool = False,
 ) -> EnrichReport:
     # The AI reads every account's job types; only the card check waits for confirmed.
     pref_sets = card_check_sets(conn)
@@ -741,6 +755,15 @@ def _run_enrich(
             client,
             model=settings.extract_model,
             families=families,
+            english=settings.translate == "api",
+        )
+    translate = None
+    if settings.translate == "subscription":
+        translate = partial(
+            ask_subscription,
+            settings.extract_model,
+            claude_bin=settings.claude_bin,
+            config_dir=settings.claude_config_dir,
         )
     return run_enrich(
         conn,
@@ -753,6 +776,8 @@ def _run_enrich(
         skip_sources=skip,
         pref_sets=pref_sets,
         batch=batch,
+        reread=reread,
+        translate=translate,
     )
 
 
@@ -768,6 +793,8 @@ def _enrich_summary(report: EnrichReport) -> str:
         skipped += f"; from alert emails: {d.from_alert}"
     if d.from_feed:
         skipped += f"; from feed: {d.from_feed}"
+    if w := report.translation:
+        skipped += f"; translated: {w.translated} (left {w.missed})"
     return (
         f"Ads read: {d.fetched}, closed: {d.closed}, failed: {d.failed}; AI facts: {ai}"
         + skipped

@@ -9,6 +9,12 @@ long story, with deploy records and rollback targets: [`docs/history.md`](docs/h
 
 ## [Unreleased]
 
+### Added
+
+- English mode shows an ad's title, tasks, skills and qualifications in English. New ads
+  are translated on the night run: while they are read (`JOB_FINDER_TRANSLATE=api`) or by
+  Claude Code on the owner's subscription (`subscription`).
+
 ## [1.0.0] — 2026-11-18
 
 The first tagged release: everything below has been in daily use on the home server.

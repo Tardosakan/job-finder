@@ -5,6 +5,7 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 
@@ -55,6 +56,9 @@ def call_usd(
     ) / 1e6
 
 
+type TranslateWith = Literal["api", "subscription"]
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path
@@ -87,8 +91,11 @@ class Settings:
     # Logins whose tailored CVs go through Claude Code on the owner's claude.ai
     # subscription (never another person's: the plan is one person's).
     free_cv_logins: tuple[str, ...] = ()
-    claude_bin: str = "claude"  # Claude Code, for free_cv_logins
+    claude_bin: str = "claude"  # Claude Code, for the subscription
     claude_config_dir: Path | None = None  # its login and settings; unset: ~/.claude
+    # Who writes the ads' English words: "api", while an ad is read, or "subscription",
+    # Claude Code on the owner's plan after the reading (no API cost).
+    translate: TranslateWith = "api"
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -130,6 +137,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             if env.get("JOB_FINDER_CLAUDE_CONFIG_DIR")
             else None
         ),
+        translate=_translate_with(env.get("JOB_FINDER_TRANSLATE") or "api"),
     )
 
 
@@ -147,6 +155,13 @@ def _money(env: Mapping[str, str], name: str, default: float) -> float:
     if not math.isfinite(value) or value < 0:
         raise ValueError(f"{name} must be a number, 0 or more (got {env.get(name)!r})")
     return value
+
+
+def _translate_with(raw: str) -> TranslateWith:
+    value = raw.strip().lower()
+    if value == "api" or value == "subscription":
+        return value
+    raise ValueError("JOB_FINDER_TRANSLATE must be api or subscription")
 
 
 def _log_format(raw: str) -> LogFormat:

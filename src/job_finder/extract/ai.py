@@ -22,8 +22,11 @@ log = logging.getLogger(__name__)
 
 # Bump on every prompt or schema change: postings are then extracted again.
 # v2 page fields, v3 text beyond card, v4 either/or, v5 role family, v6 weekly hours,
-# v7 any field (qualifications, the job's own words)
-PROMPT_VERSION = "extract-v7"
+# v7 any field (qualifications, the job's own words), v8 the shown words in English
+PROMPT_VERSION = "extract-v8"
+# Older versions whose facts are still good: their ads are not read again (v8 only adds
+# the English words, for new ads). `enrich --reread` reads them anyway.
+STILL_GOOD = ("extract-v7",)
 
 SYSTEM_PROMPT = """\
 You read one job ad (from a job site, a job-alert email or an employer's careers \
@@ -69,6 +72,18 @@ not by the employer's industry or words like "junior" or "entry level". Use "oth
 when none of the families fits well.
 """
 
+# Added to SYSTEM_PROMPT when the reading also writes the English words (english=True).
+# The line on years belongs to it: with the English rule, "2-3 years" was read as 1.
+ENGLISH_RULE = """\
+- min_years_experience: a range counts its lower end ("2-3 years" → 2, "3-5 év" → 3).
+- english: the ad's title and the items you listed in key_tasks, skills_required and \
+qualifications_required, in plain English, for a reader who knows no Hungarian. Same \
+items, same order, nothing added; an empty list stays empty. Keep the names of tools, \
+products, companies and towns; use the usual English job title ("rendszergazda" → \
+"System administrator"), without the Hungarian in brackets. null only when the title \
+and the ad are already in English.
+"""
+
 
 @dataclass(frozen=True)
 class AdInput:
@@ -101,6 +116,19 @@ def prompt_version_for(families: Sequence[str]) -> str:
         return PROMPT_VERSION
     text = json.dumps(sorted(families), ensure_ascii=False)
     return f"{PROMPT_VERSION}:{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
+
+
+def good_versions(version: str) -> tuple[str, ...]:
+    """The versions whose facts count as read for `version`: itself, and the older ones
+    in STILL_GOOD read against the same family list."""
+    return (
+        version,
+        *(
+            version.replace(PROMPT_VERSION, old, 1)
+            for old in STILL_GOOD
+            if version.startswith(PROMPT_VERSION)
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -249,12 +277,16 @@ class ClaudeExtractor:
         *,
         model: str = EXTRACT_MODEL,
         families: Sequence[str] = (),
+        english: bool = True,
     ) -> None:
+        """english=False: the English words are not asked (no tokens spent on them);
+        translate.py adds them. The facts are the same, so is the prompt version."""
         self._client = client
         self.model = model
         self.families = tuple(families)
         self.prompt_version = prompt_version_for(self.families)
-        self._schema: dict[str, Any] = facts_schema(self.families)
+        self._schema: dict[str, Any] = facts_schema(self.families, english=english)
+        self._system = SYSTEM_PROMPT + (ENGLISH_RULE if english else "")
 
     def params(self, ad: AdInput) -> dict[str, Any]:
         """The Messages API request for one ad: sent live, or as one batch request."""
@@ -266,7 +298,7 @@ class ClaudeExtractor:
             "system": [
                 {
                     "type": "text",
-                    "text": SYSTEM_PROMPT,
+                    "text": self._system,
                     "cache_control": {"type": "ephemeral", "ttl": "1h"},
                 }
             ],

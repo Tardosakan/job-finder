@@ -1095,7 +1095,7 @@ def test_requirements_show_qualifications(db):
     )
     assert detail_info(feed_job(db, facts)).requirements[-2:] == (
         ("Skills", "Excel"),
-        ("Qualifications", "B kategóriás jogosítvány"),
+        ("Qualifications", "Category B driving licence"),
     )
     assert "Qualifications" not in dict(
         detail_info(feed_job(db, ai_facts())).requirements

@@ -1865,6 +1865,7 @@ COSTLY = (
     "job_finder.extract.ai",
     "job_finder.extract.heading",
     "job_finder.cv.ai",
+    "job_finder.translate",
     "job_finder.cv.pdf",
     "job_finder.cv.render",
     "job_finder.worker",
