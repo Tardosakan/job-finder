@@ -129,3 +129,5 @@ Search field on Applied, the row opens the detail, the detail shows the text and
   (the web and the worker refuse a schema that isn't theirs). The older app works with the new server,
   and the new app with the older server (then an applied job's page opens only while the
   ad is still in the Feed's reach, and without "In short").
+- 2026-12-17 19:44: deployed (`724c763`); all 63 texts written by 19:51; checked on the phone
+  with app `afe74e9`.

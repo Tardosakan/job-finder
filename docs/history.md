@@ -4,6 +4,65 @@ What was built, deployed and decided, newest first. Moved out of `CLAUDE.md` on 
 so that file stays short; the current status lives there, everything before it lands here.
 Dates come from the commits. The live deployment is on the Asus (`docs/plan-deploy-asus.md`).
 
+## 2026-12-16 — Where we are (2026-12-16, ads in English)
+
+- **Live:** server `0cc9fc6` on the Asus since 2026-12-16 16:04 (schema 25, no migration;
+  tests 3103 on the Asus). Both repos pushed; app `1de4234` (tidier Settings) is for the
+  phone as release. `.env`: AI cap $10, `JOB_FINDER_TRANSLATE=subscription`.
+- **Rollback to `5378546` needs a step first:** old code refuses facts with `english`:
+  `UPDATE extractions SET facts = json_remove(facts, '$.english')`, or restore
+  `/srv/job-finder-backups/before-english-2026-12-16.db`.
+- **Built today:** English mode shows the ads in English (title, tasks, skills,
+  qualifications; display only, rules and CVs use the ad's own words). New ads: the switch
+  is `subscription` (free, after the reading; a failure is a Discord warning and waits for
+  the next night) or `api` (about 3 cents per 500 ads). All open ads read before are done.
+  Also: no Hungarian left in English mode's own texts, Settings the same on web and app.
+- **Student jobs** (Filters, earlier today): hidden by the AI's `student_job` and by my
+  word list, internships too, by choice: I can't apply.
+- **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
+  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit was 500
+  ads a night and it was used up: Dev Radar is read last, so 0 of its 695 were read.
+  Unread ads wait 14 days. **The limit is 1,000 from the 12-17 run**
+  (`JOB_FINDER_MAX_DETAILS=1000` in the Asus `.env`; without that line: 500).
+- **My searches changed:** out műszerész, accountant, operations manager, compliance; in
+  Linux engineer, network engineer and a few more I added (not listed yet).
+- **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
+  the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
+  bring, and which bring only junk? Himalayas and Jobicy: errors, how many, any use?
+  First night of the free translation: any `not_translated` warning, new ads in English?
+- **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
+  never collected: their names aren't searched). No code before the plan.
+- **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
+  `jobs.toml`; "Middle" in a title doesn't count as medior. Maybe: the AI records "student
+  status required" apart from internships (a prompt change).
+- **Turned on 2026-12-16:** Himalayas and Jobicy (remote jobs, official APIs; Jobicy is
+  mostly senior), only in the Asus `sources.toml`, no deploy; first run 12-17 01:00. They
+  share the 1,000 ads. Off again: `enabled = false` (copy without them:
+  `sources.toml.before-remote`). Rollback to code older than a site: also take its
+  `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
+  their terms, on by my choice.
+- **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns
+  (ALDI, Dev Radar) shows as several cards. Dev Radar cuts long ads at 4,000 characters.
+- **Next sites:** No Fluff Jobs (IT, ~350; how to read past 100 is unsolved); workly.hu and
+  Zyntern (juniors; terms and size not checked). Not LinkedIn/Indeed; no alert emails.
+- **Mine, in the app:** Filters hidden words `lakatos`, `hegesztő`.
+- **Left as it is by choice:** the degree rule (MATE without an end year counts as a degree).
+- **Rough KSH fits** (figures only a guide): compliance 2521, operations manager 1329,
+  field service 7342.
+- **Not yet checked on the phone:** a CV approved by itself; the tidier Settings.
+- **This PC's API key is rejected (401):** paid AI commands work only on the Asus.
+- **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
+  "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
+  Results in the master CV.
+- **Graph current:** `/graphify . --update` at `0cc9fc6` plus this note;
+  top bridge still `create_app()` (see "Some day"). In an update, read **all** the
+  code files again (free), not only the changed ones: else their links to the rest go.
+- **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
+- **On hold until I say:** testers (`docs/testers.md`) and raising the AI cap; more
+  notifications (roadmap §8 item 10).
+- **Left** (`docs/plan-minors-11-19.md` Log): four phone checks and four "Final: minor" lines.
+- **Some day:** split `create_app()` (`web/app.py`) into `APIRouter`s per area.
+
 ## 2026-12-16 — Where we are (2026-12-16 night, Himalayas and Jobicy on)
 
 - **Live:** server `fb39250` on the Asus since 2026-12-16 (schema 25, no migration; tests

@@ -11,42 +11,41 @@ each new ad (ad page or feed + Claude Haiku facts) and ranks jobs by per-profile
 a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home server
 (`docs/plan-deploy-asus.md`).
 
-## Where we are (2026-12-16, ads in English)
+## Where we are (2026-12-17, search on Saved › Applied)
 
-- **Live:** server `0cc9fc6` on the Asus since 2026-12-16 16:04 (schema 25, no migration;
-  tests 3103 on the Asus). Both repos pushed; app `1de4234` (tidier Settings) is for the
-  phone as release. `.env`: AI cap $10, `JOB_FINDER_TRANSLATE=subscription`.
-- **Rollback to `5378546` needs a step first:** old code refuses facts with `english`:
-  `UPDATE extractions SET facts = json_remove(facts, '$.english')`, or restore
-  `/srv/job-finder-backups/before-english-2026-12-16.db`.
-- **Built today:** English mode shows the ads in English (title, tasks, skills,
-  qualifications; display only, rules and CVs use the ad's own words). New ads: the switch
-  is `subscription` (free, after the reading; a failure is a Discord warning and waits for
-  the next night) or `api` (about 3 cents per 500 ads). All open ads read before are done.
-  Also: no Hungarian left in English mode's own texts, Settings the same on web and app.
-- **Student jobs** (Filters, earlier today): hidden by the AI's `student_job` and by my
-  word list, internships too, by choice: I can't apply.
-- **First night of the new sites (run 72) was fine:** 1,663 new (Dev Radar 746, cvonline.hu
-  453, dreamjob.hu 340, profession.hu 123), no parse errors, done 05:12. The limit was 500
-  ads a night and it was used up: Dev Radar is read last, so 0 of its 695 were read.
-  Unread ads wait 14 days. **The limit is 1,000 from the 12-17 run**
-  (`JOB_FINDER_MAX_DETAILS=1000` in the Asus `.env`; without that line: 500).
-- **My searches changed:** out műszerész, accountant, operations manager, compliance; in
-  Linux engineer, network engineer and a few more I added (not listed yet).
-- **First: check the night run of 12-17** (`uv run --frozen job-finder runs --limit 3` on
-  the Asus): far fewer new than 1,663? Dev Radar ads read? What did the newly picked jobs
-  bring, and which bring only junk? Himalayas and Jobicy: errors, how many, any use?
-  First night of the free translation: any `not_translated` warning, new ads in English?
+- **Live:** server `724c763` on the Asus since 2026-12-17 19:44 (schema 26; tests 3127 on
+  this PC and CI, not run on the Asus). App `afe74e9` on the phone (release), checked there.
+  Both repos pushed. `.env`: AI cap $10, `JOB_FINDER_TRANSLATE=subscription`,
+  `JOB_FINDER_MAX_DETAILS=1000`.
+- **Rollback to `0cc9fc6`** (web and worker stopped): `DROP TABLE posting_briefs; PRAGMA
+  user_version = 25;`, or restore
+  `/srv/job-finder-backups/before-saved-search-2026-12-17.db`. Further back than `0cc9fc6`:
+  also the `english` step in `docs/history.md` (2026-12-16).
+- **Built today** (`docs/plan-saved-search.md`): search by job or company on Saved ›
+  Applied; a tap opens the job's page for a phone call, with "In short" (what the company
+  does, what the job is), written from the ad only, by the worker, free on the
+  subscription. All 63 applied jobs have theirs; new ones get it after I mark them applied.
+- **Night run of 12-17 (#73) was fine:** 01:02–05:30, 1,155 new (Himalayas 533,
+  profession.hu 327, Jobicy 148, cvonline.hu 87, Dev Radar 34, dreamjob.hu 24, boards 2).
+  The 1,000 limit was used up, about $0.21; all 1,000 translated; 1 ad failed (no
+  description). 286 Dev Radar ads read; 155 that pass the filters were still unread.
+- **What the picks and sites bring** (new / visible / scored 5+): Linux engineer best
+  (62/25/8); SAP consultant mostly junk (156/21/1), I may remove it in My searches;
+  Himalayas useful (533/162/14), Jobicy weak (148/39/1).
+- **Data check:** 4,716 live ads, 52% from profession.hu; 375 of the 2,785 read ads (13%) have
+  a salary. 263 more mention money but have no stored salary.
+- **First: check the night run of 12-18** (`uv run --frozen job-finder runs --limit 3` on
+  the Asus): were the 155 waiting Dev Radar ads read?
 - **Then plan:** a nightly search of profession.hu's IT category (4 of 20 wanted jobs were
   never collected: their names aren't searched). No code before the plan.
+- **Offered, not decided:** read 20 of those 263 ads, to see if the salary reading misses some.
 - **Small, open:** "beszerzési tanácsadó" and "software implementation specialist" for
   `jobs.toml`; "Middle" in a title doesn't count as medior. Maybe: the AI records "student
   status required" apart from internships (a prompt change).
 - **Turned on 2026-12-16:** Himalayas and Jobicy (remote jobs, official APIs; Jobicy is
-  mostly senior), only in the Asus `sources.toml`, no deploy; first run 12-17 01:00. They
-  share the 1,000 ads. Off again: `enabled = false` (copy without them:
-  `sources.toml.before-remote`). Rollback to code older than a site: also take its
-  `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
+  mostly senior), only in the Asus `sources.toml`. They share the 1,000 ads. Off
+  again: `enabled = false` (copy without them: `sources.toml.before-remote`). Rollback to
+  code older than a site: also take its `[sources.…]` block out of `sources.toml`. dreamjob.hu and cvonline.hu are forbidden by
   their terms, on by my choice.
 - **Known:** a town in the title ("… - Kecskemét", cvonline.hu) or a job in three towns
   (ALDI, Dev Radar) shows as several cards. Dev Radar cuts long ads at 4,000 characters.
@@ -61,7 +60,7 @@ a phone PWA over Tailscale shows them as swipe cards. It runs on the Asus home s
 - **Mine, outside the code:** CV/LinkedIn say "about 2,800 tests"; the master CV says
   "Microsoft 365 (World…": Word; profession.hu salary (nettó ~600 000); a profile photo.
   Results in the master CV.
-- **Graph current:** `/graphify . --update` at `0cc9fc6` plus this note;
+- **Graph current:** `/graphify . --update` at `724c763` plus this note;
   top bridge still `create_app()` (see "Some day"). In an update, read **all** the
   code files again (free), not only the changed ones: else their links to the rest go.
 - **Free CV test:** `local/preview_cv.py --free <decision ids>` (subscription, no API cost).
