@@ -15,8 +15,9 @@ from datetime import date
 from typing import Literal
 from urllib.parse import urlsplit
 
+from job_finder.db.briefs import Brief
 from job_finder.extract.facts import Education, Facts
-from job_finder.geo import Town, job_km
+from job_finder.geo import Town, fold, job_km
 from job_finder.jobs import load_jobs
 from job_finder.pay import FULL_TIME, PART_TIME, PayPeriod, convert_pay, weekly_hours_of
 from job_finder.rank.feed import FeedJob
@@ -302,6 +303,41 @@ def saved_title(row: sqlite3.Row) -> str | None:
     if current_language() == "en" and row["title_en"] and not row["added"]:
         return row["title_en"]
     return row["title"]
+
+
+def saved_search_text(row: sqlite3.Row) -> str:
+    """What Saved's search looks in: the titles in both languages and the company, lower
+    case without accents. The page and the app fold what is typed the same way.
+
+    row: one of db.decisions.saved_jobs()."""
+    return fold(" ".join(filter(None, (row["title"], row["title_en"], row["company"]))))
+
+
+@dataclass(frozen=True)
+class AppliedInfo:
+    """What an applied job's page adds for the phone call (docs/plan-saved-search.md)."""
+
+    applied: str  # "Applied 21 Oct"
+    # "In short", each None until the worker wrote it (`company` then says so when the
+    # ad doesn't tell what the company does).
+    company: str | None
+    job: str | None
+    tailored_id: int | None  # the CV that was sent
+
+
+def applied_info(
+    row: sqlite3.Row, brief: Brief | None, tailored_id: int | None
+) -> AppliedInfo:
+    """row: one of db.decisions.saved_jobs(), applied."""
+    company = job = None
+    if brief is not None:
+        english = current_language() == "en"
+        company = (brief.company_en if english else brief.company_hu) or t(
+            "detail.company_unknown"
+        )
+        job = brief.job_en if english else brief.job_hu
+    applied = t("saved.applied_on", date=short_date(row["applied_at"]))
+    return AppliedInfo(applied, company, job, tailored_id)
 
 
 def detail_info(job: FeedJob) -> DetailInfo:

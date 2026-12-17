@@ -1589,6 +1589,56 @@
         ],
         "title": "AddedOut"
       },
+      "AppliedJobOut": {
+        "properties": {
+          "applied": {
+            "type": "string",
+            "title": "Applied"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job"
+          },
+          "tailored_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "company",
+          "job",
+          "tailored_id"
+        ],
+        "title": "AppliedJobOut",
+        "description": "What an applied job's page adds (display.AppliedInfo)."
+      },
       "AppliedOut": {
         "properties": {
           "decision_id": {
@@ -2944,6 +2994,16 @@
           "site": {
             "type": "string",
             "title": "Site"
+          },
+          "applied": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3837,6 +3897,10 @@
             ],
             "title": "Route",
             "default": "form"
+          },
+          "search": {
+            "type": "string",
+            "title": "Search"
           }
         },
         "type": "object",
@@ -3853,7 +3917,8 @@
           "url",
           "cv",
           "added",
-          "reading"
+          "reading",
+          "search"
         ],
         "title": "SavedRowOut",
         "description": "One row of the app's Saved list, as the web's Saved tab shows it."

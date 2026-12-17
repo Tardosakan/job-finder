@@ -736,6 +736,11 @@ p.saved-cv { margin-left: 0; }
 .saved-tabs a[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); }
 .saved-tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .saved-tabs__count { font-weight: 500; }
+.saved-search { display: block; margin-block: var(--space-3); }
+.saved-search input { width: 100%; box-sizing: border-box; min-height: 48px; padding: var(--space-2) var(--space-4); border: 1px solid var(--outline); border-radius: 24px; background: var(--surface); color: var(--ink); font: 400 16px/22px var(--font-sans); }
+.saved-search input:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.job-brief p { margin: 0; font: 400 15px/22px var(--font-sans); }
+.job-brief p + p { margin-top: var(--space-2); }
 .saved-tabs__empty { margin: var(--space-4); color: var(--ink-muted); }
 /* Read by screen readers, not shown (the tab already says it). */
 .jf-sr-only {

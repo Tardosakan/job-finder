@@ -102,6 +102,40 @@
     });
   }
 
+  // Applied's search, for when a company calls: every word typed must be in the row's
+  // title (either language) or company. The words are folded as geo.fold folds the rows'.
+  // The text stays in the address (?q=), so Back from a job and a reload keep it.
+  const search = document.querySelector("[data-saved-search]");
+  if (search) {
+    const rows = [...document.querySelectorAll("[data-search]")];
+    const none = document.querySelector("[data-saved-none]");
+    const filter = () => {
+      const typed = search.value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+      const words = typed.split(/\s+/).filter(Boolean);
+      let found = 0;
+      for (const row of rows) {
+        row.hidden = !words.every((word) => row.dataset.search.includes(word));
+        if (!row.hidden) found += 1;
+      }
+      none.hidden = found > 0;
+    };
+    search.value = new URLSearchParams(location.search).get("q") || "";
+    search.closest("search").hidden = false; // useless without this script
+    filter();
+    search.addEventListener("input", () => {
+      filter();
+      const url = new URL(location.href);
+      if (search.value.trim()) url.searchParams.set("q", search.value);
+      else url.searchParams.delete("q");
+      url.hash = "";
+      history.replaceState(history.state, "", url);
+    });
+    // Enter only closes the phone's keyboard: the list is filtered already.
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") search.blur();
+    });
+  }
+
   // ⋮ menus: one open at a time; a tap elsewhere closes it.
   const menus = document.querySelectorAll(".saved-more");
   document.addEventListener("click", (event) => {

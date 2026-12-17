@@ -5,6 +5,7 @@ rule makes them (meta, salary), raw values where the app needs them (ids, the sc
 as a number, which the app signs itself).
 """
 
+import dataclasses
 import sqlite3
 from collections.abc import Mapping, Sequence
 from typing import Literal
@@ -17,6 +18,7 @@ from job_finder.rank.feed import FeedJob, FeedResult
 from job_finder.rank.form import STUDENT_WORDS, FilterForm, FilterState, form_places
 from job_finder.rank.prefs import Preference
 from job_finder.web.display import (
+    AppliedInfo,
     Band,
     Fact,
     FilterLine,
@@ -28,6 +30,7 @@ from job_finder.web.display import (
     list_rows,
     row_info,
     saved_row,
+    saved_search_text,
     saved_title,
     short_date,
 )
@@ -136,6 +139,15 @@ class ReasonOut(BaseModel):
     sign: Sign  # the weight's colour
 
 
+class AppliedJobOut(BaseModel):
+    """What an applied job's page adds (display.AppliedInfo)."""
+
+    applied: str  # "Applied 21 Oct"
+    company: str | None  # "In short"; None: not written (yet)
+    job: str | None
+    tailored_id: int | None  # the CV that was sent
+
+
 class JobOut(BaseModel):
     """One job's detail, as the web's detail view shows it."""
 
@@ -151,9 +163,12 @@ class JobOut(BaseModel):
     reasons: list[ReasonOut]  # every one; they sum to the score
     url: str
     site: str  # the ad link's host, e.g. "profession.hu"
+    applied: AppliedJobOut | None = None  # only for a job this account applied to
 
 
-def job_out(job: FeedJob, pay: PayPeriod = "month") -> JobOut:
+def job_out(
+    job: FeedJob, pay: PayPeriod = "month", applied: AppliedInfo | None = None
+) -> JobOut:
     card, detail = card_info(job, pay), detail_info(job)
     return JobOut(
         posting_id=card.posting_id,
@@ -170,6 +185,7 @@ def job_out(job: FeedJob, pay: PayPeriod = "month") -> JobOut:
         ],
         url=detail.url,
         site=detail.site,
+        applied=AppliedJobOut(**dataclasses.asdict(applied)) if applied else None,
     )
 
 
@@ -210,6 +226,7 @@ class SavedRowOut(BaseModel):
     added: bool  # pasted by hand: Edit and Remove, an "Added" label
     reading: Literal["queued", "working", "failed"] | None  # an added job being read
     route: Route = "form"  # how Apply applies (docs/plan-one-tap-apply.md)
+    search: str  # what Applied's search looks in: lower case, no accents
 
 
 class SavedOut(BaseModel):
@@ -245,6 +262,7 @@ def saved_out(
                 added=bool(row["added"]),
                 reading=readings.get(row["decision_id"]),  # type: ignore[arg-type]
                 route=routes.get(row["decision_id"], "form"),
+                search=saved_search_text(row),
             )
         )
     return SavedOut(jobs=jobs)

@@ -4,8 +4,9 @@
 {# In the top bar, as Android's (2026-11-19): it no longer pushes the tabs down. #}
 {% block actions %}<a class="jf-btn jf-btn--tonal jf-btn--small saved-add" href="/saved/add">{{ icon("add") }}{{ t("saved.add") }}</a>{% endblock %}
 {% block content %}
-{# A tap on a row opens the ad on its site (the title link covers the row); a job
-   added by hand (docs/plan-add-job.md) opens its own detail page instead, and has Edit
+{# A tap on a row opens the ad on its site (the title link covers the row); a job applied
+   to (docs/plan-saved-search.md) or added by hand (docs/plan-add-job.md) opens its own
+   detail page instead; an added one has Edit
    (Remove is on every job not applied). Mark applied sits above that link. #}
 {% if jobs %}
 {# Two tabs, as Android's (2026-11-19, LinkedIn's "My jobs"): To apply (newest saved
@@ -22,6 +23,13 @@
 <p class="saved-tabs__empty">{{ t("saved.tab_applied_empty") if tab == "applied" else t("saved.tab_to_apply_empty") }}</p>
 {% endif %}
 {% for group in shown %}
+{% if group.name == "applied" %}
+{# Filters the rows below while typing (saved.js): for when a company calls. #}
+<search class="saved-search" hidden>
+  <input type="search" data-saved-search aria-label="{{ t("saved.search") }}" placeholder="{{ t("saved.search") }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+</search>
+<p class="saved-tabs__empty" role="status" data-saved-none hidden>{{ t("saved.search_none") }}</p>
+{% endif %}
 <section class="saved-group">
 <h2 class="saved-group__title jf-sr-only">{% if group.name == "applied" %}{{ t("saved.group_applied") }}{% else %}{{ t("saved.tab_to_apply") }}{% endif %}</h2>
 <ul class="jf-list">
@@ -29,11 +37,12 @@
 {% set s = saved_row(job) %}
 {% set cv = cvs[job.decision_id] %}
 {% set reading = readings.get(job.decision_id) %}
-<li class="jf-row saved-row" id="saved-{{ job.posting_id }}" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}">
+<li class="jf-row saved-row" id="saved-{{ job.posting_id }}" data-decision="{{ job.decision_id }}" data-cv-stage="{{ cv.stage }}" data-reading="{{ reading or "" }}"{% if group.name == "applied" %} data-search="{{ saved_search_text(job) }}"{% endif %}>
   {# No score, as Android's: the title has the whole left side (2026-11-19). #}
   <div class="jf-row__body">
-    {% if job.added %}
-    {# Added by hand: its own detail page, as on Android; a found job opens its ad. #}
+    {% set own_page = job.added or s.stage == "applied" %}
+    {% if own_page %}
+    {# Its own detail page, as on Android; a found job not applied to opens its ad. #}
     <h3 class="jf-row__title"><a class="saved-row__link" href="/saved/job/{{ job.posting_id }}">{{ saved_title(job) or t("saved.added_job") }}</a></h3>
     {% elif job.url %}
     <h3 class="jf-row__title"><a class="saved-row__link" href="{{ job.url }}" target="_blank" rel="noopener">{{ saved_title(job) or t("saved.added_job") }}</a></h3>
@@ -41,7 +50,7 @@
     <h3 class="jf-row__title">{{ saved_title(job) or t("saved.added_job") }}</h3>
     {% endif %}
     {# ↗ (opens the ad's site) ends the meta line: after the title it wrapped alone. #}
-    <p class="jf-row__meta">{% if job.added %}<span class="saved-added">{{ t("saved.added") }}</span> {% endif %}{{ s.meta }}{% if not job.added and job.url %} {{ icon("open_in_new") }}{% endif %}</p>
+    <p class="jf-row__meta">{% if job.added %}<span class="saved-added">{{ t("saved.added") }}</span> {% endif %}{{ s.meta }}{% if not own_page and job.url %} {{ icon("open_in_new") }}{% endif %}</p>
     {# One status, as Android's tidier row (2026-11-19): where the job stands, or its CV's stage. #}
     {% if s.stage == "applied" %}
     <p class="saved-stage">{{ icon("check_circle") }}{{ s.applied }}</p>

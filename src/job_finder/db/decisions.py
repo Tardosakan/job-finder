@@ -169,6 +169,17 @@ def saved_jobs(conn: sqlite3.Connection, profile_id: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+def has_applied(conn: sqlite3.Connection, profile_id: int, posting_id: int) -> bool:
+    return (
+        conn.execute(
+            "SELECT 1 FROM decisions WHERE profile_id = ? AND posting_id = ?"
+            " AND swipe = 'like' AND applied_at IS NOT NULL",
+            (profile_id, posting_id),
+        ).fetchone()
+        is not None
+    )
+
+
 def decided_posting_ids(conn: sqlite3.Connection, profile_id: int) -> set[int]:
     """Postings decided on, with their whole duplicate group (reposts, other sites).
 

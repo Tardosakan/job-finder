@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import NamedTuple
 
-from job_finder.db.decisions import decided_posting_ids
+from job_finder.db.decisions import decided_posting_ids, has_applied
 from job_finder.db.extractions import latest_facts
 from job_finder.db.jobs import posting_keywords
 from job_finder.db.postings import active_postings, postings_with_ad
@@ -117,6 +117,22 @@ def added_job(
     return _feed_job(
         conn, rows[0], prefs, today=now.date(), families=families_read(conn)
     )
+
+
+def applied_job(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    posting_id: int,
+    prefs: Sequence[Preference],
+    *,
+    now: datetime,
+) -> FeedJob | None:
+    """A job this account applied to, from the stored ad: closed, long unseen or hidden
+    by today's rules too (the company may call weeks later); else None."""
+    if not has_applied(conn, profile_id, posting_id):
+        return None
+    (row,) = postings_with_ad(conn, [posting_id])
+    return _feed_job(conn, row, prefs, today=now.date(), families=families_read(conn))
 
 
 def current_rankings(

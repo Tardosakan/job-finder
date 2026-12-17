@@ -35,23 +35,34 @@
 </template>
 {%- endmacro %}
 
-{# The detail's body: in the Feed's dialog (job_detail) and on an added job's own page
-   (saved_job.html). A job added by hand may have no link and, until it is read, no
-   title. #}
-{% macro detail_body(c, d) -%}
+{# The detail's body: in the Feed's dialog (job_detail) and on the page of a job added by
+   hand or applied to (saved_job.html). A job added by hand may have no link and, until it
+   is read, no title. applied (display.AppliedInfo): the page for the company's phone call,
+   with "In short" and the sent CV, without the score and its reasons. #}
+{% macro detail_body(c, d, applied=none) -%}
 <div class="jf-detail__body">
   <div class="jf-detail__head">
+    {% if not applied %}
     <div class="jf-detail__scoreline">
       <span class="jf-score jf-score--lg" data-sign="{{ c.sign }}">{{ c.score }}</span>
       <span class="jf-detail__scorelabel">{{ d.score_label }}</span>
     </div>
+    {% endif %}
     <div>
       <h2 class="jf-detail__title">{{ c.title or t("saved.added_job") }}</h2>
       {% if c.company %}<p class="jf-card__company">{{ c.company }}</p>{% endif %}
+      {% if applied %}<p class="saved-stage">{{ icon("check_circle") }}{{ applied.applied }}</p>{% endif %}
     </div>
     {{ fact_tags(c.facts) }}
     {{ salary_block(c.salary) }}
   </div>
+  {% if applied and applied.job %}
+  <section class="jf-section job-brief">
+    <h3>{{ t("detail.in_short") }}</h3>
+    <p>{{ applied.company }}</p>
+    <p>{{ applied.job }}</p>
+  </section>
+  {% endif %}
   <section class="jf-section">
     <h3>{{ t("detail.key_tasks") }}</h3>
     {% if d.key_tasks %}
@@ -66,6 +77,7 @@
       {% for label, text in d.requirements %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
     </dl>
   </section>
+  {% if not applied %}
   <section class="jf-section">
     <h3>{{ t("detail.why") }}</h3>
     <ul class="jf-why">
@@ -77,6 +89,8 @@
       <li class="is-total"><span>{{ t("detail.total") }}</span><span class="jf-score" data-sign="{{ c.sign }}">{{ c.score }}</span></li>
     </ul>
   </section>
+  {% endif %}
+  {% if applied and applied.tailored_id %}<a class="jf-btn jf-btn--tonal detail-link" href="/cv/tailored/{{ applied.tailored_id }}">{{ t("detail.sent_cv") }}</a>{% endif %}
   {% if d.url %}<a class="jf-btn jf-btn--outlined detail-link" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ t("detail.open_ad", site=d.site) }}{{ icon("open_in_new") }}</a>{% endif %}
 </div>
 {%- endmacro %}

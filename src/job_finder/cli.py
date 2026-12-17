@@ -1160,6 +1160,7 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         )
     if not settings.anthropic_api_key:
         raise UsageError("the worker needs ANTHROPIC_API_KEY (in .env)")
+    from job_finder.brief import BriefWriter
     from job_finder.cv.ai import CvReader, SubscriptionTailor, Tailor
     from job_finder.cv.style import load_style
     from job_finder.extract.heading import ClaudeHeadingReader
@@ -1172,7 +1173,16 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
     reader = CvReader(client, model=settings.cv_model)
     tailor = Tailor(client, model=settings.tailor_model)
     free_tailor = None
+    briefs = None
     if settings.free_cv_logins:
+        briefs = BriefWriter(
+            partial(
+                ask_subscription,
+                settings.extract_model,
+                claude_bin=settings.claude_bin,
+                config_dir=settings.claude_config_dir,
+            )
+        )
         free_tailor = SubscriptionTailor(
             tailor,
             claude_bin=settings.claude_bin,
@@ -1199,6 +1209,7 @@ def _worker(args, conn: sqlite3.Connection, settings: Settings, sources) -> int:
         facts_for=facts_for,
         heading=ClaudeHeadingReader(client, model=settings.extract_model),
         free_tailor=free_tailor,
+        briefs=briefs,
     )
 
 

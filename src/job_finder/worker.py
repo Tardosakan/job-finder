@@ -18,6 +18,7 @@ import typst
 from pydantic import BaseModel
 
 from job_finder.added_title import fallback_title
+from job_finder.brief import BriefWriter
 from job_finder.config import Settings
 from job_finder.cv.ad import ad_problem, cv_language
 from job_finder.cv.ai import (
@@ -937,6 +938,7 @@ def run_worker(
     facts_for: FactsFor | None = None,
     heading: HeadingReader | None = None,
     free_tailor: TailorLike | None = None,
+    briefs: BriefWriter | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], datetime] | None = None,
 ) -> int:
@@ -970,6 +972,11 @@ def run_worker(
             facts_for=facts_for,
             heading=heading,
             free_tailor=free_tailor,
+        ):
+            continue
+        # Nothing queued: the applied jobs' short texts, one between two looks.
+        if briefs is not None and briefs.write_next(
+            conn, settings.free_cv_logins, now=now()
         ):
             continue
         if once:

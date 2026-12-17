@@ -63,6 +63,7 @@ from job_finder.db.added import (
     remove_added,
     set_heading,
 )
+from job_finder.db.briefs import brief_of
 from job_finder.db.connection import connect
 from job_finder.db.cv import (
     add_item,
@@ -123,9 +124,11 @@ from job_finder.jobs import job_name, load_jobs
 from job_finder.pay import PAY_PERIODS, PayPeriod
 from job_finder.rank.feed import (
     RUN_GUARD,
+    FeedJob,
     FeedResult,
     active_job,
     added_job,
+    applied_job,
     ranked_jobs,
     runs_in_progress,
 )
@@ -206,7 +209,9 @@ from job_finder.web.display import (
     FEED_LIST,
     SORT_LABELS,
     SORTS,
+    AppliedInfo,
     FiltersView,
+    applied_info,
     card_info,
     detail_info,
     filter_lines,
@@ -215,6 +220,7 @@ from job_finder.web.display import (
     salary_summary,
     saved_groups,
     saved_row,
+    saved_search_text,
     saved_title,
     with_distances,
 )
@@ -379,6 +385,7 @@ def create_app(settings: Settings) -> FastAPI:
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.globals.update(
         saved_title=saved_title,
+        saved_search_text=saved_search_text,
         card_info=card_info,
         detail_info=detail_info,
         saved_row=saved_row,
@@ -566,13 +573,39 @@ def create_app(settings: Settings) -> FastAPI:
         with reading() as conn:
             prefs = account_preferences(conn, profile_of(request))
             now = datetime.now().astimezone()
-            job = added_job(conn, profile_of(request), posting_id, prefs, now=now)
+            applied = applied_of(conn, profile_of(request), posting_id)
+            job = own_job(conn, profile_of(request), posting_id, prefs, now=now)
             if job is None:
                 job = active_job(conn, posting_id, prefs, now=now)
                 if job is None or job.ranking.hidden:
                     raise HTTPException(404, t("error.job_gone"))
             (job,) = with_distances([job], home_of(conn, profile_of(request)))
-            return job_out(job, pay_period(conn, profile_of(request)))
+            return job_out(job, pay_period(conn, profile_of(request)), applied)
+
+    def own_job(
+        conn: sqlite3.Connection,
+        profile_id: int,
+        posting_id: int,
+        prefs: Sequence[Preference],
+        *,
+        now: datetime,
+    ) -> FeedJob | None:
+        """A job with a page of its own in Saved: added by hand, or applied to."""
+        return added_job(conn, profile_id, posting_id, prefs, now=now) or applied_job(
+            conn, profile_id, posting_id, prefs, now=now
+        )
+
+    def applied_of(
+        conn: sqlite3.Connection, profile_id: int, posting_id: int
+    ) -> AppliedInfo | None:
+        """What an applied job's page adds; None for a job not applied to."""
+        for row in saved_jobs(conn, profile_id):
+            if row["posting_id"] == posting_id and row["applied_at"]:
+                cv = tailored_for_decision(conn, profile_id, row["decision_id"])
+                return applied_info(
+                    row, brief_of(conn, posting_id), cv.id if cv else None
+                )
+        return None
 
     @app.get("/saved", response_class=HTMLResponse)
     def saved(request: Request, tab: str = "to_apply") -> Response:
@@ -611,13 +644,13 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/saved/job/{posting_id}", response_class=HTMLResponse)
     def saved_job(request: Request, posting_id: int) -> Response:
-        # A hand-added job's detail (a found job opens its ad instead); another
-        # account's job, or a found one, is 404.
+        # The detail of a job added by hand or applied to (any other found job opens its
+        # ad instead, and is 404 here, as another account's job is).
         with reading() as conn:
             profile_id = profile_of(request)
             prefs = account_preferences(conn, profile_id)
             now = datetime.now().astimezone()
-            job = added_job(conn, profile_id, posting_id, prefs, now=now)
+            job = own_job(conn, profile_id, posting_id, prefs, now=now)
             if job is None:
                 raise HTTPException(404, t("error.job_gone"))
             (job,) = with_distances([job], home_of(conn, profile_id))
@@ -628,6 +661,7 @@ def create_app(settings: Settings) -> FastAPI:
                 posting_id=posting_id,
                 c=card_info(job, pay_period(conn, profile_id)),
                 d=detail_info(job),
+                applied=applied_of(conn, profile_id, posting_id),
             )
 
     @app.get("/saved/add", response_class=HTMLResponse)

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{# A hand-added job's detail, opened from its Saved row (as Android's detail from
+{# The detail of a job added by hand or applied to, opened from its Saved row (as Android's detail from
    Saved): the same body as the Feed's dialog, no decision bar; Back returns to its
    row in Saved (#saved-<id>), not to the top. #}
 {% from "_job.html" import detail_body %}
-{% block back %}<a class="jf-btn jf-btn--icon" href="/saved#saved-{{ posting_id }}" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
+{% block back %}<a class="jf-btn jf-btn--icon" href="/saved{% if applied %}?tab=applied{% endif %}#saved-{{ posting_id }}" aria-label="{{ t("detail.back") }}">{{ icon("arrow_back") }}</a>{% endblock %}
 {% block title %}{% if d.url %}{{ d.site }}{% else %}{{ t("saved.added_job") }}{% endif %}{% endblock %}
 {% block actions %}{% if d.url %}<a class="jf-btn jf-btn--icon" href="{{ d.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ t("detail.open_ad_label", site=d.site) }}">{{ icon("open_in_new") }}</a>{% endif %}{% endblock %}
 {% block status %}{% endblock %}
 {% block content %}
 <div class="jf-detail saved-job">
-{{ detail_body(c, d) }}
+{{ detail_body(c, d, applied) }}
 </div>
 {% endblock %}

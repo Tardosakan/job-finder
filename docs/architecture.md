@@ -130,6 +130,13 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   render returns the CV to `draft`), and `expire()` on start and between requests.
   9d: every render takes the account's photo at that moment (`_draw()`; one Typst can't
   read is left out with a warning).
+- **Applied jobs: search and a page for the phone call** (2026-12-17,
+  `docs/plan-saved-search.md`): `brief.py` (`BriefWriter`, `BRIEF_PROMPT`): with an empty
+  queue the worker writes `posting_briefs` (schema 26, `db/briefs.py`), what the company
+  does and what the job is, in both languages, from the ad, for jobs applied to by the
+  accounts in `free_cv_logins`; on the subscription, one try an hour while it is down.
+  `rank.feed.applied_job()` opens closed and old ads too; `display.applied_info()` and
+  `saved_search_text()` (folded; `saved.js` and the app filter on it).
 - **Jobs added by hand** (2026-11-13, `docs/plan-add-job.md`): `db/added.py` — a pasted
   ad saved as a posting with `source = 'added'` and its account in `owner_id` (schema 15),
   its text in `posting_details` and a like made on save (`add_job()`), `set_heading()`
@@ -141,7 +148,7 @@ changes; the rules that matter every session stay in `CLAUDE.md`.
   facts with the unchanged extractor (`facts_for(families)`); a failed title read falls
   back to `added_title.fallback_title()`. Web: `/saved/add` (`added.html`, `added.js`),
   `POST /api/added`, `/api/added/{id}/heading|read|remove`; `/api/saved` rows carry
-  `added` and `reading`. A tap on an added row opens `/saved/job/{posting_id}`
+  `added` and `reading`. A tap on an added or applied row opens `/saved/job/{posting_id}`
   (`saved_job.html`, `_job.html`'s `detail_body`, no decision bar); a found row opens
   its ad. The Saved page is grouped by `display.saved_groups()` (Saved, then Applied
   newest first); List's 4 s "Liked · Undo" message lives in `detail.js`.
